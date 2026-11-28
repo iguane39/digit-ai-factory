@@ -1913,7 +1913,9 @@ export function estPointDEtape(texte) {
   return POINT_ETAPE_BLOC_1.test(tete);
 }
 
-/** Les décisions posées par un message de l'assistant avant le message jugé et qu'aucun message humain ultérieur ne nomme : [{ n, tete }]. */
+/** « Décision 3 », « Décision n° 3 » cités par un texte (TF-2896) : la décision titrée hors sélecteur, nommée par l'humain par son titre. */
+const citeDecisionN = (n, texte) => new RegExp("(?<![\\p{L}\\p{N}_])D[ée]cision\\s*(?:n[°ºo]\\s*)?" + n + "(?![\\p{N}])", "iu").test(String(texte || ""));
+/** Les décisions posées par un message de l'assistant avant le message jugé et qu'aucun message humain ultérieur ne nomme : [{ n, tete, forme? }] — `forme: "Décision"` pour une tête « Décision N » (TF-2896). */
 export function decisionsOuvertesDeLaSession(entrees, { dernierEstJuge = true } = {}) {
   // Au hook de fin de tour, le dernier texte de l'assistant est le message jugé : ce n'est pas une pose antérieure. Au préjugement, le brouillon n'est pas encore au transcript : tout y est antérieur.
   let dernier = dernierEstJuge ? -1 : entrees.length;
@@ -1923,10 +1925,15 @@ export function decisionsOuvertesDeLaSession(entrees, { dernierEstJuge = true } 
     const e = entrees[i];
     if (e.type === "assistant") {
       for (const d of decisionsPosees(texteDe(e))) ouvertes.set(d.n, { n: d.n, tete: (d.segment.split("\n").find((l) => /\?/.test(l)) || "").replace(/^[\s>*•-]+/, "").trim().slice(0, 160) });
+      // TF-2896 (RP-75 de Produit-86, 26/11/2026) : une décision titrée « Décision N » (hors sélecteur D-N) est posée aussi. Elle se lit par la MÊME fonction que RÉSERVATION (`tetesHorsSelecteur`,
+      // TF-2891), jamais par une copie de son motif : sans cela, 4 décisions « Décision 1 » à « Décision 4 » posées plus tôt n'étaient pas comptées ouvertes. Sa clé porte le mot, pour ne pas
+      // se confondre avec D-N ; une tête sans numéro (« Décision : ») n'a pas de numéro à réclamer et reste hors de ce contrôle.
+      for (const t of tetesHorsSelecteur(texteDe(e)))
+        if (t.numero) ouvertes.set(`Décision ${Number(t.numero)}`, { n: String(Number(t.numero)), forme: "Décision", tete: t.tete.replace(/^[\s>*•#_|-]+/, "").replace(/\*+/g, "").replace(/\s+/g, " ").trim().slice(0, 160) });
     } else if (estHumain(e)) {
       const t = texteDe(e);
       const nommees = new Set([...selecteursDecision(t).map((s) => s.n), ...demandesDetail(t)]);
-      for (const n of [...ouvertes.keys()]) if (nommees.has(n) || citeD(n, t)) ouvertes.delete(n);
+      for (const [cle, d] of [...ouvertes]) if (nommees.has(d.n) || (d.forme ? citeDecisionN(d.n, t) : citeD(d.n, t))) ouvertes.delete(cle);
     }
   }
   return [...ouvertes.values()];
@@ -1944,14 +1951,21 @@ export function numerosPosesAvant(entrees, { dernierEstJuge = true } = {}) {
 // TF-2779 (22/11/2026) : `repondues` (numéros « 83 », lus par `numerosRepondus` au ledger du produit ou au registre du pilot) sort de la liste une décision que le porteur a
 // tranchée par un message qui ne la nomme pas : D-83, répondue au ledger (seq 417), était réclamée à chaque restitution de la session (6 fois, RS-52 de Produit-12).
 export function controlerReaffichage({ decisionsOuvertes: ouvertes = [], dernierTexte = "", pointEtape = estPointDEtape(dernierTexte), repondues = new Set() }) {
-  const decisionsOuvertes = ouvertes.filter((d) => !repondues.has(String(d.n)));
+  // TF-2896 : une décision titrée « Décision N » n'a aucun numéro au registre des réponses (`repondues` parle de D-N, et « 1 » y désignerait une autre décision) : elle reste ouverte.
+  const decisionsOuvertes = ouvertes.filter((d) => d.forme || !repondues.has(String(d.n)));
   if (!decisionsOuvertes.length || pointEtape) return { applicable: false, verdict: "SANS_OBJET", ecarts: [] };
-  const entieres = new Set(decisionsPosees(dernierTexte).filter((d) => d.options >= 2 && d.recommandee).map((d) => d.n));
-  const manquantes = decisionsOuvertes.filter((d) => !entieres.has(String(d.n)));
+  const pleines = decisionsPosees(dernierTexte).filter((d) => d.options >= 2 && d.recommandee);
+  const entieres = new Set(pleines.map((d) => d.n));
+  // Une décision « Décision N » se repose sous un D-N RÉSERVÉ (RÉSERVATION refuse la forme « Décision N », TF-2891) : le numéro change, la QUESTION reste ; c'est elle qui la retrouve.
+  const manquantes = decisionsOuvertes.filter((d) => (d.forme ? !pleines.some((p) => memeQuestion(d.tete, questionDeTete(p.segment))) : !entieres.has(String(d.n))));
   if (!manquantes.length) return { applicable: true, verdict: "PASS", ecarts: [], ouvertes: decisionsOuvertes.map((d) => d.n) };
-  const etat = (n) => (new RegExp("(?<![\\p{L}\\p{N}_])D\\s*-?\\s*" + n + "(?![\\p{N}])[^\\n]*inchang", "iu").test(dernierTexte) ? "rappelée en une ligne"
-    : citeD(n, dernierTexte) ? "citée sans ses options ni sa recommandation" : "absente");
-  const liste = manquantes.slice(0, 5).map((d) => `D-${d.n} ${etat(d.n)}`).join(" ; ") + (manquantes.length > 5 ? ` (+${manquantes.length - 5})` : "");
+  const etat = (d) => {
+    const motif = d.forme ? "D[ée]cision\\s*(?:n[°ºo]\\s*)?" + d.n : "D\\s*-?\\s*" + d.n;
+    return new RegExp("(?<![\\p{L}\\p{N}_])" + motif + "(?![\\p{N}])[^\\n]*inchang", "iu").test(dernierTexte) ? "rappelée en une ligne"
+      : new RegExp("(?<![\\p{L}\\p{N}_])" + motif + "(?![\\p{N}])", "iu").test(dernierTexte) ? "citée sans ses options ni sa recommandation"
+        : "absente" + (d.forme ? " (posée hors sélecteur D-N : la reposer sous un D-N réservé par reserver-decision.mjs)" : "");
+  };
+  const liste = manquantes.slice(0, 5).map((d) => `${d.forme ? `Décision ${d.n}` : `D-${d.n}`} ${etat(d)}`).join(" ; ") + (manquantes.length > 5 ? ` (+${manquantes.length - 5})` : "");
   return { applicable: true, verdict: "FAIL", ouvertes: decisionsOuvertes.map((d) => d.n), manquantes: manquantes.map((d) => d.n),
     ecarts: [`le message final d'une demande repose en entier chaque décision restée ouverte et posée pendant la session : ${liste} (TF-2672, retour du porteur du 16/11/2026 : « je suis obligé de redemander à chaque fois le détail des décisions »)`] };
 }
