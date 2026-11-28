@@ -883,7 +883,7 @@ export function jugerFormeMoyen(texte) {
   const decision = piece(3);
   if (positions[3].i >= 0) {
     const aucune = /^\s*aucune\b/i.test(decision);
-    const posee = /\bD\s*-\s*\d{1,3}\b/.test(decision);
+    const posee = /\bD\s*-\s*\d{1,3}\b|(?<![\p{L}\p{N}_])D-\d{4}(?![\p{L}\p{N}_])/u.test(decision);   // TF-2914 : D-1000 est une D-N
     if (!aucune && !posee) ecarts.push("décision attendue ni « Aucune. » ni D-N");
     if (posee && !(/Recommandation\s*:/i.test(decision) && /\|\s*Option\s*\|/i.test(decision)))
       ecarts.push("une D-N posée au niveau Moyen porte sa recommandation et son tableau « | Option | Ce qui se passe | Coût | Retour arrière | » (format B, v2.41.0)");
@@ -1749,7 +1749,10 @@ export function controlerProcedure({ dernierHumain, fails = [] }) {
 // NON JUGÉ : que le détail soit bon, que les options soient celles qui conviennent ; « détaille » sans numéro
 // (on ne sait pas de quelle décision il parle) ; un tour que la portée du hook ne juge pas (réponse courte sans
 // verdict) ; la désignation d'une décision par son sujet (« détaille la publication ») plutôt que par son numéro.
-const NUM_DECISION = "(?:D\\s*-?\\s*)?(\\d{1,3})";
+// TF-2914 (28/11/2026) : 1 à 3 chiffres gardent leur forme ; 4 chiffres (D-1000, atteint chez un produit) seulement sous la forme stricte « D- » majuscule + exactement 4 chiffres + ni lettre, ni chiffre, ni _ après
+// (mesuré sur 83 ledgers du poste : \d{1,5} inventait des numéros avec une empreinte de commit « d1780bd », une couleur « #D97706 », « qualif-d17241 »).
+const NUM_DECISION = "(?:(?:D\\s*-?\\s*)?\\d{1,3}|D-\\d{4}(?![\\p{L}\\p{N}_]))";
+const DN_LIBRE = "(?:D\\s*-?\\s*\\d{1,3}|D-\\d{4}(?![\\p{L}\\p{N}_]))";
 const LISTE_DECISIONS = NUM_DECISION + "(?:\\s*(?:,|;|et|&)\\s*" + NUM_DECISION + ")*";
 // Un numéro nu précédé d'un nom de partie (« étape 3 détaille ») ou d'un autre registre (« TF-1851 ») n'est pas une décision.
 const SANS_CONTEXTE = "(?<!(?<![\\p{L}\\p{N}_])(?:[ée]tape|point|section|chapitre|page|ligne|bloc|article|r[èe]gle|action|t[âa]che|item|version|S|A|TF|RT|RP)[\\s.-]*)";
@@ -1762,8 +1765,11 @@ const DEMANDES_DETAIL = [
   // « détail de 3 lignes » n'en est pas une
   new RegExp("(?<![\\p{L}\\p{N}_])d[ée]tails?\\s+(?:des|de|sur|d['’])\\s*(?:(?:la|les|l['’])\\s*(?:d[ée]cisions?\\s+)?|d[ée]cisions?\\s+)(" + LISTE_DECISIONS + ")(?![\\p{L}\\p{N}_])", "giu"),
   // « le détail de D-51 »
-  new RegExp("(?<![\\p{L}\\p{N}_])d[ée]tails?\\s+(?:de|sur|d['’])\\s*(?:d[ée]cisions?\\s+)?(D\\s*-?\\s*\\d{1,3}(?:\\s*(?:,|;|et|&)\\s*D\\s*-?\\s*\\d{1,3})*)(?![\\p{L}\\p{N}_])", "giu"),
+  new RegExp("(?<![\\p{L}\\p{N}_])d[ée]tails?\\s+(?:de|sur|d['’])\\s*(?:d[ée]cisions?\\s+)?(" + DN_LIBRE + "(?:\\s*(?:,|;|et|&)\\s*" + DN_LIBRE + ")*)(?![\\p{L}\\p{N}_])", "giu"),
 ];
+
+/** Les numéros d'une liste de décisions déjà reconnue (« 51 et D-52 », « D-1000 ») : 1 à 3 chiffres isolés, ou 4 chiffres sous la seule forme « D-NNNN » en majuscule (TF-2914). */
+const numerosDeListe = (liste) => [...(liste.match(/(?<![\p{N}])\d{1,3}(?![\p{N}])/gu) || []), ...[...liste.matchAll(/(?<![\p{L}\p{N}_])D-(\d{4})(?![\p{L}\p{N}_])/gu)].map((x) => x[1])];
 
 /** Les numéros de décision dont le dernier message humain demande le détail (« 51 détaille » → ["51"]). */
 export function demandesDetail(messageHumain) {
@@ -1771,7 +1777,7 @@ export function demandesDetail(messageHumain) {
   const numeros = new Set();
   for (const re of DEMANDES_DETAIL) {
     re.lastIndex = 0;
-    for (const m of t.matchAll(re)) for (const n of (m[1].match(/\d{1,3}/g) || [])) numeros.add(String(Number(n)));
+    for (const m of t.matchAll(re)) for (const n of numerosDeListe(m[1])) numeros.add(String(Number(n)));
   }
   return [...numeros];
 }
@@ -1781,12 +1787,12 @@ export function demandesDetail(messageHumain) {
 // passait sous le contrôle RÉSERVATION (le 29/10, D-1/D-2/D-3 en puces non réservées, D-1 déjà pris). Le « ? » terminal reste requis :
 // il distingue une décision POSÉE (une question à l'humain) d'un rappel S4 d'une ligne (« **D-N** : <sujet>, posée le …, inchangée. »),
 // qui n'en porte pas. Étend TF-1849.
-const TETE_D = "(?:^|\\n)[ \\t]*(?:>|[-*•])\\s*\\*{0,2}\\s*D\\s*-?\\s*(\\d{1,3})\\s*\\*{0,2}\\s*[—–:-]?[^\\n]*\\?";
+const TETE_D = "(?:^|\\n)[ \\t]*(?:>|[-*•])\\s*\\*{0,2}\\s*D\\s*-?\\s*(\\d{1,4})(?!\\d)\\s*\\*{0,2}\\s*[—–:-]?[^\\n]*\\?";
 /** Les décisions POSÉES d'un texte — tête « D-N <sép.> …? », séparateur tiret / deux-points / absent (TF-2081) — avec leur segment, jusqu'à la tête ou au titre suivant. */
 function decisionsPosees(texte) {
   const t = String(texte || "");
   const tetes = [...t.matchAll(new RegExp(TETE_D, "g"))].map((m) => ({ n: String(Number(m[1])), debut: m.index }));
-  const bornes = [...t.matchAll(/\n[ \t]*(?:>|[-*•])\s*\*{0,2}\s*D\s*-?\s*\d{1,3}\b|\n#{1,4}\s/g)].map((m) => m.index);
+  const bornes = [...t.matchAll(/\n[ \t]*(?:>|[-*•])\s*\*{0,2}\s*D\s*-?\s*\d{1,4}\b|\n#{1,4}\s/g)].map((m) => m.index);
   return tetes.map((h) => {
     const fin = bornes.find((b) => b > h.debut + 1);
     const segment = t.slice(h.debut, fin === undefined ? undefined : fin);
@@ -1822,14 +1828,14 @@ function bloc3Complet(texte) {
 }
 const OUVERTURE_HORS_SELECTEUR = /^[ \t]*((?:>[ \t]*)*)((?:(?:[-*+•]|\d{1,2}[.)])[ \t]+)?)((?:#{1,6}[ \t]+)?)((?:\*\*|__)?)[ \t]*D[ée]cision(?![\p{L}\p{N}_])/u;
 const TETE_HORS_SELECTEUR_VIDE = /^(?:[ \t]*(?:\*\*|__))?[ \t]*(?:[—–:]|-)?[ \t]*(?:\*\*|__)?[ \t]*(?:aucun|rien|n[ée]ant|sans objet|non concern)/i;
-const TETE_SELECTEUR_DN = /^[ \t]*(?:>[ \t]*)*(?:(?:[-*+•]|\d{1,2}[.)])[ \t]+)?(?:#{1,6}[ \t]+)?(?:\*\*|__)?[ \t]*D[ \t]*-?[ \t]*\d{1,3}(?![\p{N}])/u;
+const TETE_SELECTEUR_DN = /^[ \t]*(?:>[ \t]*)*(?:(?:[-*+•]|\d{1,2}[.)])[ \t]+)?(?:#{1,6}[ \t]+)?(?:\*\*|__)?[ \t]*D[ \t]*-?[ \t]*\d{1,4}(?![\p{N}])/u;
 /** La ligne est-elle une tête « Décision » hors sélecteur ? Le mot suivi d'un numéro, d'un séparateur ou du gras qui se ferme ; jamais d'un mot ni d'un sélecteur D-N. */
 function teteHorsSelecteur(ligne) {
   const l = String(ligne || "");
   const m = OUVERTURE_HORS_SELECTEUR.exec(l);
   if (!m) return null;
   let reste = l.slice(m[0].length);
-  const num = /^[ \t]*(?:n[°ºo][ \t]*)?(\d{1,3})(?![\p{N}])/u.exec(reste);
+  const num = /^[ \t]*(?:n[°ºo][ \t]*)?(\d{1,4})(?![\p{N}])/u.exec(reste);
   if (num) reste = reste.slice(num[0].length);
   const fermeGras = /^[ \t]*(?:\*\*|__)/.test(reste);
   const separateur = /^(?:[—–:]|-(?=[ \t])|$)/.test(reste.replace(/^[ \t]*(?:\*\*|__)?[ \t]*/, ""));
@@ -2009,7 +2015,7 @@ const RAPPEL_REAFFICHAGE = "Au message final d'une demande, chaque décision res
 // AU PILOT : il n'existe PAS de registre des D-N. Il n'a ni `forge\ledger.jsonl` ni `forge\retours\` ; ses D-N vivent
 // dans les synthèses déposées sous `output\04-plans\`, et seule la revue hebdomadaire consigne une correspondance
 // D-N → TF-#### (`todo\observabilite\revues-hebdo.jsonl`). Aucune règle n'est posée pour lui : elle n'a pas été décidée.
-const D_NUMERO = /(?<![\p{L}\p{N}_])D\s*-?\s*(\d{1,3})(?![\p{N}])/giu;
+const D_NUMERO = /(?<![\p{L}\p{N}_])(?:[Dd]\s*-?\s*(?=\d{1,3}(?![\p{N}]))|D-(?=\d{4}(?![\p{L}\p{N}_])))(\d{1,4})(?![\p{N}])/gu;   // TF-2914 : forme stricte (copiée de lib-decisions.mjs)
 const citeD = (n, texte) => new RegExp("(?<![\\p{L}\\p{N}_])D\\s*-?\\s*" + n + "(?![\\p{N}])", "iu").test(String(texte || ""));
 
 /** Le dossier du produit (celui qui porte `forge\retours\`) en remontant depuis `racine`, ou null (pilot, forge). */
@@ -2108,7 +2114,7 @@ export function controlerReservation({ dernierTexte = "", dernierHumain = "", te
 // que la décision soit bien posée (S31, S32, S78 s'en chargent) ; un registre introuvable (il le dit, il n'accuse pas : un clone ancien).
 // ÉCHÉANCE DU BLOCAGE, choisie sur mesure pour le pilot et non reprise des produits (voir RESTITUTION.md 2.47.0 pour le chiffre qui la justifie).
 export const RESERVATION_PILOT_BLOQUANTE_DES = process.env.FORGE_RESERVATION_PILOT_BLOQUANTE_DES || "2026-10-25";
-const questionDeTete = (segment) => { const m = /D\s*-?\s*\d{1,3}\s*\*{0,2}\s*[—–:-]?\s*([^\n]*\?)/.exec(String(segment || "")); return m ? m[1].replace(/\*+/g, "").replace(/\s+/g, " ").trim() : ""; };
+const questionDeTete = (segment) => { const m = /D\s*-?\s*\d{1,4}\s*\*{0,2}\s*[—–:-]?\s*([^\n]*\?)/.exec(String(segment || "")); return m ? m[1].replace(/\*+/g, "").replace(/\s+/g, " ").trim() : ""; };
 
 export function controlerReservationPilot({ dernierTexte = "", dernierHumain = "", textePrecedent = "", maintenant = new Date(), fichier = process.env.FORGE_REGISTRE_DECISIONS_PILOT || REGISTRE_PILOT, posesSession = [] }) {
   const deja = [dernierHumain, textePrecedent].join("\n");
@@ -2237,7 +2243,7 @@ const VERDICT = { test: (s) => VERDICT_MOTS.test(s) || VERDICT_JETONS.test(s) };
 // décision ou d'une action : l'identifiant suivi d'un séparateur (« D-4 — », « A-2 : »,
 // « | **A-1** | ») ou d'une option à choisir (« D-39 (a) », « D-39 b. »). Une mention dans la
 // prose, entre parenthèses ou en complément, reste une citation.
-const POSE_UN_GESTE = /(?<![A-Za-zÀ-ÿ])[DA]\s*-\s*\d{1,3}(?![0-9])\**\s*(?:[—–:|]|-\s|\(\s*[a-e]\s*\)|[a-e](?=\s*(?:[.,;!?»]|$)))/m;
+const POSE_UN_GESTE = /(?<![A-Za-zÀ-ÿ])(?:[DA]\s*-\s*\d{1,3}(?![0-9])|D-\d{4}(?![0-9A-Za-zÀ-ÿ_]))\**\s*(?:[—–:|]|-\s|\(\s*[a-e]\s*\)|[a-e](?=\s*(?:[.,;!?»]|$)))/m;
 
 const SEUIL_ATTENTE = 60;
 // TF-2193 — nombre de refus consécutifs d'une même session non interactive au-delà duquel on la laisse finir : sans borne, des tâches qui ne reviennent jamais bouclent sans fin.
