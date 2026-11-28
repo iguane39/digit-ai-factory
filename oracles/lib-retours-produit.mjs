@@ -167,16 +167,38 @@ export function seqCitesHorsRun(texte) {
 /** Le texte d'un lot sans ses segments hors run : ce qu'il cite du ledger du run, et rien d'autre. */
 export const sansCitationsHorsRun = (texte) => String(texte).replace(SEGMENT_HORS_RUN, " ");
 
+// ---- TF-2913 (26/11/2026, ledger seq 566 de Produit-12) : LA RECTIFICATION D'UN RETOUR S'APPLIQUE À LA LECTURE ------------------------------
+// Un ledger est en ajout seul : le fait faux d'un retour (une heure, une classe, un destinataire) ne se réécrit pas, il se rectifie par une entrée
+// `type: rectification_retour` (`seq_vise`, `champ`, `valeur`, `cause` ; écrite par `gabarits/ledger.py`, qui refuse une rectification sans `seq_vise` numérique
+// désignant un retour du même journal, ou sans `champ`). Avant elle, une heure fausse (retour seq 562) ne se corrigeait que par un NOUVEAU retour (seq 565),
+// compté à son tour sans lot. La lecture des retours est la seule qui lise le ledger pour en faire un lot ou une alerte : la valeur rectifiée y REMPLACE la valeur
+// fausse, et la rectification est DITE (champ `rectifie` : `{seq, champ, ancienne, valeur, cause}`, une entrée par rectification, la plus récente d'un champ l'emportant).
+// `seq` et `type` ne se rectifient pas : ils sont l'identité du retour. Une rectification sans `valeur` ne dit pas quoi mettre : elle est ignorée.
+/** Les retours de `entrees` (toutes les entrées d'un journal, dans l'ordre), rectifications appliquées. */
+export function appliquerRectificationsRetour(entrees) {
+  const retours = entrees.filter((e) => e && e.type === "retour" && Number.isInteger(e.seq)).map((e) => ({ ...e }));
+  for (const r of entrees) {
+    if (!r || r.type !== "rectification_retour" || !Number.isInteger(r.seq_vise) || typeof r.champ !== "string") continue;
+    const champ = r.champ.trim();
+    if (!champ || champ === "seq" || champ === "type" || champ === "rectifie" || !Object.hasOwn(r, "valeur")) continue;
+    const cible = retours.find((x) => x.seq === r.seq_vise);
+    if (!cible) continue;
+    (cible.rectifie ||= []).push({ seq: r.seq, champ, ancienne: Object.hasOwn(cible, champ) ? cible[champ] : null, valeur: r.valeur, cause: r.cause ?? null });
+    cible[champ] = r.valeur;
+  }
+  return retours;
+}
+
 const retoursDe = (fichier) => {
   let brut;
   try { brut = readFileSync(fichier, "utf8"); } catch { return null; }
-  const retours = [];
+  const entrees = [];
   for (const l of brut.split(/\r?\n/)) {
     if (!l.trim()) continue;
     let e; try { e = JSON.parse(l); } catch { continue; }
-    if (e && e.type === "retour" && Number.isInteger(e.seq)) retours.push(e);
+    entrees.push(e);
   }
-  return retours;
+  return appliquerRectificationsRetour(entrees);
 };
 
 /**
@@ -219,6 +241,8 @@ export function retoursSansLot(produit, pilot, { maintenant = Date.now(), seuilH
     sortie.push({
       seq: e.seq, ts: typeof e.ts === "string" ? e.ts : null, jours: Number.isFinite(age) ? Math.floor(age / 24) : null, classe, horsRun: hr,
       session: typeof e.session === "string" && e.session.trim() ? e.session.trim() : null,
+      rectifie: e.rectifie || null,   // TF-2913 : les rectifications que la lecture a appliquées à ce retour
+
       classeInconnue: classe && classes ? (classe !== "classe-a-creer" && !classes.has(classe)) : null,
     });
   }

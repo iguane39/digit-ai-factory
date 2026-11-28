@@ -816,6 +816,38 @@ if (veut(1988)) {
   });
 }
 
+// ---- TF-2913 (26/11/2026, ledger seq 566 de Produit-12) : LA RECTIFICATION D'UN RETOUR EST APPLIQUÉE ET DITE À L'OUVERTURE ----------------------
+// Vert : un retour dont une `rectification_retour` corrige l'heure est lu à son heure rectifiée (trop récent à l'heure fausse, il n'était pas nommé ; vieux à
+// l'heure juste, il l'est) et la section dit la rectification, ancienne et nouvelle valeur. Rouge : sans rectification, aucune ligne de rectification ; une
+// rectification qui vise un autre seq, ou un `seq` (identité du retour), ne change rien.
+if (veut(2913)) {
+  const P = join(mkdtempSync(join(tmpdir(), "ouverture-rectif-")), "ProduitJouetRT");
+  mkdirSync(join(P, "forge", "retours"), { recursive: true });
+  execFileSync("git", ["init", "-q"], { cwd: P });
+  const il = (jours) => new Date(Date.now() - jours * 86400000).toISOString();
+  const ecrire = (...e) => writeFileSync(join(P, "forge", "ledger.jsonl"), e.map((x) => JSON.stringify(x)).join("\n") + "\n", "utf8");
+  const section = (s) => (s.split("## Retours du ledger restés sans lot, plus de")[1] || "").split("\n## ")[0];
+  const base = [{ seq: 1, ts: il(30), type: "run_open" }, { seq: 2, ts: il(0.05), type: "retour", resume: "heure fausse" }];
+  ecrire(...base);
+  const s0 = joue(P);
+  check("TF-2913 rouge — sans rectification, le retour récent (heure fausse) n'est pas nommé et aucune rectification n'est dite", () => {
+    if (/Retours du ledger restés sans lot/.test(s0)) throw new Error(`section présente : ${section(s0).slice(0, 200)}`);
+  });
+  ecrire(...base, { seq: 3, ts: il(0.04), type: "rectification_retour", seq_vise: 2, champ: "ts", valeur: il(9), cause: "heure consignée à la main, fausse" });
+  const s1 = joue(P);
+  check("TF-2913 vert — la rectification d'heure est appliquée (le retour devient vieux de 9 j, nommé) et DITE avec l'ancienne et la nouvelle valeur", () => {
+    const l = section(s1);
+    if (!/1 entrée\(s\)/.test(l) || !/seq 2 \(la plus ancienne : 9 j\)/.test(l)) throw new Error(`section : ${l.slice(0, 300) || "(absente)"}`);
+    if (!/rectification \(`rectification_retour`, TF-2913\)[^\n]*seq 2 \(ts : « \d{4}-[^»]*» → « \d{4}-[^»]*»\)/.test(l)) throw new Error(`rectification non dite : ${l.slice(0, 500)}`);
+  });
+  ecrire(...base, { seq: 3, ts: il(0.04), type: "rectification_retour", seq_vise: 99, champ: "ts", valeur: il(9), cause: "vise un retour qui n'existe pas" },
+    { seq: 4, ts: il(0.03), type: "rectification_retour", seq_vise: 2, champ: "seq", valeur: 77, cause: "l'identité ne se rectifie pas" });
+  const s2 = joue(P);
+  check("TF-2913 rouge — une rectification qui vise un seq absent, ou le `seq` du retour lui-même, ne change rien", () => {
+    if (/Retours du ledger restés sans lot/.test(s2)) throw new Error(`section présente : ${section(s2).slice(0, 200)}`);
+  });
+}
+
 // ---- TF-2214 (06/11/2026, RP-34 de Produit-86) : LES DÉCISIONS POSÉES SANS RÉPONSE SE SIGNALENT À L'OUVERTURE -----
 // D-48 (réseau vide facturé), posée le 03/11, est restée sans réponse ni rappel pendant deux jours. Vert : une D-N posée au ledger depuis 14 jours au plus, sans `reponse_humain`
 // postérieure qui la nomme, est NOMMÉE avec sa date et son seq ; une décision répondue, une décision de plus de 14 jours et un ledger sans décision ne sont pas nommés ; la réponse

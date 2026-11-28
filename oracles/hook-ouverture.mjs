@@ -372,6 +372,8 @@ if (iPilot >= 0 && (existsSync(join(process.cwd(), "forge", "ledger.jsonl")) || 
         `- **${sans.length} entrée(s) \`type: retour\`** de \`forge/ledger.jsonl\` qu'aucun lot de \`forge/retours/\` ne cite : seq ${sans.slice(0, 12).map((r) => r.seq).join(", ")}${sans.length > 12 ? ", …" : ""} (la plus ancienne : ${plusVieux} j). `
         + "Les compiler en lot `<projet> - RETOURS - …` avec son sidecar (gabarits/RETOURS-FORGES.md), puis les remettre au sas du pilot ; hors run, le lot se fait dans le tour.");
       if (inconnues.length) lignes.push(`- ${inconnues.length} d'entre elles portent une classe que le référentiel du pilot ne connaît pas (seq ${inconnues.slice(0, 12).map((r) => r.seq).join(", ")} : ${[...new Set(inconnues.map((r) => `« ${r.classe} »`))].slice(0, 6).join(", ")}) : une classe se crée au pilot, jamais au ledger ; au sidecar, \`classe: classe-a-creer\` et \`classe_proposee\` {cle, famille, libelle}.`);
+      const rectifies = sans.filter((r) => r.rectifie); // TF-2913 : une rectification de retour (`rectification_retour`) est DITE, la valeur rectifiée est celle qui compte
+      if (rectifies.length) lignes.push(`- ${rectifies.length} d'entre elles portent une rectification (\`rectification_retour\`, TF-2913) appliquée à la lecture : ${rectifies.slice(0, 6).map((r) => `seq ${r.seq} (${r.rectifie.map((x) => `${x.champ} : « ${String(x.ancienne)} » → « ${String(x.valeur)} »`).join(", ")})`).join(" ; ")} — le lot cite la valeur rectifiée.`);
     }
   } catch (e) { lignes.push("", `- retours du ledger sans lot : NON relevés (${String(e.message).slice(0, 160)})`); }
 }

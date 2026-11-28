@@ -17,7 +17,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { decisionsSansReponse, DECISION_RETIREE } from "../oracles/lib-decisions.mjs";
 import { VARIABLE_SESSION } from "../oracles/lib-session.mjs";
-import { retoursSansLot } from "../oracles/lib-retours-produit.mjs";
+import { retoursSansLot, appliquerRectificationsRetour } from "../oracles/lib-retours-produit.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 // Fins de ligne normalisées : un poste qui extrait le gabarit en CRLF faisait manquer la chirurgie du
@@ -998,6 +998,97 @@ try {
     const l = readFileSync(join(d, "forge", "hors-run.jsonl"), "utf8").trim().split("\n").map((x) => JSON.parse(x)).at(-1);
     att(r.status === 0 && l.hors_run === true && l.session === "0e40d4f5" && l.session_source === "session_start", `exit ${r.status} ${JSON.stringify(l)}`);
   });
+  // ---- TF-2913 (ledger seq 566 de Produit-12, 26/11/2026) : aucun type pour rectifier par ajout le fait faux d'un retour -------------------------
+  // Le fait : `forge/ledger.py` refusait « rectification_retour » comme type inconnu ; ses rectifications par ajout couvraient les versions de forges, le run_open,
+  // l'horodatage, les forges mobilisées et les doublons, pas le champ d'un retour : l'heure fausse du retour seq 562 n'a pu se corriger que par un nouveau retour (seq 565).
+  // Vert : le type est admis (`seq_vise` numérique, `champ`, `valeur`, `cause`), refusé avant d'écrire sans `seq_vise` qui désigne un retour du même journal ou sans `champ`,
+  // et la lecture des retours (`retoursSansLot`) applique la valeur rectifiée et la dit. Rouge : le gabarit privé du type le refuse comme type inconnu.
+  const nbEntrees = (d) => entrees(d).length;
+  check("TF-2913 rouge — sans le type au vocabulaire, `rectification_retour` est refusé comme type inconnu (le défaut du 26/11)", () => {
+    const mutant = GABARIT.replace(' "rectification_retour",', "");
+    att(mutant !== GABARIT, "chirurgie sans effet : le témoin est vide");
+    const { d, script } = unProduit(mutant);
+    ecrire(script, "retour", "--resume", "heure fausse");
+    const r = ecrire(script, "rectification_retour", "--seq_vise", "2", "--champ", "ts", "--valeur", "2026-11-26T10:00:00Z", "--cause", "heure fausse");
+    att(r.status !== 0 && /type inconnu : rectification_retour/.test(r.stderr || "") && nbEntrees(d) === 2, `le témoin n'est pas refusé comme en production : exit ${r.status} ${r.stderr}`);
+  });
+  check("TF-2913 rouge — le champ nommé `champ` est interdit à tout autre type (TF-2630) et ne l'est PAS à `rectification_retour`, dont c'est un champ du contrat : sans l'exemption, elle est refusée", () => {
+    const mutant = GABARIT.replace(' and type_ != "rectification_retour":', ":");
+    att(mutant !== GABARIT, "chirurgie sans effet : le témoin est vide");
+    const { script } = unProduit(mutant);
+    ecrire(script, "retour", "--resume", "x");
+    const r = ecrire(script, "rectification_retour", "--seq_vise", "2", "--champ", "ts", "--valeur", "x");
+    att(r.status !== 0 && /n'est pas un nom de champ/.test(r.stderr || ""), `le témoin n'est pas refusé : exit ${r.status} ${r.stderr}`);
+    const autre = ecrire(unProduit().script, "oracles_verdict", "--champ", "oracle=x");
+    att(autre.status !== 0 && /n'est pas un nom de champ/.test(autre.stderr || ""), "le refus de `--champ` d'un autre type a disparu");
+  });
+  check("TF-2913 vert — `rectification_retour` s'écrit avec ses quatre champs, `seq_vise` en NOMBRE ; --verifier ne la déclare pas hors vocabulaire", () => {
+    const { d, script } = unProduit();
+    ecrire(script, "retour", "--resume", "heure fausse");
+    const r = ecrire(script, "rectification_retour", "--seq_vise", "2", "--champ", "ts", "--valeur", "2026-11-26T10:00:00Z", "--cause", "heure consignée à la main, fausse");
+    att(r.status === 0, `refusée : exit ${r.status} ${r.stderr}`);
+    const e = entrees(d).at(-1);
+    att(e.type === "rectification_retour" && e.seq === 3 && e.seq_vise === 2 && typeof e.seq_vise === "number" && e.champ === "ts" && e.valeur === "2026-11-26T10:00:00Z" && /fausse/.test(e.cause), JSON.stringify(e));
+    const v = ecrire(script, "--verifier");
+    att(v.status === 0 && !/DÉCLARÉ|DECLARE/.test(v.stdout), `--verifier : exit ${v.status} ${v.stdout}`);
+  });
+  check("TF-2913 rouge — refusée AVANT d'écrire : `seq_vise` absent, non numérique, qui désigne un seq absent ou une entrée qui n'est pas un retour, ou `champ` absent ou vide", () => {
+    const { d, script } = unProduit();
+    ecrire(script, "retour", "--resume", "heure fausse");
+    const n = nbEntrees(d);
+    const cas = [
+      [["--champ", "ts", "--valeur", "x"], /seq_vise/],                                              // seq_vise absent
+      [["--seq_vise", "deux", "--champ", "ts", "--valeur", "x"], /seq_vise/],                        // non numérique
+      [["--seq_vise", "99", "--champ", "ts", "--valeur", "x"], /aucune entrée `retour` de seq 99/],  // seq absent
+      [["--seq_vise", "1", "--champ", "ts", "--valeur", "x"], /aucune entrée `retour` de seq 1/],    // le run_open n'est pas un retour
+      [["--seq_vise", "2", "--valeur", "x"], /`champ` manquant/],                                    // champ absent
+      [["--seq_vise", "2", "--champ", " ", "--valeur", "x"], /`champ` manquant/],                    // champ vide
+    ];
+    for (const [args, motif] of cas) {
+      const r = ecrire(script, "rectification_retour", ...args);
+      att(r.status !== 0 && motif.test(r.stderr || "") && /rien n'est écrit/.test(r.stderr || ""), `${args.join(" ")} : exit ${r.status} ${r.stderr}`);
+      att(nbEntrees(d) === n, `${args.join(" ")} : une entrée a été écrite malgré le refus`);
+    }
+    const essai = ecrire(script, "rectification_retour", "--essai", "--seq_vise", "99", "--champ", "ts", "--valeur", "x");
+    att(essai.status !== 0, "--essai accepte une rectification sans cible");
+  });
+  check("TF-2913 vert — hors run, la rectification d'un retour du journal hors run s'écrit au même journal, et vise ses seq (pas ceux d'un ledger)", () => {
+    const d = mkdtempSync(join(tmpdir(), "ledger-gabarit-")); dossiers.push(d); mkdirSync(join(d, "forge"));
+    const script = join(d, "forge", "ledger.py"); writeFileSync(script, GABARIT, "utf8");
+    ecrire(script, "retour", "--resume", "hors run");
+    const refus = ecrire(script, "rectification_retour", "--seq_vise", "2", "--champ", "ts", "--valeur", "x");
+    att(refus.status !== 0, "une rectification sans retour cible a été écrite hors run");
+    const r = ecrire(script, "rectification_retour", "--seq_vise", "1", "--champ", "ts", "--valeur", "2026-11-26T10:00:00Z", "--cause", "heure fausse");
+    const l = readFileSync(join(d, "forge", "hors-run.jsonl"), "utf8").trim().split("\n").map((x) => JSON.parse(x));
+    att(r.status === 0 && l.length === 2 && l[1].type === "rectification_retour" && l[1].seq_vise === 1 && !existsSync(join(d, "forge", "ledger.jsonl")), `exit ${r.status} ${r.stderr} ${JSON.stringify(l)}`);
+  });
+  check("TF-2913 vert — la lecture des retours applique la valeur rectifiée et la dit : un retour récent à l'heure fausse devient vieux à l'heure juste (retoursSansLot)", () => {
+    const { d, script } = unProduit();
+    ecrire(script, "retour", "--resume", "heure fausse");                                    // seq 2, consigné maintenant
+    const avant = retoursSansLot(d, join(ICI, ".."), {});
+    att(Array.isArray(avant) && avant.length === 0, `le retour récent est nommé avant rectification : ${JSON.stringify(avant)}`);
+    const faux = entrees(d).at(-1).ts;
+    const juste = new Date(Date.now() - 9 * 86400000).toISOString();
+    att(ecrire(script, "rectification_retour", "--seq_vise", "2", "--champ", "ts", "--valeur", juste, "--cause", "heure du retour mal relevée").status === 0, "rectification refusée");
+    const apres = retoursSansLot(d, join(ICI, ".."), {});
+    att(apres.length === 1 && apres[0].seq === 2 && apres[0].jours === 9 && apres[0].ts === juste, `valeur rectifiée non lue : ${JSON.stringify(apres)}`);
+    att(apres[0].rectifie.length === 1 && apres[0].rectifie[0].champ === "ts" && apres[0].rectifie[0].ancienne === faux && apres[0].rectifie[0].valeur === juste && /mal relevée/.test(apres[0].rectifie[0].cause), `rectification non dite : ${JSON.stringify(apres[0].rectifie)}`);
+    const brut = readFileSync(join(d, "forge", "ledger.jsonl"), "utf8");
+    att(JSON.parse(brut.trim().split("\n")[1]).ts === faux, "le ledger a été réécrit : la valeur fausse doit rester dans le fichier (ajout seul)");
+  });
+  check("TF-2913 rouge — la lecture ignore une rectification sans `valeur`, sur `seq` ou `type`, ou au seq_vise non numérique ; la plus récente d'un champ l'emporte, les deux se disent", () => {
+    const retours = [{ seq: 1, type: "run_open" }, { seq: 2, type: "retour", ts: "A" }, { seq: 3, type: "retour", ts: "B" },
+      { seq: 4, type: "rectification_retour", seq_vise: 2, champ: "ts" },
+      { seq: 5, type: "rectification_retour", seq_vise: 2, champ: "seq", valeur: 9 },
+      { seq: 6, type: "rectification_retour", seq_vise: 2, champ: "type", valeur: "autre" },
+      { seq: 7, type: "rectification_retour", seq_vise: "2", champ: "ts", valeur: "Z" },
+      { seq: 8, type: "rectification_retour", seq_vise: 3, champ: "ts", valeur: "B2", cause: "c" },
+      { seq: 9, type: "rectification_retour", seq_vise: 3, champ: "ts", valeur: "B3", cause: "d" }];
+    const r = appliquerRectificationsRetour(retours);
+    att(r.length === 2 && r[0].seq === 2 && r[0].ts === "A" && r[0].type === "retour" && !r[0].rectifie, `retour 2 touché : ${JSON.stringify(r[0])}`);
+    att(r[1].ts === "B3" && r[1].rectifie.length === 2 && r[1].rectifie[1].ancienne === "B2", `la plus récente doit l'emporter, les deux se disent : ${JSON.stringify(r[1])}`);
+  });
+
 } catch (e) { fail++; console.error(`  [FAIL] harnais — ${e.message}`); }
 finally { for (const d of dossiers) if (existsSync(d)) rmSync(d, { recursive: true, force: true }); }
 

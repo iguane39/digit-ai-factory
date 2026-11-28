@@ -103,6 +103,11 @@ RUNS = FORGE.parent / "runs"
 # `action_externe` et `constat` (TF-2695, RP-225 du lot Produit-79 20261120a, seq 843 et 1180 du produit ; récidive de TF-2083, TF-2494 et TF-2586) : un produit
 # consigne ainsi un geste sur une plateforme tierce (fusion, push, réglage ; champs conseillés `plateforme`, `geste`, `resultat`) et un fait mesuré qui n'est ni un retour ni
 # une décision. Refusés ici comme types inconnus, ils s'écrivaient à la main (seq 1243 et 1244, hors contrôle de l'écrivain). Le type est à porter aussi dans `ledger.mjs` de forge-agents.
+# `rectification_retour` rectifie par ajout un fait faux d'une entrée `retour` (TF-2913, ledger seq 566 de Produit-12, 26/11/2026) : aucune des rectifications par ajout ci-dessus
+# ne couvrait le champ d'un retour, et l'heure fausse du retour seq 562 n'a pu se corriger que par un nouveau retour (seq 565), compté à son tour sans lot. Champs :
+# `seq_vise` (le seq, un NOMBRE, d'une entrée `retour` du même journal), `champ` (le champ rectifié), `valeur` (la valeur juste), `cause`. L'écrivain refuse AVANT d'écrire
+# l'entrée sans `seq_vise` numérique qui désigne un retour existant, ou sans `champ` ; la lecture du retour (`oracles/lib-retours-produit.mjs`) remplace la valeur fausse par la valeur juste et dit la rectification.
+# Le type est à porter aussi dans `ledger.mjs` de forge-agents (même nom, mêmes champs).
 # `secret_range` reste le DERNIER type : la chirurgie du banc de `scripts/ranger-secret.test.mjs` le retire par sa position.
 TYPES = {"run_open", "etape_open", "invocation", "oracles_verdict", "escalade_modele",
          "question_humain", "reponse_humain", "etape_close", "retour", "relais_arme",
@@ -110,7 +115,7 @@ TYPES = {"run_open", "etape_open", "invocation", "oracles_verdict", "escalade_mo
          "rectification_horodatage", "rectification_forges_mobilisees", "go_publication",
          "conflit_regles", "demande_emise", "demande_recue", "deplacement_effectue",
          "deplacement_en_attente", "demande_humain", "qualification_enclenchement",
-         "anteriorite_ledger", "rectification_doublon", "decision_retiree", "lot_remis", "action_externe", "constat", "secret_range"}
+         "anteriorite_ledger", "rectification_doublon", "decision_retiree", "lot_remis", "action_externe", "constat", "rectification_retour", "secret_range"}
 
 
 # L-03 de la boussole (GO du porteur du 21/11/2026, references/BOUSSOLE.md). Le fait, mesuré sur les 15 journaux de run de la racine :
@@ -135,7 +140,7 @@ def etape_normee(champs: dict) -> bool:
 
 # TF-2223 (RP-2, 06/11/2026) : hors run, ces types s'écrivent à `forge/hors-run.jsonl`, jamais au ledger du run, dont R-42
 # exige qu'il s'ouvre par `run_open`. Le journal garde la même discipline de `seq` et de `ts` ; le prochain lot de retours le compile.
-HORS_RUN = {"retour", "question_humain", "reponse_humain", "demande_humain"}
+HORS_RUN = {"retour", "question_humain", "reponse_humain", "demande_humain", "rectification_retour"}   # TF-2913 : le retour qu'elle rectifie peut être hors run
 JOURNAL_HORS_RUN = FORGE / "hors-run.jsonl"
 
 # TF-2206 (RP-26, 06/11/2026) : ce que devient ce qu'une décision remplacée avait créé.
@@ -189,7 +194,8 @@ CHAMPS_VERDICT = ("oracle", "verdict")
 def controler_forme(type_: str, champs: dict) -> None:
     """Refuse AVANT d'écrire un champ nommé « champ » (la lettre de l'ancien usage, jamais un nom de champ) et une entrée `oracles_verdict` à qui il
     manque `oracle` ou `verdict` (absent, vide, fait d'espaces, ou option donnée sans valeur). Le refus nomme le champ et donne un exemple réel."""
-    if "champ" in champs:
+    # TF-2913 : `rectification_retour` porte un champ nommé `champ` PAR CONTRAT (le champ du retour rectifié) ; le refus reste entier pour tout autre type.
+    if "champ" in champs and type_ != "rectification_retour":
         raise SystemExit("`--champ` n'est pas un nom de champ : le nom du champ s'écrit dans l'option elle-même (`--oracle oracle-x`, une option par champ), "
                          f"jamais `--champ clé=valeur` ; exemple : `{EXEMPLE_VERDICT}` — rien n'est écrit")
     # L-03 de la boussole (21/11/2026, references/BOUSSOLE.md) : une valeur donnée hors de sa liste fermée est refusée avant
@@ -275,6 +281,24 @@ def controler_rectification(type_: str, champs: dict) -> None:
                              "sont attendues (2026-01-01T12:30:00Z), l'heure réelle estimée de l'action ; une rectification neuve qui n'en porte pas est refusée chez `verify` et R-42 — rien n'est écrit")
 
 
+def controler_rectification_retour(type_: str, champs: dict, existantes: list) -> None:
+    """TF-2913. Une `rectification_retour` porte `seq_vise` (un NOMBRE, comme R-19 le lit pour `rectification_run_open`) qui désigne une entrée `type: retour`
+    du MÊME journal (`existantes`, lu sous verrou), et `champ` (le champ rectifié, non vide). Refusée AVANT d'écrire : une entrée écrite ne se réécrit pas, et une
+    rectification qui ne vise aucun retour ne corrige rien. `valeur` et `cause` sont conseillées, non exigées (même étroitesse que `ledger.mjs`)."""
+    if type_ != "rectification_retour":
+        return
+    forme = "`rectification_retour --seq_vise <seq du retour> --champ <champ rectifié> --valeur <valeur juste> --cause \"<pourquoi>\"`"
+    seq_vise = champs.get("seq_vise")
+    if isinstance(seq_vise, bool) or not isinstance(seq_vise, int):
+        raise SystemExit(f"`rectification_retour` : `seq_vise` doit être le seq NUMÉRIQUE d'un retour ({json.dumps(seq_vise, ensure_ascii=False)} reçu) ; forme attendue {forme} — rien n'est écrit")
+    champ = champs.get("champ")
+    if not isinstance(champ, str) or not champ.strip():
+        raise SystemExit(f"`rectification_retour` : `champ` manquant — quel champ du retour seq {seq_vise} est faux ? forme attendue {forme} — rien n'est écrit")
+    if not any(x.get("seq") == seq_vise and x.get("type") == "retour" for x in existantes):
+        raise SystemExit(f"`rectification_retour` : aucune entrée `retour` de seq {seq_vise} dans ce journal — une rectification ne vise qu'un retour existant, "
+                         f"du même journal que la sienne (ledger du run ou hors run) — rien n'est écrit")
+
+
 def chemin(run: str = "") -> pathlib.Path:
     """Le ledger du run COURANT vit a `forge/ledger.jsonl` — chemin de doctrine (R-19, R-42,
     ETAPES-RUN, CONTRAT-INTERFACE §3), et celui qu'annonce le CLAUDE.md de ce produit.
@@ -336,6 +360,7 @@ def ajouter(archive: str, type_: str, essai: bool = False, /, **champs) -> dict:
         dejà = lignes(p)                         # relu SOUS verrou : la fin du fichier au moment d'écrire
         if not dejà and type_ != "run_open" and not hors_run:
             raise SystemExit("la première entrée d'un ledger doit être `run_open`")
+        controler_rectification_retour(type_, champs, dejà)   # TF-2913 : relu sous verrou, comme le seq
         # TF-1867 : après le PLUS GRAND numéro déjà pris, pas après le nombre de lignes (une copie
         # de produit portait `len(dejà) + 1` : 13 seq en double relevés le 15/10/2026) ni après le
         # numéro de la dernière ligne (faux dès qu'elle porte un numéro inférieur à une précédente).
