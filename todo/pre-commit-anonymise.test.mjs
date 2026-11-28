@@ -32,7 +32,7 @@ writeFileSync(join(T, "_prod.json"), JSON.stringify({ produits: { "CalculatriceZ
 process.env.FORGE_NOMS_INTERDITS = join(T, "_noms.json");
 process.env.FORGE_PRODUITS_PSEUDO = join(T, "_prod.json");
 
-const { passer, fichiersIndexes } = await import("./pre-commit-anonymise.mjs");
+const { passer, fichiersIndexes, formesRestantes, remede } = await import("./pre-commit-anonymise.mjs");
 
 // Le module lit la racine depuis SON emplacement ; on lui donne donc les fichiers à la main,
 // ce qui est aussi la façon de l'éprouver sans dépendre de l'index du dépôt courant.
@@ -290,6 +290,91 @@ check("REFUS conservé (TF-2471) — un NOM de fichier accentué qui porte un no
   const n = r.nomsPorteurs.find((x) => x.fichier === f);
   att(n, `le nom porteur accentué n'est pas relevé : ${JSON.stringify(r.nomsPorteurs)}`);
   att(!/Zorglub/i.test(n.propose), "le nom proposé porte encore le nom réel : " + n.propose);
+});
+
+// TF-2894 (26/11/2026, agent de forge-design) — UN BANC PSEUDONYMISÉ SANS SES FIXTURES DEVIENT ROUGE, ET LE HAMEÇON NE LE DISAIT PAS. À l'indexation d'un banc, le hameçon a remplacé un
+// nom de produit par son pseudonyme sur 8 lignes ; les fixtures et le serveur de recette, non indexés ou non modifiés, le portaient en clair : 2 assertions rouges dans l'arbre commité.
+// Vert : la passe rend, par fichier corrigé, les FORMES remplacées (`formes`), et par forme les AUTRES fichiers suivis (index) qui la portent encore (`residus`, mot entier, sans casse),
+// avec le total, le temps de la recherche (`msResidus`) et un remède qui se JOUE. Rouge/second sens : rien n'est dit quand aucun autre fichier ne porte la forme, quand ils sont déjà
+// pseudonymisés, ou quand ils sont dans le même commit (la même passe les corrige) ; le commit n'est jamais refusé pour autant.
+const depotNeuf = (nom) => {
+  const d = join(T, nom);
+  mkdirSync(d, { recursive: true });
+  const g = (...a) => execFileSync("git", a, { cwd: d, encoding: "utf8" });
+  g("init", "-q"); g("config", "user.email", "banc@exemple.test"); g("config", "user.name", "banc"); g("config", "core.autocrlf", "false");
+  const ecrire = (f, corps) => { mkdirSync(join(d, f, ".."), { recursive: true }); writeFileSync(join(d, f), corps, "utf8"); return f; };
+  return { d, g, ecrire };
+};
+const git_indexe = (d, f) => execFileSync("git", ["show", ":" + f], { cwd: d, encoding: "utf8" });
+const BANC = "oracles/banc.mjs";
+const FIXTURE_CLAIR = '{"produit":"CalculatriceZorglubZAP","client":"Zorglub"}\n';
+
+check("ROUGE → VERT (TF-2894) — le banc indexé est pseudonymisé et le hameçon dit les formes remplacées ET l'autre fichier suivi qui porte encore la forme en clair (le cas du 26/11)", () => {
+  const { d, g, ecrire } = depotNeuf("depot-residus");
+  ecrire("fixtures/serveur.json", FIXTURE_CLAIR);
+  g("add", "--", "fixtures/serveur.json"); g("commit", "-q", "-m", "fixtures");                // la fixture est SUIVIE, non modifiée : hors du commit à venir
+  ecrire(BANC, "const cible = 'Zorglub';\nconst serveur = lire('fixtures/serveur.json'); // client Zorglub\n");
+  g("add", "--", BANC);
+  const r = passer({ ecrire: true, racine: d });
+  const c = r.corriges.find((x) => x.fichier === BANC);
+  att(c && Array.isArray(c.formes) && c.formes.includes("Zorglub"), `les formes remplacées ne sont pas rendues : ${JSON.stringify(r.corriges)}`);
+  att(Array.isArray(r.residus), "passer() ne rend pas `residus` — la forme restée en clair ailleurs reste muette");
+  const x = r.residus.find((y) => y.forme === "Zorglub");
+  att(x, `la forme restante n'est pas rendue : ${JSON.stringify(r.residus)}`);
+  att(x.fichiers.length === 1 && x.fichiers[0] === "fixtures/serveur.json" && x.total === 1 && x.depuis.includes(BANC), `fichier, total ou origine inexact : ${JSON.stringify(x)}`);
+  att(typeof r.msResidus === "number" && r.msResidus >= 0, `le temps de la recherche n'est pas rendu : ${r.msResidus}`);
+  att(git_indexe(d, BANC) === "const cible = 'Client-A';\nconst serveur = lire('fixtures/serveur.json'); // client Client-A\n", "le banc n'est pas pseudonymisé à l'index");
+});
+
+check("SECOND SENS (TF-2894) — aucun autre fichier suivi ne porte la forme : rien n'est dit ; les fichiers du même commit ne comptent pas (la passe les corrige aussi)", () => {
+  const { d, g, ecrire } = depotNeuf("depot-propre");
+  ecrire("fixtures/serveur.json", '{"produit":"Produit-01"}\n');
+  g("add", "--", "fixtures/serveur.json"); g("commit", "-q", "-m", "fixtures");
+  ecrire(BANC, "const cible = 'Zorglub';\n");
+  ecrire("oracles/autre.mjs", "const cible = 'Zorglub';\n");
+  g("add", "--", BANC, "oracles/autre.mjs");
+  const r = passer({ ecrire: true, racine: d });
+  att(r.corriges.length === 2 && r.corriges.every((c) => c.formes.includes("Zorglub")), `les deux fichiers du commit ne sont pas corrigés : ${JSON.stringify(r.corriges)}`);
+  att(Array.isArray(r.residus) && r.residus.length === 0, `un résidu est annoncé alors que l'autre fichier est dans le même commit, ou propre : ${JSON.stringify(r.residus)}`);
+});
+
+check("SECOND SENS (TF-2894) — un fichier propre n'a ni forme remplacée ni résidu ; la recherche ne vise que les formes REMPLACÉES (aucune recherche sans substitution)", () => {
+  const { d, g, ecrire } = depotNeuf("depot-sans-forme");
+  ecrire("fixtures/serveur.json", FIXTURE_CLAIR);
+  g("add", "--", "fixtures/serveur.json"); g("commit", "-q", "-m", "fixtures");
+  ecrire(BANC, "rien a voir ici\n");
+  g("add", "--", BANC);
+  const r = passer({ ecrire: true, racine: d });
+  att(r.corriges.length === 0 && r.residus.length === 0, `un résidu est annoncé sans substitution : ${JSON.stringify(r)}`);
+});
+
+check("VERT (TF-2894) — la liste est bornée À L'AFFICHAGE seulement : 10 fichiers portent la forme, 8 sont nommés, le total (10) et la liste entière (`tous`) sont rendus", () => {
+  const { d, g, ecrire } = depotNeuf("depot-beaucoup");
+  for (let i = 0; i < 10; i++) { ecrire(`fixtures/f${i}.json`, FIXTURE_CLAIR); g("add", "--", `fixtures/f${i}.json`); }
+  g("commit", "-q", "-m", "fixtures");
+  ecrire(BANC, "const cible = 'Zorglub';\n"); g("add", "--", BANC);
+  const x = passer({ ecrire: true, racine: d }).residus.find((y) => y.forme === "Zorglub");
+  att(x && x.fichiers.length === 8 && x.total === 10 && x.tous.length === 10, `bornes inexactes : ${JSON.stringify(x)}`);
+  const cmd = remede(x.tous, d);
+  att(cmd.includes("--fichiers") && cmd.filter((a) => a.startsWith("fixtures/")).length === 10, "jusqu'à 20 fichiers le remède garde la liste ENTIÈRE (10 ici), pas les 8 affichés");
+  att(remede(Array.from({ length: 21 }, (_, i) => `f${i}`), d).includes("--fichiers") === false, "21 fichiers : la commande ne devrait plus lister");
+});
+
+check("REMÈDE JOUÉ (TF-2894, TF-1013) — la commande que le hameçon propose pseudonymise l'autre fichier ; une fois indexé, la forme n'est plus restante", () => {
+  const { d, g, ecrire } = depotNeuf("depot-remede");
+  ecrire("fixtures/serveur.json", FIXTURE_CLAIR);
+  g("add", "--", "fixtures/serveur.json"); g("commit", "-q", "-m", "fixtures");
+  ecrire(BANC, "const cible = 'Zorglub';\n"); g("add", "--", BANC);
+  const x = passer({ ecrire: true, racine: d }).residus.find((y) => y.forme === "Zorglub");
+  att(x, "préparation : aucun résidu à remédier");
+  const [bin, ...args] = remede(x.tous, d);
+  att(args.includes("--fichiers") && args.includes("fixtures/serveur.json"), `la commande ne vise pas le fichier : ${JSON.stringify(args)}`);
+  const sortie = execFileSync(bin, args, { cwd: d, encoding: "utf8", env: process.env });
+  att(/serveur\.json/.test(sortie), `l'outil du remède n'a pas relevé le fichier : ${sortie.slice(0, 300)}`);
+  att(!readFileSync(join(d, "fixtures/serveur.json"), "utf8").includes("Zorglub"), "le remède n'a pas pseudonymisé le fichier");
+  g("add", "--", "fixtures/serveur.json");
+  const apres = formesRestantes(d, [{ fichier: BANC, formes: ["Zorglub"] }]);
+  att(apres.residus.length === 0, `la forme reste annoncée après le remède : ${JSON.stringify(apres.residus)}`);
 });
 
 rmSync(T, { recursive: true, force: true });

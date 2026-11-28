@@ -124,8 +124,10 @@ export function passer({ fichiers, ecrire = true, racine = RACINE, reempreindre 
       reindexer(racine, entree, f, texte);
       if (f.endsWith(".tf.jsonl")) sidecarsReecrits.push({ fichier: f, avant: brut, apres: texte });
     }
-    corriges.push({ fichier: f, termes: remplaces.length });
+    // TF-2894 : `formes` — les formes (entrées des tables) que la chaîne a remplacées dans CE fichier ; le hook les dit en clair, et en cherche le reste chez les fichiers suivis.
+    corriges.push({ fichier: f, termes: remplaces.length, formes: remplaces });
   }
+  const { residus, ms: msResidus } = formesRestantes(racine, corriges);
   // La ré-empreinte n'a de sens QUE si l'index a réellement été réécrit : en mode `--essai`
   // (ecrire: false), le contenu courant est encore celui d'avant, et reempreinter-lot dirait
   // « rien à faire » sans jamais rien prouver. Elle juge le contenu NOUVEAU de l'index, posé dans un
@@ -142,7 +144,43 @@ export function passer({ fichiers, ecrire = true, racine = RACINE, reempreindre 
       reempreintes = reempreindre(miroir, { contenus: sidecarsReecrits, renommages: [] }, join(racine, "todo", "TODO.jsonl"));
     } finally { rmSync(miroir, { recursive: true, force: true }); }
   }
-  return { corriges, nomsPorteurs, refuses, tautologies, reempreintes };
+  return { corriges, nomsPorteurs, refuses, tautologies, reempreintes, residus, msResidus };
+}
+
+// ---- TF-2894 (26/11/2026, agent de forge-design) : UN BANC PSEUDONYMISÉ SANS SES FIXTURES DEVIENT ROUGE ----------------------------------------------------
+// Le fait : à l'indexation de `oracles/self-test.mjs` de forge-design, le hameçon a remplacé un nom de produit par son pseudonyme sur 8 lignes, alors que les fixtures et le
+// serveur de recette portaient le nom en clair (non indexés ou non modifiés) : 2 assertions du banc sont devenues rouges dans l'arbre commité, et rien ne l'avait dit. Le
+// hameçon corrigeait en silence (« [pseudonymisé et ré-indexé] f — 8 terme(s) ») sans nommer la forme ni dire que d'autres fichiers SUIVIS la portent encore.
+// Désormais il DIT, pour chaque fichier pseudonymisé, les formes remplacées, et cherche chaque forme dans les autres fichiers suivis de l'index (`git grep --cached`, une
+// recherche par forme remplacée et par forme seulement, mot entier, sans casse) : un fichier qui la porte encore en clair est une incohérence probable de recette, nommée avec
+// le remède. Il ne refuse pas : la décision (indexer ces fichiers à leur tour, ou garder le nom en clair dans une fixture) reste à celui qui commite, et le commit part.
+const MAX_FICHIERS_DITS = 8;
+
+/** TF-2894 — la commande du remède : `anonymiser-suivis.mjs` sur ces fichiers seulement (`--fichiers`), dans CE dépôt. Rendue en tableau, pour que le banc la JOUE telle quelle. */
+export function remede(fichiers, racine = RACINE) {
+  const base = ["node", join(ICI, "anonymiser-suivis.mjs"), "--depot", racine];
+  return fichiers.length > 20 ? base : [...base, "--fichiers", ...fichiers];   // au-delà de 20 fichiers, tous les fichiers suivis (une ligne de commande tient moins bien)
+}
+
+/**
+ * Pour chaque forme remplacée par la passe, les fichiers SUIVIS (index) qui la portent encore en clair, hors fichiers de cette passe. Rend `{ residus, ms }` :
+ * `residus` = `[{ forme, fichiers (les MAX_FICHIERS_DITS premiers), total, depuis (les fichiers pseudonymisés où elle a été remplacée) }]`, `ms` = temps de la recherche.
+ */
+export function formesRestantes(racine, corriges) {
+  const t0 = Date.now();
+  const depuis = new Map();
+  for (const c of corriges) for (const forme of c.formes || []) depuis.set(forme, [...(depuis.get(forme) || []), c.fichier]);
+  const corriges_ = new Set(corriges.map((c) => c.fichier));
+  const residus = [];
+  for (const [forme, sources] of depuis) {
+    if (!String(forme).trim()) continue;
+    let sortie = "";
+    try { sortie = gitDans(racine, "--literal-pathspecs", "grep", "--cached", "-I", "-l", "-z", "-i", "-w", "-F", "-e", forme); }
+    catch { continue; }                                    // code 1 : aucune occurrence ; une recherche impossible ne bloque jamais un commit
+    const fichiers = sortie.split("\0").filter(Boolean).filter((f) => !corriges_.has(f));
+    if (fichiers.length) residus.push({ forme, fichiers: fichiers.slice(0, MAX_FICHIERS_DITS), tous: fichiers, total: fichiers.length, depuis: sources });
+  }
+  return { residus, ms: Date.now() - t0 };
 }
 
 /** L'entrée d'INDEX d'un chemin (`{ mode, sha }`), ou null : absent de l'index, en conflit, lien ou sous-module. */
@@ -206,9 +244,25 @@ if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase().replaceAll("
 
   for (const c of r.corriges) {
     console.error(`  [pseudonymisé et ré-indexé, copie de travail intacte] ${c.fichier} — ${c.termes} terme(s)`);
+    // TF-2894 : la forme remplacée se DIT (à l'écran seulement : le journal, lui, ne garde jamais un nom réel, il ne compte que les termes).
+    if (c.formes?.length) console.error(`    formes remplacées : ${c.formes.map((x) => `« ${x} »`).join(", ")}`);
     try {
-      appendFileSync(JOURNAL, JSON.stringify({ ts: new Date().toISOString(), ...c }) + "\n", "utf8");
+      const { formes, ...sansFormes } = c;
+      appendFileSync(JOURNAL, JSON.stringify({ ts: new Date().toISOString(), ...sansFormes }) + "\n", "utf8");
     } catch { /* le journal ne doit jamais bloquer un commit */ }
+  }
+
+  // TF-2894 — CE QUE LA SUBSTITUTION LAISSE DERRIÈRE SE DIT. Une forme remplacée ici et encore en clair dans un autre fichier SUIVI, c'est une recette qui cherche le nom
+  // d'un côté et le pseudonyme de l'autre : le 26/11/2026, un banc de forge-design est devenu rouge ainsi (2 assertions), sans un mot du hameçon. Il avertit et le commit part.
+  if (r.residus.length) {
+    console.error(`\n  AVERTISSEMENT — ${r.residus.length} forme(s) remplacée(s) par ce commit restent EN CLAIR dans d'autres fichiers suivis (incohérence probable de recette, TF-2894) :`);
+    for (const x of r.residus) {
+      console.error(`  [forme restante] « ${x.forme} » (remplacée dans ${x.depuis.join(", ")}) reste dans ${x.total} autre(s) fichier(s) : ${x.fichiers.join(", ")}${x.total > x.fichiers.length ? `, … (${x.total - x.fichiers.length} de plus)` : ""}`);
+    }
+    const aReprendre = [...new Set(r.residus.flatMap((x) => x.tous))];
+    console.error(`  Remède : pseudonymiser ces fichiers à leur tour, puis les indexer dans le MÊME commit — ${remede(aReprendre).map((a) => (/\s/.test(a) ? JSON.stringify(a) : a)).join(" ")}`);
+    console.error("  puis `git add -- <ces fichiers>` et rejouer la recette du fichier corrigé AVANT de commiter ; une assertion qui cherche le nom réel doit chercher le pseudonyme.");
+    console.error(`  (recherche des formes restantes : ${r.msResidus} ms.) Le commit part tel quel si vous ne faites rien.\n`);
   }
 
   // TF-1213 — un sidecar déjà ingéré qui vient d'être réécrit se ré-empreinte ici même, pour ne
