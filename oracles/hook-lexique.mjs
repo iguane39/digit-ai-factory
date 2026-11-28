@@ -425,7 +425,7 @@ export function contexteNiveau(message, ref = "references\\NIVEAUX.md") {
 // (« il y a 2 jours », « il a 3 options ») comme un sélecteur d'action, et taisait le rappel. Le « a »
 // minuscule ne vaut sélecteur que collé au nombre (« a1 », « a-2 »).
 const ACTION_CITEE = /(?<![\p{L}\p{N}_-])(?:A\s*-?\s*|a-?)\d{1,2}(?![\p{L}\p{N}])/u;
-const DECISION_POSEE = /(?:^|\n)[ \t]*>[ \t]*\*{0,2}[ \t]*D[ \t]*-?[ \t]*(\d{1,3})[ \t]*\*{0,2}[ \t]*[—–-][^\n]*\?/g;
+const DECISION_POSEE = /(?:^|\n)[ \t]*>[ \t]*\*{0,2}[ \t]*D[ \t]*-?[ \t]*(\d{1,4})[ \t]*\*{0,2}[ \t]*[—–-][^\n]*\?/g;
 const QUEUE_DE_TRANSCRIPTION = 4 * 1024 * 1024;
 
 /** Les enregistrements de la fin d'une transcription JSONL (les 4 derniers Mo au plus), ou []. */

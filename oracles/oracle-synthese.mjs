@@ -592,7 +592,7 @@ const RE_LIGNE_OPTION = /^\s*(?:[-*+]\s+|\|\s*)?\**\(?[a-e]\)/;
 // N'OUVRE QUE LA TÊTE D'UNE DÉCISION : la ligne citée qui porte le repli (« > **Si rien n'est
 // décidé** … ») doit rester RATTACHÉE à la décision, sinon elle deviendrait une décision sans
 // options et S15 comme S32 crieraient sur une forme juste.
-const RE_TETE_CITATION = /^>\s*\**\s*(?:d[ée]cision\s*)?(?:n[°ºo]\s*)?(?:D\s*-?\s*)?\d{1,3}\s*(?:[.)\-–—:·]|\*\*|\s)/i;
+const RE_TETE_CITATION = /^>\s*\**\s*(?:d[ée]cision\s*)?(?:n[°ºo]\s*)?(?:(?:D\s*-?\s*)?\d{1,3}|D-\d{4})\s*(?:[.)\-–—:·]|\*\*|\s)/i;
 // Le préfixe d'une tête de décision, quelle que soit sa mise en page : chevron de citation,
 // puce, ou titre de section. Retiré avant de lire le numéro et avant de compter le chapeau.
 const TETE_DECISION = /^\s*(?:>\s*)?(?:[-*+]\s+|#{2,6}\s*)?/;
@@ -601,7 +601,7 @@ const TETE_DECISION = /^\s*(?:>\s*)?(?:[-*+]\s+|#{2,6}\s*)?/;
 // sélecteur, l'heure de pose, « inchangée » et le sujet en trois mots au moins ; ni option ni
 // question. `manqueAuRappel` rend ce qui lui manque — une liste vide, c'est un rappel — et c'est
 // la même liste qui nomme le remède quand S4 refuse une ligne qui a voulu rappeler.
-const RE_SELECTEUR_DECISION = /(?<![\p{L}\p{N}_])(?:D\s*-?\s*\d{1,3}|[Dd][ée]cision\s*(?:n[°ºo]\s*)?\d{1,3})(?![\p{L}\p{N}_])/u;
+const RE_SELECTEUR_DECISION = /(?<![\p{L}\p{N}_])(?:D\s*-?\s*\d{1,4}|[Dd][ée]cision\s*(?:n[°ºo]\s*)?\d{1,4})(?![\p{L}\p{N}_])/u;
 const RE_SELECTEUR_DECISION_G = new RegExp(RE_SELECTEUR_DECISION.source, "gu");
 const RE_HEURE_DE_POSE = /(?<!\d)\d{1,2}\s*[hH:]\s*\d{2}(?!\d)/;
 const motsDuSujet = (ligne) => compteMots(String(ligne)
@@ -897,7 +897,7 @@ const CHEMIN_83 = /(?:[A-Za-z]:)?[\w.~-]*[\\/][\w .~\\/-]*\.\w{1,6}\b|[\w.-]+\.(
 const CODE_QUI_OUVRE_83 = /`(?:[A-Za-z]:[\\/][^`]*|[^`\s]*[\\/][^`\s]*|(?:gh|start|open|code|explorer|ii|Invoke-Item|xdg-open)\s[^`]+)`/;
 const BLOC_CITE_83 = new RegExp(`(?<![${_L83}])(?:bloc\\s*\\d|bloc\\s+[«"“]|(?:au|du|dans le|en)\\s+(?:verdict|bloc)|§\\s*\\d|section\\s+[«"“]|ci-dessous|ci-dessus|ci-apr[èe]s|guide\\s+en\\s+t[êe]te|en t[êe]te de ce message|dans ce message)`, "iu");
 const porteLeContenu83 = (u, decisions) => URL_83.test(u) || CHEMIN_83.test(u) || CODE_QUI_OUVRE_83.test(u) || BLOC_CITE_83.test(u)
-  || [...u.matchAll(/(?<![\p{L}\p{N}])D-?(\d{1,3})(?!\d)/gu)].some((m) => decisions.has(String(Number(m[1]))));
+  || [...u.matchAll(/(?<![\p{L}\p{N}])D-?(\d{1,4})(?!\d)/gu)].some((m) => decisions.has(String(Number(m[1]))));
 function verbeDAvis83(u) {
   const t = u.replace(/`[^`\n]*`/g, " ").replace(/«[^»\n]{0,80}»/g, (x) => " ".repeat(x.length));
   for (const m of t.matchAll(AVIS_83)) {
@@ -917,7 +917,7 @@ function verbeDAvis83(u) {
 function demandesDAvisSansLien(texte, blocs) {
   const defauts = [];
   const b3 = blocs.b3 || "", b8 = blocs.b8 || "";
-  const decisions = new Set([...b3.matchAll(/D\s*-?\s*(\d{1,3})\s*\**\s*[—–-]/g)].map((m) => String(Number(m[1]))));
+  const decisions = new Set([...b3.matchAll(/D\s*-?\s*(\d{1,4})\s*\**\s*[—–-]/g)].map((m) => String(Number(m[1]))));
   const unites = [];
   let cur = null;
   for (const l of b8.split(/\r?\n/)) {
@@ -935,7 +935,7 @@ function demandesDAvisSansLien(texte, blocs) {
   const OPTION = /^\s*(?:[-*]\s*)?\|?\s*\**\s*\(?[a-e]\)\**\s|^\s*\|\s*\**\(?[a-e]\)/i;
   let tete = "";
   for (const l of b3.split(/\r?\n/)) {
-    if (/D\s*-?\s*\d{1,3}\s*\**\s*[—–-]/.test(l) && !OPTION.test(l)) { tete = l; continue; }
+    if (/D\s*-?\s*\d{1,4}\s*\**\s*[—–-]/.test(l) && !OPTION.test(l)) { tete = l; continue; }
     if (/^\s*>/.test(l)) { tete += "\n" + l; continue; }
     if (!OPTION.test(l)) continue;
     const libelle = /^\s*\|/.test(l) ? (l.split("|")[1] || "") : l.split(/\s[—–]\s|;/)[0];
@@ -1141,7 +1141,7 @@ function juger(texte, cheminJuge = null) {
   const lignesCorps = bDecisions.split("\n").slice(1);   // la 1re ligne est la fin du titre du bloc
   const rappels = lignesCorps.filter((l) => !manqueAuRappel(l).length);
   const selecteursRappeles = [...new Set(rappels.flatMap((l) =>
-    [...l.matchAll(RE_SELECTEUR_DECISION_G)].map((m) => "D-" + m[0].match(/\d{1,3}$/)[0])))];
+    [...l.matchAll(RE_SELECTEUR_DECISION_G)].map((m) => "D-" + m[0].match(/\d{1,4}$/)[0])))];
   const annonceRappels = rappels.length
     ? ` ; ${rappels.length} décision(s) déjà posée(s), rappelée(s) inchangée(s) (${selecteursRappeles.join(", ")})` : "";
   const options = (bDecisions.match(/\((?:a|b|c|d)\)|^\s*[-*]\s*\*\*\(?[a-d]\)?\*\*/gim) || []).length;
@@ -1189,7 +1189,7 @@ function juger(texte, cheminJuge = null) {
   // moins : c'est lui qui donne la conséquence, le coût et le retour arrière de chaque voie. Mesuré à l'entrée sur les 43
   // synthèses d'`output\04-plans\` depuis le 17/10/2026 : 90 décisions au format B, 0 sans tableau. Une décision en puces (forme
   // admise du corpus antérieur, TF-0568) reste jugée sur ses options étiquetées, comme avant.
-  const tetesB = [...bDecisions.matchAll(/(^|\n)[ \t]*>\s*\*\*\s*D\s*-?\s*(\d{1,3})\b[^\n]*\?/g)];
+  const tetesB = [...bDecisions.matchAll(/(^|\n)[ \t]*>\s*\*\*\s*D\s*-?\s*(\d{1,4})\b[^\n]*\?/g)];
   const sansTableau = tetesB.filter((m, i) => {
     const fin = i + 1 < tetesB.length ? tetesB[i + 1].index : bDecisions.length;
     return !/^\s*\|[^\n]*\(?[a-e]\)/m.test(bDecisions.slice(m.index, fin));
@@ -2677,7 +2677,7 @@ function juger(texte, cheminJuge = null) {
     // identifiant nu : le format B le pose entre parenthèses APRÈS une question complète, « … dans le
     // dépôt public ? (TF-1540) ». Il sert la traçabilité ; le sujet est dit par la question et les
     // trois lignes titrées. Un identifiant écrit À LA PLACE du sujet reste accusé.
-    const sansSelecteur = (t) => t.replace(/\bD-\d{1,3}\b/g, " ").replace(/\((?:TF-\d{4}[^)]{0,40})\)/g, " ");
+    const sansSelecteur = (t) => t.replace(/\bD-\d{1,4}\b/g, " ").replace(/\((?:TF-\d{4}[^)]{0,40})\)/g, " ");
     const chapeau = (g) => sansSelecteur(g.split("(a)")[0]
       .replace(TETE_DECISION, "").replace(/>\s*/g, " ").replace(/\|[^|]*/g, " ").replace(/\*\*/g, "")).trim();
     // TF-0573 (24/08) — UN DOSSIER DE PLUSIEURS DÉCISIONS A BESOIN D'UN ENDROIT POUR SON CONTEXTE
@@ -2754,7 +2754,7 @@ function juger(texte, cheminJuge = null) {
       .replace(/^\s*>?\s*\*\*[^*]*\*\*/, " ")
       .replace(/^[^?]{0,220}\?/, " ")
       .split(/\*\*\s*Recommandation|\(a\)/)[0]
-      .replace(/\bD-\d{1,3}\b/g, " ")
+      .replace(/\bD-\d{1,4}\b/g, " ")
       .replace(TETE_DECISION, "").replace(/>\s*/g, " ").replace(/\|[^|]*/g, " ").replace(/\*\*/g, "").trim();
     const NOM_PROPRE = /(?:[.!?:;]\s+|\s)(?!Ce\b|Cet\b|Cette\b|Il\b|Elle\b|On\b|Un\b|Une\b|Le\b|La\b|Les\b|Et\b|Mais\b|Or\b|Sans\b|Pour\b|Dans\b|Sur\b|Trois\b|Deux\b|Quatre\b)[A-ZÀ-Ý][\p{L}-]{2,}/u;
     // UN NOM DE DÉPÔT N'A PAS DE MAJUSCULE, et c'est précisément le nom qui manquait le 16/09.

@@ -12,7 +12,7 @@
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { decisionsSansReponse, decisionsRetirees, DECISION_RETIREE, decisionsPiloteSansReponse, consignerReponse, lettresDeReponse, reponsesDuRegistre, lireRegistrePilot } from "./lib-decisions.mjs";
+import { decisionsSansReponse, decisionsRetirees, DECISION_RETIREE, decisionsPiloteSansReponse, consignerReponse, lettresDeReponse, reponsesDuRegistre, lireRegistrePilot, numerosDuLedger } from "./lib-decisions.mjs";
 
 const casse = [];
 let n = 0;
@@ -89,6 +89,22 @@ veut(lettresDeReponse("oui, fais-le", 48).length === 0 && lettresDeReponse("il y
     "D8 rouge : un numéro absent du registre, une réponse sans lettre ou une lettre qui n'en est pas une ne s'écrivent pas");
   veut(consignerReponse({ n: 48, lettres: ["a"], fichier: join(T, "nulle-part.jsonl") }).consignee === false && !existsSync(join(T, "nulle-part.jsonl")), "D9 rouge : sans registre, rien n'est créé");
   veut(reponsesDuRegistre(f).length === 1 && lireRegistrePilot(f).entrees.length === 5, "D10 : la ligne `reponse` n'est pas une décision — lireRegistrePilot l'ignore, le prochain numéro réservé ne bouge pas");
+}
+
+// ── E. TF-2914 (28/11/2026) : les numéros de décision à 4 chiffres ─────────────────────────────────
+// Le fait : un produit a réservé D-1000, la réservation a rendu FAIL « D-1000 n'apparaît pas au ledger », et le maximum lu restait 999.
+{
+  const dossier = join(T, "produit-quatre-chiffres");
+  mkdirSync(join(dossier, "forge"), { recursive: true });
+  const ecrire = (entrees) => writeFileSync(join(dossier, "forge", "ledger.jsonl"), entrees.map((e, i) => JSON.stringify({ seq: i + 1, ...e })).join("\n") + "\n", "utf8");
+  ecrire([pose({ "D-999": "Question neuf cent quatre-vingt-dix-neuf ?" }), pose({ "D-1000": "Question mille ?" })]);
+  const lu = numerosDuLedger(dossier);
+  veut(lu.max === 1000 && lu.numeros.has("1000") && lu.numeros.has("999") && !lu.numeros.has("100"), `E1 rouge : un ledger qui porte D-1000 rend 1000 pour maximum, sans lire « D-100 » ; lu max ${lu.max}, numéros ${[...lu.numeros].join(",")}`);
+  ecrire([{ type: "note", texte: "corrigé par le runner : commit d1780bd, couleur #D97706, banc qualif-d17241 (recette), J-d57535b7" }, pose({ "D-12": "Question douze ?" })]);
+  const faux = numerosDuLedger(dossier);
+  veut(faux.max === 12 && faux.numeros.size === 1, `E2 rouge : une empreinte de commit, une couleur ou un identifiant ne donnent aucun numéro (le motif \\d{1,5} en inventait dans 9 ledgers du poste sur 83) ; lu ${[...faux.numeros].join(",")}`);
+  ecrire([pose({ "D-12": "Question douze ?" }), { type: "note", texte: "voir d 12 et D 7" }]);
+  veut(numerosDuLedger(dossier).numeros.size === 2, "E3 vert : les formes courtes d'avant (« d 12 », « D 7 ») restent lues");
 }
 
 rmSync(T, { recursive: true, force: true });

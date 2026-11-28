@@ -38,7 +38,11 @@ const ICI = dirname(fileURLToPath(import.meta.url));
 export const PILOT = resolve(ICI, "..");
 export const REGISTRE_PILOT = join(PILOT, "decisions", "REGISTRE.jsonl");
 
-export const D_NUMERO = /(?<![\p{L}\p{N}_])D\s*-?\s*(\d{1,3})(?![\p{N}])/giu;
+// TF-2914 (28/11/2026) : un produit a atteint D-1000, que le motif à 3 chiffres ne lisait pas (réservation rendue FAIL, maximum
+// resté à 999). 4 chiffres ne se lisent que sous la forme stricte « D- » majuscule, suivie de ni lettre ni chiffre : mesuré sur
+// 83 ledgers du poste le 28/11, un motif \d{1,5} sans cette garde inventait des numéros dans 9 fichiers (« commit d1780bd »,
+// « #D97706 », « qualif-d17241 »). 1 à 3 chiffres gardent leur forme d'avant (D, d, tiret et espaces facultatifs).
+export const D_NUMERO = /(?<![\p{L}\p{N}_])(?:[Dd]\s*-?\s*(?=\d{1,3}(?![\p{N}]))|D-(?=\d{4}(?![\p{L}\p{N}_])))(\d{1,4})(?![\p{N}])/gu;
 
 // ---- LA RESSEMBLANCE DE DEUX QUESTIONS ---------------------------------------------------------------------------
 const MOTS_VIDES = new Set(["faut", "elle", "elles", "vous", "nous", "dans", "pour", "avec", "sans", "cette", "cela", "leur", "leurs", "sont", "être", "etre",
@@ -46,7 +50,7 @@ const MOTS_VIDES = new Set(["faut", "elle", "elles", "vous", "nous", "dans", "po
 const sansAccents = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "");
 /** Les mots qui portent le sens d'une question : minuscules, sans accent, quatre lettres au moins, hors mots vides. */
 export function jetons(question) {
-  return new Set(sansAccents(question).toLowerCase().replace(/\bd-?\d{1,3}\b/g, " ").split(/[^a-z0-9]+/)
+  return new Set(sansAccents(question).toLowerCase().replace(/\bd-?\d{1,4}\b/g, " ").split(/[^a-z0-9]+/)
     .filter((m) => m.length >= 4 && !MOTS_VIDES.has(m)).map((m) => m.replace(/(?:s|x)$/, "")));
 }
 /** Part des mots du libellé le plus court qui se retrouvent dans l'autre : 1 = même question, 0 = rien en commun. */

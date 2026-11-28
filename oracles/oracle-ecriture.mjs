@@ -1128,7 +1128,7 @@ export function juger(texte, options = {}) {
     // bloquante chez elle. Mesuré le 13/10/2026 : portée sur les 243 restitutions de
     // output\04-plans, une version qui retirait le sélecteur comme S47 avertissait sur 48 fichiers,
     // dont D-37, tranchée sans difficulté par le porteur — du bruit, que S47 ne fait pas.
-    const restitution = /^\s*>\s*\*\*D-\d{1,3}\b/m.test(texte);
+    const restitution = /^\s*>\s*\*\*D-\d{1,4}\b/m.test(texte);
     const muettes = [];
     let questions = 0;
     if (!restitution) for (const b of blocs) {
@@ -1168,7 +1168,7 @@ export function juger(texte, options = {}) {
   // fausse). Hors restitution, sur 202 autres Markdown du pilot (études, références, gabarits) : 2 accusés, vrais
   // aussi, d'où l'avertissement seul. NON JUGÉ : une énumération sans numéros, un raisonnement coupé en puces.
   {
-    const restitution12 = /^\s*>\s*\*\*D-\d{1,3}\b/m.test(texte) || (String(texte).match(/^#{1,4}\s*\d{1,2}\.?\s/gm) || []).length >= 5;
+    const restitution12 = /^\s*>\s*\*\*D-\d{1,4}\b/m.test(texte) || (String(texte).match(/^#{1,4}\s*\d{1,2}\.?\s/gm) || []).length >= 5;
     if (restitution12) pousser("EC-12", "SKIP", "restitution : ses énumérations sont jugées par S80 d'oracle-synthese, bloquante chez elle");
     else {
       const enums = enumerationsEnLigne(texte);

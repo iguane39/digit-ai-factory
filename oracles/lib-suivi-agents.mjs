@@ -33,7 +33,7 @@ export const ARRETE_MIN = 15;
 export const ETATS = ["actif", "silencieux", "commande longue", "présumé arrêté", "fini"];
 
 const LIGNE_AGENT = new RegExp(`^-\\s+\\S.*\\s·\\s(?:${ETATS.join("|")})(?![A-Za-zÀ-ÿ])[^\\n]*?\\d+\\s?min`);
-const POSE_UN_GESTE = /(?<![A-Za-zÀ-ÿ])[DA]\s*-\s*\d{1,3}(?![0-9])\**\s*(?:[—–:|]|-\s|\(\s*[a-e]\s*\))/m;
+const POSE_UN_GESTE = /(?<![A-Za-zÀ-ÿ])[DA]\s*-\s*\d{1,4}(?![0-9])\**\s*(?:[—–:|]|-\s|\(\s*[a-e]\s*\))/m;
 
 /** Lignes d'agent mesurées d'un texte (une ligne d'agent porte un état et un âge en minutes). */
 export function lignesAgent(texte) {
