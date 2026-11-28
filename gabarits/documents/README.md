@@ -4,8 +4,8 @@ Les gabarits de **livrables** que la factory propose à un projet, quel que soit
 un projet qui doit rendre un rapport de données, un diagnostic, un rapport d'audit ou une
 fiche de sécurité prend le gabarit de sa famille plutôt que d'inventer une forme.
 
-La bibliothèque est autant un **index** qu'un atelier. Sur ses **quarante-neuf** familles (recomptées
-sur `catalogue.jsonl` le 10/11/2026 : 25 `ok`, 18 `porte_ailleurs`, 6 `a_extraire`, dont `dossier-de-competences-anonyme` née ce jour-là du lot 20261109c du produit marketing (TF-2337) ; le 06/11/2026 le compte annoncé ici était de quarante-huit familles, 24 `ok`, et `etude-reprise-activite` née ce jour-là du retour RT-51 ; le 02/11/2026 le compte annoncé ici était de quarante-sept familles, 23 `ok`, et `cadrage-reprise` née
+La bibliothèque est autant un **index** qu'un atelier. Sur ses **cinquante** familles (recomptées
+sur `catalogue.jsonl` le 28/11/2026 : 26 `ok`, 18 `porte_ailleurs`, 6 `a_extraire`, dont `rapport-pentest` née ce jour-là du lot `Produit-86 - RETOURS - 20261127a` et de la décision R-58 du 28/11/2026 (TF-2923) ; le 10/11/2026 le compte annoncé ici était de quarante-neuf familles, 25 `ok`, et `dossier-de-competences-anonyme` née ce jour-là du lot 20261109c du produit marketing (TF-2337) ; le 06/11/2026 le compte annoncé ici était de quarante-huit familles, 24 `ok`, et `etude-reprise-activite` née ce jour-là du retour RT-51 ; le 02/11/2026 le compte annoncé ici était de quarante-sept familles, 23 `ok`, et `cadrage-reprise` née
 ce jour-là du retour RT-31 ; le 18/10/2026 le compte annoncé ici était de quarante-six familles, 22 `ok`, 17
 `porte_ailleurs` et 7 `a_extraire`, et `tableau-de-bord-pilotage`
 était née ce jour-là du retour RP-15 et de la décision D-31 (a), `fiche-constat-precos`
