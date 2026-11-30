@@ -336,12 +336,15 @@ internes sont mesurés — le constat de frontière est porté au rapport et au 
 `<racine>\digit-ai-forge-tests`, stdout capturé et persisté dans
 `etapes\tests\rapport-forge-tests.json`. Exit 0 = PASS, 3 = PARTIEL acceptable (consigner les
 pans non couverts), 1 = FAIL → boucle de fermeture, 4 = refus G-1 (`--livrables` pointerait
-DANS le projet audité — corriger le chemin, jamais contourner). Ajouter `--livrables
+DANS le projet audité — corriger le chemin, jamais contourner). Le **dashboard de tests**
+HTML daté s'écrit de lui-même dans `output\` du produit à chaque audit (TF-2926, consigne
+du porteur du 30/11/2026) ; un audit joué avant ou sans lui se rattrape par
+`--depuis etapes\tests\rapport-forge-tests.json`, sans rien remesurer. Ajouter `--livrables
 <dossier HORS du projet audité>` — par exemple
 `<racine>\digit-ai-forge-tests\output\<projet>-livrables\` : cahiers de tests
-(fonctionnel, technique) + jeux de données synthétiques + dashboard HTML, **puis copiés
-datés dans `output\` du produit** (règle 16), ce qui est un geste explicite et non un
-effet de bord de l'audit.
+(fonctionnel, technique) + jeux de données synthétiques, **puis copiés datés dans
+`output\` du produit** (règle 16), ce qui est un geste explicite et non un effet de bord
+de l'audit.
 
 **Une recette qui consomme un état borné se rejoue (TF-2438, TF-2466, 13/11/2026).** Avant le premier audit,
 le pilot joue `node oracles\oracle-recette-rejouable.mjs <racine-produit>` sur le produit. Exit 0 : aucune recette
