@@ -161,6 +161,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Etude Opus 5.5 jouee enregistrement local - 20261001g.md` | fichier | 17,8 Ko | Synthèse de mandat : vos décisions D-1 (a), D-2 (a) et D-3 (a) sont exécutées, l'étude du  |
 | `Digit-AI - Synthese Mandat - Etude RSI et SSL dans la Factory - 20261001d.md` | fichier | 10,8 Ko | Synthèse Mandat — étude d'opportunité sur l'auto-amélioration récursive et l'apprentissage |
 | `Digit-AI - Synthese Mandat - Etudes des favoris TikTok - 20261019d.md` | fichier | 8,9 Ko | Synthèse Mandat — études d'opportunité tirées des favoris TikTok, 19/10/2026 |
+| `Digit-AI - Synthese Mandat - Etudes et essais du tri TikTok du 30-11 - 20261130f.md` | fichier | 12,3 Ko | Synthèse Mandat — études et essais du tri TikTok du 30/11 (30/11/2026) |
 | `Digit-AI - Synthese Mandat - Extrait de production anonymise admis et outille - 20261029f.md` | fichier | 6,9 Ko | Synthèse Mandat — extrait de production anonymisé : règle écrite, outil construit et publi |
 | `Digit-AI - Synthese Mandat - Favicon du produit de pentest en thème sombre - 20261103g.md` | fichier | 3,6 Ko | Synthèse Mandat — favicon du produit de pentest en thème sombre (03/11/2026) |
 | `Digit-AI - Synthese Mandat - Favori TikTok ecoute et tri complete - 20261109d.md` | fichier | 6,0 Ko | Synthèse Mandat — favori TikTok écouté et tri complété (09/11/2026) |
@@ -279,4 +280,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` | fichier | 4,4 Ko | Synthèse Mandat — trois chantiers fusionnés sur quatre : écrits à un tiers rejoués au lieu |
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 
-_258 fichier(s), 4 sous-dossier(s)_
+_259 fichier(s), 4 sous-dossier(s)_
