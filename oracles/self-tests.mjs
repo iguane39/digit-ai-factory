@@ -450,6 +450,13 @@ const ETAT_DU_PARC = [
     motif: "sidecar d'oracle suivi dont un champ de chemin nomme un arbre lié (SL1) : le chemin cite un dossier qui n'existera plus, et la clé d'empreinte ne se résout plus depuis la racine",
     remede: "node oracles\\oracle-sidecars-arbre-lie.mjs --corriger (le chemin redevient celui du dépôt principal), puis commiter les sidecars réécrits",
   },
+  {
+    // Mandat « boussole au premier tour et astuces » du 30/11/2026 (D-249 (a)) : le référentiel des astuces servies sous la boussole.
+    nom: "oracle-astuces.mjs",
+    args: ["catalogues/astuces.jsonl"],
+    motif: "astuce mal formée, périmée, sans geste nommé, à la preuve introuvable ou porteuse d'un nom des tables de la porte de publication",
+    remede: "corriger la ligne nommée de catalogues/astuces.jsonl, revérifier l'astuce puis dater verifie_le ; node oracles\\oracle-astuces.mjs catalogues\\astuces.jsonl",
+  },
 ];
 for (const { nom, remede, args: argsParc } of ETAT_DU_PARC) {
   // Certains oracles d'etat jugent des ARTEFACTS nommes plutot qu'un parc entier : ils portent
