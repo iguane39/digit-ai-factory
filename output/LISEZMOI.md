@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 776 livrable(s) courant(s), 8 archivé(s), 7 famille(s).
+**État** : 779 livrable(s) courant(s), 9 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -262,8 +262,10 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Cout et qualite de la boucle L99 - 20261106b.md | 20261106b | 24.3 Ko | `03-etudes/Digit-AI - Étude - Cout et qualite de la boucle L99 - 20261106b.md` |
 | Digit-AI - Étude - Defauts crees par les corrections des agents - 20261114a.md | 20261114a | 31.3 Ko | `03-etudes/Digit-AI - Étude - Defauts crees par les corrections des agents - 20261114a.md` |
 | Digit-AI - Étude - Étape de revue de code par un seul agent - 20261103k.md | 20261103k | 13 Ko | `03-etudes/Digit-AI - Étude - Étape de revue de code par un seul agent - 20261103k.md` |
+| Digit-AI - Étude - Fiche d entreprise dans ChatGPT pour la Factory - 20261130i.md | 20261130i | 23.3 Ko | `03-etudes/Digit-AI - Étude - Fiche d entreprise dans ChatGPT pour la Factory - 20261130i.md` |
 | Digit-AI - Étude - Huit outils de motion design pour la Factory - 20261102t.md | 20261102t | 25.3 Ko | `03-etudes/Digit-AI - Étude - Huit outils de motion design pour la Factory - 20261102t.md` |
 | Digit-AI - Étude - Intégration des compétences de clip vidéo dans la Factory - 20261110c.md | 20261110c | 12.7 Ko | `03-etudes/Digit-AI - Étude - Intégration des compétences de clip vidéo dans la Factory - 20261110c.md` |
+| Digit-AI - Étude - Modern Web Guidance pour la Factory - 20261130h.md | 20261130h | 24.6 Ko | `03-etudes/Digit-AI - Étude - Modern Web Guidance pour la Factory - 20261130h.md` |
 | Digit-AI - Étude - Oeil critique global des process - 20261020a.md | 20261020a | 30.6 Ko | `03-etudes/Digit-AI - Étude - Oeil critique global des process - 20261020a.md` |
 | Digit-AI - Etude - Opportunite plateforme pentest autorise automatise - 20261102p.md | 20261102p | 36.8 Ko | `03-etudes/Digit-AI - Etude - Opportunite plateforme pentest autorise automatise - 20261102p.md` |
 | Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121g.md | 20261121g | 15.6 Ko | `03-etudes/Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121g.md` |
@@ -278,11 +280,12 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Securite par defaut de bout en bout - 20261106a.md | 20261106a | 98.4 Ko | `03-etudes/Digit-AI - Étude - Securite par defaut de bout en bout - 20261106a.md` |
 | Digit-AI - Étude - Skill de tri de sujets - 20261102c.md | 20261102c | 10.7 Ko | `03-etudes/Digit-AI - Étude - Skill de tri de sujets - 20261102c.md` |
 | Digit-AI - Étude - Skill PDF de la Factory - 20261030a.md | 20261030a | 14.2 Ko | `03-etudes/Digit-AI - Étude - Skill PDF de la Factory - 20261030a.md` |
+| Digit-AI - Étude - Skills servis par MCP pour la Factory - 20261130g.md | 20261130g | 18.1 Ko | `03-etudes/Digit-AI - Étude - Skills servis par MCP pour la Factory - 20261130g.md` |
 | Digit-AI - Étude - Statuts courts et ASD-STE100 - 20261122a.md | 20261122a | 8.4 Ko | `03-etudes/Digit-AI - Étude - Statuts courts et ASD-STE100 - 20261122a.md` |
 | Digit-AI - Étude - Suivi des temps et des couts par produit - 20261105a.md | 20261105a | 23 Ko | `03-etudes/Digit-AI - Étude - Suivi des temps et des couts par produit - 20261105a.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261102e.md | 20261102e | 19.1 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261102e.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109c.md | 20261109c | 10.3 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109c.md` |
-| Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130e.md | 20261130e | 18.1 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130e.md` |
+| Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130j.md | 20261130j | 21.3 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130j.md` |
 | Digit-AI - Étude - Video Make it better cent fois - 20261102b.md | 20261102b | 15.5 Ko | `03-etudes/Digit-AI - Étude - Video Make it better cent fois - 20261102b.md` |
 | Digit-AI - Fiche - Actions A-2 et A-3 detaillees - 20261105b.md | 20261105b | 4.5 Ko | `03-etudes/Digit-AI - Fiche - Actions A-2 et A-3 detaillees - 20261105b.md` |
 | Digit-AI - Fiche - Oeil critique actions pour tenir les 8 demandes - 20261029c.md | 20261029c | 5.5 Ko | `03-etudes/Digit-AI - Fiche - Oeil critique actions pour tenir les 8 demandes - 20261029c.md` |
@@ -341,6 +344,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md | 20261102a | 20 Ko | `03-etudes/Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md` |
 | Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json | — | 9.2 Ko | `03-etudes/Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109a.md *(archivé)* | 20261109a | 7.1 Ko | `03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109a.md` |
+| Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130e.md *(archivé)* | 20261130e | 18.1 Ko | `03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130e.md` |
 
 ### 04-plans
 
