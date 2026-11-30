@@ -187,6 +187,61 @@ try {
     const rr = jouer(base, "--racine", B.racine, "--de", join(B.racine, B.livre), "--vers", join(B.racine, B.dossier, "old") + "/");
     att(rr.status === 0 && existsSync(join(B.racine, B.dossier, "old", "Produit - Etude - 20261123a.md")), `${rr.status} ${rr.stdout} ${rr.stderr}`);
   });
+  // ---- TF-2924 (30/11/2026) : un chemin terminé par « \r » et le mode lot ----
+  check("TF-2924 rouge : un --vers terminé par « /\\r » (plan TSV écrit en CRLF) est rogné et reconnu comme dossier, le livrable garde son nom", () => {
+    const A = depot("vers-cr", { pilot: true });
+    const r = jouer(A.racine, "--de", A.livre, "--vers", `${A.dossier}/old/\r`);
+    att(r.status === 0 && existsSync(join(A.racine, A.dossier, "old", "Produit - Etude - 20261123a.md")), `${r.status} ${r.stdout} ${r.stderr}`);
+  });
+  check("TF-2924 rouge : un caractère de contrôle au milieu d'un chemin est refusé et nommé, rien n'est déplacé", () => {
+    const A = depot("vers-controle", { pilot: true });
+    const r = jouer(A.racine, "--de", A.livre, "--vers", `${A.dossier}/ol\u0007d/`);
+    att(r.status === 1 && /caractère de contrôle \(code 7\)/.test(r.stderr) && existsSync(join(A.racine, A.livre)), `${r.status} ${r.stderr}`);
+  });
+  check("TF-2924 vert : --plan en CRLF renomme 2 livrables en un appel, une trace par livrable et ses compagnons", () => {
+    const A = depot("plan-vert", { pilot: true });
+    ecrire(A.racine, `${A.dossier}/Produit - Note - 20261123b.md`, "# note\n");
+    git(A.racine, "add", "-A"); git(A.racine, "commit", "-q", "-m", "note");
+    const plan = join(base, "plan-vert.tsv");
+    writeFileSync(plan, `# plan de rangement\r\n${A.livre}\t${A.dossier}/old/\r\n\r\n${A.dossier}/Produit - Note - 20261123b.md\t${A.dossier}/old/\tnote remplacée\r\n`);
+    const avant = lignes(join(A.racine, "references", "RENOMMAGES-LIVRABLES.jsonl")).length;
+    const r = jouer(A.racine, "--plan", plan, "--motif", "rangement");
+    att(r.status === 0 && /PLAN : 2 livrable\(s\)/.test(r.stdout), `${r.status} ${r.stdout} ${r.stderr}`);
+    att(existsSync(join(A.racine, A.dossier, "old", "Produit - Etude - 20261123a.md")) && existsSync(join(A.racine, A.dossier, "old", "Produit - Note - 20261123b.md")), "les 2 livrables doivent être sous old/");
+    const traces = lignes(join(A.racine, "references", "RENOMMAGES-LIVRABLES.jsonl")).slice(avant);
+    att(traces.length === 4 && traces.some((t) => t.motif === "note remplacée") && traces.some((t) => t.motif === "rangement"), `4 traces attendues (2 livrables, 1 sceau, 1 cache), motifs par ligne puis commun ; lu ${JSON.stringify(traces)}`);
+  });
+  check("TF-2924 rouge : une ligne du plan refusée (destination prise) et RIEN n'est déplacé, même la ligne recevable", () => {
+    const A = depot("plan-rouge", { pilot: true });
+    ecrire(A.racine, `${A.dossier}/Produit - Note - 20261123b.md`, "# note\n");
+    ecrire(A.racine, `${A.dossier}/Produit - Note - 20261123c.md`, "# déjà là\n");
+    const plan = join(base, "plan-rouge.tsv");
+    writeFileSync(plan, `${A.livre}\t${A.dossier}/old/\n${A.dossier}/Produit - Note - 20261123b.md\t${A.dossier}/Produit - Note - 20261123c.md\n`);
+    const r = jouer(A.racine, "--plan", plan);
+    att(r.status === 1 && /plan refusé, rien n'est déplacé/.test(r.stderr) && /ligne 2/.test(r.stderr), `${r.status} ${r.stderr}`);
+    att(existsSync(join(A.racine, A.livre)) && !existsSync(join(A.racine, A.dossier, "old")), "la ligne 1 recevable ne doit pas avoir été déplacée");
+  });
+  check("TF-2924 rouge : deux lignes vers la même destination, une ligne sans tabulation, --plan avec --de : refusés", () => {
+    const A = depot("plan-conflit", { pilot: true });
+    ecrire(A.racine, `${A.dossier}/Produit - Note - 20261123b.md`, "# note\n");
+    const plan = join(base, "plan-conflit.tsv");
+    writeFileSync(plan, `${A.livre}\t${A.dossier}/Produit - Final - 20261123z.md\n${A.dossier}/Produit - Note - 20261123b.md\t${A.dossier}/Produit - Final - 20261123z.md\n`);
+    const r = jouer(A.racine, "--plan", plan);
+    att(r.status === 1 && /même destination/.test(r.stderr) && existsSync(join(A.racine, A.livre)), `${r.status} ${r.stderr}`);
+    const plan2 = join(base, "plan-sans-tab.tsv");
+    writeFileSync(plan2, `${A.livre} ${A.dossier}/old/\n`);
+    const r2 = jouer(A.racine, "--plan", plan2);
+    att(r2.status === 1 && /aucune tabulation/.test(r2.stderr), `${r2.status} ${r2.stderr}`);
+    const r3 = jouer(A.racine, "--plan", plan, "--de", A.livre);
+    att(r3.status === 1 && /sans --de ni --vers/.test(r3.stderr), `${r3.status} ${r3.stderr}`);
+  });
+  check("TF-2924 vert : --plan --sec juge tout et ne touche à rien", () => {
+    const A = depot("plan-sec", { pilot: true });
+    const plan = join(base, "plan-sec.tsv");
+    writeFileSync(plan, `${A.livre}\t${A.dossier}/old/\r\n`);
+    const r = jouer(A.racine, "--plan", plan, "--sec");
+    att(r.status === 0 && /toutes les lignes jugées recevables/.test(r.stdout) && existsSync(join(A.racine, A.livre)) && !existsSync(join(A.racine, A.dossier, "old")), `${r.status} ${r.stdout} ${r.stderr}`);
+  });
 } finally {
   try { rmSync(base, { recursive: true, force: true }); } catch { /* verrou toléré */ }
 }

@@ -19,7 +19,10 @@
  * `--suivre <ancien chemin>` lit le renvoi et rend le chemin courant.
  *
  * Usage : node scripts\renommer-livrable.mjs --de <chemin> --vers <chemin | dossier\> [--motif <texte>] [--racine <dossier>] [--sec]
+ *         node scripts\renommer-livrable.mjs --plan <fichier.tsv> [--motif <texte>] [--racine <dossier>] [--sec]
  *         node scripts\renommer-livrable.mjs --suivre <ancien chemin> [--racine <dossier>]
+ *   `--plan` (TF-2924) : une ligne « source<TAB>destination[<TAB>motif] » par livrable, CRLF admis ; toutes les lignes sont jugées avant le premier déplacement, une trace par livrable.
+ *   Tout chemin reçu se rogne de ses blancs et de son retour chariot de fin (TF-2924) ; un caractère de contrôle au milieu est refusé.
  *   `--vers` terminé par une barre oblique, ou qui désigne un dossier existant : le livrable garde son nom (`--vers output\04-plans\old\` pour une version remplacée, R-7 bis).
  *   `--racine` : le dépôt du livrable ; sans elle, le dépôt git qui contient la source. `--sec` dit ce qui serait fait et ne touche à rien.
  * Exit : 0 fait (ou à blanc) · 1 refus ou erreur (rien n'est laissé à moitié : le déplacement est défait).
@@ -37,15 +40,51 @@ import { JOURNAL_PILOT, JOURNAL_PRODUIT, LEDGER_PRODUIT, estPilot, suivreRenomma
 const NOM_NON_LIVRABLE = /^(?:README|LISEZMOI)\.md$/i;
 const versSlash = (p) => String(p || "").replace(/\\/g, "/");
 
+/**
+ * TF-2924 (30/11/2026) : un chemin reçu se rogne de ses blancs de tête et de fin, retour chariot compris. Le fait : 183 renommages refusés en ENOENT chez un produit, parce que le plan
+ * TSV écrit en CRLF laissait un « \r » après la barre oblique finale de --vers ; le script n'y voyait plus un dossier. Un caractère de contrôle qui reste au milieu est refusé, nommé.
+ */
+export function cheminPropre(valeur, option) {
+  const v = String(valeur ?? "").trim();
+  const controle = /[\u0000-\u001f\u007f]/.exec(v);
+  if (controle) throw new Error(`${option} porte un caractère de contrôle (code ${controle[0].charCodeAt(0)}) au milieu du chemin : « ${JSON.stringify(v)} »`);
+  if (!v) throw new Error(`${option} est vide`);
+  return v;
+}
+const OPTIONS_CHEMIN = new Set(["--de", "--vers", "--racine", "--suivre", "--plan"]);
+
 function lireArguments(argv) {
   const sortie = { sec: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--sec") sortie.sec = true;
-    else if (["--de", "--vers", "--motif", "--racine", "--suivre"].includes(a)) { sortie[a.slice(2)] = argv[++i]; if (sortie[a.slice(2)] === undefined) throw new Error(`${a} sans valeur`); }
+    else if (["--de", "--vers", "--motif", "--racine", "--suivre", "--plan"].includes(a)) {
+      const v = argv[++i];
+      if (v === undefined) throw new Error(`${a} sans valeur`);
+      sortie[a.slice(2)] = OPTIONS_CHEMIN.has(a) ? cheminPropre(v, a) : v;
+    }
     else throw new Error(`argument inconnu : ${a}`);
   }
   return sortie;
+}
+
+/**
+ * Le mode lot (TF-2924) : `--plan <fichier>`, une ligne par livrable, « source<TAB>destination[<TAB>motif] » ; lignes vides et lignes en « # » ignorées, fins de ligne CRLF admises.
+ * TOUTES les lignes sont jugées avant le premier déplacement : une seule refusée, rien n'est déplacé. Ensuite chaque livrable se déplace et se trace comme par un appel seul
+ * (une entrée de trace par livrable, la traçabilité ne se regroupe pas) ; un échec en cours de lot défait ce livrable, s'arrête, et nomme ce qui est fait et ce qui reste.
+ */
+function lirePlan(fichier, motifCommun) {
+  if (!estFichier(resolve(fichier))) throw new Error(`le plan n'est pas un fichier existant : ${fichier}`);
+  const lignes = readFileSync(resolve(fichier), "utf8").split(/\r?\n/);
+  const plan = [];
+  lignes.forEach((brute, i) => {
+    if (!brute.trim() || brute.trim().startsWith("#")) return;
+    const [de, vers, motif] = brute.split("\t");
+    if (vers === undefined) throw new Error(`plan, ligne ${i + 1} : « source<TAB>destination » attendu, aucune tabulation lue`);
+    plan.push({ ligne: i + 1, de: cheminPropre(de, `plan ligne ${i + 1}, source`), vers: cheminPropre(vers, `plan ligne ${i + 1}, destination`), motif: (motif || "").trim() || motifCommun });
+  });
+  if (!plan.length) throw new Error(`le plan ${fichier} ne porte aucune ligne à renommer`);
+  return plan;
 }
 
 /**
@@ -139,7 +178,8 @@ function suivre(args) {
   return estFichier(r.complet) ? 0 : 1;
 }
 
-function renommer(args) {
+/** Juge un renommage sans rien toucher ; rend ce qu'il faut pour l'exécuter, ou lève. */
+function preparer(args) {
   if (!args.de || !args.vers) throw new Error("--de et --vers sont exigés (usage en tête du script)");
   const source = resolve(args.de);
   if (!estFichier(source)) throw new Error(`la source n'est pas un fichier existant : ${args.de} (un dossier entier ne se renomme pas ici)`);
@@ -161,11 +201,49 @@ function renommer(args) {
   const canal = canalDeTrace(racine);
   const paires = [{ de: source, vers: destination }, ...compagnons];
   const deplaces = paires.map((p) => ({ ancien: relatif(racine, p.de), nouveau: relatif(racine, p.vers) }));
-  if (args.sec) {
-    console.log(`À BLANC — ${deplaces.length} fichier(s) à déplacer, trace : ${canal.libelle}`);
-    for (const d of deplaces) console.log(`  ${d.ancien} → ${d.nouveau}`);
-    return 0;
+  return { racine, canal, paires, deplaces, motif };
+}
+
+function aBlanc({ canal, deplaces }) {
+  console.log(`À BLANC — ${deplaces.length} fichier(s) à déplacer, trace : ${canal.libelle}`);
+  for (const d of deplaces) console.log(`  ${d.ancien} → ${d.nouveau}`);
+}
+
+function renommer(args) {
+  const prep = preparer(args);
+  if (args.sec) { aBlanc(prep); return 0; }
+  executer(prep);
+  console.log(`RENVOI : \`node ${versSlash(fileURLToPath(import.meta.url))} --suivre "${prep.deplaces[0].ancien}"\` rend le chemin courant ; la ligne « Livré : » de la restitution lie le NOUVEAU chemin, le hook de restitution suit l'ancien.`);
+  return 0;
+}
+
+function renommerLot(args) {
+  if (args.de || args.vers) throw new Error("--plan s'emploie sans --de ni --vers : chaque ligne du plan porte sa source et sa destination");
+  const plan = lirePlan(args.plan, (args.motif || "").trim());
+  const preps = [], refus = [];
+  for (const l of plan) {
+    try { preps.push({ ligne: l.ligne, ...preparer({ de: l.de, vers: l.vers, motif: l.motif, racine: args.racine }) }); }
+    catch (e) { refus.push(`ligne ${l.ligne} : ${e.message}`); }
   }
+  // Deux lignes qui visent la même destination, ou déplacent le même fichier, se contrediraient : le jugement ligne par ligne ne le voit pas.
+  const vues = new Map();
+  for (const p of preps) for (const c of p.paires) for (const [cle, quoi] of [[c.vers.toLowerCase(), "destination"], [c.de.toLowerCase(), "source"]]) {
+    const k = `${quoi}:${cle}`;
+    if (vues.has(k)) refus.push(`lignes ${vues.get(k)} et ${p.ligne} : même ${quoi} (${relatif(p.racine, quoi === "source" ? c.de : c.vers)})`);
+    else vues.set(k, p.ligne);
+  }
+  if (refus.length) throw new Error(`plan refusé, rien n'est déplacé — ${refus.length} refus :\n  ${refus.join("\n  ")}`);
+  if (args.sec) { for (const p of preps) aBlanc(p); console.log(`À BLANC — plan de ${preps.length} livrable(s), toutes les lignes jugées recevables`); return 0; }
+  let faits = 0;
+  for (const p of preps) {
+    try { executer(p); faits++; }
+    catch (e) { throw new Error(`plan arrêté à la ligne ${p.ligne} : ${e.message}\n  faits : ${faits} livrable(s) sur ${preps.length}, tracés ; reste : ${preps.length - faits}, à partir de la ligne ${p.ligne}`); }
+  }
+  console.log(`PLAN : ${faits} livrable(s) renommé(s) et tracé(s) sur ${preps.length} ; \`--suivre <ancien chemin>\` rend le chemin courant de chacun.`);
+  return 0;
+}
+
+function executer({ racine, canal, paires, deplaces, motif }) {
   const suivi = suivis(racine, paires.map((p) => p.de));
   const faits = [];
   const defaire = () => { for (const f of faits.reverse()) { try { if (f.git) execFileSync("git", ["-C", racine, "mv", "--", relatif(racine, f.vers), relatif(racine, f.de)], { stdio: "ignore" }); else renameSync(f.vers, f.de); } catch { /* défaire au mieux */ } } };
@@ -184,14 +262,12 @@ function renommer(args) {
   }
   console.log(`RENOMMÉ : ${deplaces[0].ancien} → ${deplaces[0].nouveau}${deplaces.length > 1 ? ` (+ ${deplaces.length - 1} compagnon${deplaces.length > 2 ? "s" : ""})` : ""}`);
   console.log(`TRACE : ${canal.libelle}`);
-  console.log(`RENVOI : \`node ${versSlash(fileURLToPath(import.meta.url))} --suivre "${deplaces[0].ancien}"\` rend le chemin courant ; la ligne « Livré : » de la restitution lie le NOUVEAU chemin, le hook de restitution suit l'ancien.`);
-  return 0;
 }
 
 if (process.argv[1] && resolve(process.argv[1]).toLowerCase() === resolve(fileURLToPath(import.meta.url)).toLowerCase()) {
   try {
     const args = lireArguments(process.argv.slice(2));
-    process.exit(args.suivre ? suivre(args) : renommer(args));
+    process.exit(args.suivre ? suivre(args) : args.plan ? renommerLot(args) : renommer(args));
   } catch (e) {
     console.error(`renommer-livrable : ${e.message}`);
     process.exit(1);
