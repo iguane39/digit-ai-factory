@@ -250,6 +250,15 @@ ok(!eH2.ids.has("J-07") && Boolean(eH2.progression.historique_lu_le), "J-07, rou
     return avec[0] === "A-J07" && !sans.includes("A-J07");
   });
 
+  // Le premier tour servi ne prend pas au relevé d'ouverture la question unique du poste vierge : le relevé, asynchrone, la pose
+  // encore quand il calcule après le premier message (sans quoi la question se perdait pour un nouvel utilisateur qui écrit vite).
+  essai("mandat 30/11 — poste vierge : le premier tour servi laisse la question unique au relevé d'ouverture (rouge : elle se perdait)", () => {
+    const dV = join(base, "poste-vierge-premier-tour");
+    const s = a("servirPremierTour", { pilot, cwd: vide, racine: vide, dir: dV, aujourdhui: AUJ });
+    const ensuite = calculer({ pilot, cwd: vide, racine: vide, dir: dV, ecrire: false });
+    return s.lignes.length >= 1 && ensuite.poser_question === true && lignesReleve(ensuite).some((l) => /Poste vierge/.test(l));
+  });
+
   // Recettes 6, 9 : servir au premier tour, mémoire des vues, coupure.
   const posteA = join(base, "poste-astuces");
   const servir = (dir, plus = {}) => a("servirPremierTour", { pilot, cwd: neuf, racine, dir, aujourdhui: AUJ, ...plus });

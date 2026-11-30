@@ -596,6 +596,8 @@ export function servirPremierTour({ pilot = PILOT_PAR_DEFAUT, cwd = process.cwd(
     const f = fusionner(relue, e.progression);
     f.niveau = e.progression.niveau; f.note = noteSur100(f.jalons.length);
     if (e.progression.mise_a_jour) f.mise_a_jour = e.progression.mise_a_jour;
+    // La question unique du poste vierge reste au relevé d'ouverture, qui la pose : la noter ici la lui ferait taire.
+    if (!relue.question_posee_le) delete f.question_posee_le;
     coupees = astucesCoupees(f);
     if (!coupees) {
       choix = astucesEligibles(catalogue, { niveau: e.niveau, ids: e.ids, vues: new Set((f.astuces_vues || []).map((v) => v.id)), aujourdhui, pilot, env })[0] || null;
