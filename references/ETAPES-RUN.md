@@ -346,6 +346,18 @@ du porteur du 30/11/2026) ; un audit joué avant ou sans lui se rattrape par
 `output\` du produit** (règle 16), ce qui est un geste explicite et non un effet de bord
 de l'audit.
 
+**Une remédiation après un audit rejoue la boucle de tests (TF-2931, consigne du porteur du
+30/11/2026).** Quel que soit le run qui la porte (run de produit, mandat, conseil, intention
+`remediation` de forge-development), une remédiation issue d'un audit change le code : elle se
+clôt par forge-tests joué sur le produit avec `--livrables`. La stratégie de tests est
+construite si le produit n'en a pas, complétée sinon. Les jeux de tests, les données et les
+cas sont exécutés, puis le Dashboard tests s'écrit dans `output\` du produit. Deux contrôles
+tiennent la règle chez forge-audit. `verifier-remediation.mjs <rapport> --status <suivi.json>`
+refuse la clôture tant que `boucle_tests.dashboard` ne cite pas un Dashboard tests daté du
+jour de l'audit ou après ; un écart s'y déclare, motivé. Au prochain audit, `build-rapport.mjs
+--copie-output <output\05-audits du produit>` embarque d'office le plus récent Dashboard tests
+de `output\` dans l'onglet Tests du rapport.
+
 **Une recette qui consomme un état borné se rejoue (TF-2438, TF-2466, 13/11/2026).** Avant le premier audit,
 le pilot joue `node oracles\oracle-recette-rejouable.mjs <racine-produit>` sur le produit. Exit 0 : aucune recette
 ne nomme un budget, un quota ou une fenêtre glissante sans le déclarer, ou chacune porte sa ligne `Rejeu :`.

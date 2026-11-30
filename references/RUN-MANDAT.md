@@ -129,7 +129,9 @@ MEP — et le run Produit-10 a dû improviser ce que cette page encode désormai
   raconté en prose ailleurs qu'au ledger n'est pas vu.
 - Pas de MEP ni de GO production — la remise du livrable EST la fin du run ; le seul
   gate humain est celui que le mandat déclare.
-- Pas de boucle de fermeture forge-tests — les oracles du domaine tiennent ce rôle.
+- Pas de boucle de fermeture forge-tests — les oracles du domaine tiennent ce rôle. Sauf
+  quand le mandat remédie un produit après un audit : la boucle de tests se rejoue alors et
+  son Dashboard tests entre au prochain rapport d'audit (`ETAPES-RUN.md`, étape 5, TF-2931).
 
 Contrat « prêt à remettre » (tous mesurables) : conformité JOUÉE — PASS sur projet né
 sous la doctrine, verdict consigné + écarts antérieurs déclarés sur existant (TF-0266) ·
