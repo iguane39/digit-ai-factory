@@ -98,6 +98,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Étude - Relecteurs a angle distinct - 20261122b.md` | fichier | 31,7 Ko | Étude d'opportunité — Relecteurs à angle distinct — 20261122b |
 | `Digit-AI - Étude - Securite par defaut de bout en bout - 20261106a.json` | fichier | 19,2 Ko | JSON |
 | `Digit-AI - Étude - Securite par defaut de bout en bout - 20261106a.md` | fichier | 98,4 Ko | Étude — Sécurité par défaut de bout en bout — 20261106a |
+| `Digit-AI - Étude - Serveur MCP livré avec chaque produit - 20261130k.md` | fichier | 20,8 Ko | Étude d'opportunité — Serveur MCP livré avec chaque produit — 20261130k |
 | `Digit-AI - Étude - Skill de tri de sujets - 20261102c.md` | fichier | 10,7 Ko | Étude d'opportunité — un skill pour trier une liste de sujets avant de payer des études —  |
 | `Digit-AI - Étude - Skill PDF de la Factory - 20261030a.md` | fichier | 14,2 Ko | Étude d'opportunité — skill PDF de la Factory — 20261030a |
 | `Digit-AI - Étude - Skills servis par MCP pour la Factory - 20261130g.md` | fichier | 18,1 Ko | Étude d'opportunité — Skills servis par MCP pour la Factory — 20261130g |
@@ -115,6 +116,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Inventaire - Fonctionnalites Cloudflare GitHub Supabase - 20261028a.md` | fichier | 190,2 Ko | Inventaire — fonctionnalités de Cloudflare, GitHub et Supabase (28/10/2026) |
 | `Digit-AI - Inventaire - Protections GitHub des depots publics - 20261028a.md` | fichier | 5,1 Ko | Inventaire — protections GitHub des 14 dépôts publics de la Factory (28/10/2026) |
 | `Digit-AI - Note - Codex et Gemini en ligne de commande installes et configures - 20261121d.md` | fichier | 11,0 Ko | Codex et Gemini en ligne de commande : installés et configurés |
+| `Digit-AI - Note - Essai de Fable 5.2 en conseiller de Sonnet 5.5 - 20261130l.md` | fichier | 4,8 Ko | Note — essai de Fable 5.2 en conseiller de Sonnet 5.5 — 20261130l |
 | `Digit-AI - Note - Essai de MarkItDown sur 3 entrants bureautiques - 20261103a.md` | fichier | 6,0 Ko | Digit-AI - Note : essai de MarkItDown sur 3 entrants bureautiques |
 | `Digit-AI - Note - Essai des regles i-have-adhd contre nos regles d ecriture - 20261102g.md` | fichier | 3,9 Ko | Essai — les 10 règles du skill i-have-adhd contre nos règles d'écriture — 20261102g |
 | `Digit-AI - Note - Essai du skill logo-design-skill sur un produit en construction - 20261103b.md` | fichier | 6,3 Ko | Digit-AI - Note : essai du skill logo-design-skill sur un produit en construction |
@@ -164,4 +166,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md` | fichier | 20,0 Ko | Revue — prompt de tri des sujets TikTok et de skill, passé au crible L99 — 02/11/2026 |
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` | fichier | 9,2 Ko | JSON |
 
-_144 fichier(s), 3 sous-dossier(s)_
+_146 fichier(s), 3 sous-dossier(s)_
