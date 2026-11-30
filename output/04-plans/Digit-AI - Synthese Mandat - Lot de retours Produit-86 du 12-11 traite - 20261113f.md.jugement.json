@@ -1,0 +1,8 @@
+{
+ "format": "pilot/jugement@1",
+ "fichier": "Digit-AI - Synthese Mandat - Lot de retours Produit-86 du 12-11 traite - 20261113f.md",
+ "empreinte": "c9f3298407e8b11cddb00ad017d146dca61fd31cb495bcafa5797c870adbe5e7",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-30T13:54:20.790Z",
+ "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
+}

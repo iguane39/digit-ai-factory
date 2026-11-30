@@ -1,8 +1,8 @@
 {
  "format": "pilot/jugement@1",
  "fichier": "Digit-AI - Synthese Conseil - Parcours d accueil niveau suivi et note sur 100 - 20261121i.md",
- "empreinte": "edbdd7c77e5c15366e9b7555b4f4f76675eb845cf3e205ba14d4dd68b3d0df30",
+ "empreinte": "b7b4badefcf7bb5ee44f0461a7d612bea12fb720b98009245308b35fe468895b",
  "methode": "sha256/lf",
- "scelle_le": "2026-11-21T11:16:23.447Z",
+ "scelle_le": "2026-11-30T13:54:18.426Z",
  "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
 }

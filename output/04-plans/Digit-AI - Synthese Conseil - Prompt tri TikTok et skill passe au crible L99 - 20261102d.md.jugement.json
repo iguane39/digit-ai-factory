@@ -1,0 +1,8 @@
+{
+ "format": "pilot/jugement@1",
+ "fichier": "Digit-AI - Synthese Conseil - Prompt tri TikTok et skill passe au crible L99 - 20261102d.md",
+ "empreinte": "92bb360fd2859e0d2462599aa36c1b0bd86739348760709dc29e5a71a1549695",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-30T13:54:19.973Z",
+ "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
+}
