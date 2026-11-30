@@ -43,7 +43,7 @@ const ECHEC = new Set(["failure", "timed_out", "startup_failure"]);
 export function cheminTrace(pilot) {
   if (process.env.FORGE_TRACE_WORKFLOWS) return process.env.FORGE_TRACE_WORKFLOWS;
   // Métadonnées LOCALES de git : rien de suivi, rien de publié (même place que la trace des gestes d'avant relevé).
-  const r = spawnSync("git", ["rev-parse", "--git-common-dir"], { encoding: "utf8", cwd: pilot });
+  const r = spawnSync("git", ["rev-parse", "--git-common-dir"], { encoding: "utf8", cwd: pilot, windowsHide: true });
   const d = (r.stdout || "").trim();
   return join(d ? (d.startsWith("/") || /^[A-Za-z]:/.test(d) ? d : join(pilot, d)) : join(pilot, ".claude"), "digit-ai-workflows-heberges.json");
 }
@@ -61,13 +61,15 @@ export function pidVivant(pid) {
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; }
 }
 
-/** `gh` réel, ou le script que `FORGE_GH_SCRIPT` désigne (recette seulement : un faux `gh`, jamais le réseau). */
+/** `gh` réel, ou le script que `FORGE_GH_SCRIPT` désigne (recette seulement : un faux `gh`, jamais le réseau).
+ * `windowsHide` est obligatoire ici : ce module tourne DÉTACHÉ (sans console), et sous Windows un programme
+ * console lancé sans lui ouvre sa propre fenêtre noire, titrée du chemin de gh.exe (constaté le 30/11/2026). */
 export function lanceurGh(args, { cwd } = {}) {
   const faux = process.env.FORGE_GH_SCRIPT;
-  return faux ? spawnSync(process.execPath, [faux, ...args], { encoding: "utf8", timeout: DELAI_GH_MS, cwd })
-    : spawnSync("gh", args, { encoding: "utf8", timeout: DELAI_GH_MS, cwd });
+  return faux ? spawnSync(process.execPath, [faux, ...args], { encoding: "utf8", timeout: DELAI_GH_MS, cwd, windowsHide: true })
+    : spawnSync("gh", args, { encoding: "utf8", timeout: DELAI_GH_MS, cwd, windowsHide: true });
 }
-const lanceurGit = (args, cwd) => spawnSync("git", args, { encoding: "utf8", cwd, timeout: 10000 });
+const lanceurGit = (args, cwd) => spawnSync("git", args, { encoding: "utf8", cwd, timeout: 10000, windowsHide: true });
 
 /** « propriétaire/dépôt » d'une adresse GitHub (https ou ssh), ou null pour tout autre hébergeur. */
 export function slugGithub(url) {

@@ -236,6 +236,13 @@ try {
     vrai(leve && /boum/.test(leve.message), "l'erreur du relevé doit remonter");
     vrai(!existsSync(`${tr3}.verrou`) && !existsSync(tr3), "verrou ou trace laissés après l'erreur");
   });
+  check(25, "ROUGE si oublié — chaque spawnSync du module porte windowsHide (relevé détaché : sans lui, gh.exe et git.exe ouvrent une fenêtre noire sous Windows)", () => {
+    const src = readFileSync(new URL("./releve-workflows-heberges.mjs", import.meta.url), "utf8");
+    const appels = src.split("\n").filter((l) => /spawnSync\(/.test(l) && !/^\s*(import|\/\/|\*)/.test(l));
+    vrai(appels.length >= 4, `appels attendus au moins 4, lus ${appels.length}`);
+    const nus = appels.filter((l) => !/windowsHide:\s*true/.test(l));
+    egal(nus.map((l) => l.trim()), [], "appels sans windowsHide");
+  });
 } finally { try { rmSync(base, { recursive: true, force: true }); } catch { /* toléré */ } }
 
 if (filtre.actif) { const c = conclureFiltre("releve-workflows-heberges", filtre, echecs); (c.code === 0 ? console.log : console.error)(c.ligne); process.exit(c.code); }
