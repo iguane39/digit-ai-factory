@@ -29,6 +29,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Prompt - Competences OpenAI et Gemini dans la Factory - 20261103i.md` | fichier | 16,5 Ko | Prompt — Décider s'il faut des compétences OpenAI et Gemini dans la Factory, et lesquelles |
 | `Digit-AI - Prompt - Competences Supabase dans les forges - 20261016b.md` | fichier | 10,0 Ko | Prompt — Ajouter les compétences Supabase aux forges, sur le modèle d'Azure et de Databric |
 | `Digit-AI - Prompt - Competences Supabase dans les forges - 20261016b.md.boucle.json` | fichier | 3,2 Ko | JSON |
+| `Digit-AI - Prompt - Mandat boussole au premier tour et astuces - 20261130d.md` | fichier | 21,8 Ko | Prompt — boussole au premier tour d'une session neuve et astuce « Le saviez-vous ? » |
 | `Digit-AI - Prompt - Plan de mise a jour des competences - 20261121j.md` | fichier | 14,5 Ko | Plan de mise à jour des compétences de la Factory, rattrapage des produits compris |
 | `Digit-AI - Prompt - Serie d animations de la Factory - 20261109g.md` | fichier | 15,0 Ko | Série d'animations « La Factory Digit-AI en action » : cadrage et cinq épisodes |
 | `Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102g.md` | fichier | 22,1 Ko | Prompt — construire le skill make-it-better et sa page de versions |
@@ -277,4 +278,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` | fichier | 4,4 Ko | Synthèse Mandat — trois chantiers fusionnés sur quatre : écrits à un tiers rejoués au lieu |
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 
-_256 fichier(s), 4 sous-dossier(s)_
+_257 fichier(s), 4 sous-dossier(s)_
