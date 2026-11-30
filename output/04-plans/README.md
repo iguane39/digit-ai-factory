@@ -175,7 +175,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - L99 agent nocturne et skill VS Code - 20261021a.md` | fichier | 9,8 Ko | Synthèse Mandat — prompt de l'agent nocturne amélioré : skill dans VS Code, liste de modif |
 | `Digit-AI - Synthese Mandat - L99 cible oeil critique retravaillee - 20261026c.md` | fichier | 10,8 Ko | Synthèse Mandat — prompt « retravaille la cible » analysé : contrôles par forge et par cap |
 | `Digit-AI - Synthese Mandat - Largeur des gabarits de lecture corrigee - 20261103e.md` | fichier | 5,0 Ko | Synthèse Mandat — les 18 gabarits de lecture tiennent la règle de largeur, D-154 exécutée  |
-| `Digit-AI - Synthese Mandat - Liens morts d output repares - 20261130d.md` | fichier | 6,4 Ko | Synthèse Mandat — liens morts d'output réparés, 30/11/2026 |
+| `Digit-AI - Synthese Mandat - Liens morts d output repares - 20261130g.md` | fichier | 6,4 Ko | Synthèse Mandat — liens morts d'output réparés, 30/11/2026 |
 | `Digit-AI - Synthese Mandat - Lot de retours Produit-86 du 12-11 traite - 20261113f.md` | fichier | 7,8 Ko | Synthèse Mandat — lot de retours Produit-86 du 12/11 traité, oracle-dast 0.3.0, 13/11/2026 |
 | `Digit-AI - Synthese Mandat - Lots refuses remontes et fusion des postes - 20261121p.md` | fichier | 7,1 Ko | Synthèse Mandat — A3 (lots refusés remontés au producteur) et A4 (publication après fusion |
 | `Digit-AI - Synthese Mandat - Lots refuses traites huit corrections - 20261004b.md` | fichier | 7,4 Ko | Synthèse Mandat — votre décision D-57 (a) est exécutée : les 2 lots de Produit-02 sont ent |
