@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 769 livrable(s) courant(s), 8 archivé(s), 7 famille(s).
+**État** : 771 livrable(s) courant(s), 8 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -317,6 +317,8 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130a.md.boucle.json | — | 42.6 Ko | `03-etudes/Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130a.md.boucle.json` |
 | Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130b.md | 20261130b | 36.4 Ko | `03-etudes/Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130b.md` |
 | Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130b.md.boucle.json | — | 42.6 Ko | `03-etudes/Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130b.md.boucle.json` |
+| Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130c.md | 20261130c | 45.4 Ko | `03-etudes/Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130c.md` |
+| Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130c.md.boucle.json | — | 42.3 Ko | `03-etudes/Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130c.md.boucle.json` |
 | Digit-AI - Revue - Prompt competences OpenAI et Gemini passe au crible L99 - 20261103c.md | 20261103c | 20.6 Ko | `03-etudes/Digit-AI - Revue - Prompt competences OpenAI et Gemini passe au crible L99 - 20261103c.md` |
 | Digit-AI - Revue - Prompt competences OpenAI et Gemini passe au crible L99 - 20261103c.md.boucle.json | — | 10.6 Ko | `03-etudes/Digit-AI - Revue - Prompt competences OpenAI et Gemini passe au crible L99 - 20261103c.md.boucle.json` |
 | Digit-AI - Revue - Prompt pentest automatise de bout en bout passe au crible L99 - 20261102j.md | 20261102j | 56.1 Ko | `03-etudes/Digit-AI - Revue - Prompt pentest automatise de bout en bout passe au crible L99 - 20261102j.md` |
