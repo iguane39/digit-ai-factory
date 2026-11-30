@@ -1,7 +1,7 @@
 {
   "schema": "pilot/modeles-en-service@1",
-  "version": "1.3.0",
-  "date": "2026-10-18",
+  "version": "1.4.0",
+  "date": "2026-11-30",
   "pourquoi": "Loi transverse n° 4 : la génération de modèles est une donnée volatile. Elle vivait en prose au §4 de CONTRAT-INTERFACE.md, épinglée le 2026-08-10 et révisée seulement « à chaque changement de famille » : Fable 5.1, servie au pilotage dès le 02/09, et Opus 5.5, servie depuis le 23/09, n'ont déclenché aucune révision. Décision humaine D-1 (a) du 25/09/2026 : suivre par nom de famille, et mesurer la version servie.",
   "decision": "D-1 (a) du 2026-09-25, posée par la synthèse output/04-plans/2026-09/Digit-AI - Synthese Conseil - Agents nouvelles versions modeles - 20260924b.md",
   "regle": "Un rôle se désigne par son NOM DE FAMILLE (fable, opus, sonnet, haiku), jamais par un identifiant : le nom suit la dernière version. Toute version servie absente de ce référentiel déclenche le re-test de la règle de challenge (CONTRAT-INTERFACE.md §4) et une mise à jour datée de ce fichier. Juge : oracles/oracle-modeles-en-service.mjs, joué à chaque ouverture de session du pilot par oracles/hook-ouverture.mjs.",
@@ -25,14 +25,19 @@
       "quoi": "claude-sonnet-5-5 répond aux sous-agents du poste depuis le 2026-10-03 (première réponse 15:58 UTC) ; claude-sonnet-5 plus servie depuis le 2026-10-02",
       "ou": "transcripts de session de Claude Code du poste DESKTOP-ULTRA7, champ message.model ; oracle-modeles-en-service MS2 du 2026-10-15",
       "lu_le": "2026-10-15"
+    },
+    {
+      "quoi": "claude-fable-5-2 servie en conseiller de Sonnet 5.5 depuis le 2026-11-30 (Claude Code 2.1.321 au moins) ; claude-haiku-5-5 servie aux sous-agents du poste depuis le 2026-10-29",
+      "ou": "https://code.claude.com/docs/en/advisor et https://www.anthropic.com/claude-fable-and-mythos-5-2 ; transcriptions des 2 profils du poste, champ message.model et clés modelUsage des résultats `claude -p` ; oracle-modeles-en-service MS2 du 2026-11-30",
+      "lu_le": "2026-11-30"
     }
   ],
   "generation_courante": {
     "fable": {
-      "nom": "Claude Fable 5.1",
-      "identifiant": "claude-fable-5-1",
-      "courante_depuis": "2026-09-02",
-      "source_de_la_date": "premier pilotage déclaré en Fable 5.1 : synthèse 20260902a, commit d3e340e du pilot"
+      "nom": "Claude Fable 5.2",
+      "identifiant": "claude-fable-5-2",
+      "courante_depuis": "2026-11-30",
+      "source_de_la_date": "première réponse servie relevée sur le poste : conseiller de Sonnet 5.5 (`--advisor claude-fable-5-2`, Claude Code 2.1.326), clé modelUsage d'une sonde de l'essai D-254 (b), 2026-11-30T16:35Z ; aucune session de pilotage en Fable 5.2 relevée à cette date (note output/03-etudes/Digit-AI - Note - Essai de Fable 5.2 en conseiller de Sonnet 5.5 - 20261130l.md)"
     },
     "opus": {
       "nom": "Claude Opus 5.5",
@@ -47,10 +52,10 @@
       "source_de_la_date": "première réponse servie relevée dans les transcriptions du poste (2026-10-03T15:58Z), signalée par oracle-modeles-en-service MS2 et datée le 2026-10-15 (D-1 (a) du 15/10/2026)"
     },
     "haiku": {
-      "nom": "Claude Haiku 4.5",
-      "identifiant": "claude-haiku-4-5",
-      "courante_depuis": "2026-08-10",
-      "source_de_la_date": "épinglage de la génération courante au §4 de CONTRAT-INTERFACE.md"
+      "nom": "Claude Haiku 5.5",
+      "identifiant": "claude-haiku-5-5",
+      "courante_depuis": "2026-10-29",
+      "source_de_la_date": "première réponse servie relevée dans les transcriptions du poste (2026-10-29T17:59Z, un sous-agent du pilot), signalée par oracle-modeles-en-service MS2 et datée le 2026-11-30 : 3 517 réponses relevées sur les 2 profils à cette date"
     }
   },
   "versions_anterieures": [
@@ -68,12 +73,22 @@
       "identifiant": "claude-sonnet-5",
       "suivie_par": "claude-sonnet-5-5",
       "courante_du": "2026-08-10"
+    },
+    {
+      "identifiant": "claude-fable-5-1",
+      "suivie_par": "claude-fable-5-2",
+      "courante_du": "2026-09-02"
+    },
+    {
+      "identifiant": "claude-haiku-4-5",
+      "suivie_par": "claude-haiku-5-5",
+      "courante_du": "2026-08-10"
     }
   ],
   "re_test_regle_de_challenge": {
     "statut": "du",
     "depuis": "2026-09-25",
-    "declencheur": "Fable 5 vers Fable 5.1 et Opus 5 vers Opus 5.5, servies sans révision du tableau de routage ; puis Sonnet 5 vers Sonnet 5.5, servie depuis le 2026-10-03",
+    "declencheur": "Fable 5 vers Fable 5.1 et Opus 5 vers Opus 5.5, servies sans révision du tableau de routage ; puis Sonnet 5 vers Sonnet 5.5, servie depuis le 2026-10-03 ; puis Haiku 4.5 vers Haiku 5.5, servie depuis le 2026-10-29, et Fable 5.1 vers Fable 5.2, servie en conseiller depuis le 2026-11-30 (datées le 2026-11-30, action A-2 de la synthèse 20261130h)",
     "protocole": "CONTRAT-INTERFACE.md §4 bis : au premier run ou à la première campagne qui porte 2 tranches comparables, une tranche par modèle, coût comparé à qualité égale",
     "clos_par": null,
     "clos_en_partie": {
