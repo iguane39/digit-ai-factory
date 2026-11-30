@@ -3403,6 +3403,64 @@ function juger(texte, cheminJuge = null) {
       + "Sans moyen de reprise, personne ne reprendra l'action : elle est `manuelle_utilisateur`, avec sa raison (TF-2642).");
   }
 
+  // ---- S175 (30/11/2026, demande du porteur) — LA RESTITUTION SE CLÔT PAR LA RÉPONSE RECOMMANDÉE ---------------------------------------------
+  //
+  // LE FAIT. Après chaque réponse, Claude Code propose en gris dans la zone de saisie la réponse que l'utilisateur taperait sans doute, qu'il accepte
+  // par Tab. Elle est écrite par le modèle de la session sous une consigne fixe (lue dans `claude.exe` de l'extension 2.1.332 : « Suggest what the user
+  // might naturally type next », 2 à 12 mots, une phrase ; « Claude offers options → suggest the one the user would likely pick »). Aucun réglage ni hook
+  // n'en fixe le texte. Le porteur, le 30/11/2026, mot pour mot : « Est-ce que tu peux les préremplir systématiquement avec la liste des décisions
+  // recommandées ainsi que les actions préconisées afin que l'utilisateur gagner du temps sur le prochain tour ? », puis « ajoute la ligne. Ne provoque
+  // pas d'erreurs si un utilisateur passe par un autre outil que VS Code et que cette ligne ne peut pas être affichée. »
+  // LA RÈGLE. Quand le bloc 3 pose une décision à options ou que le bloc 8 porte une action `auto_ia` à lancer, la DERNIÈRE ligne de la restitution est
+  // « Réponse recommandée : <sélecteurs> » : la lettre recommandée collée au numéro de chaque décision posée (« 247a », la forme que lit `hook-lexique`),
+  // puis les actions `auto_ia` que la session recommande de lancer (« A2, A3 »). 12 mots au plus, la borne de la suggestion. Le constat donne la ligne.
+  // TOUJOURS AVERTISSANTE, au statut AVERT : le verdict de l'oracle reste PASS et le hook la dit sous la réponse sans jamais refuser ; la ligne est du texte ordinaire, lisible dans tout outil ; un
+  // outil sans suggestion (terminal sans Tab, `claude -p`, Codex, page web) l'affiche telle quelle, et son absence n'arrête jamais un tour.
+  // NON JUGÉ : que les actions retenues soient les bonnes, ni que l'outil reprenne la ligne (la suggestion reste décidée par le modèle, et peut se taire).
+  {
+    // Le sélecteur d'une action, en tête de puce (« - **A-3** — ») ou de cellule de tableau (« | A-2 | »).
+    const RE_SELECTEUR_A175 = /(?:^\s*(?:[-*+]\s+)?|\|)\s*(?:\*\*|`)?\s*A\s*-?\s*(\d{1,3})\b/;
+    const RE_LIGNE175 =/^\s*(?:[*_]{1,2})?R[ée]ponse recommand[ée]e(?:[*_]{1,2})?\s*:\s*(?:[*_]{1,2})?\s*(.*)$/i;
+    const numeroD175 = (g) => {
+      const m = /^(?:[>\s]*)(?:[-*+]\s+|#{2,6}\s*)?(?:\*\*)?\s*(?:d[ée]cision\s*(?:n[°ºo]\s*)?|D\s*-?\s*)(\d{1,4})\b/i.exec(g);
+      return m ? m[1] : null;
+    };
+    const lettreRecommandee175 = (g) => (/Recommandation\s*(?:\*\*)?\s*:?\s*(?:\*\*)?\s*:?\s*\(?\**\s*\(([a-z])\)/i.exec(g)
+      || /Recommandation[^(\n]{0,40}\(([a-z])\)/i.exec(g) || /\(([a-z])\)[^\n]{0,90}\brecommand[ée]/i.exec(g) || [])[1] || null;
+    const decisions175 = groupesDecisions.map((g) => ({ n: numeroD175(g), lettre: lettreRecommandee175(g) })).filter((d) => d.n);
+    const actions175 = groupes8
+      .filter((g) => /\bauto_ia\b/.test(g) && !/\bprogramm[ée]e\b/i.test(g))
+      .map((g) => (RE_SELECTEUR_A175.exec(g) || [])[1])
+      .filter(Boolean);
+    const selecteursA8 = new Set(groupes8.map((g) => (RE_SELECTEUR_A175.exec(g) || [])[1]).filter(Boolean));
+    // La ligne se prescrit en dernière position, mais seule sa PRÉSENCE se juge : une ligne ajoutée après elle (une trace, une
+    // mesure) ne la rend pas fausse, et la règle ne doit gêner personne (consigne du porteur du 30/11/2026). La dernière occurrence compte.
+    const lignes175 = texte.replace(/\s+$/, "").split("\n");
+    const derniere175 = [...lignes175].reverse().find((l) => RE_LIGNE175.test(l)) || "";
+    const proposee175 = "Réponse recommandée : " + [
+      ...decisions175.map((d) => `${d.n}${d.lettre || "<lettre>"}`),
+      ...actions175.map((a) => `A${a}`)].join(", ");
+    const avert175 = (message) => findings.push({ regle: "S175", statut: "AVERT", message });
+    const remede175 = " La ligne est du texte ordinaire : un outil sans suggestion l'affiche telle quelle, et la règle n'arrête jamais un tour (S175).";
+    if (!decisions175.length && !actions175.length) {
+      findings.push({ regle: "S175", statut: "SANS_OBJET", message: "aucune décision posée à options ni action `auto_ia` à lancer : pas de réponse à recommander" });
+    } else if (!derniere175) {
+      avert175(`la restitution pose ${decisions175.length} décision(s) et ${actions175.length} action(s) \`auto_ia\` à lancer sans se clore par la réponse recommandée. `
+        + `Termine-la par cette ligne, qui préremplit la zone de saisie de Claude Code (Tab pour l'accepter) : « ${proposee175} » — garde les actions que tu recommandes de lancer, 12 mots au plus.` + remede175);
+    } else {
+      const contenu175 = RE_LIGNE175.exec(derniere175)[1].replace(/[*_`]/g, " ");
+      const manquantes175 = decisions175.filter((d) => !new RegExp(`(?<![\\p{L}\\p{N}])(?:D-?)?${d.n}\\s*[a-z]\\b`, "iu").test(contenu175)).map((d) => `D-${d.n}`);
+      const inconnues175 = [...contenu175.matchAll(/(?<![\p{L}\p{N}])A\s*-?\s*(\d{1,3})\b/gu)].map((m) => m[1]).filter((n) => !selecteursA8.has(n)).map((n) => `A${n}`);
+      const mots175 = contenu175.split(/[\s,;]+/).filter(Boolean).length;
+      const defauts175 = [
+        ...(manquantes175.length ? [`décision(s) posée(s) absente(s) de la ligne, sans leur lettre : ${manquantes175.join(", ")}`] : []),
+        ...(inconnues175.length ? [`action(s) absente(s) du bloc 8 : ${inconnues175.join(", ")}`] : []),
+        ...(mots175 > 12 ? [`${mots175} sélecteurs, au-delà des 12 mots que la suggestion reprend`] : [])];
+      if (!defauts175.length) ok("S175", `la restitution se clôt par la réponse recommandée (${mots175} sélecteur(s))`);
+      else avert175(`la ligne « Réponse recommandée : » ne se reprend pas telle quelle : ${defauts175.join(" ; ")}. Ligne attendue : « ${proposee175} ».` + remede175);
+    }
+  }
+
   // ---- S30 (28/08/2026) — UNE DÉCISION SE SÉLECTIONNE, DONC ELLE PORTE UN NUMÉRO ------------
   //
   // LE RETOUR EST LA MESURE, mot pour mot : « Il n'y a pas de numéro sur les décisions, je ne
@@ -7920,6 +7978,38 @@ Aucun écart : la demande a été suivie à la lettre.
     if (!/TF-2642/.test(constatDe(r155a, "S155").message || "") || !/manuelle_utilisateur/.test(constatDe(r155a, "S155").message || ""))
       casse.push("S155 (TF-2642) : le constat doit nommer le moyen de reprise attendu et dire que sans lui l'action est `manuelle_utilisateur` : " + String(constatDe(r155a, "S155").message || "").slice(0, 200));
   }
+  }
+  // 30/11 — S175, LA RESTITUTION SE CLÔT PAR LA RÉPONSE RECOMMANDÉE, DANS SES SENS. La verte pose « Décision 1 » ((a) recommandé) et l'action `auto_ia` A-3.
+  // (a) La verte, sans la ligne : AVERT, verdict PASS (exit 0) et le constat donne la ligne « 1a, A3 ». (b) La ligne en dernière position : PASS. (c) La ligne
+  // suivie d'autres lignes : PASS, seule la présence se juge. (d) La décision absente de la ligne : AVERT qui nomme D-1. (e) Une action absente du bloc 8 : AVERT. (f) Ni décision ni
+  // action `auto_ia` : SANS_OBJET. (g) Plus de 12 sélecteurs : AVERT. Jamais FAIL : un outil sans suggestion affiche la ligne comme du texte (S175).
+  if (veut(175)) {
+    const constat175 = (r, regle) => { try { return (JSON.parse(r.stdout).findings || []).find((f) => f.regle === regle) || {}; } catch { return {}; } };
+    const jouer175 = (nom, contenu) => { const f = join(dir, nom); writeFileSync(f, contenu, "utf8"); return spawnSync(process.execPath, [moi, f], { encoding: "utf8" }); };
+    const LIGNE = "Réponse recommandée : 1a, A3";
+    const r175a = jouer175("s175-sans-ligne.md", verte);
+    const r175b = jouer175("s175-ligne-finale.md", verte + "\n" + LIGNE + "\n");
+    const r175c = jouer175("s175-ligne-pas-finale.md", verte.replace("## 9. Traces", LIGNE + "\n\n## 9. Traces"));
+    const r175d = jouer175("s175-decision-absente.md", verte + "\nRéponse recommandée : A3\n");
+    const r175e = jouer175("s175-action-inconnue.md", verte + "\nRéponse recommandée : 1a, A3, A9\n");
+    const r175f = jouer175("s175-sans-objet.md", verte.replace(/## 3\. Décisions attendues[\s\S]*?## 4\./, "## 3. Décisions attendues\nRien n'attend de décision.\n\n## 4.")
+      .replace("TF-0222 (auto_ia)", "TF-0222 (manuelle_dev)"));
+    const r175g = jouer175("s175-trop-long.md", verte + "\nRéponse recommandée : 1a, A1, A2, A3, A1, A2, A3, A1, A2, A3, A1, A2, A3\n");
+    if (!verte.includes("## 9. Traces") || !/TF-0222 \(auto_ia\)/.test(verte)) casse.push("S175 : la verte n'a plus son bloc 9 ou son action `auto_ia` A-3 — le cas ne prouve plus rien");
+    for (const [r, statut, quoi] of [
+      [r175a, "AVERT", "une restitution qui pose une décision et une action `auto_ia` sans la ligne n'est pas signalée"],
+      [r175b, "PASS", "la ligne en dernière position est accusée"],
+      [r175c, "PASS", "la ligne suivie d'autres lignes est accusée, alors que seule sa présence se juge"],
+      [r175d, "AVERT", "la ligne qui omet la décision posée passe"],
+      [r175e, "AVERT", "la ligne qui cite une action absente du bloc 8 passe"],
+      [r175f, "SANS_OBJET", "une restitution sans décision ni action `auto_ia` est jugée"],
+      [r175g, "AVERT", "une ligne de plus de 12 sélecteurs passe"],
+    ]) if (constat175(r, "S175").statut !== statut)
+      casse.push(`S175 (réponse recommandée, 30/11) : ${quoi} — attendu ${statut} : ` + String(constat175(r, "S175").statut + " " + (constat175(r, "S175").message || "sortie illisible")).slice(0, 220));
+    if (r175a.status !== 0) casse.push("S175 : l'absence de la ligne ne doit jamais faire échouer l'oracle (statut AVERT, verdict PASS) : exit " + r175a.status);
+    if (!/Réponse recommandée : 1a, A3/.test(constat175(r175a, "S175").message || ""))
+      casse.push("S175 : le constat doit donner la ligne à écrire, « Réponse recommandée : 1a, A3 » : " + String(constat175(r175a, "S175").message || "").slice(0, 200));
+    if (!/D-1\b/.test(constat175(r175d, "S175").message || "")) casse.push("S175 : le constat doit nommer la décision absente de la ligne (D-1) : " + String(constat175(r175d, "S175").message || "").slice(0, 200));
   }
   // 29/10 — S88, « DE QUOI S'AGIT-IL » DIT CE QU'EST L'OBJET AVANT SON NOM INTERNE (TF-1979), DANS SES SENS. Le champ de FORMAT_B est la forme de référence : S88 PASS. (a) Rouge :
   // le champ s'ouvre par `forge_tests@1.12.0`, sans glose — le nom avant la raison d'être. (b) Vert : le MÊME nom suivi de sa glose (« , la version … qui corrige … »). (c) Vert : la raison

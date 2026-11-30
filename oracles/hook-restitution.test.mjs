@@ -104,6 +104,8 @@ const BON = `La mise à jour demandée est en place et vérifiée : le poste rep
   - où : répondre \`(a)\` ou \`(b)\` au bloc 3 de ce message.
   - si rien n'est fait : le poste reste sur la version d'hier et toutes les suites attendent.
 - manuelle_dev : aucune.
+
+Réponse recommandée : 1a, A1
 `;
 
 const transcript = (texteFinal, outils) => [
@@ -1095,7 +1097,7 @@ try {
     for (const m of ["détaille", "TF-1851 détaille ce point", "dans l'étape 3 détaille le plan", "bloc 3 détaille", "A-3 détaille", "un détail de 3 lignes", "ne détaille pas la 51", "merci", "51 ok"])
       if (demande(m) !== "") echecs.push(`51 : « ${m} » n'est pas une demande de détail d'une décision → attendu aucun numéro, obtenu "${demande(m)}"`);
 
-    const D51_ENTIERE = BON.replace("**D-1 —**", "**D-51 —**");
+    const D51_ENTIERE = BON.replace("**D-1 —**", "**D-51 —**").replace("Réponse recommandée : 1a", "Réponse recommandée : 51a");
     const RAPPEL_UNE_LIGNE = BON.replace("## 3. Décisions attendues\n", "## 3. Décisions attendues\n- D-51 : publication de la version corrigée du démarrage, posée le 16/10 à 14:20, inchangée.\n");
     if (D51_ENTIERE === BON || RAPPEL_UNE_LIGNE === BON) echecs.push("51 : une fixture n'a pas été modifiée — le cas ne prouve plus rien");
     const DETAILLEES = "## 3. Décisions attendues\n\n"
@@ -1194,7 +1196,7 @@ try {
       return { status: 0 };
     };
     const lignes52 = (d) => readFileSync(join(d, "forge", "ledger.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
-    const D61 = BON.replace("**D-1 —**", "**D-61 —**") + "\n- Remontée à la factory : rien à remonter.\n";
+    const D61 = BON.replace("**D-1 —**", "**D-61 —**").replace("Réponse recommandée : 1a", "Réponse recommandée : 61a") + "\n- Remontée à la factory : rien à remonter.\n";
     const D61_RAPPEL = BON.replace(/## 3\. Décisions attendues[\s\S]*?(?=## 4\.)/,
       "## 3. Décisions attendues\n\n- **D-61** : publication de la version corrigée du démarrage, posée le 18/10 à 10:00, inchangée.\n\n") + "\n- Remontée à la factory : rien à remonter.\n";
     if (D61 === BON || D61_RAPPEL === BON) echecs.push("52 : une fixture n'a pas été modifiée — le cas ne prouve plus rien");
@@ -1375,7 +1377,7 @@ try {
       echecs.push(`53 decies : un registre introuvable → attendu SANS_OBJET qui le dit, obtenu ${JSON.stringify(introuvable).slice(0, 200)}`);
     // (9) le hook de fin de tour et --prejuger, au pilot (cwd du pilot)
     ecrireReg();
-    const D61P = BON.replace("**D-1 —**", "**D-61 —**") + "\n- Remontée à la factory : rien à remonter.\n";
+    const D61P = BON.replace("**D-1 —**", "**D-61 —**").replace("Réponse recommandée : 1a", "Réponse recommandée : 61a") + "\n- Remontée à la factory : rien à remonter.\n";
     const hookP = (texte, env = {}) => {
       const p = join(base, `tour-53-${Math.abs(texte.length)}-${Object.values(env).join("")}.jsonl`); writeFileSync(p, transcript(texte, ["Write", "Edit"]), "utf8");
       const r = spawnSync(process.execPath, [HOOK], { encoding: "utf8", cwd: PILOT_RACINE, env: { ...ENV_SANS_SESSION, FORGE_REGISTRE_DECISIONS_PILOT: regP, ...env },
@@ -1401,7 +1403,7 @@ try {
     // le remède joué sur le hook : l'outil réserve le numéro suivant pour la question de BON, la restitution qui le porte passe en silence
     const rem2 = spawnSync(process.execPath, [OUTIL_RESERVER, "--registre-pilot", regP, "--question", Q61], { encoding: "utf8", cwd: PILOT_RACINE });
     const num2 = (() => { try { return JSON.parse(rem2.stdout).n; } catch { return null; } })();
-    const D_RESERVEE = BON.replace("**D-1 —**", `**D-${num2} —**`) + "\n- Remontée à la factory : rien à remonter.\n";
+    const D_RESERVEE = BON.replace("**D-1 —**", `**D-${num2} —**`).replace("Réponse recommandée : 1a", `Réponse recommandée : ${num2}a`) + "\n- Remontée à la factory : rien à remonter.\n";
     const hVert = hookP(D_RESERVEE, { FORGE_RESERVATION_PILOT_BLOQUANTE_DES: "2026-10-01" });
     if (!num2 || hVert !== null) echecs.push(`53 quaterdecies : après la réservation par l'outil (D-${num2}), la restitution qui porte ce numéro passe en silence, même à l'échéance, obtenu ${JSON.stringify(hVert).slice(0, 240)}`);
     const pVert = prejugerP(D_RESERVEE, "brouillon-53-vert", { FORGE_RESERVATION_PILOT_BLOQUANTE_DES: "2026-10-01" });

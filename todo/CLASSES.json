@@ -1,7 +1,7 @@
 {
  "schema": "pilot/classes@1",
- "version": "1.77.0",
- "date": "2026-11-27",
+ "version": "1.78.0",
+ "date": "2026-11-30",
  "regle": "Tout retour remis dans un lot daté du 03/09/2026 ou après porte une `classe` prise dans ce référentiel. Une classe est UN DÉFAUT GÉNÉRALISÉ — la règle qui aurait évité le retour — jamais une famille. Une clé absente d'ici refuse le lot à l'ingestion, avec les clés proches ; une clé nouvelle se crée ICI, datée, sourcée, rattachée à sa famille, jamais dans un sidecar.",
  "pourquoi": "Mesure du 03/09/2026 (mandat d'amélioration continue, pas 0) sur les 788 items du registre. Cinquante items déclarent en toutes lettres une récidive (« déjà corrigé », « reproduit », « récidive ») — 6 % du registre, en hausse chaque semaine d'août (1, 11, 15, 19 par semaine). Aucun champ ne permettait de les compter : le mot était dans la prose. Et un classement AUTOMATIQUE par famille de mots-clés a été essayé avant celui-ci : il rendait 94 % de « récidives » sur les grandes familles, 321 items dans plusieurs familles à la fois, 196 dans aucune — inexploitable, parce qu'une famille (« page HTML ») n'est pas un défaut (« polices distantes chargées »). D'où les deux niveaux : la FAMILLE sert à lire, la CLASSE sert à compter. Et d'où l'obligation que le producteur DÉCLARE la classe : personne ne la devine à sa place.",
  "modele": {
@@ -4444,6 +4444,21 @@
    "oracle": "à porter par la forge cible (digit-ai-forge-agents) à la clôture du sujet fondateur — find-in-page.js du socle digit-ai-page-html et sa recette",
    "voisines": [
     "surlignage-html-pose-dans-un-schema-svg"
+   ]
+  },
+  {
+   "cle": "reponse-du-porteur-a-retaper",
+   "famille": "restitution-forme",
+   "libelle": "La restitution pose des décisions et des actions à lancer sans donner, en une ligne, la réponse recommandée que le porteur n'aurait qu'à accepter : il retape lui-même les sélecteurs à chaque tour, alors que Claude Code propose une réponse dans la zone de saisie (Tab). Demande du porteur du 30/11/2026.",
+   "creee_le": "2026-11-30",
+   "fondee_par": [
+    "TF-2928"
+   ],
+   "regle": "gabarits/RESTITUTION.md 2.72.0, « La dernière ligne : la réponse recommandée »",
+   "oracle": "S175 d'oracles/oracle-synthese.mjs",
+   "voisines": [
+    "action-sans-objet",
+    "decision-sans-designateur"
    ]
   }
  ],
