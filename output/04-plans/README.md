@@ -157,7 +157,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Essais de MarkItDown et du skill de logo - 20261103d.md` | fichier | 8,0 Ko | Synthèse Mandat — essais de MarkItDown et du skill de logo (03/11/2026) |
 | `Digit-AI - Synthese Mandat - Etude d'une etape de revue de code - 20261103m.md` | fichier | 7,4 Ko | Synthèse Mandat — étude d'une étape de revue de code (03/11/2026) |
 | `Digit-AI - Synthese Mandat - Etude opportunite pages HTML et indicateurs - 20261003a.md` | fichier | 10,2 Ko | Synthèse Mandat — la remontée sur les pages HTML et les indicateurs est instruite ; l'étud |
-| `Digit-AI - Synthese Mandat - Etude Opus 5.5 jouee enregistrement local - 20261001g.md` | fichier | 17,9 Ko | Synthèse de mandat : vos décisions D-1 (a), D-2 (a) et D-3 (a) sont exécutées, l'étude du  |
+| `Digit-AI - Synthese Mandat - Etude Opus 5.5 jouee enregistrement local - 20261001g.md` | fichier | 17,8 Ko | Synthèse de mandat : vos décisions D-1 (a), D-2 (a) et D-3 (a) sont exécutées, l'étude du  |
 | `Digit-AI - Synthese Mandat - Etude RSI et SSL dans la Factory - 20261001d.md` | fichier | 10,8 Ko | Synthèse Mandat — étude d'opportunité sur l'auto-amélioration récursive et l'apprentissage |
 | `Digit-AI - Synthese Mandat - Etudes des favoris TikTok - 20261019d.md` | fichier | 8,9 Ko | Synthèse Mandat — études d'opportunité tirées des favoris TikTok, 19/10/2026 |
 | `Digit-AI - Synthese Mandat - Extrait de production anonymise admis et outille - 20261029f.md` | fichier | 6,9 Ko | Synthèse Mandat — extrait de production anonymisé : règle écrite, outil construit et publi |

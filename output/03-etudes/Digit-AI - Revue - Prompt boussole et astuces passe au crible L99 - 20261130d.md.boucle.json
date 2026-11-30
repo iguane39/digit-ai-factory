@@ -1,0 +1,394 @@
+{
+  "schema": "l99-boucle@1",
+  "prompt": "Boussole au premier tour d'une session neuve et astuce « Le saviez-vous ? » — passe hors borne décidée par D-252 (b) du 30/11/2026, départ : passe R3 de la revue 20261130c, mesurée 63",
+  "arbitre": {
+    "rubrique": "couches.md Ch1, 6 dimensions /100, plafond de 40 pour tout bloquant",
+    "arret": "0 bloquant et 0 majeur",
+    "seuil_score": null,
+    "gain_min": 3,
+    "borne": 1,
+    "garde_longueur": 0.15,
+    "retenue": "union_recomptee",
+    "verification_cloture": true,
+    "rejet_regression": true,
+    "recompte_notes": true,
+    "reprise_unique": true,
+    "score_de_passe": "moyenne",
+    "bruit_tolere": "mesure",
+    "arret_atteignable": true,
+    "garde_cumulee": 0.3,
+    "jugement_apparie": true,
+    "fiche_premisses": true,
+    "type_relecteur": "relecteur",
+    "verification_diff": true,
+    "ouverture": "décision humaine D-252 (b) du 30/11/2026 : une 4e passe hors de la borne de 3, puis publication ; borne de cette boucle fixée à 1 passe"
+  },
+  "fiche_premisses": [
+    {
+      "premisse": "sortie hors produit du hook sessions",
+      "commande": "sed -n 76,90p oracles/hook-sessions.mjs",
+      "sortie": "ligne 80 : retour hors_produit avant SessionStart et SessionEnd",
+      "heure": "2026-11-30T15:22:00+01:00"
+    },
+    {
+      "premisse": "SessionEnd du pilot",
+      "commande": "lecture du groupe SessionEnd de .claude/settings.json",
+      "sortie": "oracles/hook-couts.mjs seul",
+      "heure": "2026-11-30T15:22:00+01:00"
+    },
+    {
+      "premisse": "relais des 4 produits sans le groupe",
+      "commande": "grep '\"sessions\"' forge/hooks/factory.mjs des 12 produits",
+      "sortie": "4 sans le nom",
+      "heure": "2026-11-30T15:20:00+01:00"
+    },
+    {
+      "premisse": "section 7 de la doctrine",
+      "commande": "sed -n '/^## 7/,/^## 8/p' references/BOUSSOLE.md",
+      "sortie": "« 50 sur 76 »",
+      "heure": "2026-11-30T15:20:00+01:00"
+    },
+    {
+      "premisse": "jalons du poste",
+      "commande": "progression.json comparée à JALONS",
+      "sortie": "29 sur 30, J-17 absent",
+      "heure": "2026-11-30T15:03:00+01:00"
+    }
+  ],
+  "passes": [
+    {
+      "n": 1,
+      "fichier": "prompt-p7.md",
+      "mots": 3052,
+      "motif_depassement": "la correction ajoute la recopie du relais, le relevé de HEAD, la recette 16 et la porte de publication que 8 défauts graves de la version c exigeaient",
+      "relecteur": {
+        "agent": "relecteur A (agent neuf) et relecteur B (Codex)",
+        "aveugle": true,
+        "interdits": [
+          "analyse",
+          "passes précédentes",
+          "journal"
+        ],
+        "type": "relecteur",
+        "fiche_remise": true,
+        "appels_outil": [
+          14
+        ],
+        "tiers": {
+          "type": "codex",
+          "modele": "gpt-6.2-sol",
+          "effort": "high",
+          "duree_s": 306
+        }
+      },
+      "verification_cloture": {
+        "agent": "verificateur (type verificateur, agent neuf avec contexte)",
+        "note": false,
+        "clotures": 9,
+        "defauts_crees": 5,
+        "detail_clotures": [
+          {
+            "defaut": "1 bloquant, marqueur jamais effacé au pilot",
+            "citation": "au pilot, dont le SessionEnd n'appelle que oracles/hook-couts.mjs, il ne s'efface que par la purge"
+          },
+          {
+            "defaut": "6 compte sur le tour visible",
+            "citation": "non fermé : seul le dernier message est contraint"
+          },
+          {
+            "defaut": "8 section 7 contre l'interdit",
+            "citation": "non fermé : l'interdit « aucune donnée d'usage » reste inchangé"
+          },
+          {
+            "defaut": "2 à 5, 7, 9 à 11",
+            "citation": "fermés chacun par une citation de prompt-p7.md (recopie du relais, HEAD relevé, astuce toujours par niveau, commits sortants, porte de publication, --transcript, verrou, .neuve et .servie)"
+          }
+        ],
+        "detail_defauts_crees": [
+          {
+            "severite": "majeur",
+            "citation": "<session_id>.servie sur resume et compact",
+            "sort": "listé au Ch8 : poser .servie supprime .neuve"
+          },
+          {
+            "severite": "mineur",
+            "citation": "Leur relais forge/hooks/factory.mjs n'admet pas non plus",
+            "sort": "listé au Ch8 : scripts/recopier-heritage.mjs, geste du produit"
+          },
+          {
+            "severite": "mineur",
+            "citation": "La synthèse donne le nombre de produits du poste sans ce groupe",
+            "sort": "listé au Ch8 : compter aussi le nom absent du relais"
+          },
+          {
+            "severite": "mineur",
+            "citation": "verrou tenu plus de 60 s par un processus vivant",
+            "sort": "listé au Ch8 : règle en partie B"
+          },
+          {
+            "severite": "mineur",
+            "citation": "la recette de transition",
+            "sort": "listé au Ch8 : recette 17 numérotée et chiffrée"
+          }
+        ],
+        "ajouts": [
+          {
+            "phrase": "La pose se place dans traiter() avant le retour hors_produit, vers la ligne 80",
+            "etat": "verifiee",
+            "premisse": "ligne 80 de oracles/hook-sessions.mjs et ordre des branches",
+            "commande": "sed -n 70,95p oracles/hook-sessions.mjs",
+            "resultat": "ligne 80 : retour hors_produit ; SessionStart ligne 88, SessionEnd ligne 152"
+          },
+          {
+            "phrase": "Chez un produit, le marqueur s'efface à la fin de sa session, par le SessionEnd que hook-sessions traite déjà",
+            "etat": "verifiee",
+            "premisse": "le SessionEnd des produits appelle hook-sessions",
+            "commande": "lecture de gabarits/settings-produit.json lignes 228-262",
+            "resultat": "groupe SessionEnd : factory.mjs couts et factory.mjs sessions"
+          },
+          {
+            "phrase": "au pilot, dont le SessionEnd n'appelle que oracles/hook-couts.mjs",
+            "etat": "verifiee",
+            "premisse": "SessionEnd du pilot",
+            "commande": "grep -n -A8 SessionEnd .claude/settings.json",
+            "resultat": "un seul hook : oracles/hook-couts.mjs"
+          },
+          {
+            "phrase": "Leur relais forge/hooks/factory.mjs n'admet pas non plus le nom « sessions »",
+            "etat": "verifiee",
+            "premisse": "4 relais sans le nom",
+            "commande": "grep -c '\"sessions\"' forge/hooks/factory.mjs des 12 produits",
+            "resultat": "8 avec le nom et le groupe, 4 sans"
+          },
+          {
+            "phrase": "le mandat relève la voie qui recopie gabarits/hooks-factory.mjs chez un produit",
+            "etat": "verifiee",
+            "premisse": "une voie de recopie existe",
+            "commande": "lecture de gabarits/HERITAGE.json et de l'en-tête de scripts/recopier-heritage.mjs",
+            "resultat": "copie_conforme de gabarits/hooks-factory.mjs, lancée par le produit"
+          },
+          {
+            "phrase": "4. marqueur .neuve et transcription absente au premier message : boussole ; le cas L-05 du self-test reste vert ;",
+            "etat": "verifiee",
+            "premisse": "le cas L-05 existe",
+            "commande": "grep -n estPremierTour oracles/hook-lexique.mjs",
+            "resultat": "lignes 307 et 802"
+          },
+          {
+            "phrase": "Au pilot, le relevé d'ouverture de ces sessions joue bootstrap --pull",
+            "etat": "verifiee",
+            "premisse": "le relevé d'ouverture joue bootstrap --pull",
+            "commande": "en-tête de oracles/hook-ouverture.mjs ; .claude/settings.json lignes 25-40",
+            "resultat": "matcher startup|resume, asynchrone, bootstrap.mjs --pull"
+          },
+          {
+            "phrase": "préjugé par node oracles/hook-restitution.mjs --prejuger <fichier du dernier message> --transcript <transcription de la session claude -p>",
+            "etat": "verifiee",
+            "premisse": "--prejuger accepte --transcript",
+            "commande": "sed -n 1405,1415p oracles/hook-restitution.mjs",
+            "resultat": "« Le transcript se donne par --transcript <chemin.jsonl> »"
+          },
+          {
+            "phrase": "Ajouter à la section 7 de references/BOUSSOLE.md, en agrégats sans nom ni contenu, comme son « 50 sur 76 » actuel",
+            "etat": "verifiee",
+            "premisse": "la section 7 porte des agrégats",
+            "commande": "sed -n '/^## 7/,/^## 8/p' references/BOUSSOLE.md",
+            "resultat": "« départ : 50 sur 76 du 22/10 au 21/11/2026 »"
+          },
+          {
+            "phrase": "<session_id>.neuve sur startup et clear, <session_id>.servie sur resume et compact",
+            "etat": "sans_premisse",
+            "motif": "prescription de format du marqueur conditionnée à l'étape 0.6"
+          },
+          {
+            "phrase": "le renommage est atomique : seul l'appel dont le renommage réussit sert la boussole",
+            "etat": "sans_premisse",
+            "motif": "prescription de conception prouvée par la recette 14"
+          },
+          {
+            "phrase": "à chaque SessionStart, les marqueurs de plus de 7 jours s'effacent",
+            "etat": "sans_premisse",
+            "motif": "prescription de purge testée par la recette 12"
+          },
+          {
+            "phrase": "et au moins une astuce toujours éligible à chaque niveau, de 1 à 5",
+            "etat": "sans_premisse",
+            "motif": "contrainte de contenu du catalogue à vérifier"
+          },
+          {
+            "phrase": "Avant chaque push, git log --oneline @{u}..HEAD ne liste que les commits du mandat",
+            "etat": "sans_premisse",
+            "motif": "prescription de garde avant chaque push"
+          },
+          {
+            "phrase": "16. premier tour refusé par le hook de fin de tour puis réécrit",
+            "etat": "sans_premisse",
+            "motif": "recette prescrite cohérente avec la preuve"
+          },
+          {
+            "phrase": "15. … verrou tenu plus de 60 s par un processus vivant : panne déclarée dans la synthèse",
+            "etat": "non_verifiable",
+            "motif": "le seuil de 60 s n'est écrit nulle part en partie B",
+            "sort": "reformule"
+          },
+          {
+            "phrase": "Attendu : sur l'ensemble des messages visibles du premier tour …, le dernier porte exactement 1 ligne de chaque",
+            "etat": "non_verifiable",
+            "motif": "ne borne pas les messages visibles antérieurs au dernier",
+            "sort": "reformule"
+          }
+        ]
+      },
+      "scores_relecteurs": [
+        84,
+        80
+      ],
+      "score_mesure": 82,
+      "jugement_apparie": {
+        "presentation": "sans_etiquette",
+        "relecteurs": [
+          {
+            "agent": "relecteur A",
+            "ordre": "corrigee_en_premier",
+            "prefere": "corrigee",
+            "note_gardee": 66,
+            "note_corrigee": 84
+          },
+          {
+            "agent": "relecteur B (Codex)",
+            "ordre": "gardee_en_premier",
+            "prefere": "corrigee",
+            "note_gardee": 40,
+            "note_corrigee": 80
+          }
+        ],
+        "verdict": "corrigee"
+      },
+      "notes_reprises": [
+        {
+          "note": "la recopie du relais passe par scripts/recopier-heritage.mjs, lancé par le produit",
+          "recompte": {
+            "commande": "grep -n hooks-factory gabarits/HERITAGE.json ; en-tête de scripts/recopier-heritage.mjs",
+            "resultat": "copie_conforme de gabarits/hooks-factory.mjs par scripts/recopier-heritage.mjs, « le produit, jamais le pilot »"
+          }
+        }
+      ],
+      "defauts": [
+        {
+          "severite": "majeur",
+          "citation": "<session_id>.neuve sur startup et clear, <session_id>.servie sur resume et compact.",
+          "origine": "correction",
+          "recompte": {
+            "commande": "lecture de prompt-p7.md, partie A ; SessionEnd de .claude/settings.json",
+            "resultat": "poser .servie ne supprime pas un .neuve resté : au pilot, une session ouverte sans message puis reprise sert la boussole"
+          },
+          "statut": "retenu"
+        },
+        {
+          "severite": "majeur",
+          "citation": "Attendu : sur l'ensemble des messages visibles du premier tour de la session neuve, le dernier porte exactement 1 ligne de chaque",
+          "origine": "correction",
+          "recompte": {
+            "commande": "lecture de prompt-p7.md, preuve à l'écran",
+            "resultat": "un message antérieur non refusé du même tour peut aussi porter la boussole"
+          },
+          "statut": "retenu"
+        },
+        {
+          "severite": "majeur",
+          "citation": "Aucune donnée d'usage, aucun nom de produit dans un dépôt : le pilot et les forges sont publics.",
+          "origine": "anterieur",
+          "recompte": {
+            "commande": "sed -n '/^## 7/,/^## 8/p' references/BOUSSOLE.md",
+            "resultat": "l'interdit n'admet pas les agrégats que la section SUIVI prescrit"
+          },
+          "statut": "retenu"
+        },
+        {
+          "severite": "majeur",
+          "citation": "verrou tenu plus de 60 s par un processus vivant : panne déclarée dans la synthèse ;\n16. premier tour refusé par le hook de fin de tour puis réécrit",
+          "origine": "correction",
+          "recompte": {
+            "commande": "lecture de prompt-p7.md, recettes",
+            "resultat": "une déclaration en synthèse et un comportement de session ne se testent pas par les fichiers de test nommés"
+          },
+          "statut": "retenu"
+        },
+        {
+          "severite": "majeur",
+          "citation": "Au pilot, le relevé d'ouverture de ces sessions joue bootstrap --pull : relever git rev-parse HEAD avant le calcul préalable et après chaque session, et rejouer la preuve si HEAD a changé.",
+          "origine": "correction",
+          "recompte": {
+            "commande": "lecture de prompt-p7.md ; relevé d'ouverture asynchrone dans .claude/settings.json",
+            "resultat": "un HEAD identique ne prouve ni les fichiers hors commit ni les forges tirées ; le pull asynchrone peut finir après le relevé"
+          },
+          "statut": "retenu"
+        },
+        {
+          "severite": "majeur",
+          "citation": "La synthèse donne le nombre de produits du poste sans ce groupe, sans les nommer, comme un déploiement incomplet.",
+          "origine": "anterieur",
+          "recompte": {
+            "commande": "grep '\"sessions\"' forge/hooks/factory.mjs des 12 produits",
+            "resultat": "après fusion, un produit a le groupe sans le nom dans son relais : le compte tomberait à 0 avec 4 produits sans marqueur"
+          },
+          "statut": "retenu"
+        },
+        {
+          "severite": "majeur",
+          "citation": "Le verrou porte l'identifiant de son processus, et ne se reprend que si ce processus n'existe plus",
+          "origine": "anterieur",
+          "recompte": {
+            "commande": "lecture de prompt-p7.md, partie B",
+            "resultat": "2 repreneurs d'un même verrou orphelin peuvent s'évincer l'un l'autre"
+          },
+          "statut": "retenu"
+        },
+        {
+          "severite": "majeur",
+          "citation": "Avant chaque push, git log --oneline @{u}..HEAD ne liste que les commits du mandat ; un commit d'une autre session ne part que nommé dans la synthèse.",
+          "origine": "correction",
+          "recompte": {
+            "commande": "lecture de prompt-p7.md",
+            "resultat": "les 2 propositions se contredisent : la première exclut un commit tiers, la seconde l'admet"
+          },
+          "statut": "retenu"
+        },
+        {
+          "severite": "majeur",
+          "citation": "et au moins une astuce toujours éligible à chaque niveau, de 1 à 5",
+          "origine": "correction",
+          "recompte": {
+            "commande": "lecture de prompt-p7.md, partie B et oracle-astuces",
+            "resultat": "la couverture par niveau n'est pas dans la liste des contrôles de oracle-astuces.mjs"
+          },
+          "statut": "retenu"
+        },
+        {
+          "severite": "majeur",
+          "citation": "Le rang d'une réponse se calcule sur la transcription entière, avant tout filtre de longueur.",
+          "origine": "anterieur",
+          "recompte": {
+            "commande": "lecture de prompt-p7.md, étape 0.2",
+            "resultat": "la mesure historique ne dit ni comment segmenter un tour ni comment reconnaître un refus"
+          },
+          "statut": "retenu"
+        }
+      ],
+      "majeurs_clos": 9,
+      "rejetee": false,
+      "decision": "arreter"
+    }
+  ],
+  "arret": {
+    "passe": 1,
+    "raison": "borne",
+    "majeurs_restants": 10,
+    "bloquants_restants": 0,
+    "liste_au_ch8": true
+  },
+  "score_affiche": {
+    "valeur": 82,
+    "nature": "mesure"
+  }
+}

@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 771 livrable(s) courant(s), 8 archivé(s), 7 famille(s).
+**État** : 773 livrable(s) courant(s), 8 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -319,6 +319,8 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130b.md.boucle.json | — | 42.6 Ko | `03-etudes/Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130b.md.boucle.json` |
 | Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130c.md | 20261130c | 45.4 Ko | `03-etudes/Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130c.md` |
 | Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130c.md.boucle.json | — | 42.3 Ko | `03-etudes/Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130c.md.boucle.json` |
+| Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130d.md | 20261130d | 47.8 Ko | `03-etudes/Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130d.md` |
+| Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130d.md.boucle.json | — | 16.7 Ko | `03-etudes/Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130d.md.boucle.json` |
 | Digit-AI - Revue - Prompt competences OpenAI et Gemini passe au crible L99 - 20261103c.md | 20261103c | 20.6 Ko | `03-etudes/Digit-AI - Revue - Prompt competences OpenAI et Gemini passe au crible L99 - 20261103c.md` |
 | Digit-AI - Revue - Prompt competences OpenAI et Gemini passe au crible L99 - 20261103c.md.boucle.json | — | 10.6 Ko | `03-etudes/Digit-AI - Revue - Prompt competences OpenAI et Gemini passe au crible L99 - 20261103c.md.boucle.json` |
 | Digit-AI - Revue - Prompt pentest automatise de bout en bout passe au crible L99 - 20261102j.md | 20261102j | 56.1 Ko | `03-etudes/Digit-AI - Revue - Prompt pentest automatise de bout en bout passe au crible L99 - 20261102j.md` |
@@ -328,7 +330,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Revue - Prompt plan multi-agents passe au crible L99 - 20261121p.md.boucle.json | — | 20.7 Ko | `03-etudes/Digit-AI - Revue - Prompt plan multi-agents passe au crible L99 - 20261121p.md.boucle.json` |
 | Digit-AI - Revue - Prompt série d'animations de la Factory passé au crible L99 - 20261109b.md | 20261109b | 36.6 Ko | `03-etudes/Digit-AI - Revue - Prompt série d'animations de la Factory passé au crible L99 - 20261109b.md` |
 | Digit-AI - Revue - Prompt série d'animations de la Factory passé au crible L99 - 20261109b.md.boucle.json | — | 19.1 Ko | `03-etudes/Digit-AI - Revue - Prompt série d'animations de la Factory passé au crible L99 - 20261109b.md.boucle.json` |
-| Digit-AI - Revue - Prompt skill make-it-better passe au crible L99 - 20261102d.md | 20261102d | 19.1 Ko | `03-etudes/Digit-AI - Revue - Prompt skill make-it-better passe au crible L99 - 20261102d.md` |
+| Digit-AI - Revue - Prompt skill make-it-better passe au crible L99 - 20261102d.md | 20261102d | 19.2 Ko | `03-etudes/Digit-AI - Revue - Prompt skill make-it-better passe au crible L99 - 20261102d.md` |
 | Digit-AI - Revue - Prompt skill make-it-better passe au crible L99 - 20261102d.md.boucle.json | — | 19.6 Ko | `03-etudes/Digit-AI - Revue - Prompt skill make-it-better passe au crible L99 - 20261102d.md.boucle.json` |
 | Digit-AI - Revue - Prompt suivi d avancement des agents passe au crible L99 - 20261112a.md | 20261112a | 17.8 Ko | `03-etudes/Digit-AI - Revue - Prompt suivi d avancement des agents passe au crible L99 - 20261112a.md` |
 | Digit-AI - Revue - Prompt suivi d avancement des agents passe au crible L99 - 20261112a.md.boucle.json | — | 11.8 Ko | `03-etudes/Digit-AI - Revue - Prompt suivi d avancement des agents passe au crible L99 - 20261112a.md.boucle.json` |
@@ -347,7 +349,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Note Migration - Chemins du pilot renomme - 20260818b.md | 20260818b | 4.2 Ko | `04-plans/2026-08/Digit-AI - Note Migration - Chemins du pilot renomme - 20260818b.md` |
 | Digit-AI - Note Revue - Denominateur des freres - 20260818a.md | 20260818a | 4.1 Ko | `04-plans/2026-08/Digit-AI - Note Revue - Denominateur des freres - 20260818a.md` |
 | Digit-AI - Plan Renommage - Fenetre A factory - 20260817e.md | 20260817e | 3.2 Ko | `04-plans/2026-08/Digit-AI - Plan Renommage - Fenetre A factory - 20260817e.md` |
-| Digit-AI - Synthese Boucle - 17 restants du registre - 20260818c.md | 20260818c | 13.1 Ko | `04-plans/2026-08/Digit-AI - Synthese Boucle - 17 restants du registre - 20260818c.md` |
+| Digit-AI - Synthese Boucle - 17 restants du registre - 20260818c.md | 20260818c | 13.2 Ko | `04-plans/2026-08/Digit-AI - Synthese Boucle - 17 restants du registre - 20260818c.md` |
 | Digit-AI - Synthese Campagne - Quatrieme mandat global - 20260815a.md | 20260815a | 3.6 Ko | `04-plans/2026-08/Digit-AI - Synthese Campagne - Quatrieme mandat global - 20260815a.md` |
 | Digit-AI - Synthese Diagnostic - Avancement traitements longs - 20260815c.md | 20260815c | 3.7 Ko | `04-plans/2026-08/Digit-AI - Synthese Diagnostic - Avancement traitements longs - 20260815c.md` |
 | Digit-AI - Synthese Mandat - Analyse L99 etat de l art marche - 20260830n.md | 20260830n | 15.3 Ko | `04-plans/2026-08/Digit-AI - Synthese Mandat - Analyse L99 etat de l art marche - 20260830n.md` |
@@ -363,13 +365,13 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Juste milieu du canal de remontee - 20260830k.md | 20260830k | 15.1 Ko | `04-plans/2026-08/Digit-AI - Synthese Mandat - Juste milieu du canal de remontee - 20260830k.md` |
 | Digit-AI - Synthese Mandat - Lexique d invocation inerte - 20260830l.md | 20260830l | 14.4 Ko | `04-plans/2026-08/Digit-AI - Synthese Mandat - Lexique d invocation inerte - 20260830l.md` |
 | Digit-AI - Synthese Mandat - Lexique d invocation reactive - 20260830m.md | 20260830m | 14 Ko | `04-plans/2026-08/Digit-AI - Synthese Mandat - Lexique d invocation reactive - 20260830m.md` |
-| Digit-AI - Synthese Mandat - Pourquoi le bloc 3 derive - 20260830d.md | 20260830d | 16.1 Ko | `04-plans/2026-08/Digit-AI - Synthese Mandat - Pourquoi le bloc 3 derive - 20260830d.md` |
+| Digit-AI - Synthese Mandat - Pourquoi le bloc 3 derive - 20260830d.md | 20260830d | 16.2 Ko | `04-plans/2026-08/Digit-AI - Synthese Mandat - Pourquoi le bloc 3 derive - 20260830d.md` |
 | Digit-AI - Synthese Mandat - Prompt reecrit execute - 20260817f.md | 20260817f | 7.2 Ko | `04-plans/2026-08/Digit-AI - Synthese Mandat - Prompt reecrit execute - 20260817f.md` |
 | Digit-AI - Synthese Mandat - Publication et campagne des items decides - 20260831d.md | 20260831d | 22.9 Ko | `04-plans/2026-08/Digit-AI - Synthese Mandat - Publication et campagne des items decides - 20260831d.md` |
 | Digit-AI - Synthese Mandat - Recopie de l heritage et parite - 20260830h.md | 20260830h | 14.6 Ko | `04-plans/2026-08/Digit-AI - Synthese Mandat - Recopie de l heritage et parite - 20260830h.md` |
 | Digit-AI - Synthese Mandat - Recupere et traite tout - 20260817d.md | 20260817d | 7.1 Ko | `04-plans/2026-08/Digit-AI - Synthese Mandat - Recupere et traite tout - 20260817d.md` |
 | Digit-AI - Synthese Mandat - Remise a niveau et renommage - 20260830b.md | 20260830b | 19.2 Ko | `04-plans/2026-08/Digit-AI - Synthese Mandat - Remise a niveau et renommage - 20260830b.md` |
-| Digit-AI - Synthese Mandat - Remontee automatique des retours produits - 20260830j.md | 20260830j | 16.6 Ko | `04-plans/2026-08/Digit-AI - Synthese Mandat - Remontee automatique des retours produits - 20260830j.md` |
+| Digit-AI - Synthese Mandat - Remontee automatique des retours produits - 20260830j.md | 20260830j | 16.7 Ko | `04-plans/2026-08/Digit-AI - Synthese Mandat - Remontee automatique des retours produits - 20260830j.md` |
 | Digit-AI - Synthese Mandat - Synchronisation GitHub - 20260822a.md | 20260822a | 13.2 Ko | `04-plans/2026-08/Digit-AI - Synthese Mandat - Synchronisation GitHub - 20260822a.md` |
 | Digit-AI - Synthese Mandat - Toute la todo avec le a - 20260815g.md | 20260815g | 5.5 Ko | `04-plans/2026-08/Digit-AI - Synthese Mandat - Toute la todo avec le a - 20260815g.md` |
 | Digit-AI - Synthese Mandat - Traite les todo et retours - 20260815e.md | 20260815e | 4.4 Ko | `04-plans/2026-08/Digit-AI - Synthese Mandat - Traite les todo et retours - 20260815e.md` |
@@ -388,7 +390,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese - D-3a actee et execution transferee au produit - 20260901i.md | 20260901i | 5.7 Ko | `04-plans/2026-09/Digit-AI - Synthese - D-3a actee et execution transferee au produit - 20260901i.md` |
 | Digit-AI - Synthese - Etapes transferees au produit par lot de travaux - 20260901j.md | 20260901j | 5.2 Ko | `04-plans/2026-09/Digit-AI - Synthese - Etapes transferees au produit par lot de travaux - 20260901j.md` |
 | Digit-AI - Synthese - Etude donnees de recherche et cascade intention - 20260901h.md | 20260901h | 10.4 Ko | `04-plans/2026-09/Digit-AI - Synthese - Etude donnees de recherche et cascade intention - 20260901h.md` |
-| Digit-AI - Synthese - Expertise SEO capitalisee au pilot - 20260901k.md | 20260901k | 7.3 Ko | `04-plans/2026-09/Digit-AI - Synthese - Expertise SEO capitalisee au pilot - 20260901k.md` |
+| Digit-AI - Synthese - Expertise SEO capitalisee au pilot - 20260901k.md | 20260901k | 7.4 Ko | `04-plans/2026-09/Digit-AI - Synthese - Expertise SEO capitalisee au pilot - 20260901k.md` |
 | Digit-AI - Synthese Conseil - Agents nouvelles versions modeles - 20260924b.md | 20260924b | 17.3 Ko | `04-plans/2026-09/Digit-AI - Synthese Conseil - Agents nouvelles versions modeles - 20260924b.md` |
 | Digit-AI - Synthese Conseil - Qualite sans personas cinq propositions - 20260914g.md | 20260914g | 15.8 Ko | `04-plans/2026-09/Digit-AI - Synthese Conseil - Qualite sans personas cinq propositions - 20260914g.md` |
 | Digit-AI - Synthese Etude - Communication marketing AO verdict O3 - 20260911g.md | 20260911g | 22.2 Ko | `04-plans/2026-09/Digit-AI - Synthese Etude - Communication marketing AO verdict O3 - 20260911g.md` |
@@ -435,10 +437,10 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Cinq familles de cadence et le controle aveugle - 20260915f.md | 20260915f | 25.3 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Cinq familles de cadence et le controle aveugle - 20260915f.md` |
 | Digit-AI - Synthese Mandat - Circuit heberge corrige et accueil sous harnais - 20260915c.md | 20260915c | 9.5 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Circuit heberge corrige et accueil sous harnais - 20260915c.md` |
 | Digit-AI - Synthese Mandat - Communication parts de forge finies 6 decisions - 20260921f.md | 20260921f | 22.3 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Communication parts de forge finies 6 decisions - 20260921f.md` |
-| Digit-AI - Synthese Mandat - D-11 etait executee 09h10 boucle mesuree deposee - 20260911b.md | 20260911b | 21.7 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - D-11 etait executee 09h10 boucle mesuree deposee - 20260911b.md` |
+| Digit-AI - Synthese Mandat - D-11 etait executee 09h10 boucle mesuree deposee - 20260911b.md | 20260911b | 21.8 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - D-11 etait executee 09h10 boucle mesuree deposee - 20260911b.md` |
 | Digit-AI - Synthese Mandat - D-12 a executee regle etendue registre publie - 20260911c.md | 20260911c | 14.9 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - D-12 a executee regle etendue registre publie - 20260911c.md` |
 | Digit-AI - Synthese Mandat - D-13 a executee pilot et forge publies CI lue - 20260911e.md | 20260911e | 13.4 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - D-13 a executee pilot et forge publies CI lue - 20260911e.md` |
-| Digit-AI - Synthese Mandat - D-3 executee spec digit-ai-marketing RUN-AO lots - 20260911h.md | 20260911h | 25.8 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - D-3 executee spec digit-ai-marketing RUN-AO lots - 20260911h.md` |
+| Digit-AI - Synthese Mandat - D-3 executee spec digit-ai-marketing RUN-AO lots - 20260911h.md | 20260911h | 25.9 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - D-3 executee spec digit-ai-marketing RUN-AO lots - 20260911h.md` |
 | Digit-AI - Synthese Mandat - D-4 executee marque deux supports produit - 20260911i.md | 20260911i | 27.9 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - D-4 executee marque deux supports produit - 20260911i.md` |
 | Digit-AI - Synthese Mandat - D-4 executee secrets et conception amont - 20260914j.md | 20260914j | 21.8 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - D-4 executee secrets et conception amont - 20260914j.md` |
 | Digit-AI - Synthese Mandat - D-6 D-9 D-7 D-8 executees - 20260914k.md | 20260914k | 15.1 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - D-6 D-9 D-7 D-8 executees - 20260914k.md` |
@@ -465,17 +467,17 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Decisions 8a 9a et actions 28 29 30 - 20260905h.md | 20260905h | 13.5 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Decisions 8a 9a et actions 28 29 30 - 20260905h.md` |
 | Digit-AI - Synthese Mandat - Emission retours cablee sources muettes nommees - 20260917g.md | 20260917g | 13.8 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Emission retours cablee sources muettes nommees - 20260917g.md` |
 | Digit-AI - Synthese Mandat - Enregistrement fait publication refusee porte - 20260917h.md | 20260917h | 11.7 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Enregistrement fait publication refusee porte - 20260917h.md` |
-| Digit-AI - Synthese Mandat - Etat des merges et commits - 20260915d.md | 20260915d | 9.8 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Etat des merges et commits - 20260915d.md` |
+| Digit-AI - Synthese Mandat - Etat des merges et commits - 20260915d.md | 20260915d | 9.9 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Etat des merges et commits - 20260915d.md` |
 | Digit-AI - Synthese Mandat - Etude opportunite premiers HTML nouveaux formats - 20260914b.md | 20260914b | 19.9 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Etude opportunite premiers HTML nouveaux formats - 20260914b.md` |
 | Digit-AI - Synthese Mandat - Fais tous les A second tour acheve - 20260905g.md | 20260905g | 19.1 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Fais tous les A second tour acheve - 20260905g.md` |
 | Digit-AI - Synthese Mandat - Forge d audit publiee CI hebergee rouge - 20260910g.md | 20260910g | 19.1 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Forge d audit publiee CI hebergee rouge - 20260910g.md` |
 | Digit-AI - Synthese Mandat - Fusion de la branche du pilot publiee sur GitHub - 20260921c.md | 20260921c | 8.2 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Fusion de la branche du pilot publiee sur GitHub - 20260921c.md` |
 | Digit-AI - Synthese Mandat - Fusion des deux postes sept depots publies - 20260920b.md | 20260920b | 14.4 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Fusion des deux postes sept depots publies - 20260920b.md` |
-| Digit-AI - Synthese Mandat - Fusion mergee et une alerte diagnostic effacait - 20260921d.md | 20260921d | 15.6 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Fusion mergee et une alerte diagnostic effacait - 20260921d.md` |
+| Digit-AI - Synthese Mandat - Fusion mergee et une alerte diagnostic effacait - 20260921d.md | 20260921d | 15.5 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Fusion mergee et une alerte diagnostic effacait - 20260921d.md` |
 | Digit-AI - Synthese Mandat - Fusion publiee session distante - 20260921e.md | 20260921e | 14.1 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Fusion publiee session distante - 20260921e.md` |
 | Digit-AI - Synthese Mandat - Garde d envoi canal confidentiel posee eprouvee - 20260927c.md | 20260927c | 12.7 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Garde d envoi canal confidentiel posee eprouvee - 20260927c.md` |
 | Digit-AI - Synthese Mandat - Histoire pilot reecrite republiee zero nom - 20260909a.md | 20260909a | 20.3 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Histoire pilot reecrite republiee zero nom - 20260909a.md` |
-| Digit-AI - Synthese Mandat - Huit enregistrements publies registre ligne jour - 20260911a.md | 20260911a | 12.5 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Huit enregistrements publies registre ligne jour - 20260911a.md` |
+| Digit-AI - Synthese Mandat - Huit enregistrements publies registre ligne jour - 20260911a.md | 20260911a | 12.6 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Huit enregistrements publies registre ligne jour - 20260911a.md` |
 | Digit-AI - Synthese Mandat - Le corpus corrige et 9 arbitrages poses - 20260922d.md | 20260922d | 33.7 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Le corpus corrige et 9 arbitrages poses - 20260922d.md` |
 | Digit-AI - Synthese Mandat - Le registre est entierement classe - 20260922f.md | 20260922f | 15.7 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Le registre est entierement classe - 20260922f.md` |
 | Digit-AI - Synthese Mandat - Les 3 decisions executees branche - 20260922c.md | 20260922c | 30.6 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Les 3 decisions executees branche - 20260922c.md` |
@@ -509,12 +511,12 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Publication de forge-development actions A39 A37 - 20260907l.md | 20260907l | 10.7 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Publication de forge-development actions A39 A37 - 20260907l.md` |
 | Digit-AI - Synthese Mandat - Publication des forges decision D9a - 20260907g.md | 20260907g | 11.2 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Publication des forges decision D9a - 20260907g.md` |
 | Digit-AI - Synthese Mandat - Publication du parc et branche ancienne retiree - 20260916a.md | 20260916a | 8.1 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Publication du parc et branche ancienne retiree - 20260916a.md` |
-| Digit-AI - Synthese Mandat - Publication faite verifiee clone frais zero - 20260910b.md | 20260910b | 12 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Publication faite verifiee clone frais zero - 20260910b.md` |
+| Digit-AI - Synthese Mandat - Publication faite verifiee clone frais zero - 20260910b.md | 20260910b | 11.9 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Publication faite verifiee clone frais zero - 20260910b.md` |
 | Digit-AI - Synthese Mandat - Quatre decisions executees - 20260923d.md | 20260923d | 23.6 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Quatre decisions executees - 20260923d.md` |
 | Digit-AI - Synthese Mandat - Quatre decisions executees cinq dossiers - 20260922e.md | 20260922e | 30.4 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Quatre decisions executees cinq dossiers - 20260922e.md` |
 | Digit-AI - Synthese Mandat - Quatre decisions executees parc publie tables - 20260908f.md | 20260908f | 14.1 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Quatre decisions executees parc publie tables - 20260908f.md` |
 | Digit-AI - Synthese Mandat - Quatre decisions executees quatre nouvelles - 20260923a.md | 20260923a | 29.6 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Quatre decisions executees quatre nouvelles - 20260923a.md` |
-| Digit-AI - Synthese Mandat - Quinze actions traitees publication en attente - 20260911d.md | 20260911d | 22.7 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Quinze actions traitees publication en attente - 20260911d.md` |
+| Digit-AI - Synthese Mandat - Quinze actions traitees publication en attente - 20260911d.md | 20260911d | 22.8 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Quinze actions traitees publication en attente - 20260911d.md` |
 | Digit-AI - Synthese Mandat - Quinze items registre traites controles poses - 20260916b.md | 20260916b | 17.6 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Quinze items registre traites controles poses - 20260916b.md` |
 | Digit-AI - Synthese Mandat - Reecriture histoires design tests development - 20260907h.md | 20260907h | 13.3 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Reecriture histoires design tests development - 20260907h.md` |
 | Digit-AI - Synthese Mandat - Regle portee GO ecrite publiee restitution - 20260910c.md | 20260910c | 17.4 Ko | `04-plans/2026-09/Digit-AI - Synthese Mandat - Regle portee GO ecrite publiee restitution - 20260910c.md` |
@@ -695,7 +697,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Essais de MarkItDown et du skill de logo - 20261103d.md | 20261103d | 8 Ko | `04-plans/Digit-AI - Synthese Mandat - Essais de MarkItDown et du skill de logo - 20261103d.md` |
 | Digit-AI - Synthese Mandat - Etude d'une etape de revue de code - 20261103m.md | 20261103m | 7.4 Ko | `04-plans/Digit-AI - Synthese Mandat - Etude d'une etape de revue de code - 20261103m.md` |
 | Digit-AI - Synthese Mandat - Etude opportunite pages HTML et indicateurs - 20261003a.md | 20261003a | 10.2 Ko | `04-plans/Digit-AI - Synthese Mandat - Etude opportunite pages HTML et indicateurs - 20261003a.md` |
-| Digit-AI - Synthese Mandat - Etude Opus 5.5 jouee enregistrement local - 20261001g.md | 20261001g | 17.9 Ko | `04-plans/Digit-AI - Synthese Mandat - Etude Opus 5.5 jouee enregistrement local - 20261001g.md` |
+| Digit-AI - Synthese Mandat - Etude Opus 5.5 jouee enregistrement local - 20261001g.md | 20261001g | 17.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Etude Opus 5.5 jouee enregistrement local - 20261001g.md` |
 | Digit-AI - Synthese Mandat - Etude RSI et SSL dans la Factory - 20261001d.md | 20261001d | 10.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Etude RSI et SSL dans la Factory - 20261001d.md` |
 | Digit-AI - Synthese Mandat - Etudes des favoris TikTok - 20261019d.md | 20261019d | 8.9 Ko | `04-plans/Digit-AI - Synthese Mandat - Etudes des favoris TikTok - 20261019d.md` |
 | Digit-AI - Synthese Mandat - Extrait de production anonymise admis et outille - 20261029f.md | 20261029f | 6.9 Ko | `04-plans/Digit-AI - Synthese Mandat - Extrait de production anonymise admis et outille - 20261029f.md` |
