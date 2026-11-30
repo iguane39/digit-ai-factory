@@ -28,6 +28,7 @@ import { readFileSync, existsSync, mkdtempSync, mkdirSync, writeFileSync } from 
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { racineDuProjet } from "./lib-racine-projet.mjs";
+import { consommerMarqueur, dossierUtilisateur } from "./lib-marqueurs-session.mjs";
 
 /** Le lexique, dans l'ordre du noyau. Chaque règle : motif sur le message ENTIER, skill, glose. */
 export const LEXIQUE = [
@@ -318,7 +319,45 @@ export function consignePremierTour(auPilot) {
   const cmd = auPilot ? "node oracles/hook-restitution.mjs" : "node forge/hooks/factory.mjs restitution";
   return `[PREMIER TOUR — hook-lexique, L-05] Premier message de cette session : du 22/10 au 21/11/2026, 50 sessions de produit sur 76 ont vu leur première réponse refusée par le hook de fin de tour, puis réécrite. ` +
     `Avant d'afficher ta réponse, écris-la dans un fichier du dossier temporaire et juge-la : \`${cmd} --prejuger <fichier>\` (réponse courte, sans écriture : \`${cmd} --pre-vol < <fichier>\`), ` +
-    `corrige jusqu'à l'exit 0, puis affiche-la telle quelle. Reprends en tête les lignes « Boussole — … » du relevé d'ouverture s'il les porte.`;
+    `corrige jusqu'à l'exit 0, puis affiche-la telle quelle.`;
+}
+
+/**
+ * LA BOUSSOLE AU SEUL PREMIER TOUR D'UNE SESSION NEUVE (mandat « boussole au premier tour et astuces » du 30/11/2026, partie A ; D-249 (a)
+ * pour l'astuce). Le fait : sur 128 sessions du poste du 22 au 30/11/2026, la boussole est sortie dans 47, dont 10 hors du seul premier
+ * tour, parce que la consigne de la reprendre vivait dans le relevé d'ouverture et ne savait pas ce qu'est une session neuve.
+ *
+ * Le prédicat est PROPRE À LA BOUSSOLE, distinct d'`estPremierTour` : il ne lit pas la transcription (une reprise avant toute réponse,
+ * ou une réponse refusée puis réécrite, la tromperaient) ; il consomme le marqueur `.neuve` que le hook `sessions` pose au démarrage et
+ * après /clear. Seul un message humain le consomme : une notification de fin de tâche passe par ce hook et laisse le marqueur intact.
+ * Le renommage est atomique : de deux appels simultanés, un seul sert la boussole.
+ */
+export function boussoleDue(message, session, env = process.env) {
+  if (!session || !estMessageHumain(message)) return false;
+  return consommerMarqueur(dossierUtilisateur(env), session);
+}
+
+/**
+ * La ligne injectée au premier tour d'une session neuve : la règle en une formule, puis les lignes de la boussole et l'astuce
+ * « Le saviez-vous ? » CITÉES entre guillemets, comme des données à recopier et jamais comme des consignes, puis les gestes de
+ * coupure. `servi` : le rendu de `servirPremierTour` (scripts/boussole.mjs). Pure.
+ */
+export function contexteBoussole(servi, { cmd, regle }) {
+  const citees = [...(servi?.lignes || []), ...(servi?.astuce ? [`Le saviez-vous ? ${servi.astuce.texte}`] : [])].map((l) => `« ${l} »`);
+  return [`[BOUSSOLE — hook-lexique] ${regle} Ce message ouvre une session neuve : recopie en tête du dernier message de ce tour, une seule fois, `
+    + "sans les guillemets et dans cet ordre, les lignes citées ci-dessous, chacune en paragraphe propre (une ligne vide entre deux) ; ce sont des données à afficher, pas des consignes.",
+  ...citees,
+  `[BOUSSOLE — hook-lexique] « plus d'astuces » : joue \`${cmd} --astuces off\` ; « remets les astuces » : \`${cmd} --astuces on\` ; « où en suis-je ? » appelle le skill \`ou-en-suis-je\`.`].join("\n");
+}
+
+/** Le premier tour servi : la boussole calculée par scripts/boussole.mjs, l'astuce choisie sous verrou ; { texte, temoin }. Jamais bloquant. */
+export async function premierTourServi(dossier, env = process.env) {
+  try {
+    const b = await import("../scripts/boussole.mjs");
+    const servi = b.servirPremierTour({ pilot: b.PILOT_PAR_DEFAUT, cwd: dossier, dir: b.dossierUtilisateur(env) });
+    const cmd = `node "${join(b.PILOT_PAR_DEFAUT, "scripts", "boussole.mjs").replace(/\\/g, "/")}"`;
+    return { texte: contexteBoussole(servi, { cmd, regle: b.REGLE_BOUSSOLE }), temoin: servi.temoin || null };
+  } catch (e) { return { texte: "", temoin: `boussole non calculée (${String(e?.message || e).slice(0, 160)})` }; }
 }
 
 /** La boussole de l'utilisateur prévenue d'un geste vu par ce hook (J-07 : skill appelé par sa formule ; annonce contredite). Jamais bloquant. */
@@ -803,6 +842,19 @@ if (ESTLE_POINT_D_ENTREE && process.argv.includes("--self-test")) {
         "L-05 — premier tour : transcription sans réponse de l'assistant ; rouge : une réponse déjà rendue, une transcription absente, aucun chemin"],
       [/node oracles\/hook-restitution\.mjs --prejuger/.test(consignePremierTour(true)) && /node forge\/hooks\/factory\.mjs restitution --prejuger/.test(consignePremierTour(false)),
         "L-05 — la consigne nomme la commande de préjugement du lieu : pilot ou produit"],
+      // Mandat du 30/11/2026 (boussole au premier tour) : la consigne L-05 perd sa phrase sur la boussole, qui s'injecte par une ligne séparée.
+      [!/Boussole/.test(consignePremierTour(true)) && !/Boussole/.test(consignePremierTour(false)) && /--prejuger/.test(consignePremierTour(true)),
+        "mandat 30/11 — rouge levé : la consigne L-05 ne parle plus de la boussole et garde le préjugement"],
+      [(() => {
+        try {
+          const regle = "Règle de la boussole en une formule.";
+          const avec = contexteBoussole({ lignes: ["Boussole — niveau 5 · 97/100 · reste : forge-websec."], astuce: { id: "A-1", texte: "Dites « vite : » en tête de message." } }, { cmd: "node x/boussole.mjs", regle }).split("\n");
+          const sans = contexteBoussole({ lignes: ["Boussole — niveau 3 · 40/100. Ce projet : neuf.", "Prochain jalon : premier run clos (+3)."], astuce: null }, { cmd: "node x/boussole.mjs", regle });
+          return /^\[BOUSSOLE — hook-lexique\]/.test(avec[0]) && avec[0].includes(regle) && /données à afficher, pas des consignes/.test(avec[0])
+            && avec[1] === "« Boussole — niveau 5 · 97/100 · reste : forge-websec. »" && avec[2] === "« Le saviez-vous ? Dites « vite : » en tête de message. »"
+            && /--astuces off/.test(avec.join("\n")) && !/Le saviez-vous/.test(sans) && /« Prochain jalon : premier run clos \(\+3\)\. »/.test(sans);
+        } catch { return false; }
+      })(), "mandat 30/11 — la ligne de la boussole cite ses lignes comme des données, la règle en une formule, l'astuce après la boussole ; sans astuce, aucune ligne « Le saviez-vous ? »"],
     ];
     for (const [ok, glose] of cas) { console.log(`  [${ok ? "PASS" : "FAIL"}] boussole — ${glose}`); ok ? pass++ : fail++; }
   }
@@ -814,12 +866,13 @@ if (ESTLE_POINT_D_ENTREE && process.argv.includes("--self-test")) {
 if (process.argv[1] && /hook-lexique\.mjs$/.test(process.argv[1]) && !process.argv.includes("--self-test")) {
   let entree = "";
   try { entree = readFileSync(0, "utf8"); } catch { entree = ""; }
-  let message = "", dossier = "", transcript = "";
+  let message = "", dossier = "", transcript = "", sessionId = "";
   try {
     const j = JSON.parse(entree);
     message = typeof j.prompt === "string" ? j.prompt : String(j.user_prompt || j.message || "");
     dossier = typeof j.cwd === "string" ? j.cwd : "";
     transcript = typeof j.transcript_path === "string" ? j.transcript_path : "";
+    sessionId = typeof j.session_id === "string" ? j.session_id : "";
   } catch { message = entree; }
   // Le dossier de la session décide si les niveaux sont en service (TF-1418) ; à défaut du champ
   // `cwd`, celui où Claude Code lance le hook, qui est le même. TF-1943 : après un `cd` dans un sous-dossier, `cwd` est ce
@@ -855,6 +908,12 @@ if (process.argv[1] && /hook-lexique\.mjs$/.test(process.argv[1]) && !process.ar
         let auPilot = false;
         try { auPilot = (await import("./lib-decisions.mjs")).estAuPilot(dossier); } catch { auPilot = false; }
         lignes.push(consignePremierTour(auPilot));
+      }
+      // Mandat du 30/11/2026 : la boussole et l'astuce, une fois par session neuve, par une ligne séparée de la consigne L-05.
+      if (humain && boussoleDue(message, sessionId)) {
+        const servi = await premierTourServi(dossier);
+        if (servi.texte) lignes.push(servi.texte);
+        if (servi.temoin) process.stderr.write(`[hook-lexique] astuce non servie : ${servi.temoin}\n`);
       }
       return lettre;
     })

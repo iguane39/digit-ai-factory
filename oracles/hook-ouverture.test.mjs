@@ -1585,6 +1585,77 @@ if (veut(2547)) {
   rmSync(cwd2547, { recursive: true, force: true });
 }
 
+// ---- Mandat « boussole au premier tour et astuces » du 30/11/2026 (D-249 (a)) : recette 5 et recette de transition ------------------------------------------------------------------
+// Recette 5 : le relevé d'ouverture garde la boussole pour information, sans consigne de la reprendre ; les 3 textes (relevé, ligne du hook du premier message,
+// references/BOUSSOLE.md section 1) disent la même règle en une formule ; la consigne L-05 n'en dit plus rien ; seul le hook UserPromptSubmit injecte la boussole.
+// Transition : un produit au réglage incomplet (sans le groupe SessionStart « sessions ») et à l'ancien relais (sans le nom « sessions ») reçoit les deux par la
+// recopie de l'héritage, que le produit lance lui-même, puis par la fusion de l'ouverture ; à l'ouverture suivante, son SessionStart pose le marqueur.
+if (veut(249)) {
+  const { pathToFileURL } = await import("node:url");
+  const B249 = await import(pathToFileURL(join(PILOT, "scripts", "boussole.mjs")).href);
+  const L249 = await import(pathToFileURL(join(ICI, "hook-lexique.mjs")).href);
+  const regle = typeof B249.REGLE_BOUSSOLE === "string" ? B249.REGLE_BOUSSOLE : null;
+  const cwd249 = mkdtempSync(join(tmpdir(), "ouv-249-"));
+  const releve = (...options) => execFileSync(process.execPath, [hook, "--sans-bootstrap", "--sans-readme", "--pilot", PILOT, ...options],
+    { cwd: cwd249, encoding: "utf8", timeout: delaiSousCharge(120000) });
+  const sectionBoussole = (texte) => (texte.split(/\r?\n## /).find((b) => /^Boussole de l'utilisateur/.test(b)) || "");
+  const REPRISE = /Reprends ces lignes|reprends[^\n]*Boussole —|recopie[^\n]*Boussole —|en tête de ta première réponse/i;
+  check("recette 5 — le relevé d'ouverture porte la boussole pour information, la règle en une formule, et plus aucune consigne de la reprendre", () => {
+    const s = sectionBoussole(releve());
+    if (!/Boussole — /.test(s)) throw new Error("boussole absente du relevé");
+    if (!regle || !s.includes(regle)) throw new Error("la règle en une formule (REGLE_BOUSSOLE de scripts/boussole.mjs) manque au relevé");
+    if (REPRISE.test(s)) throw new Error(`consigne de reprise encore présente : ${s.slice(0, 500)}`);
+  });
+  check("recette 5 — en mode asynchrone (--contexte-json), le contexte injecté porte la boussole sans consigne de la reprendre", () => {
+    const c = JSON.parse(releve("--contexte-json").trim().split(/\r?\n/).at(-1)).hookSpecificOutput.additionalContext;
+    if (!/Boussole — /.test(c) || REPRISE.test(sectionBoussole(c))) throw new Error(`contexte : ${sectionBoussole(c).slice(0, 500)}`);
+  });
+  check("recette 5 — les 3 textes disent la même règle en une formule, la consigne L-05 n'en dit plus rien, et seul le hook UserPromptSubmit injecte la boussole", () => {
+    const doc = readFileSync(join(PILOT, "references", "BOUSSOLE.md"), "utf8");
+    const section1 = doc.split(/\n(?=## )/).find((b) => /^## 1\./.test(b)) || "";
+    if (!regle || !section1.includes(regle)) throw new Error("references/BOUSSOLE.md, section 1 : la formule manque");
+    if (/La session la reprend telle quelle/.test(section1)) throw new Error("references/BOUSSOLE.md, section 1 : l'ancienne consigne de reprise demeure");
+    if (typeof L249.contexteBoussole !== "function" || !L249.contexteBoussole({ lignes: ["Boussole — x"], astuce: null }, { cmd: "node b.mjs", regle }).includes(regle)) throw new Error("la ligne du hook du premier message ne porte pas la formule");
+    if (/Boussole/.test(L249.consignePremierTour(true)) || /Boussole/.test(L249.consignePremierTour(false))) throw new Error("la consigne L-05 parle encore de la boussole");
+    // Le texte réel du hook, joué sur un marqueur de session neuve.
+    const U = mkdtempSync(join(tmpdir(), "ouv-249-u-")), id = "e2490000-0000-4000-8000-000000000001";
+    const env = { ...process.env, FORGE_UTILISATEUR_DIR: U }; delete env.CLAUDE_PROJECT_DIR;
+    spawnSync(process.execPath, [join(ICI, "hook-sessions.mjs")], { cwd: cwd249, encoding: "utf8", env, input: JSON.stringify({ hook_event_name: "SessionStart", session_id: id, source: "startup", cwd: cwd249 }) });
+    const r = spawnSync(process.execPath, [join(ICI, "hook-lexique.mjs")], { cwd: cwd249, encoding: "utf8", env, input: JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: id, prompt: "Bonjour", cwd: cwd249 }) });
+    if (!r.stdout.includes(regle) || !/^« Boussole — /m.test(r.stdout)) throw new Error(`le hook du premier message n'injecte pas la boussole avec sa règle : ${r.stdout.slice(0, 400)}`);
+  });
+
+  check("transition — un produit au réglage incomplet et à l'ancien relais reçoit, par la recopie de l'héritage puis l'ouverture, le groupe SessionStart « sessions », le nom « sessions » au relais, et son marqueur à l'ouverture suivante", () => {
+    const P = mkdtempSync(join(tmpdir(), "ouv-249-transition-"));
+    mkdirSync(join(P, "forge", "hooks"), { recursive: true }); mkdirSync(join(P, ".claude"), { recursive: true });
+    const gabaritRelais = readFileSync(join(PILOT, "gabarits", "hooks-factory.mjs"), "utf8");
+    const ancienRelais = gabaritRelais.replace('"sessions", ', "");
+    if (ancienRelais === gabaritRelais) throw new Error("le nom « sessions » est introuvable au gabarit du relais : le témoin serait vide");
+    writeFileSync(join(P, "forge", "hooks", "factory.mjs"), ancienRelais, "utf8");
+    const g = JSON.parse(readFileSync(GABARIT_SETTINGS, "utf8"));
+    delete g._commentaire;
+    g.hooks.SessionStart = g.hooks.SessionStart.filter((grp) => !(grp.hooks || []).some((h) => /factory\.mjs"?\s+sessions\b/.test(String(h.command))));
+    writeFileSync(join(P, ".claude", "settings.json"), JSON.stringify(g, null, 2) + "\n", "utf8");
+    const U = mkdtempSync(join(tmpdir(), "ouv-249-transition-u-"));
+    const env = { ...process.env, FORGE_UTILISATEUR_DIR: U, FORGE_ROOT: dirname(PILOT) }; delete env.CLAUDE_PROJECT_DIR;
+    const ouvertureSuivante = (id) => spawnSync(process.execPath, [join(P, "forge", "hooks", "factory.mjs"), "sessions"], { cwd: P, encoding: "utf8", env,
+      input: JSON.stringify({ hook_event_name: "SessionStart", session_id: id, source: "startup", cwd: P }) });
+    const ID_AVANT = "e2490000-0000-4000-8000-0000000000a1", ID_APRES = "e2490000-0000-4000-8000-0000000000a2";
+    const avant = ouvertureSuivante(ID_AVANT);
+    if (!/hook inconnu/.test(avant.stderr) || existsSync(join(U, "sessions", `${ID_AVANT}.neuve`))) throw new Error(`rouge attendu avant la recopie : ${avant.stderr} ${existsSync(join(U, "sessions", `${ID_AVANT}.neuve`))}`);
+    const recopie = spawnSync(process.execPath, [join(PILOT, "scripts", "recopier-heritage.mjs"), P], { cwd: P, encoding: "utf8", timeout: delaiSousCharge(120000) });
+    if (recopie.status !== 0) throw new Error(`recopie de l'héritage : exit ${recopie.status} ${recopie.stderr.slice(0, 300)}`);
+    joue(P);
+    const s = JSON.parse(readFileSync(join(P, ".claude", "settings.json"), "utf8"));
+    const groupe = (s.hooks.SessionStart || []).find((grp) => (grp.hooks || []).some((h) => /factory\.mjs"?\s+sessions\b/.test(String(h.command))));
+    if (!groupe || groupe.matcher) throw new Error(`groupe SessionStart « sessions » absent ou restreint par un matcher : ${JSON.stringify(s.hooks.SessionStart)}`);
+    if (!/"sessions"/.test(readFileSync(join(P, "forge", "hooks", "factory.mjs"), "utf8"))) throw new Error("le relais n'admet toujours pas le nom « sessions »");
+    const apres = ouvertureSuivante(ID_APRES);
+    if (apres.status !== 0 || !existsSync(join(U, "sessions", `${ID_APRES}.neuve`))) throw new Error(`marqueur absent à l'ouverture suivante : exit ${apres.status} ${apres.stderr}`);
+  });
+  rmSync(cwd249, { recursive: true, force: true });
+}
+
 if (filtre.actif) { const c = conclureFiltre("hook-ouverture", filtre, fail ? [`${fail} contrôle(s) en échec (lignes [FAIL] ci-dessus)`] : []); (c.code === 0 ? console.log : console.error)(c.ligne); process.exit(c.code); }
 console.log(`${NL}Recette hook d'ouverture (.env local, TF-0869 ; consommateurs, TF-2048 ; rejeu hebdomadaire, D-135 ; journal d'héritage, TF-2067 ; workflows hébergés en échec, TF-2442) : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

@@ -3,14 +3,16 @@
  * hook-sessions.mjs — LE REGISTRE DES SESSIONS D'UN PRODUIT, TENU PAR SES HOOKS (D-218 (b) du 14/11/2026, items I1 et I3 du mandat
  * 20261114n, 15/11/2026). Une seule commande pour six événements ; l'événement se lit au champ `hook_event_name` de l'entrée standard.
  *
- *   SessionStart     : pose `FORGE_SESSION_ID` au fichier `CLAUDE_ENV_FILE` (l'identité que lit `lib-session.mjs` hors hook), puis écrit
- *                      `open` (ou `vie` pour une session déjà inscrite : reprise, compaction) ;
+ *   SessionStart     : pose `FORGE_SESSION_ID` au fichier `CLAUDE_ENV_FILE` (l'identité que lit `lib-session.mjs` hors hook), pose le
+ *                      marqueur de session neuve de la boussole (`lib-marqueurs-session.mjs`, mandat du 30/11/2026 : `<id>.neuve` sur
+ *                      startup et clear, `<id>.servie` sinon, purge des marqueurs de plus de 7 jours), puis écrit `open` (ou `vie` pour
+ *                      une session déjà inscrite : reprise, compaction) ;
  *   UserPromptSubmit : au premier tour, écrit `objet` ; à chaque tour, met au contexte 3 lignes au plus — qui coordonne, les sessions
  *                      vivantes et leur objet, les conflits sur les chemins revendiqués ;
  *   PreToolUse       : (Write, Edit, MultiEdit) un chemin tenu par une autre session vivante part avec un avertissement qui la nomme ;
  *   PostToolUse      : (Write, Edit, MultiEdit) revendique le chemin écrit, si la session ne le tient pas déjà ;
  *   Stop             : écrit `vie`, au plus une fois toutes les 5 minutes ;
- *   SessionEnd       : libère les chemins de la session, puis écrit `close`.
+ *   SessionEnd       : efface les marqueurs de la boussole de la session, libère ses chemins, puis écrit `close`.
  * SessionStart et UserPromptSubmit constatent aussi les sessions disparues (`expire`) et, pour la session élue coordinatrice, écrivent
  * sa revendication du rôle quand elle n'en a pas (lib-sessions.mjs, l'élection).
  *
@@ -22,13 +24,15 @@
  * Usage (hook)          : node forge/hooks/factory.mjs sessions
  * Usage (coordinatrice) : node forge/hooks/factory.mjs sessions --revendiquer <chemin> --pour <session> [--session <id>]
  *                         le seul pouvoir d'écriture de la coordinatrice : un fichier commun revendiqué pour une session nommée.
- * Hors d'un produit (aucun dossier forge/, le pilot), seule l'identité se pose : il n'y a pas de registre.
+ * Hors d'un produit (aucun dossier forge/, le pilot), seuls l'identité et le marqueur de session neuve de la boussole se posent : il n'y a
+ * pas de registre. Au pilot, dont le SessionEnd n'appelle pas ce hook, le marqueur ne s'efface que par la purge des 7 jours.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { SOURCES, court, poserVariable, sessionCourante } from "./lib-session.mjs";
+import { dossierUtilisateur, effacerMarqueurs, marquerSession } from "./lib-marqueurs-session.mjs";
 import {
   PanneRegistre, VIE_INTERVALLE_MIN, avertissementChemin, cheminRelatif, doitRevendiquerLeRole, etatDesSessions, expirationsAConstater,
   ligneClose, ligneExpire, ligneLibere, ligneObjet, ligneOpen, ligneRevendique, ligneVie, lignesDeContexte, lireRegistre, racineDeSession,
@@ -63,7 +67,7 @@ const inscription = (etat, session, base, entree, maintenant) => {
 };
 
 /**
- * Traite une entrée de hook. Rend { evenement, session, contexte, ecrites, variable, illisibles, hors_produit }. Lève `PanneRegistre`
+ * Traite une entrée de hook. Rend { evenement, session, contexte, ecrites, variable, illisibles, hors_produit, boussole }. Lève `PanneRegistre`
  * quand le registre ne se lit ou ne s'écrit pas : l'appelant la déclare, rien n'est bloqué.
  */
 export function traiter(entree, { env = process.env, maintenant = Date.now(), vieDe = vieDeTranscription } = {}) {
@@ -75,6 +79,9 @@ export function traiter(entree, { env = process.env, maintenant = Date.now(), vi
   const r = { evenement, session, contexte: null, ecrites: 0, variable: null, illisibles: 0, hors_produit: false };
   if (evenement === "SessionStart" && session) r.variable = poserVariable(session, env);
   if (!session) return r;
+  // Mandat du 30/11/2026 (boussole au premier tour) : le marqueur de session neuve, AVANT le retour hors_produit pour se jouer au pilot aussi.
+  if (evenement === "SessionStart") r.boussole = marquerSession(dossierUtilisateur(env), session, entree?.source, { maintenant });
+  if (evenement === "SessionEnd") r.boussole = { effaces: effacerMarqueurs(dossierUtilisateur(env), session) };
   const base = racineDeSession({ depart: entree?.cwd || process.cwd(), env });
   const reg = registreDe(base);
   if (!reg.fichier) { r.hors_produit = true; return r; }

@@ -6,7 +6,9 @@
  */
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, existsSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, dirname } from "node:path";
+import { spawn, spawnSync } from "node:child_process";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   calculer, normaliserEtape, typeDeRun, forgesNommees, niveauProuve, noteSur100, JALONS, fusionner,
   annoncer, contredire, debutant, noter, declarerCanal, ligneBoussole, lignesReleve, fichierPreferences, FICHIER_CANAL,
@@ -15,6 +17,8 @@ import {
 
 let pass = 0, fail = 0;
 const ok = (c, glose) => { console.log(`  [${c ? "PASS" : "FAIL"}] ${glose}`); c ? pass++ : fail++; };
+const ICI_TEST = dirname(fileURLToPath(import.meta.url));
+const lireProgressionFichier = (dir) => { try { return JSON.parse(readFileSync(join(dir, "progression.json"), "utf8")); } catch { return {}; } };
 
 const base = mkdtempSync(join(tmpdir(), "boussole-"));
 process.env.FORGE_TRANSCRIPTS_DIR = join(base, "transcripts-vides"); // jamais les vraies transcriptions du poste
@@ -176,6 +180,191 @@ const posteH2 = join(base, "poste-historique-2"), trVide = join(base, "transcrip
 mkdirSync(join(trVide, "p"), { recursive: true }); writeFileSync(join(trVide, "p", "a.jsonl"), '{"type":"user"}\n', "utf8");
 const eH2 = calculer({ pilot, cwd: neuf, racine, dir: posteH2, transcripts: trVide });
 ok(!eH2.ids.has("J-07") && Boolean(eH2.progression.historique_lu_le), "J-07, rouge : sans appel de skill, rien n'est prouvé, et le repère de lecture avance");
+
+// Mandat « boussole au premier tour et astuces » du 30/11/2026 (D-249 (a)) : l'astuce « Le saviez-vous ? », sa mémoire et son verrou.
+// Recettes 5 (relevé), 6 à 10 et 15 du mandat. Le module est chargé à la volée : avant le code, chaque cas rend rouge, jamais une erreur de chargement.
+{
+  const B = await import("./boussole.mjs");
+  const a = (nom, ...args) => (typeof B[nom] === "function" ? B[nom](...args) : (() => { throw new Error(`${nom} absent de boussole.mjs`); })());
+  const essai = (glose, f) => { let r = false, motif = ""; try { r = f(); } catch (e) { motif = ` — ${String(e?.message || e).slice(0, 160)}`; } ok(Boolean(r), `${glose}${r ? "" : motif}`); };
+  const AUJ = "2026-11-30";
+  const jour = (n) => new Date(Date.parse(`${AUJ}T00:00:00Z`) - n * 86400000).toISOString().slice(0, 10);
+  const skills = join(base, "skills-installes");
+  mkdirSync(join(skills, "ou-en-suis-je"), { recursive: true });
+  writeFileSync(join(skills, "ou-en-suis-je", "SKILL.md"), "---\nname: ou-en-suis-je\n---\n", "utf8");
+  process.env.FORGE_SKILLS_INSTALLES = skills;
+  const ast = (id, signal, preuve, plus = {}) => ({ id, texte: `Astuce ${id} : dites « où en suis-je ? » pour lire votre progression.`, domaine: "factory",
+    niveaux: [1, 2, 3, 4, 5], signal, preuve, source: "references/BOUSSOLE.md", verifie_le: jour(10), ...plus });
+  const chemin = (v) => ({ type: "chemin", valeur: v });
+  const CATALOGUE = [
+    ast("A-T1", "toujours", chemin("digit-ai-factory/references/ACCUEIL.md")),
+    ast("A-J07", "jalon_absent:J-07", { type: "skill", valeur: "ou-en-suis-je" }),
+    ast("A-J23", "jalon_absent:J-23", chemin("digit-ai-factory/references/ACCUEIL.md")),
+    ast("A-J26", "jalon_absent:J-26", chemin("digit-ai-factory/references/ACCUEIL.md")),
+    ast("A-T2", "toujours", chemin("digit-ai-factory/references/ACCUEIL.md")),
+    ast("A-V91", "toujours", chemin("digit-ai-factory/references/ACCUEIL.md"), { verifie_le: jour(91) }),
+    ast("A-V90", "toujours", chemin("digit-ai-factory/references/ACCUEIL.md"), { verifie_le: jour(90) }),
+    ast("A-ABS", "toujours", chemin("digit-ai-factory/references/DISPARU.md")),
+    ast("A-DOC", "toujours", { type: "documentation", valeur: "https://code.claude.com/docs/en/hooks", version: "2.1.318" }, { domaine: "claude" }),
+  ];
+  writeFileSync(join(pilot, "catalogues", "astuces.jsonl"), CATALOGUE.map((x) => JSON.stringify(x)).join("\n") + "\n", "utf8");
+  const ids = (liste) => liste.map((x) => x.id);
+  const eligibles = (niveau, prouves, vues = []) => a("astucesEligibles", a("lireAstuces", pilot), { niveau, ids: new Set(prouves), vues: new Set(vues), aujourdhui: AUJ, pilot });
+  const TOUS_SAUF = (...absents) => JALONS.map((j) => j.id).filter((id) => !absents.includes(id));
+
+  // Recette 5 (partie boussole.mjs) : le relevé garde la boussole pour information, sans consigne de la reprendre.
+  essai("recette 5 — le relevé porte la boussole pour information et la règle en une formule ; plus aucune consigne de la reprendre", () => {
+    const l = lignesReleve(eNeuf).join("\n");
+    // Le motif vise une consigne de recopier les lignes « Boussole — » (tiret compris), comme dans hook-ouverture.test.mjs : « sans la recopier : La boussole… » n'en est pas une.
+    return /Boussole — /.test(l) && typeof B.REGLE_BOUSSOLE === "string" && l.includes(B.REGLE_BOUSSOLE) && !/Reprends ces lignes|reprends[^\n]*Boussole —|recopie[^\n]*Boussole —|en tête de ta première réponse/i.test(l);
+  });
+
+  // Recette 7 : la personnalisation suit les jalons absents ; un « toujours » ne passe jamais devant un jalon absent.
+  essai("recette 7 — deux progressions de même niveau, jalons absents différents : deux astuces différentes", () => {
+    const x = eligibles(5, TOUS_SAUF("J-23")), y = eligibles(5, TOUS_SAUF("J-26"));
+    return x[0]?.id === "A-J23" && y[0]?.id === "A-J26";
+  });
+  essai("recette 7 — rouge : une astuce « toujours » placée avant dans le fichier ne passe pas devant une astuce jalon_absent", () => {
+    const x = ids(eligibles(5, TOUS_SAUF("J-23")));
+    return x.indexOf("A-J23") === 0 && x.indexOf("A-T1") > x.indexOf("A-J23");
+  });
+  essai("recette 7 — sans jalon absent couvert, l'ordre du fichier des astuces « toujours » (A-T1 avant A-T2)", () => {
+    const x = ids(eligibles(5, TOUS_SAUF()));
+    return x[0] === "A-T1" && x.indexOf("A-T2") > 0 && !x.some((i) => /^A-J/.test(i));
+  });
+
+  // Recette 8 : vérifiée depuis 90 jours au plus, preuve chemin ou skill résolue par existence locale ; la documentation ne se vérifie pas en servant.
+  essai("recette 8 — vérifiée il y a 91 jours : non servie ; à 90 jours : servie", () => {
+    const x = ids(eligibles(5, TOUS_SAUF()));
+    return !x.includes("A-V91") && x.includes("A-V90");
+  });
+  essai("recette 8 — rouge : un chemin qui n'existe plus n'est pas servi ; une preuve documentation ne se vérifie pas au moment de servir", () => {
+    const x = ids(eligibles(5, TOUS_SAUF()));
+    return !x.includes("A-ABS") && x.includes("A-DOC");
+  });
+  essai("recette 8 — une preuve skill se résout dans le dossier des skills installés ; skill absent : non servie", () => {
+    const avec = ids(eligibles(5, TOUS_SAUF("J-07")));
+    process.env.FORGE_SKILLS_INSTALLES = join(base, "skills-vides");
+    const sans = ids(eligibles(5, TOUS_SAUF("J-07")));
+    process.env.FORGE_SKILLS_INSTALLES = skills;
+    return avec[0] === "A-J07" && !sans.includes("A-J07");
+  });
+
+  // Recettes 6, 9 : servir au premier tour, mémoire des vues, coupure.
+  const posteA = join(base, "poste-astuces");
+  const servir = (dir, plus = {}) => a("servirPremierTour", { pilot, cwd: neuf, racine, dir, aujourdhui: AUJ, ...plus });
+  essai("recette 6 — l'astuce servie est notée vue avant d'être rendue, et n'est pas resservie au premier tour suivant", () => {
+    const s1 = servir(posteA), s2 = servir(posteA);
+    const vues = (lireProgressionFichier(posteA).astuces_vues || []).map((v) => v.id);
+    return s1.lignes?.length && s1.astuce?.id && s2.astuce?.id && s1.astuce.id !== s2.astuce.id && vues.includes(s1.astuce.id) && vues.includes(s2.astuce.id);
+  });
+  essai("recette 6 — rouge : rien d'éligible (toutes vues) : aucune astuce, la boussole sort seule", () => {
+    for (let i = 0; i < 12; i++) servir(posteA);
+    const s = servir(posteA);
+    return s.astuce === null && s.lignes.length >= 1 && /^Boussole — /.test(s.lignes[0]);
+  });
+  const posteC = join(base, "poste-coupure");
+  essai("recette 9 — astuces coupées par --astuces off : aucune ligne ; --astuces on les rallume", () => {
+    const r = spawnSync(process.execPath, [join(ICI_TEST, "boussole.mjs"), "--astuces", "off", "--pilot", pilot, "--cwd", neuf, "--racine", racine],
+      { encoding: "utf8", env: { ...process.env, FORGE_UTILISATEUR_DIR: posteC } });
+    const coupee = servir(posteC);
+    const r2 = spawnSync(process.execPath, [join(ICI_TEST, "boussole.mjs"), "--astuces", "on", "--pilot", pilot, "--cwd", neuf, "--racine", racine],
+      { encoding: "utf8", env: { ...process.env, FORGE_UTILISATEUR_DIR: posteC } });
+    const rallumee = servir(posteC);
+    return r.status === 0 && r2.status === 0 && coupee.astuce === null && lireProgressionFichier(posteC).astuces_etat === "on" && rallumee.astuce?.id;
+  });
+
+  // Recette 10 : la mémoire des vues se lit, se fusionne et se tient sous écritures parallèles.
+  essai("recette 10 — une progression sans astuces_vues se lit sans erreur", () => {
+    const d = join(base, "poste-ancien"); mkdirSync(d, { recursive: true });
+    writeFileSync(join(d, "progression.json"), JSON.stringify({ schema: "progression-utilisateur/1", jalons: [{ id: "J-01", le: "2026-11-01" }] }), "utf8");
+    const s = servir(d);
+    return s.lignes.length >= 1 && Boolean(s.astuce?.id);
+  });
+  essai("recette 10 — deux copies divergentes : union des vues par identifiant, la date la plus ancienne gardée, la coupure la plus récente", () => {
+    const f2 = fusionner({ jalons: [], astuces_vues: [{ id: "A-T1", le: "2026-11-20" }, { id: "A-J23", le: "2026-11-25" }], astuces_etat: "off", astuces_etat_le: "2026-11-21T10:00:00Z" },
+      { jalons: [], astuces_vues: [{ id: "A-T1", le: "2026-11-10" }, { id: "A-J26", le: "2026-11-28" }], astuces_etat: "on", astuces_etat_le: "2026-11-22T10:00:00Z" });
+    const v = Object.fromEntries((f2.astuces_vues || []).map((x) => [x.id, x.le]));
+    return Object.keys(v).length === 3 && v["A-T1"] === "2026-11-10" && v["A-J23"] === "2026-11-25" && v["A-J26"] === "2026-11-28" && f2.astuces_etat === "on";
+  });
+  // Deux processus réels servent en même temps sur le même dossier : départ synchronisé sur une heure commune.
+  const servirEnParallele = (dir, n = 2) => new Promise((fin) => {
+    const depart = Date.now() + 1500;
+    const code = `import(${JSON.stringify(pathToFileURL(join(ICI_TEST, "boussole.mjs")).href)}).then((m) => { while (Date.now() < ${depart}); `
+      + `const s = m.servirPremierTour({ pilot: ${JSON.stringify(pilot)}, cwd: ${JSON.stringify(neuf)}, racine: ${JSON.stringify(racine)}, dir: ${JSON.stringify(dir)}, aujourdhui: ${JSON.stringify(AUJ)} });`
+      + ` console.log(JSON.stringify({ id: s.astuce ? s.astuce.id : null, temoin: s.temoin || null })); })`;
+    const sorties = []; let restants = n;
+    for (let i = 0; i < n; i++) {
+      const c = spawn(process.execPath, ["-e", code], { env: { ...process.env } });
+      let o = ""; c.stdout.on("data", (d) => { o += d; });
+      c.on("close", () => { try { sorties.push(JSON.parse(o.trim())); } catch { sorties.push({ id: null, temoin: `sortie illisible : ${o.slice(0, 80)}` }); } if (--restants === 0) fin(sorties); });
+    }
+  });
+  {
+    const dP = join(base, "poste-parallele");
+    const sorties = typeof B.servirPremierTour === "function" ? await servirEnParallele(dP) : [];
+    const vues = (lireProgressionFichier(dP).astuces_vues || []).map((v) => v.id);
+    const servies = sorties.map((s) => s.id).filter(Boolean);
+    ok(sorties.length === 2 && servies.length >= 1 && new Set(servies).size === servies.length && servies.every((id) => vues.includes(id)),
+      `recette 10 — deux sessions qui servent en parallèle : aucune astuce servie deux fois, les vues gardées (${JSON.stringify(sorties)} ; vues ${JSON.stringify(vues)})`);
+  }
+
+  // Recette 15 : le verrou exclusif de la progression.
+  {
+    const dV = join(base, "poste-verrou"); mkdirSync(dV, { recursive: true });
+    const tenir = (dir, ms) => new Promise((pret) => {
+      const code = `import(${JSON.stringify(pathToFileURL(join(ICI_TEST, "boussole.mjs")).href)}).then((m) => { const v = m.prendreVerrou(${JSON.stringify(dir)}); `
+        + `console.log(v.tenu ? "tenu" : "refus"); setTimeout(() => { v.liberer && v.liberer(); process.exit(0); }, ${ms}); })`;
+      const c = spawn(process.execPath, ["-e", code], { env: { ...process.env } });
+      let o = ""; c.stdout.on("data", (d) => { o += d; if (/tenu|refus/.test(o)) pret({ c, o }); });
+      c.on("close", () => pret({ c, o }));
+    });
+    let tenu = null;
+    if (typeof B.prendreVerrou === "function") tenu = await tenir(dV, 4000);
+    const t0 = Date.now();
+    let s = null; try { s = servir(dV); } catch (e) { s = { erreur: e.message }; }
+    const duree = Date.now() - t0;
+    ok(Boolean(tenu && /tenu/.test(tenu.o) && s?.lignes?.length && s.astuce === null && s.temoin === "verrou occupé" && duree < 2500),
+      `recette 15 — écrivain vivant qui tient le verrou : le second attend 1 s au plus, rend la boussole sans astuce et le témoin « verrou occupé » (${duree} ms, ${JSON.stringify(s && { astuce: s.astuce, temoin: s.temoin, erreur: s.erreur })})`);
+    if (tenu?.c) { try { tenu.c.kill(); } catch { /* déjà fini */ } }
+    // Verrou d'un processus mort : repris.
+    const mort = spawnSync(process.execPath, ["-e", ""]).pid;
+    const dM = join(base, "poste-verrou-mort"); mkdirSync(dM, { recursive: true });
+    writeFileSync(join(dM, "progression.json.lock"), JSON.stringify({ pid: mort, jeton: "orphelin", depuis: "2026-11-30T00:00:00Z" }), "utf8");
+    essai(`recette 15 — verrou d'un processus mort (pid ${mort}) : repris, puis libéré`, () => {
+      const v = a("prendreVerrou", dM);
+      const r = v.tenu && v.repris === true;
+      v.liberer?.();
+      return r && !existsSync(join(dM, "progression.json.lock"));
+    });
+    // Deux reprises concurrentes du même verrou orphelin : un seul repreneur.
+    const dR = join(base, "poste-verrou-reprises"); mkdirSync(dR, { recursive: true });
+    writeFileSync(join(dR, "progression.json.lock"), JSON.stringify({ pid: mort, jeton: "orphelin", depuis: "2026-11-30T00:00:00Z" }), "utf8");
+    const reprises = typeof B.prendreVerrou === "function" ? await new Promise((fin) => {
+      const depart = Date.now() + 1500;
+      const code = `import(${JSON.stringify(pathToFileURL(join(ICI_TEST, "boussole.mjs")).href)}).then((m) => { while (Date.now() < ${depart}); const v = m.prendreVerrou(${JSON.stringify(dR)}); `
+        + `console.log(JSON.stringify({ tenu: v.tenu, repris: Boolean(v.repris) })); setTimeout(() => { v.liberer && v.liberer(); process.exit(0); }, 150); })`;
+      const out = []; let n = 2;
+      for (let i = 0; i < 2; i++) {
+        const c = spawn(process.execPath, ["-e", code], { env: { ...process.env } });
+        let o = ""; c.stdout.on("data", (d) => { o += d; });
+        c.on("close", () => { try { out.push(JSON.parse(o.trim())); } catch { out.push({ illisible: o.slice(0, 80) }); } if (--n === 0) fin(out); });
+      }
+    }) : [];
+    ok(reprises.length === 2 && reprises.every((x) => x.tenu) && reprises.filter((x) => x.repris).length === 1,
+      `recette 15 — deux reprises concurrentes du même verrou orphelin : les deux finissent par le tenir, un seul l'a repris (${JSON.stringify(reprises)})`);
+  }
+
+  // Le catalogue réel du pilot, jugé par son oracle : la donnée que le hook sert passe la recette.
+  {
+    const oracle = join(ICI_TEST, "..", "oracles", "oracle-astuces.mjs");
+    // Jugé contre les skills INSTALLÉS du poste, comme le hook les sert : la variable de recette posée plus haut ne s'applique pas ici.
+    const envPoste = { ...process.env }; delete envPoste.FORGE_SKILLS_INSTALLES;
+    const r = existsSync(oracle) ? spawnSync(process.execPath, [oracle, join(ICI_TEST, "..", "catalogues", "astuces.jsonl")], { encoding: "utf8", env: envPoste }) : { status: null, stdout: "oracle absent" };
+    ok(r.status === 0, `catalogue réel catalogues/astuces.jsonl jugé par oracles/oracle-astuces.mjs : exit ${r.status} (${String(r.stdout).trim().split("\n").pop()})`);
+  }
+  delete process.env.FORGE_SKILLS_INSTALLES;
+}
 
 // Aucune écriture sous recette
 process.env.FORGE_SANS_OBSERVATION = "1";

@@ -26,15 +26,23 @@
  *   node scripts/boussole.mjs --annoncer <1-5> | --debutant | --contredire
  *   node scripts/boussole.mjs --declarer-canal <dossier synchronisé> | --recuperer
  *   node scripts/boussole.mjs --noter <J-xx>  jalon prouvé par un autre hook (ex. J-07, skill appelé)
+ *   node scripts/boussole.mjs --astuces off|on  coupe ou rallume l'astuce « Le saviez-vous ? » (« plus d'astuces », « remets les astuces »)
  * Options : --pilot <dossier> --cwd <dossier> --racine <dossier des projets> ; FORGE_UTILISATEUR_DIR remplace
  * `~/.digit-ai` (recettes) ; FORGE_TRANSCRIPTS_DIR remplace `~/.claude/projects`, où J-07 se prouve par un appel de
  * skill passé (recettes) ; FORGE_SANS_OBSERVATION=1 n'écrit rien.
+ *
+ * MANDAT DU 30/11/2026 (« boussole au premier tour et astuces », D-249 (a)) : la boussole sort une fois, au premier tour d'une
+ * session neuve, injectée par le hook du premier message (`servirPremierTour`, appelé par oracles/hook-lexique.mjs sur le marqueur
+ * de oracles/lib-marqueurs-session.mjs) ; une astuce du référentiel catalogues/astuces.jsonl la suit. Toute écriture de la
+ * progression prend le verrou `progression.json.lock` (`ecrireProgression`).
  */
-import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, mkdirSync, openSync, writeSync, closeSync, renameSync, unlinkSync, linkSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { homedir } from "node:os";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { dossierUtilisateur } from "../oracles/lib-marqueurs-session.mjs";
+import { skillsInstalles } from "./lib-config-installee.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 export const PILOT_PAR_DEFAUT = resolve(ICI, "..");
@@ -222,7 +230,8 @@ export const noteSur100 = (n) => Math.round((n * 100) / JALONS.length);
 // ---------------------------------------------------------------------------------------------------------
 // Progression de l'utilisateur et canal synchronisé (L-02, L-04)
 // ---------------------------------------------------------------------------------------------------------
-export const dossierUtilisateur = (env = process.env) => env.FORGE_UTILISATEUR_DIR || join(homedir(), ".digit-ai");
+// Le dossier de l'utilisateur vit dans oracles/lib-marqueurs-session.mjs, que le hook `sessions` charge sans ce module : une seule source.
+export { dossierUtilisateur };
 const vide = () => ({ schema: SCHEMA, mise_a_jour: null, jalons: [] });
 
 export function lireProgression(chemin) {
@@ -243,7 +252,102 @@ export function fusionner(a, b) {
   if (annonces[0]) { r.niveau_annonce = annonces[0].niveau_annonce; r.annonce_le = annonces[0].annonce_le; }
   if (questions[0]) r.question_posee_le = questions[0];
   if (a.debutant || b.debutant) r.debutant = true;
+  // Mandat du 30/11/2026 : les astuces vues s'unissent par identifiant, la date la plus ancienne gardée ; la coupure la plus récente l'emporte.
+  const vues = new Map();
+  for (const v of [...(a.astuces_vues || []), ...(b.astuces_vues || [])]) {
+    if (v?.id && (!vues.has(v.id) || String(v.le || "") < String(vues.get(v.id).le || ""))) vues.set(v.id, { id: v.id, le: v.le });
+  }
+  if (vues.size) r.astuces_vues = [...vues.values()].sort((x, y) => x.id.localeCompare(y.id));
+  const etats = [a, b].filter((p) => p.astuces_etat === "off" || p.astuces_etat === "on").sort((x, y) => String(y.astuces_etat_le || "").localeCompare(String(x.astuces_etat_le || "")));
+  if (etats[0]) { r.astuces_etat = etats[0].astuces_etat; r.astuces_etat_le = etats[0].astuces_etat_le; }
   return r;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Le verrou de la progression (mandat du 30/11/2026, partie B)
+// ---------------------------------------------------------------------------------------------------------
+/**
+ * LE FAIT. Deux sessions ouvertes ensemble (deux fenêtres, une session et son relevé d'ouverture asynchrone) lisaient puis
+ * réécrivaient `progression.json` chacune de son côté : la dernière écriture effaçait ce que l'autre venait d'ajouter. Avec
+ * l'astuce, la perte se voit : une astuce notée vue par l'une disparaît, et l'autre la resert.
+ *
+ * LE VERROU. Un fichier `progression.json.lock` créé en exclusif, qui porte le PID de son écrivain et un jeton. Il s'attend 1 s au
+ * plus. Un écrivain vivant n'est jamais évincé. Un verrou dont le processus n'existe plus (ou vide depuis plus de 5 s) se reprend par
+ * un renommage atomique vers un nom propre au repreneur, qui relit ce qu'il a pris : de deux repreneurs, un seul renomme ; et si le
+ * renommage a pris un verrou vivant posé entre-temps, il le rend à sa place. L'écrivain relit, fusionne, écrit un temporaire, vérifie
+ * qu'il tient encore le verrou, puis renomme : l'exclusion tient jusqu'au renommage.
+ */
+export const ATTENTE_VERROU_MS = 1000;
+export const TEMOIN_VERROU_OCCUPE = "verrou occupé";
+const PAS_VERROU_MS = 20;
+const VIDE_ORPHELIN_MS = 5000;
+const dormir = (ms) => { try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); } catch { const t = Date.now() + ms; while (Date.now() < t) { /* attente active */ } } };
+/** Le processus existe-t-il ? `kill(pid, 0)` n'envoie rien : il dit seulement si le processus est là (EPERM : là, sans droit). */
+export function processusVivant(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try { process.kill(pid, 0); return true; } catch (e) { return e?.code === "EPERM"; }
+}
+const lireVerrou = (chemin) => { try { const v = JSON.parse(readFileSync(chemin, "utf8")); return v && Number.isInteger(v.pid) ? v : null; } catch { return null; } };
+const ageMs = (chemin) => { try { return Date.now() - statSync(chemin).mtimeMs; } catch { return Infinity; } };
+
+/** Prend le verrou de la progression : { tenu: true, repris, chemin, jeton, liberer() } ou { tenu: false, raison }. */
+export function prendreVerrou(dir, { attenteMs = ATTENTE_VERROU_MS, pid = process.pid } = {}) {
+  const chemin = join(dir, "progression.json.lock");
+  try { mkdirSync(dir, { recursive: true }); } catch { /* l'ouverture ci-dessous le dira */ }
+  const jeton = `${pid}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  const fin = Date.now() + attenteMs;
+  let repris = false;
+  for (let essai = 0; ; essai++) {
+    if (essai > 0 && Date.now() >= fin) return { tenu: false, raison: TEMOIN_VERROU_OCCUPE };
+    try {
+      const fd = openSync(chemin, "wx");
+      try { writeSync(fd, JSON.stringify({ pid, jeton, depuis: new Date().toISOString() })); } finally { closeSync(fd); }
+      return { tenu: true, repris, chemin, jeton,
+        liberer: () => { try { if (lireVerrou(chemin)?.jeton === jeton) unlinkSync(chemin); } catch { /* déjà libéré */ } } };
+    } catch (e) {
+      if (e?.code !== "EEXIST") return { tenu: false, raison: `verrou impossible (${e?.code || e?.message || e})` };
+    }
+    const occupant = lireVerrou(chemin);
+    const orphelin = occupant ? !processusVivant(occupant.pid) : ageMs(chemin) > VIDE_ORPHELIN_MS;
+    if (orphelin) {
+      const pris = `${chemin}.reprise-${jeton}`;
+      try { renameSync(chemin, pris); } catch { dormir(PAS_VERROU_MS); continue; } // un autre repreneur l'a pris : on retente la création
+      const vu = lireVerrou(pris);
+      if (occupant ? vu?.jeton === occupant.jeton : !vu) { try { unlinkSync(pris); } catch { /* déjà effacé */ } repris = true; continue; }
+      // Le renommage a pris un verrou VIVANT posé entre la lecture et le renommage : il retourne à sa place s'il la trouve libre.
+      try { linkSync(pris, chemin); } catch { /* place prise : son porteur le verra avant de renommer */ }
+      try { unlinkSync(pris); } catch { /* déjà effacé */ }
+    }
+    dormir(PAS_VERROU_MS);
+  }
+}
+
+/**
+ * Toute écriture de la progression : sous verrou, `transformer(relue)` rend la progression à écrire (ou null : rien à écrire), écrite
+ * dans un temporaire puis renommée. `apres(p)` se joue sous le même verrou (l'envoi vers le dossier synchronisé). Rend
+ * { ecrit, verrou: "obtenu" | "verrou occupé" | …, progression, repris }.
+ */
+export function ecrireProgression(dir, transformer, { attenteMs = ATTENTE_VERROU_MS, apres = null } = {}) {
+  if (process.env.FORGE_SANS_OBSERVATION === "1") return { ecrit: false, verrou: "sans observation", progression: null, repris: false };
+  const v = prendreVerrou(dir, { attenteMs });
+  if (!v.tenu) return { ecrit: false, verrou: v.raison, progression: null, repris: false };
+  try {
+    const fichier = join(dir, "progression.json");
+    const relue = lireProgression(fichier);
+    const p = transformer(relue);
+    if (!p) return { ecrit: false, verrou: "obtenu", progression: relue, repris: v.repris };
+    const tmp = `${fichier}.${v.jeton}.tmp`;
+    writeFileSync(tmp, JSON.stringify(p, null, 2) + "\n", "utf8");
+    if (lireVerrou(v.chemin)?.jeton !== v.jeton) { try { unlinkSync(tmp); } catch { /* rien */ } return { ecrit: false, verrou: "perdu", progression: relue, repris: v.repris }; }
+    for (let i = 0; ; i++) {
+      try { renameSync(tmp, fichier); break; }
+      catch (e) { if (i >= 4 || !["EPERM", "EBUSY", "EACCES"].includes(e?.code)) { try { unlinkSync(tmp); } catch { /* rien */ } throw e; } dormir(PAS_VERROU_MS); }
+    }
+    if (apres) { try { apres(p); } catch { /* l'envoi est secondaire : la copie locale est écrite */ } }
+    return { ecrit: true, verrou: "obtenu", progression: p, repris: v.repris };
+  } catch (e) {
+    return { ecrit: false, verrou: "obtenu", erreur: String(e?.message || e), progression: null, repris: v.repris };
+  } finally { v.liberer(); }
 }
 
 function ecrireJson(chemin, objet) {
@@ -414,8 +518,15 @@ export function calculer({ pilot = PILOT_PAR_DEFAUT, cwd = process.cwd(), racine
     || (locale.historique_lu_le || null) !== (p.historique_lu_le || null);
   if (change) p.mise_a_jour = new Date().toISOString();
   let ecrit = false, envoye = false;
-  if (ecrire && (change || !existsSync(fichier))) ecrit = ecrireJson(fichier, p);
-  if (ecrire && canal && existsSync(canal) && (change || canalEtat !== "lu")) envoye = ecrireJson(join(canal, FICHIER_CANAL), p);
+  // Mandat du 30/11/2026 : l'écriture locale passe par le verrou, relit et fusionne ; la copie du dossier synchronisé se met à jour
+  // aussi quand elle ignore des astuces vues ou la coupure, sans quoi un autre poste resservirait une astuce déjà vue.
+  const vuesDe = (x) => (x.astuces_vues || []).map((v) => v.id).sort().join();
+  const canalEnRetard = canalEtat === "lu" && (vuesDe(distante) !== vuesDe(p) || (distante.astuces_etat || null) !== (p.astuces_etat || null));
+  if (ecrire && (change || !existsSync(fichier))) {
+    const r = ecrireProgression(dir, (relue) => { const f = fusionner(relue, p); f.niveau = p.niveau; f.note = noteSur100(f.jalons.length); return f; });
+    ecrit = r.ecrit;
+  }
+  if (ecrire && canal && existsSync(canal) && (change || canalEtat !== "lu" || canalEnRetard)) envoye = ecrireJson(join(canal, FICHIER_CANAL), p);
   const etat = etatProjet(cwd, pilot);
   const manquants = JALONS.filter((j) => !ids.has(j.id));
   return { pilot, projets: projets.length, progression: p, ids, niveau, prouve, statut, note: p.note, jalons_prouves: ids.size,
@@ -424,9 +535,96 @@ export function calculer({ pilot = PILOT_PAR_DEFAUT, cwd = process.cwd(), racine
 }
 
 // ---------------------------------------------------------------------------------------------------------
+// L'astuce « Le saviez-vous ? » (mandat du 30/11/2026, partie B ; fréquence : D-249 (a), une fois par session neuve)
+// ---------------------------------------------------------------------------------------------------------
+/**
+ * LE FAIT. Une demande du porteur du 30/11/2026 : proposer, court, « une astuce, une fonctionnalité, un comportement de la Factory ou
+ * de ses forges en lien avec les utilisations précédentes de l'utilisateur ». Les utilisations se lisent sans rien lire de plus que
+ * la boussole : son niveau et ses jalons absents (les forges jamais mobilisées, les types de run jamais joués en sont).
+ *
+ * LA DONNÉE. `catalogues/astuces.jsonl`, une astuce par ligne : id, texte (30 mots au plus, qui nomme le geste), domaine, niveaux,
+ * signal (`jalon_absent:J-NN` ou `toujours`), preuve typée (chemin, skill ou documentation), source, verifie_le. Aucune astuce n'est
+ * composée en séance ; aucune commande du catalogue ne s'exécute ; seule une preuve chemin ou skill se vérifie en servant, par
+ * existence locale. Le juge du catalogue : oracles/oracle-astuces.mjs.
+ *
+ * LA SÉLECTION. Parmi les astuces au signal vrai, au niveau couvert, jamais vues, vérifiées depuis 90 jours au plus (90 compris) et à
+ * la preuve résolue : les `jalon_absent` d'abord, puis les `toujours`, chacune dans l'ordre du fichier. Rien d'éligible : aucune ligne.
+ */
+export const FICHIER_ASTUCES = join("catalogues", "astuces.jsonl");
+export const DELAI_VERIFICATION_JOURS = 90;
+export const astucesCoupees = (p) => p?.astuces_etat === "off";
+const dateDuJour = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+
+/** Les astuces du référentiel du pilot, dans l'ordre du fichier ; une ligne illisible ou incomplète est sautée (l'oracle la juge). */
+export function lireAstuces(pilot = PILOT_PAR_DEFAUT) {
+  return lireJsonl(join(pilot, FICHIER_ASTUCES)).filter((a) => a && typeof a.id === "string" && typeof a.texte === "string"
+    && Array.isArray(a.niveaux) && typeof a.signal === "string" && a.preuve && typeof a.preuve === "object");
+}
+
+/** La preuve d'une astuce se résout-elle sur ce poste ? Chemin : un fichier du parc (racine = parent du pilot) ; skill : un skill installé ; documentation : non vérifiée en servant. */
+export function preuveResolue(astuce, { pilot = PILOT_PAR_DEFAUT, env = process.env } = {}) {
+  const p = astuce?.preuve || {};
+  const valeur = String(p.valeur || "");
+  if (p.type === "chemin") return Boolean(valeur) && !/(^|[\\/])\.\.([\\/]|$)/.test(valeur) && existsSync(join(dirname(resolve(pilot)), valeur));
+  if (p.type === "skill") { const d = skillsInstalles(env).chemin; return Boolean(d && /^[a-z0-9][a-z0-9-]*$/i.test(valeur)) && existsSync(join(d, valeur, "SKILL.md")); }
+  if (p.type === "documentation") return true;
+  return false;
+}
+
+const joursEntre = (de, a) => Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / 86400000);
+/** Les astuces éligibles, dans l'ordre de service : `jalon_absent` d'abord, puis `toujours`, chacune dans l'ordre du fichier. */
+export function astucesEligibles(astuces, { niveau, ids = new Set(), vues = new Set(), aujourdhui = dateDuJour(), pilot = PILOT_PAR_DEFAUT, env = process.env } = {}) {
+  const classe = (a) => (/^jalon_absent:J-\d{2}$/.test(a.signal) ? 0 : a.signal === "toujours" ? 1 : -1);
+  const signalVrai = (a) => (classe(a) === 0 ? !ids.has(a.signal.slice("jalon_absent:".length)) : classe(a) === 1);
+  const frais = (a) => /^\d{4}-\d{2}-\d{2}$/.test(String(a.verifie_le || "")) && joursEntre(a.verifie_le, aujourdhui) >= 0 && joursEntre(a.verifie_le, aujourdhui) <= DELAI_VERIFICATION_JOURS;
+  const retenues = astuces.filter((a) => signalVrai(a) && a.niveaux.includes(niveau) && !vues.has(a.id) && frais(a) && preuveResolue(a, { pilot, env }));
+  return [...retenues.filter((a) => classe(a) === 0), ...retenues.filter((a) => classe(a) === 1)];
+}
+
+/**
+ * Le premier tour d'une session neuve : la boussole calculée, puis l'astuce choisie SOUS LE VERROU, sur les vues relues — relire,
+ * choisir, noter vue, écrire, puis rendre. Une seule prise du verrou : la progression calculée et l'astuce vue s'écrivent ensemble.
+ * Verrou non obtenu : la boussole sort seule, avec le témoin « verrou occupé ». Rend { lignes, astuce, temoin, motif }.
+ */
+export function servirPremierTour({ pilot = PILOT_PAR_DEFAUT, cwd = process.cwd(), racine = null, dir = dossierUtilisateur(), transcripts = dossierTranscripts(),
+  aujourdhui = dateDuJour(), attenteMs = ATTENTE_VERROU_MS, env = process.env } = {}) {
+  const e = calculer({ pilot, cwd, racine, dir, transcripts, ecrire: false });
+  const lignes = ligneBoussole(e);
+  const catalogue = lireAstuces(pilot);
+  let choix = null, coupees = false;
+  const r = ecrireProgression(dir, (relue) => {
+    const f = fusionner(relue, e.progression);
+    f.niveau = e.progression.niveau; f.note = noteSur100(f.jalons.length);
+    if (e.progression.mise_a_jour) f.mise_a_jour = e.progression.mise_a_jour;
+    coupees = astucesCoupees(f);
+    if (!coupees) {
+      choix = astucesEligibles(catalogue, { niveau: e.niveau, ids: e.ids, vues: new Set((f.astuces_vues || []).map((v) => v.id)), aujourdhui, pilot, env })[0] || null;
+      if (choix) f.astuces_vues = [...(f.astuces_vues || []), { id: choix.id, le: aujourdhui }];
+    }
+    return f;
+  }, { attenteMs });
+  if (!r.ecrit) return { lignes, astuce: null, temoin: r.verrou === "obtenu" ? `progression non écrite (${r.erreur || "inconnu"})` : r.verrou, motif: "astuce non notée vue, donc non servie", etat: e };
+  if (coupees) return { lignes, astuce: null, temoin: null, motif: "astuces coupées (« plus d'astuces »)", etat: e };
+  if (!choix) return { lignes, astuce: null, temoin: null, motif: "aucune astuce éligible", etat: e };
+  return { lignes, astuce: { id: choix.id, texte: choix.texte }, temoin: null, motif: null, etat: e };
+}
+
+/** « plus d'astuces » (`off`) et « remets les astuces » (`on`) : l'état et sa date, fusionnés comme le reste de la progression. */
+export function couperAstuces(dir, etat) {
+  if (etat !== "off" && etat !== "on") throw new Error(`--astuces attend off ou on, reçu : ${etat}`);
+  return modifier(dir, (p) => { p.astuces_etat = etat; p.astuces_etat_le = new Date().toISOString(); });
+}
+
+// ---------------------------------------------------------------------------------------------------------
 // Rendus
 // ---------------------------------------------------------------------------------------------------------
 const enSlash = (p) => String(p).replace(/\\/g, "/");
+/**
+ * LA RÈGLE, EN UNE FORMULE (mandat du 30/11/2026, partie A). Le relevé d'ouverture, la ligne du hook du premier message
+ * (oracles/hook-lexique.mjs) et references/BOUSSOLE.md (section 1) la citent mot pour mot ; la recette le vérifie.
+ */
+export const REGLE_BOUSSOLE = "La boussole s'affiche une fois par session neuve, au premier tour après un démarrage ou un /clear. "
+  + "Seul le hook du premier message humain l'injecte ; la reprise, le compactage et les tours suivants ne la redisent pas.";
 /**
  * Ce que la boussole dit, selon le niveau (synthèse 20261122a, GO « A1 » du 22/11/2026). Le fait : au niveau 5 et à
  * 87/100, la boussole expliquait encore comment formuler une demande, parce que les phrases d'exemple s'affichaient dans
@@ -449,11 +647,11 @@ export function ligneBoussole(e) {
   return lignes;
 }
 
-/** Les lignes du relevé d'ouverture : la boussole à recopier, puis la consigne pour la session. */
+/** Les lignes du relevé d'ouverture : la boussole POUR INFORMATION (mandat du 30/11/2026 : le hook du premier message la sert), puis les gestes. */
 export function lignesReleve(e) {
   const cmd = `node "${enSlash(join(e.pilot, "scripts", "boussole.mjs"))}"`;
   const out = ["", "## Boussole de l'utilisateur (references/BOUSSOLE.md, lots L-01 à L-06 du 21/11/2026)", ...ligneBoussole(e).map((l) => `> ${l}`),
-    `- Reprends ces lignes « Boussole — … » telles quelles en tête de ta première réponse de la session, puis réponds. « où en suis-je ? » appelle le skill \`ou-en-suis-je\` (\`${cmd} --detail\`).`,
+    `- Pour information, sans la recopier : ${REGLE_BOUSSOLE} « où en suis-je ? » appelle le skill \`ou-en-suis-je\` (\`${cmd} --detail\`) ; « plus d'astuces » : \`${cmd} --astuces off\`, « remets les astuces » : \`--astuces on\`.`,
     `- L'utilisateur annonce son niveau (« j'ai déjà mené trois runs ») : joue \`${cmd} --annoncer <1-5>\` ; il demande de récupérer sa progression : \`${cmd} --recuperer\`, et \`--declarer-canal "<dossier synchronisé>"\` s'il nomme son dossier Drive, OneDrive ou Dropbox.`];
   if (e.poser_question) out.push(`- **Poste vierge** (aucune trace, aucune progression) : pose UNE fois, dans ta première réponse, la question « Avez-vous déjà utilisé la Factory ailleurs ? Répondez « non », « oui, niveau <1 à 5> », ou « oui, récupère ma progression » », puis joue \`--debutant\`, \`--annoncer <n>\` ou \`--recuperer\` selon la réponse. Elle ne sera plus posée.`);
   if (e.canal && e.canal_etat === "introuvable") out.push(`- Dossier de progression synchronisé introuvable sur ce poste : ${enSlash(e.canal)} — rien n'a été lu ni envoyé.`);
@@ -491,11 +689,13 @@ export function fichierPreferences(pilot, dir = dossierUtilisateur()) {
 // Gestes de l'utilisateur
 // ---------------------------------------------------------------------------------------------------------
 function modifier(dir, f) {
-  const chemin = join(dir, "progression.json");
-  const p = lireProgression(chemin);
-  f(p);
-  p.mise_a_jour = new Date().toISOString();
-  ecrireJson(chemin, p);
+  // Mandat du 30/11/2026 : sous le verrou, sur la progression relue. Sans écriture (FORGE_SANS_OBSERVATION, verrou occupé), le geste
+  // s'applique à la copie rendue, comme avant ; un verrou occupé se dit sur la sortie d'erreur, jamais en silence.
+  const r = ecrireProgression(dir, (p) => { f(p); p.mise_a_jour = new Date().toISOString(); return p; });
+  if (r.ecrit) return r.progression;
+  if (r.verrou !== "sans observation") process.stderr.write(`[boussole] progression non écrite (${r.verrou}${r.erreur ? `, ${r.erreur}` : ""})\n`);
+  const p = lireProgression(join(dir, "progression.json"));
+  f(p); p.mise_a_jour = new Date().toISOString();
   return p;
 }
 export const annoncer = (dir, n) => modifier(dir, (p) => { p.niveau_annonce = Math.max(1, Math.min(5, Number(n) || 1)); p.annonce_le = new Date().toISOString(); delete p.debutant; });
@@ -535,6 +735,13 @@ if (EST_CLI) {
     if (a.includes("--declarer-canal")) declarerCanal(dir, val("--declarer-canal"));
     if (a.includes("--noter")) noter(dir, val("--noter"), val("--preuve") || "hook");
     if (a.includes("--contredire")) { const e0 = calculer({ pilot, cwd, racine, dir, ecrire: false, transcripts: null }); contredire(dir, e0.prouve); }
+    if (a.includes("--astuces")) {
+      const etat = val("--astuces");
+      couperAstuces(dir, etat);
+      process.stdout.write(etat === "off" ? "Astuces « Le saviez-vous ? » coupées : « remets les astuces » les rallume (--astuces on).\n"
+        : "Astuces « Le saviez-vous ? » rallumées : une au plus par session neuve, sous la boussole.\n");
+      process.exit(0);
+    }
     const e = calculer({ pilot, cwd, racine, dir });
     if (a.includes("--json")) process.stdout.write(JSON.stringify({ ...e, ids: [...e.ids] }, null, 1) + "\n");
     else if (a.includes("--detail") || a.includes("--recuperer")) {

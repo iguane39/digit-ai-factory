@@ -13,7 +13,7 @@
  *        2, une session seule ne voit rien, la panne se déclare une fois par session, l'identité d'un hook ne vient que de son
  *        entrée, le budget de 300 ms sur un registre de 1 000 lignes mesuré par le lanceur.
  */
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
@@ -38,6 +38,9 @@ const T = mkdtempSync(join(tmpdir(), "hook-sessions-"));
 const MERE = "74dc7ecb-d93f-4110-bebc-19bf7aa9011b", ENFANT = "0e40d4f5-1111-4222-8333-944445555666";
 /** L'environnement de la recette, sans l'identité de la session qui la joue : ses cas n'en dépendent pas. */
 const ENV_NU = (() => { const e = { ...process.env }; for (const k of [VARIABLE_SESSION, "CLAUDE_CODE_SESSION_ID", "CLAUDE_ENV_FILE", "CLAUDE_PROJECT_DIR"]) delete e[k]; return e; })();
+// Mandat du 30/11/2026 (boussole au premier tour) : SessionStart pose un marqueur sous le dossier de l'utilisateur ; sous recette, jamais le vrai `~/.digit-ai`.
+const UTILISATEUR_RECETTE = join(T, "utilisateur-recette");
+ENV_NU.FORGE_UTILISATEUR_DIR = UTILISATEUR_RECETTE;
 const envAvec = (vars) => ({ ...ENV_NU, ...vars });
 
 try {
@@ -265,7 +268,7 @@ try {
   const { traiter } = await import("./hook-sessions.mjs");
   const lignesDe = (p) => (existsSync(join(p, ...FICHIER_SESSIONS.split("/"))) ? lireRegistre([p]).lignes : []);
   const entreeDe = (evenement, session, p, plus = {}) => ({ hook_event_name: evenement, session_id: session, cwd: p, transcript_path: join(T, "transcriptions", `${session}.jsonl`), ...plus });
-  const jouer = (entree, m, env = {}) => traiter(entree, { env, maintenant: m, vieDe: sansTranscription });
+  const jouer = (entree, m, env = {}) => traiter(entree, { env: { FORGE_UTILISATEUR_DIR: UTILISATEUR_RECETTE, ...env }, maintenant: m, vieDe: sansTranscription });
 
   check("I3 vert — session seule, les six événements : open, objet, revendique, vie après 5 minutes, libere et close ; rien n'est montré", () => {
     const p = produitJetable("i3-seule");
@@ -339,7 +342,7 @@ try {
     jouer(entreeDe("SessionStart", ENFANT, p), T0 + 1000, env);
     att(lignesDe(p).map((l) => l.session).every((s) => s === ENFANT) && readFileSync(envFile, "utf8").trim() === ligneVariable(ENFANT), readFileSync(envFile, "utf8"));
     const m = join(T, "mutant-hook", "oracles"); mkdirSync(m, { recursive: true });
-    for (const f of ["hook-sessions.mjs", "lib-sessions.mjs", "lib-session.mjs", "lib-decisions.mjs"]) copyFileSync(join(ICI, f), join(m, f));
+    for (const f of ["hook-sessions.mjs", "lib-sessions.mjs", "lib-session.mjs", "lib-decisions.mjs", "lib-marqueurs-session.mjs"]) copyFileSync(join(ICI, f), join(m, f));
     const src = readFileSync(join(m, "hook-sessions.mjs"), "utf8"), ligne = "const session = s.source === SOURCES.HOOK ? s.id : null;";
     att(src.includes(ligne), "la ligne visée par la chirurgie est introuvable : le témoin est vide");
     writeFileSync(join(m, "hook-sessions.mjs"), src.replace(ligne, "const session = s.id;"), "utf8");
@@ -435,6 +438,60 @@ try {
     console.log(`  [MESURE] budget, registre de ${auDepart} lignes au départ (${lireRegistre([p]).lignes.length} à la fin), par le lanceur : ${mesures.map((x) => `${x.ev} ${x.mediane} ms (max ${x.max})`).join(" ; ")}`);
     const trop = mesures.filter((x) => x.mediane >= 300);
     att(!trop.length, `au-dessus de 300 ms : ${trop.map((x) => `${x.ev} ${x.mediane} ms`).join(", ")}`);
+  });
+
+  // ---- Mandat « boussole au premier tour et astuces » du 30/11/2026, recette 12 : le marqueur de session neuve ------------------------
+  // SessionStart pose `<id>.neuve` sur startup et clear, `<id>.servie` sur resume et compact (qui efface le `.neuve`), au pilot comme
+  // chez un produit, sous le dossier de l'utilisateur (`FORGE_UTILISATEUR_DIR` jetable ici) ; SessionEnd l'efface chez un produit ; chaque
+  // SessionStart purge les marqueurs de plus de 7 jours.
+  const U = join(T, "utilisateur-boussole");
+  const marqueurs = () => { try { return readdirSync(join(U, "sessions")).sort(); } catch { return []; } };
+  const envU = (plus = {}) => ({ FORGE_UTILISATEUR_DIR: U, ...plus });
+  const D1 = "d1d1d1d1-0000-4000-8000-000000000001", D2 = "d2d2d2d2-0000-4000-8000-000000000002", D3 = "d3d3d3d3-0000-4000-8000-000000000003", D4 = "d4d4d4d4-0000-4000-8000-000000000004";
+  check("recette 12 — produit : startup et clear posent <id>.neuve ; resume et compact posent <id>.servie et effacent le .neuve du même identifiant", () => {
+    const p = produitJetable("boussole-produit");
+    jouer(entreeDe("SessionStart", D1, p, { source: "startup" }), T0, envU());
+    jouer(entreeDe("SessionStart", D2, p, { source: "clear" }), T0, envU());
+    att(marqueurs().join() === `${D1}.neuve,${D2}.neuve`, `après startup et clear : ${marqueurs().join()}`);
+    jouer(entreeDe("SessionStart", D1, p, { source: "resume" }), T0, envU());
+    jouer(entreeDe("SessionStart", D2, p, { source: "compact" }), T0, envU());
+    att(marqueurs().join() === `${D1}.servie,${D2}.servie`, `après resume et compact : ${marqueurs().join()}`);
+  });
+  check("recette 12 — rouge : une source inconnue ou « fork » ne pose jamais .neuve ; un identifiant qui ne tient pas dans un nom de fichier ne pose rien", () => {
+    const p = produitJetable("boussole-fork");
+    jouer(entreeDe("SessionStart", D3, p, { source: "fork" }), T0, envU());
+    jouer(entreeDe("SessionStart", D4, p, {}), T0, envU());
+    jouer(entreeDe("SessionStart", "../evasion", p, { source: "startup" }), T0, envU());
+    att(marqueurs().includes(`${D3}.servie`) && marqueurs().includes(`${D4}.servie`) && !marqueurs().some((m) => /evasion|^\.\./.test(m)) && !existsSync(join(U, "evasion.neuve")), marqueurs().join());
+  });
+  check("recette 12 — pilot (sans forge/) : le marqueur se pose comme chez un produit, avant le retour hors_produit, et aucun registre ne s'écrit", () => {
+    const pilot = join(T, "pilot-boussole"); mkdirSync(join(pilot, ".claude"), { recursive: true });
+    const D5 = "d5d5d5d5-0000-4000-8000-000000000005";
+    const r = jouer(entreeDe("SessionStart", D5, pilot, { source: "startup" }), T0, envU({ CLAUDE_PROJECT_DIR: pilot }));
+    att(r.hors_produit === true && marqueurs().includes(`${D5}.neuve`) && !existsSync(join(pilot, "forge")), `${JSON.stringify(r)} ${marqueurs().join()}`);
+    const D6 = "d6d6d6d6-0000-4000-8000-000000000006";
+    const reel = processus(entreeDe("SessionStart", D6, pilot, { source: "clear" }), null, { FORGE_UTILISATEUR_DIR: U, CLAUDE_PROJECT_DIR: pilot });
+    att(reel.code === 0 && !reel.sortie && marqueurs().includes(`${D6}.neuve`), `processus réel : exit ${reel.code} ${reel.err} ${marqueurs().join()}`);
+  });
+  check("recette 12 — SessionEnd chez un produit efface les marqueurs de la session, et ceux-là seulement", () => {
+    const p = produitJetable("boussole-fin");
+    const D7 = "d7d7d7d7-0000-4000-8000-000000000007", D8 = "d8d8d8d8-0000-4000-8000-000000000008";
+    jouer(entreeDe("SessionStart", D7, p, { source: "startup" }), T0, envU());
+    jouer(entreeDe("SessionStart", D8, p, { source: "startup" }), T0, envU());
+    jouer(entreeDe("SessionEnd", D7, p, { reason: "prompt_input_exit" }), T0 + 1000, envU());
+    att(!marqueurs().some((m) => m.startsWith(D7)) && marqueurs().includes(`${D8}.neuve`), marqueurs().join());
+  });
+  check("recette 12 — purge au SessionStart : un marqueur de 7 jours et 1 minute est effacé, un marqueur de 6 jours gardé", () => {
+    const p = produitJetable("boussole-purge");
+    const V1 = "v1v1v1v1-0000-4000-8000-000000000001", V2 = "v2v2v2v2-0000-4000-8000-000000000002";
+    mkdirSync(join(U, "sessions"), { recursive: true });
+    for (const v of [V1, V2]) writeFileSync(join(U, "sessions", `${v}.servie`), "x\n", "utf8");
+    const maintenant = Date.now();
+    const vieux = new Date(maintenant - (7 * 24 * 60 + 1) * 60_000), recent = new Date(maintenant - 6 * 24 * 3600_000);
+    utimesSync(join(U, "sessions", `${V1}.servie`), vieux, vieux);
+    utimesSync(join(U, "sessions", `${V2}.servie`), recent, recent);
+    jouer(entreeDe("SessionStart", "d9d9d9d9-0000-4000-8000-000000000009", p, { source: "startup" }), maintenant, envU());
+    att(!marqueurs().includes(`${V1}.servie`) && marqueurs().includes(`${V2}.servie`), marqueurs().join());
   });
 } catch (e) { fail++; console.error(`  [FAIL] harnais — ${e.message}`); }
 finally { try { rmSync(T, { recursive: true, force: true }); } catch { /* toléré */ } }

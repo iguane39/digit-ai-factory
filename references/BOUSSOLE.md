@@ -2,14 +2,22 @@
 
 La boussole dit à chaque utilisateur de la Factory où il en est et quoi faire ensuite, sur tous ses projets et tous ses postes. Elle est née de l'étude `output/03-etudes/Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121h.md` et de sa démarche `output/03-etudes/Digit-AI - Proposition - Lots du parcours d accueil - 20261121i.md`, construites sur le GO du porteur « Go L01 à L06 » du 21/11/2026. Le calcul vit dans `scripts/boussole.mjs` ; sa recette est `scripts/boussole.test.mjs`.
 
-## 1. Ce que la boussole affiche
+## 1. L'affichage de la boussole, une fois par session neuve
 
-Le relevé d'ouverture (`oracles/hook-ouverture.mjs`, au pilot comme chez les produits) porte, juste après les gates, une section « Boussole de l'utilisateur ». La session la reprend telle quelle en tête de sa première réponse. Exemple :
+La boussole s'affiche une fois par session neuve, au premier tour après un démarrage ou un /clear. Seul le hook du premier message humain l'injecte ; la reprise, le compactage et les tours suivants ne la redisent pas.
+
+Le mécanisme vient du mandat du 30/11/2026, « boussole au premier tour et astuces ». Au démarrage et après /clear, le hook `sessions` (`oracles/hook-sessions.mjs`, SessionStart synchrone) pose un marqueur `<session>.neuve` sous `~/.digit-ai/sessions/`. À la reprise et après un compactage, il pose `<session>.servie`, au pilot comme chez les produits. Le hook du premier message (`oracles/hook-lexique.mjs`) consomme le marqueur `.neuve` d'un message humain, calcule la boussole et choisit une astuce (section 8).
+
+Le hook du premier message les injecte comme des lignes citées, à recopier en tête du dernier message de ce premier tour, chacune en paragraphe propre. Sans marqueur (produit sans le groupe SessionStart `sessions`, hook en panne), rien n'est servi. Le relevé d'ouverture (`oracles/hook-ouverture.mjs`) porte encore une section « Boussole de l'utilisateur », pour information, sans consigne de la recopier. Exemple :
 
 ```text
 Boussole — vous : niveau 4 · 57/100. Ce projet : neuf, aucun run ouvert.
+
 Services utiles pour aller plus loin : Audit forge-tests (forge-tests) · Sécurité du livrable (forge-websec).
+
 Prochain jalon : premier run complet (nouveau produit) (+3).
+
+Le saviez-vous ? Dites « lance un audit complet du projet » : forge-audit rend un état chiffré du produit et la liste de ses corrections.
 ```
 
 Au niveau 5, la boussole tient en une ligne, sans mode d'emploi :
@@ -17,6 +25,8 @@ Au niveau 5, la boussole tient en une ligne, sans mode d'emploi :
 ```text
 Boussole — niveau 5 · 93/100 · reste : forge-data, forge-seo-geo.
 ```
+
+La règle se mesure par `node scripts/mesurer-boussole.mjs --depuis <AAAA-MM-JJ>`. Il compte, sur les transcriptions des profils du poste, les sessions où la boussole sort hors du seul premier tour, et les astuces servies (section 7).
 
 Ce que la boussole dit dépend du niveau seul, jamais de la situation du projet : le 22/11/2026, un utilisateur au niveau 5 et à 87/100 recevait encore « Dites par exemple : … » dans un produit existant (synthèse `output/04-plans/Digit-AI - Synthese Conseil - Textes de la boussole selon le niveau - 20261122a.md`, GO « A1 » du porteur).
 
@@ -71,7 +81,27 @@ Chaque lot du 21/11/2026 se câble sur un fichier existant ; le tableau se lit p
 | L-04 Progression synchronisée | `--declarer-canal`, `--recuperer` ; union des jalons à chaque calcul |
 | L-05 Friction de premier tour | `estPremierTour` et `consignePremierTour` de `oracles/hook-lexique.mjs` : au premier message humain d'une session, la consigne de préjuger la réponse avant de l'afficher |
 | L-06 Préférences par utilisateur | `fichierPreferences` de `scripts/boussole.mjs` : `~/.digit-ai/PREFERENCES-UTILISATEUR.md`, quand il existe, remplace `references/PREFERENCES-PORTEUR.md` dans le relevé |
+| Boussole au premier tour (mandat du 30/11/2026) | marqueur de session neuve : `oracles/lib-marqueurs-session.mjs`, posé par `oracles/hook-sessions.mjs` ; prédicat `boussoleDue` et ligne `contexteBoussole` de `oracles/hook-lexique.mjs` ; `servirPremierTour` et `REGLE_BOUSSOLE` de `scripts/boussole.mjs` ; mesure : `scripts/mesurer-boussole.mjs` |
+| Astuce « Le saviez-vous ? » (D-249 (a)) | référentiel `catalogues/astuces.jsonl`, juge `oracles/oracle-astuces.mjs` ; sélection `astucesEligibles`, verrou `ecrireProgression`, coupure `--astuces off\|on` de `scripts/boussole.mjs` |
 
 ## 7. Suivi des bénéfices
 
 La première revue est fixée au 2027-01-15 dans la démarche par lots : sessions de produit au premier tour refusé (départ : 50 sur 76 du 22/10 au 21/11/2026), ouvertures de run qui déclarent leur type (départ : 8 sur 29), sessions dont le relevé porte la boussole, postes qui lisent un fichier de progression.
+
+Le mandat du 30/11/2026 ajoute trois agrégats sans nom ni contenu, revus le même 2027-01-15. Ils se relèvent par `node scripts/mesurer-boussole.mjs --depuis <date>`, sur les transcriptions de session des profils du poste :
+
+- sessions où la boussole sort hors du premier tour, rang calculé sur la transcription entière : départ 10 sur 128 sessions, dont 47 portaient la boussole. Parmi les 10, elle apparaît 7 fois après le premier tour et sort 5 fois plus d'une fois, 2 sessions cumulant les deux. Mesure du 30/11/2026 à 16:12, sur les sessions modifiées depuis le 22/11/2026 ;
+- astuces servies et astuces distinctes : départ 0 et 0 ;
+- coupures demandées (« plus d'astuces ») : départ 0.
+
+## 8. L'astuce « Le saviez-vous ? »
+
+Une astuce suit la boussole, une fois au plus par session neuve et jamais en cours de session (décision D-249, réponse « a » du 30/11/2026). Elle propose un geste, une fonctionnalité ou un comportement de la Factory, de ses forges ou de Claude Code. Le choix suit l'usage de l'utilisateur, tel que la boussole le mesure.
+
+- **La donnée** : `catalogues/astuces.jsonl`, une astuce par ligne, éditable, datée et sourcée. Ses champs : `id`, `texte` (30 mots au plus, nommant le geste), `domaine`, `niveaux` (1 à 5), `signal`, `preuve`, `source`, `verifie_le`. Le domaine vaut `claude`, `factory` ou le nom d'une forge. La preuve est typée : `chemin` d'un fichier du pilot ou d'une forge, `skill` installé, ou `documentation` lue à l'écriture, avec la version de `claude --version`. Son juge : `node oracles/oracle-astuces.mjs catalogues/astuces.jsonl`.
+- **Les signaux** : `jalon_absent:<J-NN>`, prioritaire, et `toujours`, le repli. Les forges jamais mobilisées et les types de run jamais joués sont déjà des jalons ; rien d'autre ne se lit.
+- **La sélection** : sont éligibles les astuces au signal vrai, au niveau couvert, jamais vues et vérifiées depuis 90 jours au plus. Les `jalon_absent` passent avant les `toujours`, chacune dans l'ordre du fichier. En servant, seule une preuve `chemin` ou `skill` se vérifie, par existence locale. Rien d'éligible : aucune ligne.
+- **La mémoire** : `astuces_vues` (identifiant, date de la première vue) dans `~/.digit-ai/progression.json`, unies par identifiant d'une copie à l'autre. Une astuce est notée vue dès que le hook la choisit, avant de l'émettre : un arrêt du hook entre les deux la perd, perte acceptée.
+- **Le verrou** : toute écriture de la progression prend `progression.json.lock`, attendu 1 s au plus, puis relit, fusionne, écrit un temporaire et le renomme. Un verrou dont le processus n'existe plus se reprend ; un écrivain vivant n'est jamais évincé. Verrou non obtenu : la boussole sort seule, et le hook le dit sur sa sortie d'erreur (« verrou occupé »).
+- **La coupure** : « plus d'astuces » se joue par `node scripts/boussole.mjs --astuces off`, « remets les astuces » par `--astuces on`.
+- **Ce qui n'entre jamais** : une astuce composée en séance par le modèle, une commande du catalogue exécutée, une donnée d'usage individuelle ou un nom de produit dans un dépôt.

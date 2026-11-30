@@ -107,7 +107,9 @@ try {
     mkdirSync(join(copie, dirname(f)), { recursive: true });
     copyFileSync(join(PILOT, f), join(copie, f));
   }
-  const env = { ...process.env, FORGE_ROOT: racine };
+  // Mandat du 30/11/2026 (boussole au premier tour) : le hook `sessions` pose un marqueur sous le dossier de l'utilisateur à chaque SessionStart,
+  // et la boussole y écrit la progression ; sous recette, jamais le vrai `~/.digit-ai`.
+  const env = { ...process.env, FORGE_ROOT: racine, FORGE_UTILISATEUR_DIR: join(base, "utilisateur") };
   const P = produit("produit-niveaux", true);
   const lanceur = join(P, "forge", "hooks", "factory.mjs");
 

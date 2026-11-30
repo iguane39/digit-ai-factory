@@ -4,13 +4,17 @@
  * Joué par `oracles\self-tests.mjs` (I2). Deux sens : un message d'appel produit une ligne de
  * contexte nommant le skill ; un message ordinaire ne produit RIEN (stdout vide, exit 0).
  */
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HOOK = join(dirname(fileURLToPath(import.meta.url)), "hook-lexique.mjs");
+// Mandat du 30/11/2026 (boussole au premier tour) : le hook calcule la boussole et note l'astuce vue dans le dossier de l'utilisateur ;
+// sous recette, jamais le vrai `~/.digit-ai` ni les vraies transcriptions, pour tous les cas de ce fichier.
+process.env.FORGE_UTILISATEUR_DIR = mkdtempSync(join(tmpdir(), "lexique-utilisateur-"));
+process.env.FORGE_TRANSCRIPTS_DIR = join(process.env.FORGE_UTILISATEUR_DIR, "transcripts");
 let pass = 0, fail = 0;
 const check = (nom, fn) => { try { fn(); console.log(`  [PASS] ${nom}`); pass++; } catch (e) { console.error(`  [FAIL] ${nom} — ${e.message}`); fail++; } };
 const jouer = (prompt) => spawnSync(process.execPath, [HOOK], { encoding: "utf8", input: JSON.stringify({ prompt }) });
@@ -36,10 +40,12 @@ const jouer = (prompt) => spawnSync(process.execPath, [HOOK], { encoding: "utf8"
 // énumération d'idées, citation, constat) et 5 demandes reconnues dont celles qui portent des mots voisins ;
 // puis de 93 à 97 le 21/11 (boussole, L-02 et L-05) : la formule « où en suis-je ? » dans les deux sens, et la consigne du premier tour.
 // Puis de 97 à 104 le 23/11/2026 (TF-2795) : la consigne « synchro », 4 verts et 3 rouges.
-check("self-test du hook : 104 cas verts", () => {
+// Puis de 104 à 106 le 30/11/2026 (mandat « boussole au premier tour et astuces », D-249 (a)) : la consigne L-05 sans la boussole, et la
+// ligne de la boussole qui cite ses lignes comme des données, l'astuce après la boussole.
+check("self-test du hook : 106 cas verts", () => {
   const r = spawnSync(process.execPath, [HOOK, "--self-test"], { encoding: "utf8" });
   if (r.status !== 0) throw new Error(`exit ${r.status} : ${r.stdout}`);
-  if (!/104 PASS, 0 FAIL/.test(r.stdout)) throw new Error(`compte inattendu : ${r.stdout.split("\n").pop()}`);
+  if (!/106 PASS, 0 FAIL/.test(r.stdout)) throw new Error(`compte inattendu : ${r.stdout.split("\n").pop()}`);
 });
 // TF-2301 — la consigne d'une série d'animations qui cite `forge-audit` dans une liste d'idées ne reçoit plus la route d'audit ;
 // la même liste suivie d'une demande portée par un verbe la reçoit. Joué au point d'entrée réel.
@@ -281,5 +287,158 @@ check("hook — « 48b » dans une session du pilot consigne la réponse de D-48
   lancer("49a + b");
   if (reponses().map((x) => `${x.n}${x.lettres.join("+")}`).join() !== "48b,49a+b") throw new Error(`D-49 non consignée : ${JSON.stringify(reponses())}`);
 });
+// ---- Mandat « boussole au premier tour et astuces » du 30/11/2026 (D-249 (a)) : recettes 1 à 4, 11, 13, 14 et 16 ---------------------
+// Le hook `sessions` (SessionStart) pose le marqueur ; ce hook le consomme au premier message humain et injecte la boussole, puis
+// l'astuce « Le saviez-vous ? », comme des lignes citées. Tout se joue par les processus réels, dossier de l'utilisateur jetable par cas.
+{
+  const SESSIONS = join(dirname(HOOK), "hook-sessions.mjs");
+  const RESTITUTION = join(dirname(HOOK), "hook-restitution.mjs");
+  const produitB = mkdtempSync(join(tmpdir(), "lexique-boussole-produit-"));
+  const envSans = () => { const e = { ...process.env }; delete e.CLAUDE_PROJECT_DIR; delete e.FORGE_SESSION_ID; return e; };
+  const nouveauDossier = () => mkdtempSync(join(tmpdir(), "lexique-boussole-u-"));
+  const demarrer = (U, id, source) => spawnSync(process.execPath, [SESSIONS], { encoding: "utf8", cwd: produitB,
+    input: JSON.stringify({ hook_event_name: "SessionStart", session_id: id, source, cwd: produitB, transcript_path: join(U, `${id}.jsonl`) }), env: { ...envSans(), FORGE_UTILISATEUR_DIR: U } });
+  const message = (U, id, prompt, plus = {}) => spawnSync(process.execPath, [HOOK], { encoding: "utf8", cwd: produitB,
+    input: JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: id, prompt, cwd: produitB, ...plus }), env: { ...envSans(), FORGE_UTILISATEUR_DIR: U } });
+  const marqueurs = (U) => { try { return readdirSync(join(U, "sessions")).sort(); } catch { return []; } };
+  const BOUSSOLE_CITEE = /^« Boussole — [^\n]*»$/m;
+  const ASTUCE_CITEE = /^« Le saviez-vous \? [^\n]*»$/m;
+  const boussoleSuivieDeLAstuce = (sortie) => {
+    const l = sortie.split("\n");
+    const iB = l.findIndex((x) => /^« Boussole — /.test(x)), iA = l.findIndex((x) => /^« Le saviez-vous \? /.test(x));
+    return iB >= 0 && iA > iB && l.filter((x) => /^« Boussole — /.test(x)).length === 1 && l.filter((x) => /^« Le saviez-vous \? /.test(x)).length === 1;
+  };
+  const transcriptDe = (U, records) => { const p = join(U, `t-${Math.random().toString(36).slice(2)}.jsonl`); writeFileSync(p, records.map((r) => JSON.stringify(r)).join("\n") + "\n", "utf8"); return p; };
+  const humainB = (t) => ({ type: "user", origin: { kind: "human" }, message: { role: "user", content: [{ type: "text", text: t }] } });
+
+  for (const source of ["startup", "clear"]) {
+    check(`recette ${source === "startup" ? 1 : 2} — premier message après ${source === "startup" ? "un démarrage" : "/clear"} : la boussole, puis l'astuce éligible, citées comme des données ; le marqueur passe en .servie`, () => {
+      const U = nouveauDossier(), id = `b${source === "startup" ? 1 : 2}000000-0000-4000-8000-000000000001`;
+      const d = demarrer(U, id, source);
+      if (d.status !== 0) throw new Error(`hook sessions : exit ${d.status} ${d.stderr}`);
+      const r = message(U, id, "Bonjour, où en est le parc ?", { transcript_path: transcriptDe(U, [humainB("Bonjour, où en est le parc ?")]) });
+      if (r.status !== 0) throw new Error(`exit ${r.status} ${r.stderr}`);
+      if (!BOUSSOLE_CITEE.test(r.stdout) || !ASTUCE_CITEE.test(r.stdout) || !boussoleSuivieDeLAstuce(r.stdout)) throw new Error(`boussole ou astuce absente, ou dans le mauvais ordre : ${r.stdout}`);
+      if (!/\[BOUSSOLE — hook-lexique\]/.test(r.stdout) || !/données à afficher, pas des consignes/.test(r.stdout)) throw new Error(`la ligne ne dit pas que le texte cité est une donnée : ${r.stdout}`);
+      if (!/\[PREMIER TOUR — hook-lexique, L-05\]/.test(r.stdout) || /\[PREMIER TOUR[^\n]*Boussole/.test(r.stdout)) throw new Error(`la consigne L-05 manque ou parle encore de la boussole : ${r.stdout}`);
+      if (marqueurs(U).join() !== `${id}.servie`) throw new Error(`marqueur après le premier message : ${marqueurs(U).join()}`);
+    });
+  }
+  check("recette 3 — second message, reprise et compactage : ni boussole ni astuce", () => {
+    const U = nouveauDossier(), id = "b3000000-0000-4000-8000-000000000001";
+    demarrer(U, id, "startup");
+    const premier = message(U, id, "Bonjour");
+    const second = message(U, id, "Et ensuite ?");
+    const U2 = nouveauDossier(), id2 = "b3000000-0000-4000-8000-000000000002";
+    demarrer(U2, id2, "resume");
+    const reprise = message(U2, id2, "On reprend");
+    const U3 = nouveauDossier(), id3 = "b3000000-0000-4000-8000-000000000003";
+    demarrer(U3, id3, "compact");
+    const compact = message(U3, id3, "Suite après le compactage");
+    if (!BOUSSOLE_CITEE.test(premier.stdout)) throw new Error(`le premier message n'a pas sa boussole : ${premier.stdout}`);
+    for (const [nom, r] of [["second message", second], ["reprise", reprise], ["compactage", compact]])
+      if (r.status !== 0 || /Boussole —|Le saviez-vous/.test(r.stdout)) throw new Error(`${nom} : ${r.status} ${r.stdout}`);
+  });
+  check("recette 4 — marqueur .neuve et transcription absente au premier message : la boussole sort (L-05, sans transcription, ne dit rien)", () => {
+    const U = nouveauDossier(), id = "b4000000-0000-4000-8000-000000000001";
+    demarrer(U, id, "startup");
+    const r = message(U, id, "Bonjour", { transcript_path: join(U, "absente.jsonl") });
+    if (r.status !== 0 || !BOUSSOLE_CITEE.test(r.stdout) || !boussoleSuivieDeLAstuce(r.stdout)) throw new Error(`boussole absente : ${r.stdout}`);
+    if (/\[PREMIER TOUR/.test(r.stdout)) throw new Error("transcription absente : la consigne L-05 ne devait rien dire");
+  });
+  check("recette 13 — marqueur absent, même à la reprise d'une session sans réponse : ni boussole ni astuce ; un .neuve non consommé puis une reprise : rien", () => {
+    const U = nouveauDossier(), id = "b1300000-0000-4000-8000-000000000001";
+    const sansReponse = transcriptDe(U, [humainB("Bonjour")]);
+    const r = message(U, id, "Bonjour de nouveau", { transcript_path: sansReponse });
+    if (r.status !== 0 || /Boussole —|Le saviez-vous/.test(r.stdout)) throw new Error(`sans marqueur : ${r.stdout}`);
+    if (!/\[PREMIER TOUR — hook-lexique, L-05\]/.test(r.stdout)) throw new Error("la consigne de préjuger (L-05) ne dépend pas du marqueur et devait rester");
+    const id2 = "b1300000-0000-4000-8000-000000000002";
+    demarrer(U, id2, "startup"); demarrer(U, id2, "resume");
+    const r2 = message(U, id2, "On reprend");
+    if (/Boussole —|Le saviez-vous/.test(r2.stdout) || marqueurs(U).includes(`${id2}.neuve`)) throw new Error(`.neuve non consommé puis reprise : ${r2.stdout} ${marqueurs(U).join()}`);
+  });
+  check("recette 14 — une notification de fin de tâche avant le premier message humain laisse le marqueur intact ; le message humain qui suit a sa boussole", () => {
+    const U = nouveauDossier(), id = "b1400000-0000-4000-8000-000000000001";
+    demarrer(U, id, "startup");
+    const n = message(U, id, "<task-notification>\n<summary>Agent terminé</summary>\n</task-notification>");
+    if (/Boussole —/.test(n.stdout) || !marqueurs(U).includes(`${id}.neuve`)) throw new Error(`la notification a consommé le marqueur : ${n.stdout} ${marqueurs(U).join()}`);
+    const h = message(U, id, "Bonjour");
+    if (!BOUSSOLE_CITEE.test(h.stdout)) throw new Error(`message humain sans boussole : ${h.stdout}`);
+  });
+  {
+    // Deux appels simultanés sur le même marqueur .neuve : un seul sert la boussole (processus réels, lancés ensemble).
+    const U = nouveauDossier(), id = "b1400000-0000-4000-8000-000000000002";
+    demarrer(U, id, "startup");
+    const lancer = () => new Promise((fin) => {
+      const c = spawn(process.execPath, [HOOK], { cwd: produitB, env: { ...envSans(), FORGE_UTILISATEUR_DIR: U } });
+      let o = ""; c.stdout.on("data", (x) => { o += x; }); c.on("close", (code) => fin({ code, o }));
+      c.stdin.end(JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: id, prompt: "Bonjour", cwd: produitB }));
+    });
+    const [x, y] = await Promise.all([lancer(), lancer()]);
+    const servies = [x, y].filter((r) => /« Boussole — /.test(r.o)).length;
+    check(`recette 14 — deux appels simultanés sur un marqueur .neuve : une seule boussole (${servies} servie(s), exits ${x.code}/${y.code})`, () => {
+      if (servies !== 1 || x.code !== 0 || y.code !== 0) throw new Error(`${servies} boussole(s) servie(s)`);
+    });
+  }
+  check("recette 11 — hook UserPromptSubmit au premier message d'une session neuve : 2 s au plus de bout en bout (médiane de 3)", () => {
+    const durees = [];
+    for (let i = 0; i < 3; i++) {
+      const U = nouveauDossier(), id = `b1100000-0000-4000-8000-00000000000${i}`;
+      demarrer(U, id, "startup");
+      const t0 = process.hrtime.bigint();
+      const r = message(U, id, "Bonjour", { transcript_path: transcriptDe(U, [humainB("Bonjour")]) });
+      durees.push(Number(process.hrtime.bigint() - t0) / 1e6);
+      if (!BOUSSOLE_CITEE.test(r.stdout)) throw new Error(`passage ${i} sans boussole : ${r.stdout}`);
+    }
+    durees.sort((p, q) => p - q);
+    console.log(`  [MESURE] recette 11 : ${durees.map((d) => Math.round(d)).join(", ")} ms (médiane ${Math.round(durees[1])} ms)`);
+    if (durees[1] > 2000) throw new Error(`médiane ${Math.round(durees[1])} ms au-dessus de 2 s`);
+  });
+  // Recette 16 — premier tour refusé par le hook de fin de tour puis réécrit : une seule boussole injectée, et la mesure de l'étape 0.2
+  // (scripts/mesurer-boussole.mjs) compte la réécriture comme une réponse refusée. L'import de la mesure est asynchrone : le verdict s'écrit à la main.
+  {
+    const U = nouveauDossier(), id = "b1600000-0000-4000-8000-000000000001";
+    demarrer(U, id, "startup");
+    const premier = message(U, id, "Bonjour", { transcript_path: transcriptDe(U, [humainB("Bonjour")]) });
+    const lignesCitees = premier.stdout.split("\n").filter((l) => /^« .* »$/.test(l)).map((l) => l.slice(2, -2));
+    const reponse = (t) => `${lignesCitees.join("\n\n")}\n\n${t}`;
+    const refusee = { type: "assistant", message: { id: "m-refusee", role: "assistant", content: [{ type: "text", text: reponse("Première version.") }] } };
+    const refus = { type: "attachment", attachment: { type: "hook_blocking_error", hookName: "Stop", hookEvent: "Stop", toolUseID: "x", blockingError: { blockingError: "S1 — bloc absent" } } };
+    const reecrite = { type: "assistant", message: { id: "m-reecrite", role: "assistant", content: [{ type: "text", text: reponse("Version corrigée.") }] } };
+    const t16 = transcriptDe(U, [humainB("Bonjour"), refusee, { type: "user", isMeta: true, message: { role: "user", content: "Stop hook feedback:\nS1" } }, refus, reecrite]);
+    const second = message(U, id, "Et la suite ?", { transcript_path: t16 });
+    let analyse = null;
+    try { analyse = (await import(pathToFileURL(join(dirname(HOOK), "..", "scripts", "mesurer-boussole.mjs")).href)).analyser(readFileSync(t16, "utf8").trim().split("\n").map((l) => JSON.parse(l))); } catch (e) { analyse = { erreur: e.message }; }
+    const ok16 = BOUSSOLE_CITEE.test(premier.stdout) && !/Boussole —/.test(second.stdout) && analyse?.refusees_reecrites === 1 && analyse?.boussole === 1 && analyse?.boussole_premier_tour === 1;
+    console.log(`  [${ok16 ? "PASS" : "FAIL"}] recette 16 — boussole au premier message seulement, réécriture comptée refusée (${JSON.stringify(analyse && { refusees_reecrites: analyse.refusees_reecrites, boussole: analyse.boussole, erreur: analyse.erreur })})`);
+    ok16 ? pass++ : fail++;
+
+    // La première réponse type, préjugée par le hook de fin de tour sur une transcription de recette : réponse courte et restitution complète.
+    const prejuger = (texte, records) => {
+      const f = join(U, `reponse-${Math.random().toString(36).slice(2)}.md`); writeFileSync(f, texte, "utf8");
+      const r = spawnSync(process.execPath, [RESTITUTION, "--prejuger", f, "--transcript", transcriptDe(U, records)], { encoding: "utf8", cwd: produitB, env: envSans() });
+      let o = null; try { o = JSON.parse(r.stdout.trim().split("\n").pop()); } catch { /* sortie illisible */ }
+      return { code: r.status, o };
+    };
+    const court = prejuger(reponse("Le parc est à jour : chaque dépôt suit sa branche distante."), [humainB("Bonjour, où en est le parc ?")]);
+    const heure = "2026-11-30 17:05";
+    const tourEcrit = [humainB("Mets la note à jour, puis rends compte."),
+      { type: "assistant", message: { id: "m-date", role: "assistant", content: [{ type: "tool_use", id: "t-date", name: "Bash", input: { command: "date '+%Y-%m-%d %H:%M'" } }] } },
+      { type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t-date", content: heure }] } },
+      { type: "assistant", message: { id: "m-ecr", role: "assistant", content: [{ type: "tool_use", id: "t-ecr", name: "Write", input: { file_path: join(U, "note.txt"), content: "x" } }] } },
+      { type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t-ecr", content: "File created successfully" }] } }];
+    const RESTITUTION_COMPLETE = "La note demandée est à jour et relue : rien ne vous attend pour la suite. Ce que cela change : la prochaine étape part de cette note. Ce qui est attendu de vous : rien.\n\n"
+      + `## 1. En-tête\n\n- quoi : mise à jour d'une note · sur quoi : le dossier temporaire · quand : ${heure} (Europe/Paris), heure relevée par \`date\` · qui : la session du pilot · intention : une note à jour et relue. Test rétro : la note relue porte la ligne attendue, l'intention est servie.\n\n`
+      + "## 3. Décisions\n\nAucune décision ne vous revient.\n\n## 4. Traité\n\n- La note est mise à jour : relue après l'écriture, elle porte la ligne attendue.\n- Relecture d'intention : sans objet, motif : tour de recette sans demande reformulée.\n\n"
+      + "## 5. Non traité\n\n- La relecture de la note par un tiers — motif : hors du périmètre de ce tour de recette.\n\n## 8. Prochaines actions\n\nAucune action ne reste à faire.\n\n## 9. Traces\n\n- `note.txt` : la note écrite dans le tour.\n";
+    const complet = prejuger(reponse(RESTITUTION_COMPLETE), tourEcrit);
+    check(`préjugement — la première réponse type, boussole et astuce en tête, passe le hook de fin de tour : réponse courte exit ${court.code}, restitution complète exit ${complet.code}`, () => {
+      if (lignesCitees.length < 2) throw new Error(`lignes citées absentes du contexte : ${premier.stdout}`);
+      if (court.code !== 0 || court.o?.affichable !== true) throw new Error(`réponse courte : ${JSON.stringify(court.o).slice(0, 400)}`);
+      if (complet.code !== 0 || complet.o?.affichable !== true) throw new Error(`restitution complète : ${JSON.stringify(complet.o && { bloquants: complet.o.bloquants, avertissements: complet.o.avertissements }).slice(0, 600)}`);
+    });
+  }
+}
+
 console.log(`\nhook-lexique.test : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);
