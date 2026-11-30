@@ -102,7 +102,7 @@ Ce tableau ne liste que les restes ; ce qui est fait est au bloc 4 avec sa preuv
 
 ## 9. Traces
 
-- `output\04-plans\Digit-AI - Synthese Mandat - Vos deux decisions executees clone rebati porte au vert - 20260910a.md` — ce document.
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Vos deux decisions executees clone rebati porte - 20260910h.md` — ce document.
 - Enregistrements locaux, dont les trois rejoués par la reconstruction : `24d48f6` (session voisine, texte pseudonymisé), `dc30ea8` (le mandat), `560deb9` (index régénérés) ; puis ceux des deux sessions au fil du tour. Branche `main` en `bfd7c47`, 10 en avance sur `origin/main`, 0 de retard, arbre propre.
 - `C:\dev\_sauvegardes\digit-ai-factory-20260910-063614.bundle` (98 285 067 octets, vérifié) et son dossier de correctifs `…-063614-patches\`.
 - `gabarits\documents\catalogue.jsonl` — entrée `gd-rapport-audit` portant l'arbitrage et la correction d'instruction.

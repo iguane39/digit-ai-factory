@@ -78,4 +78,4 @@ témoin de fixture.
 - rapports d'agents (3) reçus en session · `BOUCLE-AMELIORATION.md` (5e vague) ;
 - `todo\TODO.md` (8 actifs) · `todo\TODO-ARCHIVE.jsonl` (266) ;
 - `output\03-etudes\20260815-etude-opportunite-lecons-audit-reel.md` ;
-- ce fichier : `output\04-plans\Digit-AI - Synthese Mandat - Traite les todo et retours - 20260815a.md`.
+- ce fichier : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Traite les todo et retours - 20260815e.md`.

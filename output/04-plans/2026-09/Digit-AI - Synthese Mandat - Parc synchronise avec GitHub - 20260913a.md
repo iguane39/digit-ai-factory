@@ -120,6 +120,6 @@ Ordre du tableau : les actions de l'IA d'abord (tri par acteur), classées par d
 - Enregistrements du pilot faits dans ce tour : la pseudonymisation du message (histoire locale réécrite, ancien sommet `dbbdfee` → nouveau `a0da07b`), les index de dossiers (`4f5ce52`), les deux candidatures et le registre (`4c60e1f`).
 - Registre : `todo\TODO.jsonl` (TF-1071, TF-1072 créés, tous deux marqués récidive) ; vues `todo\TODO.md`, `todo\RECIDIVES.md` et la page générée.
 - Candidatures : `input\01-candidatures\nom-client-dans-message-de-commit-20260913a.tf.jsonl` (lot cd0bccb3e93e), `input\01-candidatures\ci-forge-development-rouge-depuis-le-08-09-20260913a.tf.jsonl` (lot 2a1218adb110).
-- Décisions de la veille, forme complète : `output\04-plans\Digit-AI - Synthese Mandat - Trois forges jouees plancher propage - 20260912b.md`, bloc 3.
+- Décisions de la veille, forme complète : `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Trois forges jouees plancher propage - 20260912b.md`, bloc 3.
 - Oracles : porte des noms `oracle-nom-client-publie` (5 dépôts ; sur le pilot : FAIL puis PASS), `verifier-avance-publication` (borne du feu vert), `oracle-confidentiel` (PASS), `ingerer-lot` (2 lots), `oracle-todo` (PASS, 3 passes), hameçons `pre-push` des huit dépôts, contrôles hébergés relevés sur les quatre dépôts du mandat.
 - Aucune page HTML livrée dans ce tour.

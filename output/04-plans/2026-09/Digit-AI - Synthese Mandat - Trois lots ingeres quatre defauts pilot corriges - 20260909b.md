@@ -112,7 +112,7 @@ Ce tableau ne liste que les RESTES : ce qui est fait est au bloc 4 avec sa preuv
 
 ## 9. Traces
 
-- `output\04-plans\Digit-AI - Synthese Mandat - Trois lots ingeres et quatre defauts du pilot corriges - 20260909b.md` — ce document.
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Trois lots ingeres quatre defauts pilot corriges - 20260909b.md` — ce document.
 - `scripts\lib-config-installee.mjs` — la fonction unique de résolution (fichier neuf).
 - `oracles\oracle-skills.mjs` — règle K10 et sa fixture ; `oracles\oracle-portee-doctrine.mjs` — règle PD3 ; `oracles\oracle-synthese.mjs` — règle S24 et sa paire de fixtures.
 - `bootstrap.mjs`, `oracles\hook-page-html.mjs`, `oracles\oracle-gabarits-documents.mjs`, `scripts\rebatir-clone.mjs`, `scripts\relever-empreintes-skills.mjs`, `scripts\verifier-familles-mesure.mjs`, `scripts\verifier-rendu-instances.mjs` — les sept autres sites recâblés.

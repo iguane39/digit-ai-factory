@@ -118,7 +118,7 @@ Chaque action se déclare `neuve` : aucune ne porte d'identifiant du registre, p
 
 - `output/03-etudes/20260914-etude-opportunite-premiers-html-nouveaux-formats.md` — l'étude, jugée `PASS` 10/10 par `oracle-etude-opportunite.mjs` et `PASS` par `check_markdown.py` sur ses quatre règles de lisibilité, le 14/09/2026.
 - `output/03-etudes/20260914-L99-qualite-premiers-html-nouveaux-formats.md` — l'analyse du matin, dont l'étude exécute le prompt réécrit.
-- `output/04-plans/Digit-AI - Synthese Mandat - Etude opportunite premiers HTML nouveaux formats - 20260914b.md` — la présente restitution.
+- `output/04-plans/2026-09/Digit-AI - Synthese Mandat - Etude opportunite premiers HTML nouveaux formats - 20260914b.md` — la présente restitution.
 - Enregistrement `47d2bea` sur `claude/html-quality-new-formats-qhfgvj`, poussé ; `https://github.com/iguane39/digit-ai-factory/pull/1` en brouillon, surveillée.
 - Sources lues sans écriture : `gabarits/documents/catalogue.jsonl`, `gabarits/ETUDE-OPPORTUNITE.md`, `todo/RECIDIVES.md`, `todo/CLASSES.json`, `todo/TODO.jsonl`, `~/.claude/skills/digit-ai-page-html/`, `~/.claude/skills/digit-ai-schemas/assets/`, `/home/user/digit-ai-forge-audit/deliverables/templates/`, `/home/user/digit-ai-forge-tests/`, `/home/user/digit-ai-forge-data/`.
 - **Aucun livrable HTML n'est cité comme livré dans ce tour** : la critique d'implémentation de forge-design est sans objet ici, et c'est dit plutôt que tu.

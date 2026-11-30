@@ -91,4 +91,4 @@ une donnée hors de portée) ; le hook C7 a été versionné dans `.claude/hooks
 - `output\05-insatisfactions\INS-0001\INSTRUCTION.md` · `insatisfactions\REGISTRE.jsonl` ;
 - `output\03-etudes\` (20260815d, e, f) · `REGLES-PROJET.md` §Q · `BOUCLE-AMELIORATION.md` ;
 - `todo\TODO.md` (8 actifs, 287 archivés) ;
-- ce fichier : `output\04-plans\Digit-AI - Synthese Mandat - Toute la todo avec le a - 20260815a.md`.
+- ce fichier : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Toute la todo avec le a - 20260815g.md`.

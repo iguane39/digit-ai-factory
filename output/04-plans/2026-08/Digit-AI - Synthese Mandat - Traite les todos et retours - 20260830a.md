@@ -111,7 +111,7 @@ Ordre de traitement : la décision de réconciliation vient en premier parce qu'
 
 ## 9. Traces
 
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Traite les todos et retours - 20260830a.md`
+- Cette synthèse : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Traite les todos et retours - 20260830a.md`
 - Registre local relevé : `todo\TODO.jsonl` (216 items, 8 actifs) · archive locale : `todo\TODO-ARCHIVE.jsonl` (2325 événements)
 - Boîte d'entrée relevée : `input\00-retours\` (47 fichiers, 23 lots ingérés)
 - Contrôles exécutés : `oracles\oracle-boite-entree.mjs` (PASS) · `todo\oracle-todo.mjs` (PASS)

@@ -110,6 +110,6 @@ Chaque action se déclare `neuve` : aucune ne porte d'identifiant du registre pr
 - `todo/TODO.jsonl` — `TF-1078`, `TF-1079` et `TF-1080` en statut `corrige`, lus dans ce tour.
 - `todo/HERITAGE-RELEVES.jsonl` — une ligne de relevé ajoutée à l'ouverture de session, contrat 1.9.0.
 - `gabarits/documents/catalogue.jsonl` — 1.4.0, inchangé dans ce tour ; sa couverture rejouée par `oracles/oracle-gabarits-documents.mjs`.
-- `output/04-plans/Digit-AI - Synthese Mandat - Cinq familles de cadence et le controle aveugle - 20260915a.md` — la synthèse du tour précédent, où vivent les preuves des deux gestes.
+- `output/04-plans/2026-09/Digit-AI - Synthese Mandat - Cinq familles de cadence et le controle aveugle - 20260915f.md` — la synthèse du tour précédent, où vivent les preuves des deux gestes.
 - Enregistrement `139ae0b` sur `claude/html-quality-new-formats-qhfgvj` ; `https://github.com/iguane39/digit-ai-factory/pull/1` en brouillon, surveillée.
 - **Aucune page HTML n'a été produite ni modifiée dans ce tour** : la question du verdict de la critique d'implémentation ne se pose pas ici, et les vingt-quatre pages du tour précédent restent sur le leur — critique **non jouée**, faute de mandat forge-design.

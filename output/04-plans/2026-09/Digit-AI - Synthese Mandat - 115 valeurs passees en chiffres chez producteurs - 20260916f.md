@@ -123,7 +123,7 @@ dépôt cite.
 
 ## 9. Traces
 
-- `output\04-plans\Digit-AI - Synthese Mandat - 115 valeurs passees en chiffres chez les producteurs - 20260916e.md`
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - 115 valeurs passees en chiffres chez producteurs - 20260916f.md`
 - `scripts\convertir-nombres-en-chiffres.mjs` et `scripts\generer-lisezmoi-output.mjs`
 - `references\ECRITURE.md` E-14, `references\tics-redactionnels.json`
 - `references\REGLES-PROJET.md`, `ETAPE-MEP.md`, `CONTRAT-INTERFACE.md`, `AGENTS.md`, `INVENTAIRE.md`

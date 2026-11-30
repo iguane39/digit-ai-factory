@@ -4,7 +4,7 @@ destinataire: humain
 
 # Étude — Parcours d'accueil des nouveaux utilisateurs de la Factory, 21/11/2026
 
-Run de conseil (`references/RUN-CONSEIL.md`) mené au pilot `digit-ai-factory` (commit 626b12e2) le 21/11/2026, sur le prompt réécrit de la revue `output/03-etudes/Digit-AI - Revue - Prompt aide aux nouveaux utilisateurs passe au crible L99 - 20261121c.md`. Lecture seule : aucun fichier de la Factory n'a été modifié pour produire cette étude. Le découpage en lots, avec leurs critères et leurs jalons, est dans `output/03-etudes/Digit-AI - Proposition - Lots du parcours d accueil - 20261121e.md`.
+Run de conseil (`references/RUN-CONSEIL.md`) mené au pilot `digit-ai-factory` (commit 626b12e2) le 21/11/2026, sur le prompt réécrit de la revue `output/03-etudes/Digit-AI - Revue - Prompt aide aux nouveaux utilisateurs passe au crible L99 - 20261121m.md`. Lecture seule : aucun fichier de la Factory n'a été modifié pour produire cette étude. Le découpage en lots, avec leurs critères et leurs jalons, est dans `output/03-etudes/Digit-AI - Proposition - Lots du parcours d accueil - 20261121l.md`.
 
 ## 1. Le premier geste recommandé
 

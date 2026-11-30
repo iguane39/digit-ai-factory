@@ -121,5 +121,5 @@ Ordre de traitement : décider TF-0790 passe devant, parce qu'il rend le compteu
 - Revue des classes : `BOUCLE-AMELIORATION.md` § « Revue des classes » ; candidature `input\01-candidatures\revue-classes-20260903a.tf.jsonl` → TF-0790 ; `oracle-boite-entree` PASS.
 - Documents : `references\TODO-FORGE.md`, `gabarits\RETOURS-FORGES.md` ; vue `todo\TODO.md` régénérée (et la vue de consultation par `todo\generer-page.mjs`).
 - Recette entière : `oracles\self-tests.mjs` — premier passage 89/90 (site de scellement non déclaré), second passage exit 0, 90 oracles et recettes joués, 0 en défaut (dont les quatre recettes neuves et le cliquet du registre 50 → 52).
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Amelioration continue pas 0 a 4 - 20260903b.md` — jugée par `oracle-synthese` avant affichage.
+- Cette synthèse : `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Amelioration continue pas 0 a 4 - 20260903h.md` — jugée par `oracle-synthese` avant affichage.
 - Commit local : commit de clôture du 03/09 sur `main`, chemins de ce mandat seulement (message « Mandat amélioration continue … », voir `git log -1`) — aucun push.

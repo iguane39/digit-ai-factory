@@ -114,7 +114,7 @@ Ordre du tableau : les actions de l'IA d'abord (tri par acteur), celle qui atten
 
 - Étude : `output\03-etudes\20260925-etude-opportunite-niveaux-d-intervention.md`.
 - Analyse L99 du tour précédent : `output\03-etudes\20260925-L99-niveaux-d-intervention.md`.
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Etude - Niveaux d intervention verdict O3 en 3 etapes - 20260925c.md`.
+- Cette synthèse : `output\04-plans\2026-09\Digit-AI - Synthese Etude - Niveaux intervention verdict O3 - 20260925c.md`.
 - Mesure : scripts et résultats dans le dossier de travail temporaire de la session, hors dépôt.
 - Sources externes : documentation de Claude Code et de la plateforme Anthropic, listée à la section « État de l'art daté » de l'étude ; vitesse de lecture : [IReST, Investigative Ophthalmology & Visual Science, 2012](https://iovs.arvojournals.org/article.aspx?articleid=2166061) et [fiche IReST de l'Institut Nazareth et Louis-Braille](https://extranet.inlb.qc.ca/recherche-et-innovation/orvis/irest-fiche-orvis/).
 - Oracles : `oracle-etude-opportunite` PASS (10 règles sur 10) ; `check_markdown.py` PASS ; `oracle-ecriture` PASS ; `oracle-synthese` sur ce fichier.

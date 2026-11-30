@@ -116,5 +116,5 @@ Ordre du tableau : les actions de l'IA d'abord, par décision attendue ; puis le
 - Candidatures : `input\01-candidatures\plan-d-amelioration-post-audit-20260919a.tf.jsonl` (lot ab77982dc37d) ; registre `todo\TODO.jsonl` (TF-1106 à TF-1112, rectification de TF-1110) ; vues `todo\TODO.md`, `todo\TODO.html`, `todo\RECIDIVES.md`.
 - Étude et page : `output\03-etudes\20260919-etude-opportunite-plan-d-amelioration-post-audit.md` et `.html` — verdict de la critique d'implémentation de forge-design du 19/09/2026, par `run-oracles-design` (mode dégradé déclaré, sans artefact de design de run) : PASS sur 7 oracles, 22 constats imputés au socle, 0 à la page ; ce verdict remplace celui de la synthèse précédente, rendu à tort oracle par oracle.
 - Journal de contrôle de la page : `.oracles\output\03-etudes\20260919-etude-opportunite-plan-d-amelioration-post-audit.html.oracles.json`.
-- Synthèse précédente : `output\04-plans\Digit-AI - Synthese Etude - Plan d amelioration post-audit verdict O2 forges impliquees - 20260919c.md`.
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Etude - Decisions 3a 4a 2a executees sept candidatures au registre - 20260919d.md`.
+- Synthèse précédente : `output\04-plans\2026-09\Digit-AI - Synthese Etude - Plan amelioration post-audit verdict O2 forges - 20260919c.md`.
+- Cette synthèse : `output\04-plans\2026-09\Digit-AI - Synthese Etude - Decisions 3a 4a 2a executees sept candidatures - 20260919d.md`.

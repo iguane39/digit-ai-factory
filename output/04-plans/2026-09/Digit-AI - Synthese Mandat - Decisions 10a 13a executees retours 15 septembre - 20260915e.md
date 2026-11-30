@@ -118,4 +118,4 @@ Commits prêts, par dépôt : pilot 51, plus le commit de cette synthèse, outil
 - `output/03-etudes/20260915-etude-opportunite-inventaire-des-composants.md` : commit adcf5cb.
 - Pilot : 17 commits du jour, de 2e4913c à 775d8e4. Outils : 0c7bb1b, 5ae5398, 1897ee8. Design : 51a783f, 4559f54, 6fb8d00. Exploitation : 8ca51d7 à 97b0a61. Développement : 79eef0b.
 - Scratchpad de session : clones frais et extractions rejoués, fichiers de clôtures, mesure du parc (`parc-r20.mjs`).
-- Ce fichier : `output/04-plans/Digit-AI - Synthese Mandat - Decisions 10a a 13a executees et retours du 15 septembre traites - 20260915a.md`.
+- Ce fichier : `output/04-plans/2026-09/Digit-AI - Synthese Mandat - Decisions 10a 13a executees retours 15 septembre - 20260915e.md`.

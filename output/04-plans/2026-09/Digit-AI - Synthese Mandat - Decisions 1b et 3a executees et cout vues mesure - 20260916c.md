@@ -171,7 +171,7 @@ un arbitrage et deux feux verts. Les premiers sont listés d'abord.
 
 ## 9. Traces
 
-- `output\04-plans\Digit-AI - Synthese Mandat - Decisions 1b et 3a executees et cout des vues mesure - 20260916c.md`
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Decisions 1b et 3a executees et cout vues mesure - 20260916c.md`
 - `output\03-etudes\` — les cinq pages homonymes et leurs sources
 - `scripts\generer-page-etude.mjs`, `scripts\lib-vue-html.mjs`, `scripts\lib-vue-html.test.mjs`
 - `oracles\oracle-gabarits-documents.mjs` — règles G8 et G9

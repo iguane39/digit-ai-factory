@@ -119,7 +119,7 @@ Ordre du tableau : les actions de l'IA d'abord (tri par acteur), celle qui atten
 ## 9. Traces
 
 - Analyse : `output\03-etudes\20260919-L99-audit-et-plan-d-amelioration-plateforme.md` (prompt réécrit au chapitre 8).
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese L99 - Audit et plan d amelioration plateforme prompt reecrit - 20260919b.md`.
+- Cette synthèse : `output\04-plans\2026-09\Digit-AI - Synthese L99 - Audit plan amelioration plateforme prompt reecrit - 20260919b.md`.
 - Oracles : `check_markdown.py` (PASS, 1 passe) ; `oracle-synthese` sur ce fichier (verdict au journal d'oracles homonyme).
 - Contrôle du nom : recherche insensible à la casse du nom du dossier de la plateforme dans les deux fichiers du tour → 0 occurrence.
 - Git : aucun enregistrement dans ce tour ; pilot local `1514d3e4`.

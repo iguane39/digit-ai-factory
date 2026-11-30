@@ -98,4 +98,4 @@ actuel du poste, que la décision en tête doit d'abord trancher.
 - `todo\TODO.md` (6 actifs) · `todo\TODO-ARCHIVE.jsonl` (296) · `BOUCLE-AMELIORATION.md`
   (vague du 17/08) ;
 - rapports d'agents (3) reçus en session, ~25 émissions d'avancement relayées ;
-- ce fichier : `output\04-plans\Digit-AI - Synthese Mandat - Traite retours et todos - 20260817a.md`.
+- ce fichier : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Traite retours et todos - 20260817a.md`.

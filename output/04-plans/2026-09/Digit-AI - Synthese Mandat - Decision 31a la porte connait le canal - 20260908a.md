@@ -91,7 +91,7 @@ Ordre de traitement : d'abord les décisions ouvertes d'hier (elles portent le p
 ## 9. Traces
 
 - Forge-agents : `bfdb251` publié (`edfdb2e → bfdb251`, avance rapide) ; lot 20260908a marqué traité ; lot de retours `input\00-retours\digit-ai-forge-agents - RETOURS - 20260908a.md` PASS, ingéré.
-- Pilot : `output\06-travaux-confies\pilot - TRAVAUX - 20260908a.md` (+ sidecar) ; `todo\TODO.jsonl` — TF-0887 décidé et clos, TF-0888 et TF-0912 candidats ; commit `d5a44b8` publié en cours de tour, cette synthèse dans le commit suivant.
+- Pilot : `output\06-travaux-confies\2026-09\pilot - TRAVAUX - 20260908a.md` (+ sidecar) ; `todo\TODO.jsonl` — TF-0887 décidé et clos, TF-0888 et TF-0912 candidats ; commit `d5a44b8` publié en cours de tour, cette synthèse dans le commit suivant.
 - Poste : `oracle-skills --appliquer` PASS, porte installée = `bfdb251` ; porte jouée sans argument ni variable depuis le pilot : PASS, tables du canal nommées.
 - Oracles rejoués : `gabarits\oracle-travaux-pilot.mjs` (FAIL T6 puis PASS) · `gabarits\oracle-lot-retours.mjs` (PASS) · `oracle-todo` PASS · `oracle-skills` PASS · `oracle-nom-client-publie` sur le pilot sans argument (PASS).
 - Mémoire du poste : note complétée (la porte trouve seule le canal ; fetch et ancêtre avant tout geste, l'autre poste publie en parallèle).

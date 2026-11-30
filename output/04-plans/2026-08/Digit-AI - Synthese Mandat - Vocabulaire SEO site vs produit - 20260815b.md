@@ -61,4 +61,4 @@ d'usage, sans toucher à la mécanique — c'est le périmètre littéral de la 
 - `catalogues\catalogue.jsonl` (v1.6.1) · `catalogues\CATALOGUES.md` (régénéré) ;
 - forge-seo : `README.md`, `scripts\new_mission.py` ;
 - `references\ACCUEIL.md` · `todo\TODO.md` (0 actif) ;
-- ce fichier : `output\04-plans\Digit-AI - Synthese Mandat - Vocabulaire SEO site vs produit - 20260815a.md`.
+- ce fichier : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Vocabulaire SEO site vs produit - 20260815b.md`.

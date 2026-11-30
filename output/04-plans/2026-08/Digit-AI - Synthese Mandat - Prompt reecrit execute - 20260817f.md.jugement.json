@@ -1,7 +1,8 @@
 {
  "format": "pilot/jugement@1",
- "fichier": "Digit-AI - Synthese Mandat - Prompt reecrit execute - 20260817a.md",
- "empreinte": "f8ed1555e8244d207f7677707fe280b3b772aa32c80bf2104423da1e1371629c",
- "scelle_le": "2026-09-22T15:02:06.726Z",
+ "fichier": "Digit-AI - Synthese Mandat - Prompt reecrit execute - 20260817f.md",
+ "empreinte": "e20566a83cb20b7ad405ecfbe7d743d5925954fcb38eda1709186a60fa6da435",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-30T14:39:48.932Z",
  "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
 }

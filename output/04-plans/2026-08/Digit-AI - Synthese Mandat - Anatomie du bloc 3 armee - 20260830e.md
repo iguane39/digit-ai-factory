@@ -133,7 +133,7 @@ Ordre de traitement : enregistrer vient en premier parce que c'est la seule acti
 
 ## 9. Traces
 
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Anatomie du bloc 3 armee - 20260830e.md`
+- Cette synthèse : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Anatomie du bloc 3 armee - 20260830e.md`
 - Fichiers modifiés : `gabarits\RESTITUTION.md` (2.11.0 → 2.12.0 → **2.13.0**) · `oracles\oracle-synthese.mjs` (S30 et S15 corrigées, S31 et S32 ajoutées, 4 fixtures neuves dont une durcie) · `oracles\hook-restitution.mjs` (comparateur affiché-déposé) · `oracles\hook-restitution.test.mjs` (cas témoin remis au format)
 - Bancs exécutés : restitution **11/11** · crochet **7/7** (4/7 avant) · conformité projet **44/44** · gabarits **PASS** · registre 42 réussites et 6 échecs, cause externe nommée
 - Dépôt : `66c76d2`, arbre non committé — rien n'est publié

@@ -88,8 +88,8 @@ Ce tableau ne liste que les restes ; ce qui est fait est au bloc 4 avec sa preuv
 
 ## 9. Traces
 
-- `output\04-plans\Digit-AI - Synthese Mandat - Publication faite et verifiee sur clone frais zero anteriorite - 20260910b.md` — ce document.
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Publication faite verifiee clone frais zero - 20260910b.md` — ce document.
 - Publication : `git push origin main`, `c96a32f..3a3520b`, dépôt `github.com/iguane39/digit-ai-factory`, branche `main`.
 - Clone de vérification : dossier temporaire à branche unique, `3a3520b`, 655 commits, 44 références, supprimé après mesure ; sortie de la porte conservée dans le journal de session.
-- `output\04-plans\Digit-AI - Synthese Mandat - Vos deux decisions executees clone rebati porte au vert - 20260910a.md` — la synthèse précédente, dont D-3 est la décision exécutée ici.
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Vos deux decisions executees clone rebati porte - 20260910h.md` — la synthèse précédente, dont D-3 est la décision exécutée ici.
 - Aucun livrable HTML produit dans ce tour : la critique d'implémentation de forge-design est sans objet.

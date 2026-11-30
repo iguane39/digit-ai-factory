@@ -72,4 +72,4 @@ Ordre : A-11 attend D-4 ; A-10 et A-8 sont les deux actions déjà ouvertes de l
 - `CLAUDE.md` — citation ajoutée à la ligne des références, deux compressions ;
 - `todo\TODO.jsonl` — TF-0792 (création, candidat) du 2026-09-01T20:48:35Z ; vues `todo\TODO.md` et `todo\TODO.html` (sceau acfdb892f6b1) ;
 - `output\03-etudes\20260901-etude-opportunite-donnees-de-recherche.md` — l'étude source, avec les prix datés ;
-- synthèse jugée : `output\04-plans\Digit-AI - Synthese - Expertise SEO capitalisee au pilot - 20260901k.md`.
+- synthèse jugée : `output\04-plans\2026-09\Digit-AI - Synthese - Expertise SEO capitalisee au pilot - 20260901k.md`.

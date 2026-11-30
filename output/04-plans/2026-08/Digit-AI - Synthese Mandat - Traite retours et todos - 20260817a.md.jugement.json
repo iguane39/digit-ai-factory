@@ -1,8 +1,8 @@
 {
  "format": "pilot/jugement@1",
  "fichier": "Digit-AI - Synthese Mandat - Traite retours et todos - 20260817a.md",
- "empreinte": "ee42cfb055f01128af35d640155efbcd39f2c8eb2e42eb5be35146cee6721af5",
+ "empreinte": "4325e966e1c0b1d77f8def993d87bba3d02854d717c7be6cea2fe001da6f49e1",
  "methode": "sha256/lf",
- "scelle_le": "2026-09-22T16:19:01.432Z",
+ "scelle_le": "2026-11-30T14:39:51.583Z",
  "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
 }

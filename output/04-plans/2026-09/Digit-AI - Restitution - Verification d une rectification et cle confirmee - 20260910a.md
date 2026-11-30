@@ -125,4 +125,4 @@ Ordre : **A-105 en premier, parce qu'elle empêche le défaut de se reproduire a
 - Registre — `todo\TODO.jsonl` et `todo\CLASSES.json` (62 classes) ; **TF-1004 et TF-1010 sont CLOS** — le premier sur la preuve du cliquet, le second sur la règle neuve que j'ai sondée ; TF-1007, TF-1008 et TF-1012 restent candidats ; registre 169 clos, 29 décidés, 11 en cours, 21 candidats, `oracle-todo` PASS.
 - `..\digit-ai-forge-agents` — 10 commits locaux non publiés, tous portant « Co-Authored-By: Claude Fable 5.1 » : ce sont ceux des campagnes lancées depuis ce poste, pas des enregistrements que j'ai écrits.
 - Sauvegardes de la réécriture — `c:\dev\_sauvegarde-avant-reecriture-20260909\` : paquet complet vérifié, patch du commit, patch du travail non enregistré.
-- Cette restitution — `output\04-plans\Digit-AI - Restitution - Verification d une rectification et cle confirmee - 20260910a.md`, jugée PASS.
+- Cette restitution — `output\04-plans\2026-09\Digit-AI - Restitution - Verification d une rectification et cle confirmee - 20260910a.md`, jugée PASS.

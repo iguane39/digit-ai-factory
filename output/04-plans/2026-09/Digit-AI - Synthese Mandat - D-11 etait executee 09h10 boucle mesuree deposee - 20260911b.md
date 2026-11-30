@@ -112,13 +112,13 @@ Ce tableau ne liste que les restes ; ce qui est fait est au bloc 4 avec sa preuv
 
 ## 9. Traces
 
-- `output\04-plans\Digit-AI - Synthese Mandat - D-11 a etait executee a 09h10 boucle mesuree et deposee - 20260911b.md` — ce document.
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - D-11 etait executee 09h10 boucle mesuree deposee - 20260911b.md` — ce document.
 - Pilot en ligne : `git reflog show origin/main` — `a6eaf1f` poussé 09:10:08, `0850325` poussé 09:31:07 ; `git ls-remote` = `0850325` ; `gh api …/commits/a6eaf1f` présent.
 - Clone de vérification à branche unique sous `%TEMP%`, `core.longpaths` : `a6eaf1f`, 691 enregistrements, 1 424 fichiers, porte PASS 1/0/0 — supprimé après mesure ; verdict conservé `v-pilot-092601.porte.json` (bac à sable de session).
 - Verdict de la porte sur l'arbre local : journal de la tâche (PASS, 51 constats, 0 bloquant, passif 637 sur deux termes, deux remisages).
 - Mesure de la boucle : transcription de la session voisine (messages humains 07:05:01Z, 07:07:39Z ; réponses 07:07:31Z, 07:09:32Z, 3 156 mots) ; `.claude\hooks-journal.jsonl` (entrées 07:07:33Z, 07:09:34Z).
 - `input\01-candidatures\decision-humaine-restituee-sans-geste-pilot-20260911a.tf.jsonl` (TF-1019, lot `05840916ff65`) ; `todo\CLASSES.json` 1.9.0 ; `todo\TODO.jsonl` (ingestion TF-1019) ; `todo\TODO.md`, `todo\RECIDIVES.md` et la page du registre régénérés — enregistrement de registre LOCAL, push sur GO (D-12).
-- `output\04-plans\Digit-AI - Synthese Mandat - Huit enregistrements publies registre en ligne a jour - 20260911a.md` — la restitution de la session voisine qui a exécuté D-11 (a), en ligne en `0850325`.
-- `output\04-plans\Digit-AI - Synthese Mandat - Forge d audit publiee CI hebergee rouge - 20260910g.md` — la synthèse dont D-11 est issue.
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Huit enregistrements publies registre ligne jour - 20260911a.md` — la restitution de la session voisine qui a exécuté D-11 (a), en ligne en `0850325`.
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Forge d audit publiee CI hebergee rouge - 20260910g.md` — la synthèse dont D-11 est issue.
 - Push de ce tour : `git push origin 1fd9fec…:refs/heads/main` → `0850325..1fd9fec` (restitution seule, R-38 §4, porte rejouée par le hook `pre-push`, 142 s) ; `origin/main` = `1fd9fec` ; journal de la tâche dans le bac à sable de session.
 - Aucun livrable HTML produit dans ce tour ; aucune écriture dans un dépôt frère ni chez un produit ; aucun enregistrement de registre poussé.

@@ -92,10 +92,10 @@ Ce tableau ne liste que les restes ; ce qui est fait est au bloc 4 avec sa preuv
 
 ## 9. Traces
 
-- `output\04-plans\Digit-AI - Synthese Mandat - D-12 a executee regle etendue registre publie - 20260911c.md` — ce document.
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - D-12 a executee regle etendue registre publie - 20260911c.md` — ce document.
 - `REGLES-PROJET.md` R-38 paragraphe 5 (D-12 (a), 11/09/2026) ; `CLAUDE.md` garde-fou « push sur GO humain (R-38 §4-5) » ; `oracle-claude-md` PASS (6 141 octets) ; enregistrement `57e48e4`.
 - Pilot : `git push origin 57e48e4…:refs/heads/main` → `5d84e1a..57e48e4` (`0c464f2` TF-1019 et classe 1.9.0, `57e48e4` règle), 149 s ; `origin/main` = `57e48e4`.
 - Clone de vérification à branche unique sous `%TEMP%`, `core.longpaths` : `57e48e4`, 698 enregistrements, 1 427 fichiers, TF-1019 présent, `CLASSES.json` 1.9.0 (66), R-38 §5 présent, `oracle-todo` PASS, porte PASS 1/0/0 en 95 s — supprimé après mesure ; verdict conservé dans le bac à sable de session (`v-pilot-<heure>.porte.json`).
-- `output\04-plans\Digit-AI - Synthese Mandat - D-11 a etait executee a 09h10 boucle mesuree et deposee - 20260911b.md` — la synthèse précédente, dont D-12 est la décision exécutée ici, en ligne en `5d84e1a`.
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - D-11 etait executee 09h10 boucle mesuree deposee - 20260911b.md` — la synthèse précédente, dont D-12 est la décision exécutée ici, en ligne en `5d84e1a`.
 - `input\01-candidatures\decision-humaine-restituee-sans-geste-pilot-20260911a.tf.jsonl` (TF-1019, lot `05840916ff65`) — en ligne.
 - Aucun livrable HTML produit dans ce tour ; aucune écriture dans un dépôt frère ni chez un produit.

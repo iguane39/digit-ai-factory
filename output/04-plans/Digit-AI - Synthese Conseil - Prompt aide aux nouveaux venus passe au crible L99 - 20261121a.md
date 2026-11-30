@@ -8,7 +8,7 @@ destinataire: humain
 
 Votre demande vise juste mais part d'un angle mort : l'accueil existe déjà (phrase d'usage, installateur, skill d'accueil, protocole en 7 étapes). Ce qui manque, c'est l'aide des premières sessions, là où les contrôles de la Factory surprennent un habitué de Claude Code : 85 refus au premier passage du 19 au 26/10/2026, relevés au référentiel des niveaux de réponse. Le prompt réécrit lance un run de conseil qui part de cet existant, mesure les frictions, traduit vos six qualités en critères vérifiables, compare trois options et isole un premier lot constructible en un run. Votre demande est notée 30 sur 100, la réécriture 82, projeté et non mesuré. Pour l'exécuter, dites « exécute le prompt » ; pour mesurer le score par relecteurs aveugles, dites « L99 boucle ».
 
-Livré : [Revue L99 du prompt](output/03-etudes/Digit-AI%20-%20Revue%20-%20Prompt%20aide%20aux%20nouveaux%20utilisateurs%20passe%20au%20crible%20L99%20-%2020261121c.md)
+Livré : [Revue L99 du prompt](output/03-etudes/Digit-AI%20-%20Revue%20-%20Prompt%20aide%20aux%20nouveaux%20utilisateurs%20passe%20au%20crible%20L99%20-%2020261121m.md)
 
 ## 1. En-tête d'identification
 
@@ -62,6 +62,6 @@ Ordre : d'abord ce qui conditionne l'exécution du prompt, parce que c'est l'obj
 
 ## 9. Traces
 
-- Revue : `output/03-etudes/Digit-AI - Revue - Prompt aide aux nouveaux utilisateurs passe au crible L99 - 20261121c.md` (réindexée de « a » à « c » le 21/11 : une session concurrente avait pris « a » 72 s plus tôt).
+- Revue : `output/03-etudes/Digit-AI - Revue - Prompt aide aux nouveaux utilisateurs passe au crible L99 - 20261121m.md` (réindexée de « a » à « c » le 21/11 : une session concurrente avait pris « a » 72 s plus tôt).
 - Cette synthèse : `output/04-plans/Digit-AI - Synthese Conseil - Prompt aide aux nouveaux venus passe au crible L99 - 20261121a.md`.
 - Rien n'est enregistré dans git ni poussé.

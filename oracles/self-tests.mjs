@@ -389,6 +389,13 @@ const ETAT_DU_PARC = [
     remede: "rétablir l'antislash littéral à la ligne nommée, et écrire les contenus accentués par un outil d'édition plutôt que par une redirection de shell",
   },
   {
+    // TF-2930 (30/11/2026) : 148 liens d'output menaient à un livrable absent (renommé, rangé, réindexé), dans 120 fichiers,
+    // et aucun pas ne le voyait. Un lien résolu par un renvoi du journal des renommages reste un avertissement (D-236 (a)).
+    nom: "oracle-liens-output.mjs",
+    motif: "lien d'un livrable d'output vers un livrable daté absent, renommé sans renvoi ou introuvable",
+    remede: "node oracles\\oracle-liens-output.mjs --corriger, puis re-sceller un à un les fichiers réécrits qui étaient scellés ; un LO-1 se corrige à la main",
+  },
+  {
     // R-44 (20/08) : un README par dossier d'input\ et output\, présent, à jour, rédigé.
     nom: "oracle-readme-dossiers.mjs",
     motif: "README d'input\\ et output\\ absents, périmés ou non rédigés",

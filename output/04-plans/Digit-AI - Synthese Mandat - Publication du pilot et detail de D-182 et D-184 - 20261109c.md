@@ -80,6 +80,6 @@ Rien n'attend en dehors des 2 décisions du bloc 3.
 ## 9. Traces
 
 - Publication : `digit-ai-factory`, de `7ed68fdc` à `ebbd96da`.
-- Tri : `output/03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109a.md`.
+- Tri : `output/03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109a.md`.
 - Rangements, ignorés par git : `input/Tiktok/rangement-20261109.json` et `input/Tiktok/rangement-20261102.json`.
 - Décisions : `D-182`, `D-184` et `D-185` à `decisions/REGISTRE.jsonl`.

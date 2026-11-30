@@ -220,7 +220,7 @@ reviennent — trois arbitrages et le feu vert de publication. Les premiers sont
 
 ## 9. Traces
 
-- `output\04-plans\Digit-AI - Synthese Mandat - Quinze items du registre traites et controles poses a la porte - 20260916b.md`
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Quinze items registre traites controles poses - 20260916b.md`
 - `todo\TODO.jsonl`, `todo\TODO.md`, `todo\RECIDIVES.md` — registre et vues régénérées
 - `gabarits\RESTITUTION.md` v2.22.0, `gabarits\LEXIQUE-PRODUIT.json`, `gabarits\HERITAGE.json` v1.11.0
 - `oracles\oracle-synthese.mjs`, `oracles\oracle-ecriture.mjs`, `oracles\lib-lexique.mjs`

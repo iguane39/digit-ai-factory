@@ -1,8 +1,8 @@
 {
  "format": "pilot/jugement@1",
- "fichier": "Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121d.md",
- "empreinte": "2d84f7a9bceb781b1ce0875d71e5c36ba236beb588654c90b77153385c229a1d",
+ "fichier": "Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121k.md",
+ "empreinte": "fc32721a7098c7037997c045e6d805867827f6ff8e6f724b25eb6e8ace3bd18a",
  "methode": "sha256/lf",
- "scelle_le": "2026-11-21T10:17:25.219Z",
+ "scelle_le": "2026-11-30T14:39:46.520Z",
  "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
 }

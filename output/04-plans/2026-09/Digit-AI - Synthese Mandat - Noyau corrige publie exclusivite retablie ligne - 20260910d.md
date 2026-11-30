@@ -82,9 +82,9 @@ Ce tableau ne liste que les restes ; ce qui est fait est au bloc 4 avec sa preuv
 
 ## 9. Traces
 
-- `output\04-plans\Digit-AI - Synthese Mandat - Noyau corrige publie exclusivite retablie en ligne - 20260910d.md` — ce document.
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Noyau corrige publie exclusivite retablie ligne - 20260910d.md` — ce document.
 - Publication : `git push origin main`, `f0fec8f..189e7f7`, dépôt `github.com/iguane39/digit-ai-factory` ; enregistrements `68e03cb` (noyau), `85b29bd` (session voisine), `189e7f7` (restitution précédente).
 - `CLAUDE.md` publié — ligne 89 « Livrable accepté sur le seul verdict d'un oracle exécuté », 6139 octets après normalisation.
 - Clone de vérification : dossier temporaire à branche unique, `189e7f7`, 663 commits, 44 références, supprimé après mesure.
-- `output\04-plans\Digit-AI - Synthese Mandat - Regle de portee du GO ecrite et publiee restitution partie d office - 20260910c.md` — la synthèse précédente, dont D-5 est la décision exécutée ici.
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Regle portee GO ecrite publiee restitution - 20260910c.md` — la synthèse précédente, dont D-5 est la décision exécutée ici.
 - Aucun livrable HTML produit dans ce tour : la critique d'implémentation de forge-design est sans objet.

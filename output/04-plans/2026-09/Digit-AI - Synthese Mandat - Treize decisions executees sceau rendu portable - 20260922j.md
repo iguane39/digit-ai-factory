@@ -202,7 +202,7 @@ des corrections déjà prouvées ici.
 
 ## 9. Traces
 
-- Livrable de ce tour : [Digit-AI - Synthese Mandat - Treize decisions executees et le sceau rendu portable - 20260922h.md](output/04-plans/Digit-AI%20-%20Synthese%20Mandat%20-%20Treize%20decisions%20executees%20et%20le%20sceau%20rendu%20portable%20-%2020260922h.md)
+- Livrable de ce tour : [Digit-AI - Synthese Mandat - Treize decisions executees et le sceau rendu portable - 20260922h.md](output/04-plans/2026-09/Digit-AI%20-%20Synthese%20Mandat%20-%20Treize%20decisions%20executees%20sceau%20rendu%20portable%20-%2020260922j.md)
 - Registre : [TODO.jsonl](todo/TODO.jsonl) — contrôle du registre PASS ; 87 dossiers ouverts, dont
   8 décidés et 10 en cours.
 - Vérificateur de sceaux : [verifier-jugement.mjs](scripts/verifier-jugement.mjs) — 19 cas de

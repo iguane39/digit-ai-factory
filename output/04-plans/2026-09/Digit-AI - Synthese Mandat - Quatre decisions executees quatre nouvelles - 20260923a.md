@@ -315,8 +315,8 @@ en dernier.
 
 ## 9. Traces
 
-- Restitution : `output/04-plans/Digit-AI - Synthese Mandat - Quatre decisions executees et quatre nouvelles posees - 20260923a.md`.
-- Plan et journal d'exécution : `output/04-plans/Digit-AI - Plan - Mise en oeuvre des huit rangs d opportunites - 20260922h.md`, chapitre 7, rejugé PASS à 23:58.
+- Restitution : `output/04-plans/2026-09/Digit-AI - Synthese Mandat - Quatre decisions executees quatre nouvelles - 20260923a.md`.
+- Plan et journal d'exécution : `output/04-plans/2026-09/Digit-AI - Plan - Mise en oeuvre des huit rangs d opportunites - 20260922h.md`, chapitre 7, rejugé PASS à 23:58.
 - Registre : `todo/TODO.jsonl`, 3 événements de cette étape (2 pour TF-1323, 1 pour TF-1023), non enregistrés ; `node todo/oracle-todo.mjs` → PASS.
 - Enregistrements locaux, non publiés : pilot `5c58d0ec`, `29cd24a8`, `dc190374` ; forge-audit `310bcf8` ; forge-design `dc065d6`, `11fc6f5` ; forge-agents `4d0b762`, `4727e50`.
 - Pages d'étude régénérées, `output/03-etudes/*.html` (7 pages) : critique d'implémentation de forge-design du 22/09 à 23:46 (UTC+02:00) → 6 PASS, 1 FAIL sur le seul pictogramme de l'étude du 07/09.

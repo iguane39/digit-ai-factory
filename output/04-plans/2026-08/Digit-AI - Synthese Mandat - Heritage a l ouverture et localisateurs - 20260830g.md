@@ -121,7 +121,7 @@ Ordre de traitement : enregistrer vient en premier parce que c'est la seule acti
 
 ## 9. Traces
 
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Heritage a l ouverture et localisateurs - 20260830g.md`
+- Cette synthèse : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Heritage a l ouverture et localisateurs - 20260830g.md`
 - Modifiés : `oracles\hook-ouverture.mjs` (contrôle d'héritage joué à l'ouverture d'une session produit, signalement non bloquant) · `oracles\oracle-synthese.mjs` (liste des sources reconnues portée de 6 à 24 extensions, fixture de la forme citée durcie)
 - Éprouvé sur : le produit dont le journal a servi de référence ce matin, sens rouge · un produit témoin construit dans le dossier de travail de la session avec les dix artefacts recopiés, sens vert · le pilot lui-même, borne de non-application
 - Bancs exécutés : restitution **11/11** · crochet **7/7** · conformité projet **44/44** · contrôles injoignables **PASS** sur 40 contrôles · parité de configuration **FAIL**, défaut antérieur nommé en décision

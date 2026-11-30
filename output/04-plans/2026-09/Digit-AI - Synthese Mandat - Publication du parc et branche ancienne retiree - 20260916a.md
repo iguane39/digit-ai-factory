@@ -69,4 +69,4 @@ Ordre : A-2 d'abord, parce qu'elle seule débloque A-1 ; A-1 aussitôt après, p
 - Publications : pilot `a3cde26..da623b8`, outils `38310c7..1897ee8`, design `89bcc33..6fb8d00`, données `976734c..01980e1`, audit `ebdf745..ff1549f`, développement `fd73af5..79eef0b`, tests `9ce711f..8bd2387`, conventions `6833722..487c6fc`, exploitation `7b86064..2772573`.
 - `todo/TODO.jsonl` : reste à faire de TF-1133 mis à jour, non enregistré.
 - Scratchpad de session : verdict de la simulation d'après publication sous `sim4/verdict.json`.
-- Ce fichier : `output/04-plans/Digit-AI - Synthese Mandat - Publication du parc et branche ancienne retiree - 20260916a.md`.
+- Ce fichier : `output/04-plans/2026-09/Digit-AI - Synthese Mandat - Publication du parc et branche ancienne retiree - 20260916a.md`.

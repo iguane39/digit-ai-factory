@@ -8,7 +8,7 @@ destinataire: humain
 
 Vos favoris TikTok du 09/11 sont triés : 6 sont neufs depuis le tri du 02/11, et 5 parlent d'IA. Aucun ne justifie une étude poussée. 2 valent un essai court, sans rien installer : l'un pour mieux repérer les interfaces qui « font IA » dans nos pages, l'autre pour alléger le relevé affiché à l'ouverture de chaque session. Vous avez 3 réponses à donner : autoriser la publication du tri, refusée sans votre accord ; dire si l'on télécharge le seul favori resté illisible ; dire si les 42 favoris déjà triés doivent être relus.
 
-Livré : [Tri des sujets Claude et IA des favoris TikTok](output/03-etudes/Digit-AI%20-%20%C3%89tude%20-%20Tri%20des%20sujets%20Claude%20et%20IA%20des%20favoris%20TikTok%20-%2020261109a.md)
+Livré : [Tri des sujets Claude et IA des favoris TikTok](output/03-etudes/old/Digit-AI%20-%20%C3%89tude%20-%20Tri%20des%20sujets%20Claude%20et%20IA%20des%20favoris%20TikTok%20-%2020261109a.md)
 
 ## 1. En-tête d'identification
 
@@ -98,11 +98,11 @@ A-1 d'abord, car tant que le pilot n'est pas publié, le tri n'existe que sur ce
 | Sélecteur | Action | Item | Acteur | Motif | Chemin ou commande | Coût de ne pas la faire |
 |---|---|---|---|---|---|---|
 | A-1 | Autoriser la publication du pilot, qui porte le tri et un commit d'une autre session sur la loi n° 8 | neuve | manuelle_utilisateur | decision : la porte de publication R-38 exige votre accord explicite | répondre « GO publication du pilot » ; la session joue alors `FORGE_PUSH_GO="<vos mots>" git push origin main` | si rien n'est fait : le tri reste sur ce poste seulement |
-| A-2 | Dire quels essais lancer : `unslop` contre `oracle-slop`, le relevé d'ouverture allégé, les 2 ou aucun | neuve | manuelle_utilisateur | decision : ce qui se lance vous revient | relire la section « Les 2 essais proposés » de `output/03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109a.md`, puis répondre par exemple « essai unslop » | si rien n'est fait : les 2 sujets restent au tableau, sans effet |
+| A-2 | Dire quels essais lancer : `unslop` contre `oracle-slop`, le relevé d'ouverture allégé, les 2 ou aucun | neuve | manuelle_utilisateur | decision : ce qui se lance vous revient | relire la section « Les 2 essais proposés » de `output/03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109a.md`, puis répondre par exemple « essai unslop » | si rien n'est fait : les 2 sujets restent au tableau, sans effet |
 
 ## 9. Traces
 
-- Tableau : `output/03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109a.md`, commits `2db9a5a3` et `e227975c`, non publiés.
+- Tableau : `output/03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109a.md`, commits `2db9a5a3` et `e227975c`, non publiés.
 - Relectures d'intention : `RI-20261109-02` et `RI-20261109-03`.
 - Rangement, ignoré par git : `input/Tiktok/rangement-20261109.json`.
 - Skill : `digit-ai-forge-agents/.claude/skills/tri-de-sujets/`, commit `838271c`, publié.

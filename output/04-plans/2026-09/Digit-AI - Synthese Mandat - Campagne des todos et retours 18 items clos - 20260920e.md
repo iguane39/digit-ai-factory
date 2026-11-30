@@ -343,7 +343,7 @@ la publication avant tout, parce que l'autre poste travaille ; puis vos actions.
 ## 9. Traces
 
 - Fichier jugé : ce document — verdict d'`oracle-synthese` au journal homonyme. Les points d'étape du
-  tour : `output\04-plans\Digit-AI - Synthese Mandat - Campagne des todos et retours premiere vague lancee - 20260920d.md`.
+  tour : `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Campagne todos retours - 20260920d.md`.
 - Enregistrements locaux, aucun publié — forge-data : `7d55120`, `b58213f` ; forge-audit : `f209679` ;
   forge-agents : `5d6c716`, `4d5970c`, `c6200ac`, `7c048af`, `bb5c4a1`, `a57662d`, `aa89b18`,
   `9b042dc` ; forge-tests : `29fd97b` ; pilot : `82a39726`, `fecca12d`, `e6e4b469`, `6b996b07`,

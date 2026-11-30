@@ -116,7 +116,7 @@ Ordre de traitement : rouvrir la boîte d'entrée vient en premier parce que c'e
 
 ## 9. Traces
 
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Remise a niveau et renommage - 20260830b.md` · celle du tour précédent : `output\04-plans\Digit-AI - Synthese Mandat - Traite les todos et retours - 20260830a.md`
+- Cette synthèse : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Remise a niveau et renommage - 20260830b.md` · celle du tour précédent : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Traite les todos et retours - 20260830a.md`
 - Dépôt : `8caf46d` → `66c76d2` · sauvegarde locale `sauvegarde/avant-remise-a-niveau-20260830` sur `8caf46d2eb56`
 - Boîte d'entrée : `input\00-retours\` — 197 fichiers, 170 renommés, hors suivi par `.gitignore`
 - Contrôles exécutés : `oracles\oracle-boite-entree.mjs` (PASS) · `todo\oracle-todo.mjs` (PASS) · `oracles\self-test.mjs` (44/44) · `todo\self-test.mjs` (42 PASS, 6 FAIL — cause unique nommée) · `bootstrap.mjs --pull` (pilot à jour)

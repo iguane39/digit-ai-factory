@@ -1,8 +1,8 @@
 {
  "format": "pilot/jugement@1",
- "fichier": "Digit-AI - Synthese Mandat - Traite tous les retours - 20260817a.md",
- "empreinte": "693323d613f103869f21f2f3ab302058811cb55eac226e60333ec00eb3afc8d7",
+ "fichier": "Digit-AI - Synthese Mandat - Traite tous les retours - 20260817c.md",
+ "empreinte": "45e3e78d8ac81ea7648b4cde4e23f3c0cafa143ba76720533bf5b5b7682e6164",
  "methode": "sha256/lf",
- "scelle_le": "2026-09-22T16:19:01.432Z",
+ "scelle_le": "2026-11-30T14:39:51.888Z",
  "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
 }

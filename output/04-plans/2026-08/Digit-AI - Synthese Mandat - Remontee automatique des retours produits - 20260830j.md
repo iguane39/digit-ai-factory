@@ -124,7 +124,7 @@ Ordre de traitement : enregistrer passe devant, parce que son absence peut faire
 
 ## 9. Traces
 
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Remontee automatique des retours produits - 20260830j.md`
+- Cette synthèse : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Remontee automatique des retours produits - 20260830j.md`
 - Documents examinés : `gabarits\RETOURS-FORGES.md` (0 mention d'un déclencheur) · `CLAUDE.md` pas 7 et `references\ETAPES-RUN.md` (émission placée à la clôture d'un run) · `gabarits\RESTITUTION.md` (3 mentions de « retours », aucune sur le canal) · `todo\emettre-travaux.mjs` et `gabarits\TRAVAUX-PILOT.md` (le canal inverse, complet)
 - Mesure de cadence : registre et archive, 15 sources, 7 n'ayant émis que sur un jour, silence médian 8 jours, maximum 16
 - **Aucune modification dans ce tour** : ce message est un diagnostic, le dépôt est inchangé

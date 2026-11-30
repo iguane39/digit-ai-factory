@@ -66,7 +66,7 @@ Vos deux arbitrages sont exécutés et j'ai enchaîné aussi loin que le périm�
 - **Un cinquième constat trouvé en chemin, ouvert parce que la doctrine l'exige.**
   - preuve : le README de la bibliothèque annonçait une série de règles allant jusqu'à G7 (la septième d'une série qui s'arrête en réalité à la quatrième) et un G8 (présenté comme exigeant de tout document son couple gabarit + version) ; relevé dans le source de l'oracle avant modification : G1, G2, G3, G4 et rien d'autre — les G5 à G8 trouvés ailleurs appartiennent à `oracle-glossaire.mjs`, un autre espace de noms. TF-1077 ouvert, README réaligné sur G1-G5.
 - **Palier 2 : les trois règles sont spécifiées, et le lot est jugé.**
-  - preuve : `output/06-travaux-confies/pilot - TRAVAUX - 20260914a.md` et son sidecar ; `node gabarits/oracle-travaux-pilot.mjs` → `verdict : PASS`, **T1 à T8 verts**. Chaque règle porte sa mesure, son exemption déclarée, sa paire de fixtures rouge et verte, son entrée avertissante et l'exigence de mesure de bruit sur les dépôts consommateurs.
+  - preuve : `output/06-travaux-confies/2026-09/pilot - TRAVAUX - 20260914a.md` et son sidecar ; `node gabarits/oracle-travaux-pilot.mjs` → `verdict : PASS`, **T1 à T8 verts**. Chaque règle porte sa mesure, son exemption déclarée, sa paire de fixtures rouge et verte, son entrée avertissante et l'exigence de mesure de bruit sur les dépôts consommateurs.
 - **Le lot de travaux a été refusé une fois par son propre juge, avant d'être écrit au propre.**
   - preuve : premier passage `T8 FAIL` — « l'en-tête ne dit pas le SORT DU LOT REÇU » ; ligne ajoutée avec la commande qui départage les deux cas, second passage `T8 PASS`.
 - **Travail enregistré et publié, sans aucune écriture hors du pilot.**
@@ -113,7 +113,7 @@ Vos deux arbitrages sont exécutés et j'ai enchaîné aussi loin que le périm�
 
 | # | Action | Acteur | État / motif | Si elle n'est pas faite |
 |---|---|---|---|---|
-| **A-12** | Répondre `D-6` et `D-7` par leur lettre — par exemple « D-6 b, D-7 a » | manuelle_utilisateur | action `neuve` — raison d'impossibilité IA : `decision`, ouvrir l'écriture dans un dépôt voisin et arbitrer l'ordre des paliers vous appartiennent. Fichier à lire d'abord : `output/06-travaux-confies/pilot - TRAVAUX - 20260914a.md` | les options par défaut (c) et (a) s'appliquent : le lot ne part pas, les trois règles n'existent pas, et la classe de défaut continue de se rejouer sans être vue |
+| **A-12** | Répondre `D-6` et `D-7` par leur lettre — par exemple « D-6 b, D-7 a » | manuelle_utilisateur | action `neuve` — raison d'impossibilité IA : `decision`, ouvrir l'écriture dans un dépôt voisin et arbitrer l'ordre des paliers vous appartiennent. Fichier à lire d'abord : `output/06-travaux-confies/2026-09/pilot - TRAVAUX - 20260914a.md` | les options par défaut (c) et (a) s'appliquent : le lot ne part pas, les trois règles n'existent pas, et la classe de défaut continue de se rejouer sans être vue |
 | **A-13** | Décider le sort des quatre candidats TF-1074 à TF-1077 — retenir, écarter, ou différer | manuelle_utilisateur | action `neuve` — raison d'impossibilité IA : `decision`, le passage de candidat à décidé exige un décideur humain et sa date. Commande de lecture : `node todo/generer-vue.mjs` puis `todo/TODO.md` | quatre constats restent en attente indéfiniment, et le compteur de récidives les ignore |
 | **A-14** | Sortir la demande de fusion du brouillon, ou demander le retrait de la branche | manuelle_utilisateur | action `neuve` — raison d'impossibilité IA : `decision`, la fusion engage la branche principale. Écran : `https://github.com/iguane39/digit-ai-factory/pull/1`, bouton « Ready for review » | tout le travail des trois tours reste sur une branche latérale |
 | **A-15** | Remettre le lot de travaux dans la boîte d'entrée de la forge qui porte le socle | auto_ia | action `neuve`, **non exécutée** — motif : `garde_fou`, « aucune écriture dans les dépôts frères hors mandat humain » ; attend D-6 (option (b)) | les trois règles restent une spécification que personne ne lit chez celui qui peut les écrire |
@@ -129,7 +129,7 @@ Chaque action se déclare `neuve` : aucune ne porte d'identifiant du registre pr
 - `oracles/oracle-gabarits-documents.mjs` — règle G5 et sa convention de chemin ; self-test 12 cas, `PASS` sur le parc.
 - `gabarits/documents/README.md` — réaligné sur G1-G5, la mention d'un G8 non implémenté datée et rattachée à TF-1077.
 - `todo/TODO.jsonl`, `todo/TODO.md`, `todo/TODO.html`, `todo/RECIDIVES.md` — TF-1073 clos, TF-1074 à TF-1077 candidats ; `oracle-todo` PASS.
-- `output/06-travaux-confies/pilot - TRAVAUX - 20260914a.md` et son sidecar — lot du palier 2, `oracle-travaux-pilot` PASS 8/8, **non remis**.
+- `output/06-travaux-confies/2026-09/pilot - TRAVAUX - 20260914a.md` et son sidecar — lot du palier 2, `oracle-travaux-pilot` PASS 8/8, **non remis**.
 - `output/03-etudes/20260914-etude-opportunite-premiers-html-nouveaux-formats.md` — l'étude dont ces paliers exécutent le verdict.
 - Enregistrements `b1d52b0` et `bd04359` sur `claude/html-quality-new-formats-qhfgvj`, poussés ; `https://github.com/iguane39/digit-ai-factory/pull/1` en brouillon, surveillée.
 - **Aucun livrable HTML n'est cité comme livré dans ce tour** : la critique d'implémentation de forge-design est sans objet ici, et c'est dit plutôt que tu.

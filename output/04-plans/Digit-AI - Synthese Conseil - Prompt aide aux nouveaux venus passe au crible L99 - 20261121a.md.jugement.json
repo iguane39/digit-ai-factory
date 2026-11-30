@@ -1,8 +1,8 @@
 {
  "format": "pilot/jugement@1",
  "fichier": "Digit-AI - Synthese Conseil - Prompt aide aux nouveaux venus passe au crible L99 - 20261121a.md",
- "empreinte": "9f99b624f0973344e09043ecd260b819139e2555153c59c90e12a9d65dabf4c5",
+ "empreinte": "b7427176b39f96a4970a17920eca7ed2d9adf6bab3dfa8e35f761ee26278f995",
  "methode": "sha256/lf",
- "scelle_le": "2026-11-30T13:54:18.759Z",
+ "scelle_le": "2026-11-30T14:39:56.353Z",
  "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
 }

@@ -97,4 +97,4 @@ routes déclarées, 3 findings d'une AUTRE classe polluaient le constat).
   `3628a47`, `053141d` · ops `1c4387d` · agents `f7216b6`, `8ec054a` ;
 - `todo\TODO.md` (9 actifs) · `todo\TODO-ARCHIVE.jsonl` (304) · `BOUCLE-AMELIORATION.md`
   (2e vague du 17/08) · rapports d'agents (4) reçus en session, ~15 émissions relayées ;
-- ce fichier : `output\04-plans\Digit-AI - Synthese Mandat - Traite les todos a faire - 20260817a.md`.
+- ce fichier : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Traite les todos a faire - 20260817b.md`.

@@ -69,7 +69,7 @@ après mon GO » — c'est exactement où nous sommes.
 
 ## Traces
 
-- `output\01-revues-et-propositions\Digit-AI - Proposition Architecture - Circuit de l insatisfaction - 20260815a.md` ;
+- `output\01-revues-et-propositions\Digit-AI - Proposition Architecture - Circuit - 20260815d.md` ;
 - `output\03-etudes\20260815-etude-opportunite-circuit-insatisfaction.md` ;
 - `todo\TODO.md` (TF-0287, candidat) ;
-- ce fichier : `output\04-plans\Digit-AI - Synthese Mandat - Architecture du circuit insatisfaction - 20260815a.md`.
+- ce fichier : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Architecture circuit - 20260815f.md`.

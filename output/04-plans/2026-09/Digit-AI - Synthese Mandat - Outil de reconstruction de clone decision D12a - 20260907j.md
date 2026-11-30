@@ -71,5 +71,5 @@ Ordre : A-39 d'abord, parce qu'elle débloque A-37 ; A-45 dès que l'autre poste
 
 - `scripts\rebatir-clone.mjs`, `scripts\rebatir-clone.test.mjs`, `bootstrap.mjs`, `references\TODO-FORGE.md`, `oracles\baseline-recettes.json` — commit ead307a, publié.
 - `todo\TODO.jsonl` — TF-0877 (création, décision, en cours, corrigé), horodatages 2026-09-07T19:12Z ; `todo\TODO.md` sceau a26efd9b72aa.
-- `output\04-plans\Digit-AI - Synthese Mandat - Synchronisation GitHub et procedure de l autre poste - 20260907i.md` — synthèse de l'autre poste, action A-6 (les quatre gestes manuels que l'outil exécute).
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Synchronisation GitHub et procedure autre poste - 20260907i.md` — synthèse de l'autre poste, action A-6 (les quatre gestes manuels que l'outil exécute).
 - `~\.claude\projects\c--dev-digit-ai-factory\memory\` — `sync-pilot-reconstruction-clone.md`, `porte-publication-clones-temporaires.md`.

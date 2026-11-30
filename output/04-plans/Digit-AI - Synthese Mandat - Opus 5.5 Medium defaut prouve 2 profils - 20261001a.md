@@ -70,7 +70,7 @@ Ordre du tableau : une seule action, parce que le réglage est en place et prouv
 
 ## 9. Traces
 
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Opus 5.5 Medium par defaut prouve sur les 2 profils - 20261001a.md`.
+- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Opus 5.5 Medium defaut prouve 2 profils - 20261001a.md`.
 - Essai du profil par défaut : session `ee5dcf91-765c-4ce0-8011-a84a108e6c6c`, transcript rangé sous `~\.claude\projects\`, dans le dossier du répertoire de travail temporaire de cette conversation ; flux de sortie `flux-claude-defaut.jsonl` dans ce même répertoire.
 - Transcripts relus : session `a35d500b` et essai `0fa78a9f` sous `~\.claude-b\projects\` ; sessions `5a933fc0` et `76c67a6d` du pilot sous `~\.claude\projects\`.
 - Scripts de lecture, dans le répertoire de travail temporaire de cette conversation : `lire-session.mjs`, `entrees-brutes.mjs`, `efforts-par-session.mjs`, `outil-complet.mjs`.

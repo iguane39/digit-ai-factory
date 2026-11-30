@@ -1,8 +1,8 @@
 {
  "format": "pilot/jugement@1",
- "fichier": "Digit-AI - Synthese Diagnostic - Avancement des traitements longs - 20260815a.md",
- "empreinte": "84cc41776dcbe3b1c9c565250ec47411651677b60e54bc38b3a2148025b051e0",
+ "fichier": "Digit-AI - Synthese Diagnostic - Avancement traitements longs - 20260815c.md",
+ "empreinte": "7bc0678fd6ba36ef25b3601fa201937ddcd7f2165af66449e96f165f87b6ec57",
  "methode": "sha256/lf",
- "scelle_le": "2026-09-22T16:19:01.428Z",
+ "scelle_le": "2026-11-30T14:39:47.506Z",
  "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
 }

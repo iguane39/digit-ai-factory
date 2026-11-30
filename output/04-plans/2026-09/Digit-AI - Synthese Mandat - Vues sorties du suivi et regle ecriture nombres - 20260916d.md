@@ -156,7 +156,7 @@ un arbitrage et deux feux verts. Les premiers sont listés d'abord.
 
 ## 9. Traces
 
-- `output\04-plans\Digit-AI - Synthese Mandat - Vues sorties du suivi et regle d ecriture des nombres - 20260916d.md`
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Vues sorties du suivi et regle ecriture nombres - 20260916d.md`
 - `.gitignore` et `references\TODO-FORGE.md` — le retrait des vues, sa mesure et sa commande
 - `references\ECRITURE.md` E-14, `references\tics-redactionnels.json`, `oracles\oracle-ecriture.mjs` EC-9
 - `todo\TODO.jsonl`, `todo\CLASSES.json`

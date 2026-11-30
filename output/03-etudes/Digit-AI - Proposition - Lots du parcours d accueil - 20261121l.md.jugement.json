@@ -1,8 +1,8 @@
 {
  "format": "pilot/jugement@1",
- "fichier": "Digit-AI - Proposition - Lots du parcours d accueil - 20261121e.md",
- "empreinte": "fcae0454e447faea48fe8bd0b9010739afedd005c2e3f2931345f09315c0f4ce",
+ "fichier": "Digit-AI - Proposition - Lots du parcours d accueil - 20261121l.md",
+ "empreinte": "4745378691b91ebe9976185abaa71d0c86c31faa92f50f0a77bc46ed31fccfc3",
  "methode": "sha256/lf",
- "scelle_le": "2026-11-21T10:17:25.268Z",
+ "scelle_le": "2026-11-30T14:39:45.757Z",
  "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
 }

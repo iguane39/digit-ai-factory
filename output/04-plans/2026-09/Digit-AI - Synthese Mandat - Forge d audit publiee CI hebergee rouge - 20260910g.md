@@ -108,10 +108,10 @@ Ce tableau ne liste que les restes ; ce qui est fait est au bloc 4 avec sa preuv
 
 ## 9. Traces
 
-- `output\04-plans\Digit-AI - Synthese Mandat - Forge d audit publiee CI hebergee rouge - 20260910g.md` — ce document.
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Forge d audit publiee CI hebergee rouge - 20260910g.md` — ce document.
 - Forge-audit : `git push origin 53ca664…:refs/heads/main` → `03ec225..53ca664` ; `origin/main` = `53ca664` ; run hébergé `34498539196` (rouge), runs précédents rouges depuis le 24/08 ; `tests\oracles\maj-versions.test.mjs` (`IN_CI`), `tests\oracles\verifier-pdf.test.mjs` ; `CHANGELOG.md` dernier enregistrement 2026-08-15.
 - Clones de vérification à branche unique, préfixe de 41 caractères, `core.longpaths` : `53ca664` (39 enregistrements, porte PASS 1/0/0) et le second avec `npm ci` (`tools\verifier.mjs` exit 0, 11 groupes, 101 tests) — supprimés après mesure ; verdicts conservés dans le bac à sable de session (`gate-clone-audit.json`, journaux des tâches).
 - `input\01-candidatures\ci-hebergee-rouge-environnement-non-rejoue-forge-audit-20260910a.tf.jsonl` (TF-1017, lot `dfab60c7afd2`) ; `input\01-candidatures\journal-de-versions-dormant-forge-audit-20260910a.tf.jsonl` (TF-1016, lot `b13c9ef48952`) ; `todo\CLASSES.json` 1.8.0 ; `todo\TODO.jsonl` (TF-1005 maj « publié », TF-1016, TF-1017) ; les quatre vues du registre régénérées (`todo\TODO.md`, `RECIDIVES.md`, `AVANCEMENT.md` et la page du registre) ; enregistrement local `563b0cc`.
 - Pilot, enregistrements locaux non poussés au-dessus de `a72cdd8` : `54cc371` et `185fa34` (session voisine, restitutions), `0209299` (TF-1015), `ead11ae` (synthèse 20260910f à jour), `563b0cc` (TF-1016, TF-1017, TF-1005).
-- `output\04-plans\Digit-AI - Synthese Mandat - Trois decisions executees moteur de couverture reference realignee publications - 20260910f.md` — la synthèse précédente, dont D-10 est la décision exécutée ici.
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Trois decisions executees moteur couverture - 20260910f.md` — la synthèse précédente, dont D-10 est la décision exécutée ici.
 - Aucun livrable HTML produit dans ce tour ; aucune écriture chez le produit porteur des références.

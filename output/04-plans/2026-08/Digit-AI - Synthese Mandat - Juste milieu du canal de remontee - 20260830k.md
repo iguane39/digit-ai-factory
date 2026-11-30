@@ -112,7 +112,7 @@ Ordre de traitement : enregistrer passe devant, parce que son absence peut faire
 
 ## 9. Traces
 
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Juste milieu du canal de remontee - 20260830k.md`
+- Cette synthèse : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Juste milieu du canal de remontee - 20260830k.md`
 - Mesure de faisabilité : journal de session de cette session, 107 appels de contrôle, 63 verdicts extractibles, un faux positif identifié sur une commande de recherche
 - Journaux de verdicts examinés : `.claude\hooks-journal.jsonl` (120 303 octets, 610 entrées du 20 au 30/08, 414 non vertes) et les journaux par document `*.oracles-historique.jsonl` (date, verdict, profil, résumé, échecs)
 - **Aucune modification dans ce tour** : ce message est une étude de faisabilité, le dépôt est inchangé

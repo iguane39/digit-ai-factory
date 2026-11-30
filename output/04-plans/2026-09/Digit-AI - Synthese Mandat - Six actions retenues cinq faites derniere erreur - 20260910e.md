@@ -133,7 +133,7 @@ Ce tableau ne liste que les restes ; ce qui est fait est au bloc 4 avec sa preuv
 
 ## 9. Traces
 
-- `output\04-plans\Digit-AI - Synthese Mandat - Six actions retenues cinq faites la derniere a une erreur structurelle pres - 20260910e.md` — ce document.
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Six actions retenues cinq faites derniere erreur - 20260910e.md` — ce document.
 - Pilot : `oracles\oracle-claude-md.mjs` v1.3.0 (N4) ; `todo\CLASSES.json` 1.6.0 ; `todo\TODO.jsonl` (TF-1004, TF-1010 clos ; TF-1005, TF-1006 en cours ; mandat) ; `input\01-candidatures\oracle-condition-restitution-seule-20260910a.tf.jsonl` (TF-1011) ; quatre enregistrements locaux non poussés, parmi onze.
 - Forge-agents : `.claude\skills\quality-oracles\references\registre-oracles.md`, section reportée avec sa note, commit local `3d16b96`.
 - Dossier de session (hors dépôt) : le rapport réaligné du 25/08 et son plan de remédiation, le référentiel courant généré pour le tenant dérivé, le fichier d'écart du référentiel du 21/08, le convertisseur et ses données extraites avec leur bloc de provenance.

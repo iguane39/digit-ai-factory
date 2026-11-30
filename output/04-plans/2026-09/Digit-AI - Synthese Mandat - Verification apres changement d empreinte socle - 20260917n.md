@@ -19,7 +19,7 @@ Le socle installé passe de **27 à 28 familles** de rendu et son empreinte de `
 
 ## 3. Décisions attendues de l'humain
 
-Aucune décision neuve n'est posée par ce tour, qui n'a rien produit de nouveau. Les deux arbitrages ouverts restent **D-16** — que fait-on d'un poste qui produit du socle et ne peut pas le publier — et **D-17** — le banc du socle est six fois plus long, garde-t-on ce prix tel quel. Leurs tableaux d'options, leurs recommandations sourcées et leurs lignes de repli vivent dans la synthèse du tour précédent, `output/04-plans/Digit-AI - Synthese Mandat - Banc elargi source unique et deux lignees fusionnees - 20260917a.md`, et n'ont pas changé d'un mot : les reposer ici les ferait paraître neuves alors qu'elles attendent depuis ce matin.
+Aucune décision neuve n'est posée par ce tour, qui n'a rien produit de nouveau. Les deux arbitrages ouverts restent **D-16** — que fait-on d'un poste qui produit du socle et ne peut pas le publier — et **D-17** — le banc du socle est six fois plus long, garde-t-on ce prix tel quel. Leurs tableaux d'options, leurs recommandations sourcées et leurs lignes de repli vivent dans la synthèse du tour précédent, `output/04-plans/2026-09/Digit-AI - Synthese Mandat - Banc elargi source unique deux lignees - 20260917a.md`, et n'ont pas changé d'un mot : les reposer ici les ferait paraître neuves alors qu'elles attendent depuis ce matin.
 
 ## 4. Traité — avec sa preuve
 
@@ -85,7 +85,7 @@ Chaque action se déclare `neuve` : aucune ne porte d'identifiant du registre pr
 
 - `gabarits/documents/` — douze familles, vingt-quatre pages, aucune modifiée dans ce tour ; toutes rejouées sous l'identité `8b72b9b1b370`.
 - `scripts/verifier-rendu-instances.mjs` — joué sur la bibliothèque, `verdict: PASS`, 12 instances, 0 en défaut.
-- `output/04-plans/Digit-AI - Synthese Mandat - Banc elargi source unique et deux lignees fusionnees - 20260917a.md` — la synthèse du tour précédent, où vivent les décisions D-16 et D-17 et les preuves des deux mandats.
+- `output/04-plans/2026-09/Digit-AI - Synthese Mandat - Banc elargi source unique deux lignees - 20260917a.md` — la synthèse du tour précédent, où vivent les décisions D-16 et D-17 et les preuves des deux mandats.
 - `todo/TODO.jsonl` et ses vues — 309 actifs, inchangés dans ce tour.
 - Enregistrement `d3729a6` sur `claude/html-quality-new-formats-qhfgvj` ; `https://github.com/iguane39/digit-ai-factory/pull/1` en brouillon, surveillée.
 - **Les vingt-quatre pages HTML rejouées dans ce tour** portent le verdict de la critique d'implémentation : **non jouée**, faute de mandat forge-design ; l'oracle de rendu du socle est vert sur les vingt-quatre au périmètre complet, et ce n'est pas la même chose, donc c'est dit plutôt que tu.

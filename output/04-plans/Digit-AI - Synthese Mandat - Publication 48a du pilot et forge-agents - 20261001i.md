@@ -64,4 +64,4 @@ L'action restante est celle de l'IA ; elle n'attend rien de vous.
 
 - Pilot : `https://github.com/iguane39/digit-ai-factory`, `main` à `5ea8c422`.
 - Forge : `https://github.com/iguane39/digit-ai-forge-agents`, `main` à `2d752ea`.
-- Restitution précédente : `output/04-plans/Digit-AI - Synthese Mandat - Decisions posees seulement si ressort humain - 20261001h.md`.
+- Restitution précédente : `output/04-plans/Digit-AI - Synthese Mandat - Decisions posees seulement si ressort - 20261001h.md`.

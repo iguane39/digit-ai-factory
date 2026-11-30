@@ -135,7 +135,7 @@ Ordre du tableau : les actions de l'IA d'abord, celle qui attend D-4 avant celle
 
 - Étude : `output\03-etudes\20260919-etude-opportunite-plan-d-amelioration-post-audit.md`.
 - Page HTML de l'étude : `output\03-etudes\20260919-etude-opportunite-plan-d-amelioration-post-audit.html` — verdict de la critique d'implémentation de forge-design du 19/09/2026 (mode dégradé, express) : FAIL sur `oracle-tokens` (22 écarts, tous dans les fichiers du socle embarqués à parité) et sur `oracle-slop` (1 écart, même origine) ; PASS sur `oracle-taste`, `oracle-declencheurs`, `oracle-textes-application`, `oracle-a11y` ; revue de lecture faite sur les captures à 1920 et 390 px, un constat corrigé (compte de lignes annoncé au sommaire).
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Etude - Plan d amelioration post-audit verdict O2 forges impliquees - 20260919c.md`.
-- Analyse du matin, dite L99 (analyse de prompt en huit couches), et sa synthèse : `output\03-etudes\20260919-L99-audit-et-plan-d-amelioration-plateforme.md` ; `output\04-plans\Digit-AI - Synthese L99 - Audit et plan d amelioration plateforme prompt reecrit - 20260919b.md`.
+- Cette synthèse : `output\04-plans\2026-09\Digit-AI - Synthese Etude - Plan amelioration post-audit verdict O2 forges - 20260919c.md`.
+- Analyse du matin, dite L99 (analyse de prompt en huit couches), et sa synthèse : `output\03-etudes\20260919-L99-audit-et-plan-d-amelioration-plateforme.md` ; `output\04-plans\2026-09\Digit-AI - Synthese L99 - Audit plan amelioration plateforme prompt reecrit - 20260919b.md`.
 - Captures de rendu et générateur de page : dossier temporaire de la session (hors dépôt).
 - Git : aucun enregistrement dans ce tour ; pilot local `1514d3e4`.

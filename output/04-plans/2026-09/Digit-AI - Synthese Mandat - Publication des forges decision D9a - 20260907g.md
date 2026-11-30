@@ -80,4 +80,4 @@ Ordre : A-35 d'abord, parce qu'elle conditionne A-34 ; A-31 dès que TF-0866 est
 - `..\digit-ai-forge-design` d49db27, `..\digit-ai-forge-development` a7c2ecf, `..\digit-ai-forge-tests` acbeb35 — commits locaux retenus.
 - `todo\TODO.jsonl` — événements 2026-09-07T14:43:21Z (TF-0867, TF-0868) ; `todo\TODO.md` sceau e1716f108dd7.
 - `~\.claude\skills\quality-oracles\scripts\oracle-nom-client-publie.mjs` — porte rejouée sur les sept dépôts ; `C:\dev\_produits-pseudonymes.json` — table des pseudonymes.
-- `output\04-plans\Digit-AI - Synthese Mandat - Decisions 27a 28a forges rebaties - 20260907b.md` — décision D-29, action A-68.
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Decisions 27a 28a forges rebaties - 20260907b.md` — décision D-29, action A-68.

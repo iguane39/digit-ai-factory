@@ -106,10 +106,10 @@ convention de chemin en service — TF-0354 les porte).
 ## Traces
 
 - études : `20260817-etude-opportunite-{sequencement-factory,tests-bout-en-bout}.md`
-  (PASS 7/7) · plan : `output\04-plans\Digit-AI - Plan Renommage - Fenetre A factory - 20260817a.md` ·
+  (PASS 7/7) · plan : `output\04-plans\2026-08\Digit-AI - Plan Renommage - Fenetre A factory - 20260817e.md` ·
   table : `references\CORRESPONDANCE-RENOMMAGE-FACTORY.md` ;
 - commits : pilot `68b0cf0`, `bc65e20`, `949a69c`, `c6d6e25` (+ celui-ci) · tests
   `8df8fb0` · organization `6011a8b` ;
 - `todo\TODO.md` (50 actifs) · `todo\TODO-ARCHIVE.html` (307, recherche) ·
   `BOUCLE-AMELIORATION.md` (5e vague du 17/08) ;
-- ce fichier : `output\04-plans\Digit-AI - Synthese Mandat - Prompt reecrit execute - 20260817a.md`.
+- ce fichier : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Prompt reecrit execute - 20260817f.md`.

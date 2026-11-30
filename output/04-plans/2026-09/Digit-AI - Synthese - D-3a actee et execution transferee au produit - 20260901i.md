@@ -54,4 +54,4 @@ Ordre : A-9 d'abord — tout le reste se joue dans la session qu'elle ouvre.
 
 - `todo\TODO.jsonl` — événement TF-0741 du 2026-09-01T20:29:50Z ; vues `todo\TODO.md` et `todo\TODO.html` (sceau 1562f4886ce9) ;
 - `output\03-etudes\20260901-etude-opportunite-donnees-de-recherche.md` — l'étude, donnée d'entrée du run produit ;
-- synthèse jugée : `output\04-plans\Digit-AI - Synthese - D-3a actee et execution transferee au produit - 20260901i.md`.
+- synthèse jugée : `output\04-plans\2026-09\Digit-AI - Synthese - D-3a actee et execution transferee au produit - 20260901i.md`.

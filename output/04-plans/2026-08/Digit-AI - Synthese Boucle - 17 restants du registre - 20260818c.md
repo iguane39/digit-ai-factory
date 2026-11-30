@@ -105,7 +105,7 @@ L'ordre est dérivé : d'abord ce qui rend le travail visible ailleurs (les 5 co
 
 - Registre : `todo/TODO.jsonl` (21 événements du 18/08), vues `todo/TODO.md` et `todo/TODO.html` régénérées, sceau `ce748084237b`.
 - Études : `output/03-etudes/20260818-etude-opportunite-admission-digit-ai-queue.md` · `output/03-etudes/20260818-etude-opportunite-cablage-orchestrer-boucle.md`.
-- Note de revue : `output/04-plans/Digit-AI - Note Revue - Denominateur des freres - 20260818a.md`.
+- Note de revue : `output/04-plans/2026-08/Digit-AI - Note Revue - Denominateur des freres - 20260818a.md`.
 - Constat : `digit-ai-forge-agents/constats/Digit-AI - Constat Forge - Recherche pilote-de-mission - 20260818a.md`.
 - Commits : pilot `4357250` · forge-tests `afa6b41`, `201ee81`, `c5a5915` · forge-agents `528220b` · forge-design `251d89d` · forge-websec `e2473a6`.
 - Code neuf : `forge_tests/{boucle,revue,droits,classes}.py` · `outillage-tests-e2e/appels-reels.mjs` · `digit-ai-forge-agents/maj-versions-livrees.mjs` · `digit-ai-schemas/scripts/embarquer-polices.mjs` · `systeme-de-marque/scripts/self-test.mjs`.

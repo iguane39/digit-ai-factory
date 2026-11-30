@@ -81,10 +81,10 @@ Ce tableau ne liste que les restes ; ce qui est fait est au bloc 4 avec sa preuv
 
 ## 9. Traces
 
-- `output\04-plans\Digit-AI - Synthese Mandat - Huit enregistrements publies registre en ligne a jour - 20260911a.md` — ce document.
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Huit enregistrements publies registre ligne jour - 20260911a.md` — ce document.
 - Pilot : `git push origin a6eaf1f…:refs/heads/main` → `a72cdd8..a6eaf1f` ; enregistrements publiés : `54cc371`, `185fa34`, `49966b1`, `df5777b` (session voisine, restitutions), `0209299` (TF-1015), `ead11ae` (synthèse 20260910f à jour), `563b0cc` (TF-1016, TF-1017, TF-1005 « publié »), `a6eaf1f` (synthèse 20260910g).
 - Clone de vérification à branche unique, préfixe de 41 caractères, `core.longpaths` : `a6eaf1f`, 691 enregistrements, porte PASS 1/0/0 en 113 s, `oracle-todo` PASS — supprimé après mesure ; verdicts conservés dans le bac à sable de session (`gate-clone-pilot-d11.json`, journal de la tâche).
 - Verdict de la porte sur l'arbre avant push : bac à sable de session, journal de la tâche (51 constats, 0 bloquant, passif 637).
 - `todo\HERITAGE-RELEVES.jsonl` — relevé d'héritage de l'ouverture de session du 11/09 (contrat 1.8.0, 1 produit, 13 artefacts) ; `todo\RECIDIVES.md`, `todo\observabilite\RECIDIVES.json`, `todo\observabilite\snapshots-recidives.jsonl` — tableau de bord régénéré (1 017 items, 201 classés).
-- `output\04-plans\Digit-AI - Synthese Mandat - Forge d audit publiee CI hebergee rouge - 20260910g.md` — la synthèse précédente, dont D-11 est la décision exécutée ici.
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Forge d audit publiee CI hebergee rouge - 20260910g.md` — la synthèse précédente, dont D-11 est la décision exécutée ici.
 - Aucun livrable HTML produit dans ce tour ; aucune écriture dans un dépôt frère ni chez un produit.

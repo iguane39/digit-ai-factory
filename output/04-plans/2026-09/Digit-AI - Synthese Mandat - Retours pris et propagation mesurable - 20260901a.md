@@ -79,7 +79,7 @@ Rien de **neuf** n'attend une décision ce tour. Les quatre décisions d'hier so
 
 ## 9. Traces
 
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Retours pris et propagation mesurable - 20260901a.md`
+- Cette synthèse : `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Retours pris et propagation mesurable - 20260901a.md`
 - Commits : `373bbe5` (normalisateur, TF-0737) · `d8123bb` (propagation, TF-0689) · + commit de clôture — poussés
 - Registre : [TODO.jsonl](todo/TODO.jsonl) — TF-0733 à 0738 créés, TF-0689 et TF-0737 clos et archivés, 44 actifs, vues sceau `e95521468e89`
 - Lots pris : `Produit-02 - RETOURS - 20260831b` (via dérivé normalisé) · `Produit-12 - RETOURS - 20260831b` et `20260831c`

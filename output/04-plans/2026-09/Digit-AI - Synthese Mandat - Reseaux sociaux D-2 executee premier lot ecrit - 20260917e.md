@@ -93,5 +93,5 @@ Ordre du tableau : les actions de l'IA d'abord, celle qui attend D-3 avant celle
 
 - Références écrites : `references\PLATEFORME-LINKEDIN.md`, `references\RUN-RESEAU.md` ; modifiées : `references\INTEGRATIONS-FOURNISSEURS.md`, `references\INDEX.md`, `references\ACCUEIL.md`.
 - Registre : `todo\TODO.jsonl`, 10 événements (7 décisions, 2 clôtures, 1 avancement).
-- Étude et synthèses du jour : `output\03-etudes\20260917-etude-opportunite-gestion-reseaux-sociaux.md`, `output\04-plans\Digit-AI - Synthese Etude - Gestion reseaux sociaux verdict O2 sans forge - 20260917c.md`.
+- Étude et synthèses du jour : `output\03-etudes\20260917-etude-opportunite-gestion-reseaux-sociaux.md`, `output\04-plans\2026-09\Digit-AI - Synthese Etude - Gestion reseaux sociaux verdict O2 sans forge - 20260917c.md`.
 - Aucune page HTML livrée dans ce tour. Tout est indexé, rien n'est enregistré.

@@ -129,7 +129,7 @@ Ordre du tableau : les actions de l'IA d'abord, dans l'ordre des décisions qu'e
 ## 9. Traces
 
 - Étude : `output\03-etudes\20261001-etude-opportunite-saut-opus-5-5.md`.
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Etude Opus 5.5 jouee et enregistrement local - 20261001g.md`.
+- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Etude Opus 5.5 jouee enregistrement local - 20261001g.md`.
 - Commit local : `8f209e89` (12 fichiers), posé sur `75c14b3d` ; aucun push.
 - Journaux d'oracles : `.oracles\output\03-etudes\20261001-etude-opportunite-saut-opus-5-5.md.oracles.json` et son historique.
 - Scripts de mesure : `mesure-etude.mjs`, `mesure-hook.mjs` et `mesure-latence.mjs`, dans le répertoire temporaire de cette session, hors dépôt.

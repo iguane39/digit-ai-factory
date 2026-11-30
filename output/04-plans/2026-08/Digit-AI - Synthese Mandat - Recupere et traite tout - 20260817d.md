@@ -108,4 +108,4 @@ déclarée au non_juge plutôt que figée trop tôt).
   tests `603876f`→`e769444` (5) · agents `af6b05c`→`0e7f242` (5) · design `7c47adb`→`70c1994` (3) ;
 - `todo\TODO.md` (32 actifs dont 16 corrigés/écartés en attente d'archivage) · `BOUCLE-AMELIORATION.md`
   (4e vague du 17/08) · rapports d'agents (10) reçus en session, ~30 émissions relayées ;
-- ce fichier : `output\04-plans\Digit-AI - Synthese Mandat - Recupere et traite tout - 20260817a.md`.
+- ce fichier : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Recupere et traite tout - 20260817d.md`.

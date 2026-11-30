@@ -180,7 +180,7 @@ Le tableau suivant retrace les passes ; chaque ligne donne la note des 2 relecte
 
 **Après l'arrêt.** Les 14 majeurs ouverts sont corrigés dans la version remise (6 de la passe 3, 8 de la passe 4), puis vérifiés par un agent qui ne note pas : il confirme les 8 clôtures contrôlées et signale 2 défauts créés, corrigés ensuite. Ce texte de 2 893 mots n'a pas été renoté : ne lisez pas 84 comme sa note. Il reste long pour un prompt, et je l'assume, parce qu'il remplace un cahier des charges.
 
-**Prompt réécrit.** `output/04-plans/Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102e.md`.
+**Prompt réécrit.** `output/04-plans/old/Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102e.md`.
 
 **Contrat de sortie.** Il est embarqué à la fin du prompt. Ses critères :
 

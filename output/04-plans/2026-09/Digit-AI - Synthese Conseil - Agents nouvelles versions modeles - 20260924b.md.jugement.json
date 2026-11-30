@@ -1,8 +1,8 @@
 {
  "format": "pilot/jugement@1",
- "fichier": "Digit-AI - Synthese Conseil - Agents et nouvelles versions de modeles - 20260924b.md",
- "empreinte": "b4910fd9eb9bec7211e18a46771fc0125f7a1bddcd389948a12a0038c7fcbd81",
+ "fichier": "Digit-AI - Synthese Conseil - Agents nouvelles versions modeles - 20260924b.md",
+ "empreinte": "3c785d0bdd46e49dc5874354a1f0fa18f2954c135497c2bb2591c17a0da81b81",
  "methode": "sha256/lf",
- "scelle_le": "2026-09-24T17:04:37.463Z",
+ "scelle_le": "2026-11-30T14:39:52.942Z",
  "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
 }

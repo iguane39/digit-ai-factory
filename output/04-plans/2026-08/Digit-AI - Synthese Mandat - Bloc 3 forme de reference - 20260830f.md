@@ -122,7 +122,7 @@ Ordre de traitement : enregistrer vient en premier parce que c'est la seule acti
 
 ## 9. Traces
 
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Bloc 3 forme de reference - 20260830f.md`
+- Cette synthèse : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Bloc 3 forme de reference - 20260830f.md`
 - Source du format : journal de session du produit, retrouvé par recherche de la phrase exacte du rendu ; bloc des décisions extrait et conservé dans le dossier de travail de la session
 - Modifiés : `gabarits\RESTITUTION.md` (2.13.0 → **2.14.0**, squelette littéral) · `oracles\oracle-synthese.mjs` (lecture du bloc de citation, exclusion du sélecteur pour S23, fixture de la forme de référence)
 - Bancs exécutés : restitution **11/11** · crochet **7/7** · conformité projet **44/44** · gabarits **PASS** · pièges d'expressions **PASS**

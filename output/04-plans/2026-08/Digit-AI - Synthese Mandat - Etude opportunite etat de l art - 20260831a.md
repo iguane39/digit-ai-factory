@@ -115,7 +115,7 @@ Ordre de traitement : la capture de la ligne de base passe devant tout, parce qu
 
 - **L'étude** : `output\03-etudes\20260831-opportunite-etat-de-l-art-marche.md` — 1 398 mots, 9 critères sur 9 tenus, date de péremption au 30/09/2026
 - L'analyse du prompt qui l'a produite : `output\03-etudes\20260830-L99-etat-de-l-art-marche.md`
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Etude opportunite etat de l art - 20260831a.md`
+- Cette synthèse : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Etude opportunite etat de l art - 20260831a.md`
 - Pièces inventoriées : la forge du domaine et sa matrice des sources · `veille\MODE-VEILLE.md` · le skill de recherche multi-sources et sa dernière exécution
 - Vérification d'accès : chaîne de traitement et données de console présentes chez le produit, en lecture seule ; **aucune écriture chez le produit**
 - Dépôt du pilot : `66c76d2`, arbre non committé — rien n'est publié

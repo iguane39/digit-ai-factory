@@ -133,7 +133,7 @@ Chaque action ci-dessus se déclare `neuve` : aucune ne porte d'identifiant du r
 ## 9. Traces
 
 - `output/03-etudes/20260914-L99-qualite-premiers-html-nouveaux-formats.md` — analyse en huit couches, 706 lignes, jugée `PASS` par `check_markdown.py` sur ses quatre règles de lisibilité, le 14/09/2026.
-- `output/04-plans/Digit-AI - Synthese Mandat - Analyse L99 qualite des premiers HTML de nouveaux formats - 20260914a.md` — la présente restitution.
+- `output/04-plans/2026-09/Digit-AI - Synthese Mandat - Analyse L99 qualite premiers HTML nouveaux - 20260914a.md` — la présente restitution.
 - Sources lues sans écriture : `gabarits/documents/catalogue.jsonl`, `gabarits/documents/README.md`, `gabarits/ETUDE-OPPORTUNITE.md`, `todo/RECIDIVES.md`, `todo/CLASSES.json`, `todo/TODO.jsonl`, `references/BEST-PRACTICES-HTML.md`, `~/.claude/skills/digit-ai-page-html/` (SKILL.md, references/, scripts/).
 - **Aucun livrable HTML n'est cité comme livré dans ce tour** : la critique d'implémentation de forge-design est donc sans objet ici, et c'est dit plutôt que tu.
 - Aucun enregistrement dans l'historique du dépôt, aucune publication : voir l'action A-6.

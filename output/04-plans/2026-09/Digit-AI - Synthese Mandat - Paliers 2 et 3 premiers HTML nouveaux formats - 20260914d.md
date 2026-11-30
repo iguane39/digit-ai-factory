@@ -133,6 +133,6 @@ Chaque action se déclare `neuve` : aucune ne porte d'identifiant du registre pr
 - `gabarits/documents/ordonnancement-mep/SQUELETTE.html` et `INSTANCE.html` — le point de départ du rang 1 ; `check_html` PASS sans avertissement, `render_page` PASS à 1920 px.
 - `gabarits/documents/catalogue.jsonl` — `ordonnancement-mep` passe de `aucun` à `squelette` ; couverture 4 squelettes, 2 générateurs, 1 jeu de canevas, 13 sans point de départ.
 - `todo/TODO.jsonl`, `todo/TODO.md`, `todo/TODO.html`, `todo/RECIDIVES.md` — TF-1074 clos avec sa descente, TF-1038 porte la mesure du jour ; `oracle-todo` PASS.
-- `output/06-travaux-confies/pilot - TRAVAUX - 20260914a.md` — le lot qui spécifiait les trois règles, désormais exécuté.
+- `output/06-travaux-confies/2026-09/pilot - TRAVAUX - 20260914a.md` — le lot qui spécifiait les trois règles, désormais exécuté.
 - Enregistrement `1d568b5` sur `claude/html-quality-new-formats-qhfgvj`, poussé ; `https://github.com/iguane39/digit-ai-factory/pull/1` en brouillon, surveillée.
 - **Les pages HTML citées comme livrées dans ce tour** — le squelette et l'exemplaire de `ordonnancement-mep` — portent le verdict de la critique d'implémentation : **non jouée**, faute de mandat forge-design dans ce tour ; les deux oracles de rendu et de marquage du socle sont verts, et ce n'est pas la même chose, donc c'est dit plutôt que tu.

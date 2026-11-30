@@ -88,6 +88,6 @@ Ordre du tableau : les actions de l'IA d'abord (tri par acteur), celle qui atten
 ## 9. Traces
 
 - Analyse L99 : `output\03-etudes\20260917-L99-revue-hebdomadaire-amelioration-continue.md` (ajoutée à l'index git, non enregistrée) ; index des dossiers régénérés par `scripts\readme-dossiers.mjs` → « README régénérés (3) ».
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese L99 - Revue hebdomadaire de l existant prompt reecrit - 20260917b.md`.
+- Cette synthèse : `output\04-plans\2026-09\Digit-AI - Synthese L99 - Revue hebdomadaire de l existant prompt reecrit - 20260917b.md`.
 - Oracles : `check_markdown.py` (PASS, 1 passe) ; `oracle-synthese` sur ce fichier (PASS au deuxième jugement ; un premier refus sur la glose de deux désignateurs et sur le style, corrigé).
 - Aucune page HTML livrée dans ce tour.

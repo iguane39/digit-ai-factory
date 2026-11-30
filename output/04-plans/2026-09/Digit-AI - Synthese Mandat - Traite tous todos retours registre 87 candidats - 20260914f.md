@@ -147,4 +147,4 @@ Ordre : A-1, A-2 et A-3 dès vos réponses à D-10, D-11, D-12 et D-13, parce qu
 - `references/EMPREINTES.md` : commit ae088c9.
 - Commits locaux, aucun publié : pilot 33 de campagne (228debc à 3d51ee6) plus ae088c9 ; `../digit-ai-forge-agents` 13 (jusqu'à d059cb4) ; `../digit-ai-forge-design` 8 (06d8074) ; `../digit-ai-forge-data` 7 (01980e1) ; `../digit-ai-forge-audit` 6 (ff1549f) ; `../digit-ai-forge-tests` 5 (8bd2387) ; `../digit-ai-forge-development` 4 (e3b3d3b) ; `../digit-ai-forge-ops` 2 (2fe5f3d) ; `../digit-ai-forge-organization` 1 (487c6fc).
 - Scratchpad de session : `etudes/` (cinq études PASS, à ranger dans `output/03-etudes/`), fichiers de clôtures, extractions rejouées.
-- Ce fichier : `output/04-plans/Digit-AI - Synthese Mandat - Traite tous les todos et retours registre de 87 candidats a 3 - 20260914f.md`.
+- Ce fichier : `output/04-plans/2026-09/Digit-AI - Synthese Mandat - Traite tous todos retours registre 87 candidats - 20260914f.md`.

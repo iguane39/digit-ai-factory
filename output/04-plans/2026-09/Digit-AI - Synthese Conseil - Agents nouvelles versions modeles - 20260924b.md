@@ -111,6 +111,6 @@ Ordre du tableau : les actions de l'IA d'abord, celle qui ne dépend de rien ava
 
 ## 9. Traces
 
-- Pilot : `input\01-candidatures\constats-versions-de-modeles-20260924b.tf.jsonl` (lot `c242640378f1`, validé sur copie, non ingéré) ; cette synthèse, `output\04-plans\Digit-AI - Synthese Conseil - Agents et nouvelles versions de modeles - 20260924b.md`.
+- Pilot : `input\01-candidatures\constats-versions-de-modeles-20260924b.tf.jsonl` (lot `c242640378f1`, validé sur copie, non ingéré) ; cette synthèse, `output\04-plans\2026-09\Digit-AI - Synthese Conseil - Agents nouvelles versions modeles - 20260924b.md`.
 - Relevés en lecture seule : `CONTRAT-INTERFACE.md` §1, §4 et §4 bis ; `.claude\agents\` et `.claude\skills\forge-agents\scripts\compile-agent-def.mjs` chez `digit-ai-forge-agents` ; `forge_tests\adaptateurs\prompts.py` chez `digit-ai-forge-tests` ; les 2 fichiers de réglages du poste ; `forge\constats-contestes.jsonl` de Produit-61.
 - Aucune page HTML livrée dans ce tour. Rien n'est enregistré ni poussé.

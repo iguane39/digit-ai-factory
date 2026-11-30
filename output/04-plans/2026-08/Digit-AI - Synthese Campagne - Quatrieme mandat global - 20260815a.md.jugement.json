@@ -1,7 +1,8 @@
 {
  "format": "pilot/jugement@1",
  "fichier": "Digit-AI - Synthese Campagne - Quatrieme mandat global - 20260815a.md",
- "empreinte": "17d11df7fa130feaf10310ec4e5df0be48f128dd10cd942931d869bfa4489510",
- "scelle_le": "2026-09-22T15:02:06.205Z",
+ "empreinte": "23afb20f6ff23bd54b1000fd7923ef229bdd98399036e1e919e6cc3957458eca",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-30T14:39:47.151Z",
  "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
 }

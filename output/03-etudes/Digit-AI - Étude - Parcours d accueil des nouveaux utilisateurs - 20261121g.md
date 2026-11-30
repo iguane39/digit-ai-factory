@@ -4,7 +4,7 @@ destinataire: humain
 
 # Étude — Parcours d'accueil des nouveaux utilisateurs de la Factory, version complétée, 21/11/2026
 
-Cette version remplace, pour la lecture, `output/03-etudes/Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121d.md`, que le porteur a jugée floue : elle dit d'abord ce que l'utilisateur gagne, ce qu'il sait et ne sait pas, puis montre à l'écran, exemple par exemple, ce que la proposition change. Les mesures, la comparaison des options et les lots sont repris, sans changement de fond. Run de conseil (`references/RUN-CONSEIL.md`) au pilot `digit-ai-factory`, commit 626b12e2, en lecture seule.
+Cette version remplace, pour la lecture, `output/03-etudes/Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121k.md`, que le porteur a jugée floue : elle dit d'abord ce que l'utilisateur gagne, ce qu'il sait et ne sait pas, puis montre à l'écran, exemple par exemple, ce que la proposition change. Les mesures, la comparaison des options et les lots sont repris, sans changement de fond. Run de conseil (`references/RUN-CONSEIL.md`) au pilot `digit-ai-factory`, commit 626b12e2, en lecture seule.
 
 Les exemples d'écran sont **illustratifs** : ils portent sur un projet fictif, un « outil interne de planning d'équipe », et montrent ce que la boussole afficherait une fois construite. Rien de cela n'existe encore.
 
@@ -164,7 +164,7 @@ La rubrique de 6 critères (simple, intuitif, progressif, ludique, pertinent, pr
 
 ## 9. Ce qui se construit, et dans quel ordre
 
-La proposition se construit en 4 lots, détaillés avec leurs critères et leurs jalons dans `output/03-etudes/Digit-AI - Proposition - Lots du parcours d accueil - 20261121e.md`. Le tableau dit, pour chaque lot, ce que l'utilisateur voit de nouveau quand il est livré ; il se lit dans l'ordre de construction.
+La proposition se construit en 4 lots, détaillés avec leurs critères et leurs jalons dans `output/03-etudes/Digit-AI - Proposition - Lots du parcours d accueil - 20261121l.md`. Le tableau dit, pour chaque lot, ce que l'utilisateur voit de nouveau quand il est livré ; il se lit dans l'ordre de construction.
 
 | Lot | Ce que l'utilisateur voit de nouveau | Jalon |
 |---|---|---|

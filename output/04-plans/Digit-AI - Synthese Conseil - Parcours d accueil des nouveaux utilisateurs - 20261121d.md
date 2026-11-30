@@ -8,7 +8,7 @@ destinataire: humain
 
 L'entrée dans la Factory est déjà au point : les 33 sujets remontés sur l'accueil et l'installation sont tous corrigés. La perte de temps d'un nouveau venu vient après la bannière : il ne sait pas quoi dire ni où il en est, et chez les produits, 50 sessions sur 76 voient leur première réponse refusée puis réécrite pour une raison de forme. Je recommande une « boussole » : à chaque ouverture, une ligne dit le palier atteint (5 paliers, chacun prouvé par un verdict réel) et la prochaine action, adaptée à la situation du projet. Elle se construit en 4 lots, dont un premier qui rend service seul. Rien n'est construit : le premier lot, L-01 (la boussole à une ligne), se lance quand vous dites « GO L-01 ».
 
-Livré : [Étude du parcours d'accueil](output/03-etudes/Digit-AI%20-%20%C3%89tude%20-%20Parcours%20d%20accueil%20des%20nouveaux%20utilisateurs%20-%2020261121d.md) · [Lots du parcours d'accueil](output/03-etudes/Digit-AI%20-%20Proposition%20-%20Lots%20du%20parcours%20d%20accueil%20-%2020261121e.md)
+Livré : [Étude du parcours d'accueil](output/03-etudes/Digit-AI%20-%20%C3%89tude%20-%20Parcours%20d%20accueil%20des%20nouveaux%20utilisateurs%20-%2020261121k.md) · [Lots du parcours d'accueil](output/03-etudes/Digit-AI%20-%20Proposition%20-%20Lots%20du%20parcours%20d%20accueil%20-%2020261121l.md)
 
 ## 1. En-tête d'identification
 
@@ -69,8 +69,8 @@ Ordre : d'abord ce qui débloque le premier lot, parce qu'il rend service seul.
 
 ## 9. Traces
 
-- Étude : `output/03-etudes/Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121d.md`.
-- Démarche par lots : `output/03-etudes/Digit-AI - Proposition - Lots du parcours d accueil - 20261121e.md`.
-- Revue L99 réindexée : `output/03-etudes/Digit-AI - Revue - Prompt aide aux nouveaux utilisateurs passe au crible L99 - 20261121c.md`.
+- Étude : `output/03-etudes/Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121k.md`.
+- Démarche par lots : `output/03-etudes/Digit-AI - Proposition - Lots du parcours d accueil - 20261121l.md`.
+- Revue L99 réindexée : `output/03-etudes/Digit-AI - Revue - Prompt aide aux nouveaux utilisateurs passe au crible L99 - 20261121m.md`.
 - Scripts de mesure, hors dépôt : `C:\Users\SBASTI~1\AppData\Local\Temp\claude\14c1dda92227c354\798946e4-e116-45cd-aec8-bf79dafa3067\scratchpad\frictions.mjs` et `C:\Users\SBASTI~1\AppData\Local\Temp\claude\14c1dda92227c354\798946e4-e116-45cd-aec8-bf79dafa3067\scratchpad\delai.mjs`.
 - Rien n'est enregistré dans git ni poussé.

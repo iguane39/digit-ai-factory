@@ -111,7 +111,7 @@ Ordre de traitement : les identifiants publiés passent devant tout, parce que l
 
 ## 9. Traces
 
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Recopie de l heritage et parite - 20260830h.md`
+- Cette synthèse : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Recopie de l heritage et parite - 20260830h.md`
 - Modifiés : `oracles\hook-ouverture.mjs` (recopie des pièces en copie identique, annonce de ce qui est remplacé, verdict après recopie) · `.env.example` (2 clés de l'anonymiseur déclarées avec leur rôle)
 - Éprouvé sur 4 produits témoins jetables du dossier de travail — périmé, dépourvu, non instancié, personnalisé — plus le pilot lui-même ; aucun dépôt frère n'a été touché
 - Bancs exécutés : restitution **11/11** · crochet **7/7** · conformité projet **44/44** · parité de configuration **PASS** · contrôles injoignables **PASS** sur 40 contrôles · gabarits **PASS** · écosystème **PASS** · secrets hors périmètre **FAIL**, non bloquant, porté en décision

@@ -114,7 +114,7 @@ Ordre de traitement : décider les deux constats coûte le moins et débloque le
 
 ## 9. Traces
 
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Ingestion rouverte et banc au vert - 20260831c.md`
+- Cette synthèse : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Ingestion rouverte et banc au vert - 20260831c.md`
 - Commits : forge des skills `098b959` · pilot `176bc5e`, `ba7bca0`, `b7489fe`, `556459c` — arbre à 0 modification, **rien de publié**
 - Tables reconstruites hors dépôt : celle des organisations, figée ; celle des produits, extensible, 12 entrées dont l'indice 6 réservé
 - Lots pris : 4, pour 21 candidatures — contrôle de boîte **PASS**, registre **PASS**, 44 items actifs

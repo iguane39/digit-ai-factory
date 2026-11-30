@@ -83,4 +83,4 @@ rapports antérieurs ne bougent pas, prouvé par test).
 - `todo\TODO.md` (10 actifs) · `todo\TODO-ARCHIVE.jsonl` (308) · `BOUCLE-AMELIORATION.md`
   (3e vague du 17/08) · `input\00-retours\old\` (14 lots, 36 fichiers) ;
 - rapport d'agent (1) reçu en session, 6 émissions d'avancement relayées ;
-- ce fichier : `output\04-plans\Digit-AI - Synthese Mandat - Traite tous les retours - 20260817a.md`.
+- ce fichier : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Traite tous les retours - 20260817c.md`.

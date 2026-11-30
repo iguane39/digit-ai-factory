@@ -70,4 +70,4 @@ correctif attend ton choix.
 
 - `gabarits\AVANCEMENT-PROCESS.md` (la convention, TF-0094) ;
 - `todo\TODO.md` (TF-0252, candidat) ;
-- ce fichier : `output\04-plans\Digit-AI - Synthese Diagnostic - Avancement des traitements longs - 20260815a.md`.
+- ce fichier : `output\04-plans\2026-08\Digit-AI - Synthese Diagnostic - Avancement traitements longs - 20260815c.md`.

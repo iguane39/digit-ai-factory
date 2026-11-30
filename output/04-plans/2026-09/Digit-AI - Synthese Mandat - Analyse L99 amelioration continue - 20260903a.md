@@ -118,7 +118,7 @@ Ordre de traitement : la décision D-1 passe devant, parce que tout le reste en 
 ## 9. Traces
 
 - Analyse complète en 8 couches : `output\03-etudes\20260903-L99-amelioration-continue.md` — `check_markdown.py` M7/M10/M14/M18 : PASS.
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Analyse L99 amelioration continue - 20260903a.md` — jugée par `oracle-synthese` avant affichage.
+- Cette synthèse : `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Analyse L99 amelioration continue - 20260903a.md` — jugée par `oracle-synthese` avant affichage.
 - Spécification suivie : `references\couches.md` du skill, 191 lignes, chargée avant exécution.
 - Pièces confrontées au prompt : `todo\TODO.jsonl` et `todo\TODO-ARCHIVE.jsonl` (787 items) · `references\TODO-FORGE.md` (R12, TF-0757) · `references\REGLES-DE-NON-REPETITION.md` (N-1 à N-11) · `REGLES-PROJET.md` §R-47 et §AE (R-52) · `BOUCLE-AMELIORATION.md` · `.claude\settings.json` (hooks actifs) · relevé d'ouverture du 03/09 (héritage : 9 produits, 72 manques).
 - Dépôt du pilot : `9b7f0d4`, arbre non committé — rien n'est publié.

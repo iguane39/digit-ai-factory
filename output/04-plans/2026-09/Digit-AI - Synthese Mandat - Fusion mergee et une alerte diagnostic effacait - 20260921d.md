@@ -19,7 +19,7 @@ La demande de fusion `iguane39/digit-ai-factory#1` est **mergée** : la branche 
 
 ## 3. Décisions attendues de l'humain
 
-Aucune décision neuve n'est posée : les deux faits de ce tour relèvent d'arbitrages déjà posés ou d'un défaut que je viens seulement de consigner. Les deux arbitrages ouverts restent **D-16** — que fait-on d'un poste qui produit du socle et ne peut pas le publier — et **D-17** — le banc du socle est six fois plus long, garde-t-on ce prix. Ils vivent dans `output/04-plans/Digit-AI - Synthese Mandat - Banc elargi source unique et deux lignees fusionnees - 20260917a.md`, avec leurs options et leurs lignes de repli, et D-16 vient précisément de voir son risque se réaliser une seconde fois : les reposer ici les ferait paraître neuves alors qu'elles attendent depuis jeudi.
+Aucune décision neuve n'est posée : les deux faits de ce tour relèvent d'arbitrages déjà posés ou d'un défaut que je viens seulement de consigner. Les deux arbitrages ouverts restent **D-16** — que fait-on d'un poste qui produit du socle et ne peut pas le publier — et **D-17** — le banc du socle est six fois plus long, garde-t-on ce prix. Ils vivent dans `output/04-plans/2026-09/Digit-AI - Synthese Mandat - Banc elargi source unique deux lignees - 20260917a.md`, avec leurs options et leurs lignes de repli, et D-16 vient précisément de voir son risque se réaliser une seconde fois : les reposer ici les ferait paraître neuves alors qu'elles attendent depuis jeudi.
 
 ## 4. Traité — avec sa preuve
 
@@ -94,6 +94,6 @@ Chaque action se déclare `neuve` : aucune ne porte d'identifiant du registre pr
 - `todo/TODO.jsonl`, `todo/TODO.md`, `todo/TODO.html` — 311 actifs ; TF-1092 et TF-1093 ouverts.
 - `todo/observabilite/snapshots-recidives.jsonl` — restauré ; dernier point de mesure au 2026-09-11, l'alerte du relevé d'ouverture non consommée.
 - `todo/observer-recidives.mjs`, fonction `jouer()` — l'endroit où l'écriture précède tout test, inchangé dans ce tour.
-- `output/04-plans/Digit-AI - Synthese Mandat - Banc elargi source unique et deux lignees fusionnees - 20260917a.md` — la synthèse de jeudi, où vivent D-16 et D-17.
+- `output/04-plans/2026-09/Digit-AI - Synthese Mandat - Banc elargi source unique deux lignees - 20260917a.md` — la synthèse de jeudi, où vivent D-16 et D-17.
 - Enregistrement `304db3e` sur `claude/html-quality-new-formats-qhfgvj`, poussé ; demande de fusion `iguane39/digit-ai-factory#1` **mergée**, suivi clos.
 - **Aucune page HTML n'a été produite ni modifiée dans ce tour** : la question de la critique d'implémentation ne s'y pose pas, et les vingt-quatre pages de la bibliothèque restent sur le verdict de vendredi — critique **non jouée**, faute de mandat forge-design.

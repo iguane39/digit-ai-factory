@@ -8,7 +8,7 @@ destinataire: humain
 
 Le prompt est réécrit, et rien n'est encore construit. Pour vous, il change surtout une chose : le test dira vraiment si l'itération a un intérêt, car ma première règle de conclusion réussissait par hasard près d'une fois sur 2. Il garantit aussi l'abonnement, l'option d'isolation la plus évidente exigeant une clé API, et il tient vos documents hors des dépôts publics. Vous avez 2 choix à faire ci-dessous, sur la comparaison dans la page et sur les formats, puis à dire « exécute » pour lancer la construction.
 
-Livré : [Prompt du skill make-it-better](output/04-plans/Digit-AI%20-%20Prompt%20-%20Skill%20make-it-better%20et%20page%20de%20versions%20-%2020261102e.md) · [Analyse L99 du prompt](output/03-etudes/Digit-AI%20-%20Revue%20-%20Prompt%20skill%20make-it-better%20passe%20au%20crible%20L99%20-%2020261102d.md)
+Livré : [Prompt du skill make-it-better](output/04-plans/old/Digit-AI%20-%20Prompt%20-%20Skill%20make-it-better%20et%20page%20de%20versions%20-%2020261102e.md) · [Analyse L99 du prompt](output/03-etudes/Digit-AI%20-%20Revue%20-%20Prompt%20skill%20make-it-better%20passe%20au%20crible%20L99%20-%2020261102d.md)
 
 ## 1. En-tête d'identification
 
@@ -109,7 +109,7 @@ Une seule action, parce que la construction dépend de votre accord.
 
 ## 9. Traces
 
-- Prompt : `output/04-plans/Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102e.md`.
+- Prompt : `output/04-plans/old/Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102e.md`.
 - Analyse : `output/03-etudes/Digit-AI - Revue - Prompt skill make-it-better passe au crible L99 - 20261102d.md`.
 - Journal des passes : le même chemin, suffixé `.boucle.json`.
 - Registre des décisions : `decisions/REGISTRE.jsonl`, D-122 et D-123.

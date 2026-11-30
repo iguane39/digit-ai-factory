@@ -125,7 +125,7 @@ Ordre de traitement : armer les juges vient en premier parce que c'est la seule 
 
 ## 9. Traces
 
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Pourquoi le bloc 3 derive - 20260830d.md`
+- Cette synthèse : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Pourquoi le bloc 3 derive - 20260830d.md`
 - Documents cités : `gabarits\RESTITUTION.md` version 2.12.0, section du bloc 3 et section « Appelants » · `oracles\oracle-synthese.mjs`, vingt-quatre règles appliquées · `oracles\hook-restitution.mjs`, en-tête
-- Rendu précédent, complet et conforme : `output\04-plans\Digit-AI - Synthese Mandat - Forme du bloc 3 et redescente aux produits - 20260830c.md`
+- Rendu précédent, complet et conforme : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Forme du bloc 3 et redescente aux produits - 20260830c.md`
 - Dépôt : `66c76d2`, **aucune modification dans ce tour**

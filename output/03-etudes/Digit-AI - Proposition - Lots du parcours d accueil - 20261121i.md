@@ -4,7 +4,7 @@ destinataire: humain
 
 # Démarche ROI — Parcours d'accueil des nouveaux utilisateurs, version intégrée — 20261121i
 
-Découpage en lots du système recommandé par l'étude `output/03-etudes/Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121h.md` : la boussole, avec un niveau qui suit l'utilisateur d'un projet à l'autre, une note sur 100 et une progression synchronisée entre postes. Cette version remplace `output/03-etudes/Digit-AI - Proposition - Lots du parcours d accueil - 20261121e.md`. Chaque lot rend service seul, dans l'ordre donné ; aucun ne part en construction sans le GO du porteur, lot par lot.
+Découpage en lots du système recommandé par l'étude `output/03-etudes/Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121h.md` : la boussole, avec un niveau qui suit l'utilisateur d'un projet à l'autre, une note sur 100 et une progression synchronisée entre postes. Cette version remplace `output/03-etudes/Digit-AI - Proposition - Lots du parcours d accueil - 20261121l.md`. Chaque lot rend service seul, dans l'ordre donné ; aucun ne part en construction sans le GO du porteur, lot par lot.
 
 ## 1. Hypothèses et sources
 

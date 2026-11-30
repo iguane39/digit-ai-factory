@@ -126,7 +126,7 @@ Ordre de traitement : câbler le contrôle à l'ouverture vient en premier parce
 
 ## 9. Traces
 
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Forme du bloc 3 et redescente aux produits - 20260830c.md`
+- Cette synthèse : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Forme du bloc 3 et redescente aux produits - 20260830c.md`
 - Référentiel modifié : `gabarits\RESTITUTION.md` — version 2.11.0 → **2.12.0**, section neuve sous la clause des quatre mises en page
 - Contrôles exécutés : `oracles\oracle-synthese.mjs --self-test` (11/11) · `oracles\oracle-gabarits-documents.mjs` (PASS) · `oracles\oracle-conformite-projet.mjs` sur le produit du dernier run (FAIL R-47, remède nommé) · `oracles\hook-restitution.test.mjs` (rouge antérieur, cause attribuée)
 - Référentiel d'héritage consulté : `gabarits\HERITAGE.json` version 1.5.0 du 25/08 — le texte de doctrine y est déclaré en mode copie identique depuis le 24/08

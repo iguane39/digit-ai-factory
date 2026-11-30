@@ -76,6 +76,6 @@ Ordre du tableau : une seule action reste, et elle est humaine ; elle vient en t
 - Enregistrements locaux de la session, dans l'ordre : `9d2b1a60` (étude, page, analyses, sept candidatures), `82f5cac6` (synthèse précédente), `ae823ac4` (ce tour) ; cette synthèse est enregistrée à leur suite.
 - Candidatures de ce tour : `input\01-candidatures\restes-critique-design-socle-20260919a.tf.jsonl` (lot b8b3e11bdd19, TF-1113 et TF-1114) ; registre `todo\TODO.jsonl` (reclassement de TF-1110) ; vues `todo\TODO.md` et `todo\RECIDIVES.md`, et la page générée du registre.
 - Prompt réécrit à lancer : chapitre 8 de `output\03-etudes\20260919-L99-audit-et-plan-d-amelioration-plateforme.md`.
-- Synthèse précédente : `output\04-plans\Digit-AI - Synthese Etude - Decisions 3a 4a 2a executees sept candidatures au registre - 20260919d.md`.
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Etude - Decisions 5a 6a executees deux restes au registre - 20260919e.md`.
+- Synthèse précédente : `output\04-plans\2026-09\Digit-AI - Synthese Etude - Decisions 3a 4a 2a executees sept candidatures - 20260919d.md`.
+- Cette synthèse : `output\04-plans\2026-09\Digit-AI - Synthese Etude - Decisions 5a 6a executees deux restes au registre - 20260919e.md`.
 - Aucune page HTML livrée ni modifiée dans ce tour.

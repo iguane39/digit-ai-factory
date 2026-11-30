@@ -111,7 +111,7 @@ Ordre de traitement : enregistrer la correction de la forge passe devant, parce 
 
 ## 9. Traces
 
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Lexique d invocation reactive - 20260830m.md`
+- Cette synthèse : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Lexique d invocation reactive - 20260830m.md`
 - Modifiés chez `digit-ai-forge-agents`, non committés : les 3 fiches de skill du lexique, 1 ligne retirée dans chacune
 - Propagé vers les copies installées par l'option de mise à niveau de `oracles\oracle-skills.mjs` — FAIL sur K2 avant, **PASS** après
 - Vérifications préalables : périmètre du garde-fou des produits, état de la forge après rapatriement (0/0, arbre propre, `158dbbb`), absence du champ dans tous les contrôles de la forge

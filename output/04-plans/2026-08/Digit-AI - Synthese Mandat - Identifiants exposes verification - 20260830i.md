@@ -122,7 +122,7 @@ Ordre de traitement : les deux jetons de déploiement passent devant, parce qu'i
 
 ## 9. Traces
 
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Identifiants exposes verification - 20260830i.md`
+- Cette synthèse : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Identifiants exposes verification - 20260830i.md`
 - Contrôle d'origine : `oracles\oracle-secrets-hors-perimetre.mjs`, règles SP1 et SP2 — 11 porteurs, dont 3 hors de tout dépôt et 8 dans un dépôt qui ne les exclut pas
 - Méthode de lecture : relevé par nom de clé, longueur de valeur et empreinte de fournisseur, sans reproduction d'aucune valeur ; visibilité des dépôts distants obtenue par l'interface GitHub, racines de dépôt confirmées par `git rev-parse --show-toplevel`
 - **Aucune écriture** : aucun fichier déplacé, supprimé ni modifié hors du pilot ; ce tour n'a produit que ce document

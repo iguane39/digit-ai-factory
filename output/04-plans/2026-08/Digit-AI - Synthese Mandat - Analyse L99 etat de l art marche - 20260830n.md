@@ -119,7 +119,7 @@ Ordre de traitement : enregistrer passe devant, parce que la correction qui a pe
 ## 9. Traces
 
 - Analyse complète en 8 couches : `output\03-etudes\20260830-L99-etat-de-l-art-marche.md`
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Analyse L99 etat de l art marche - 20260830n.md`
+- Cette synthèse : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Analyse L99 etat de l art marche - 20260830n.md`
 - Spécification suivie : `references\couches.md` du skill, 191 lignes, chargée avant exécution
 - Pièces de l'écosystème confrontées au prompt : la forge du domaine et son référentiel · `veille\MODE-VEILLE.md` · le skill de recherche multi-sources et sa dernière exécution
 - Dépôt du pilot : `66c76d2`, arbre non committé — rien n'est publié

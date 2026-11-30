@@ -1,8 +1,8 @@
 {
  "format": "pilot/jugement@1",
- "fichier": "Digit-AI - Synthese Etude - Decision 5a executee etape 1 des niveaux enregistree - 20260925e.md",
- "empreinte": "a06c11c9a599c2400b2277da9cbfda4549beec2bbf0680dfe801a3a9c33d4ec9",
+ "fichier": "Digit-AI - Synthese Etude - Decision 5a executee etape - 20260925e.md",
+ "empreinte": "e5305867ff177a841bf373b6d6bf79c40d49d3f72a361ed89250318e4082d0c3",
  "methode": "sha256/lf",
- "scelle_le": "2026-09-25T12:36:16.663Z",
+ "scelle_le": "2026-11-30T14:39:53.637Z",
  "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
 }

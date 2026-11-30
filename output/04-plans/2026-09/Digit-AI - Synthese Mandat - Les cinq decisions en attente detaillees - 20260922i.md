@@ -260,7 +260,7 @@ tour précédent, qui ne dépendent de personne d'autre que du temps.
 
 ## 9. Traces
 
-- Livrable de ce tour : [Digit-AI - Synthese Mandat - Les cinq decisions en attente detaillees - 20260922i.md](output/04-plans/Digit-AI%20-%20Synthese%20Mandat%20-%20Les%20cinq%20decisions%20en%20attente%20detaillees%20-%2020260922i.md)
+- Livrable de ce tour : [Digit-AI - Synthese Mandat - Les cinq decisions en attente detaillees - 20260922i.md](output/04-plans/2026-09/Digit-AI%20-%20Synthese%20Mandat%20-%20Les%20cinq%20decisions%20en%20attente%20detaillees%20-%2020260922i.md)
 - Contrôle des empreintes : [oracle-empreintes.mjs](oracles/oracle-empreintes.mjs) — FAIL, 1 site
   non déclaré nommé.
 - Contrôle des repères : [oracle-repere-externe.mjs](oracles/oracle-repere-externe.mjs) — FAIL sur

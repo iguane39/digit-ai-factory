@@ -88,5 +88,5 @@ Ordre de traitement : les deux gestes humains de ce matin restent ouverts et gar
 - Documents : `fiches\forge-observability.md` § « Premier plan réel » ; `BOUCLE-AMELIORATION.md` § Revue des classes.
 - Vues régénérées : `todo\TODO.md`, la vue de consultation, `todo\RECIDIVES.md` (2 relevés d'héritage).
 - Recette entière : `oracles\self-tests.mjs` — exit 0, 91 oracles et recettes joués (90 + la recette du lanceur), 0 en défaut, cliquet tenu.
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Surveillance des recidives TF-0790 - 20260903c.md` — jugée par `oracle-synthese` avant affichage.
+- Cette synthèse : `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Surveillance des recidives TF-0790 - 20260903c.md` — jugée par `oracle-synthese` avant affichage.
 - Commit local : commit de clôture du 03/09 sur `main`, chemins de ce tour seulement — aucun push.

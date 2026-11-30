@@ -25,7 +25,7 @@ Votre décision de lancer les propositions d'amélioration est exécutée en ent
 >
 > Il s'agit des identifiants contenus dans les fichiers publiés chez trois produits ; retirer ces fichiers ne change rien, seul le changement de l'identifiant chez son fournisseur réduit le risque.
 >
-> **Recommandation : (b).** Source consultée : `output\04-plans\Digit-AI - Synthese Mandat - Identifiants exposes verification - 20260830i.md` (« la rotation vous appartient », l. 15 et 84 ; « la rotation des 4 secrets rend le contenu publié inoffensif », l. 103) et la sortie de `oracle-secrets-hors-perimetre` du 14/09 (règle SP2 (secret dans un dépôt qui ne l'ignore pas), « seule une ROTATION de l'identifiant réduit le risque »). L'oracle ne peut pas voir une rotation ; sans votre réponse, le risque doit être tenu pour ouvert.
+> **Recommandation : (b).** Source consultée : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Identifiants exposes verification - 20260830i.md` (« la rotation vous appartient », l. 15 et 84 ; « la rotation des 4 secrets rend le contenu publié inoffensif », l. 103) et la sortie de `oracle-secrets-hors-perimetre` du 14/09 (règle SP2 (secret dans un dépôt qui ne l'ignore pas), « seule une ROTATION de l'identifiant réduit le risque »). L'oracle ne peut pas voir une rotation ; sans votre réponse, le risque doit être tenu pour ouvert.
 
 | Option | Ce qu'elle coûte | Ce qu'elle exclut |
 |---|---|---|

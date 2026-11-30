@@ -167,7 +167,7 @@ Ordre de traitement : les deux décisions d'entrée de canal d'abord (D-30, D-31
 
 ## 9. Traces
 
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Publication et campagne des items decides - 20260831d.md`
+- Cette synthèse : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Publication et campagne des items decides - 20260831d.md`
 - Commits du jour : `68f0b62` (émetteur et pseudonymes) · `e104d57` (canal de rectification) · `a56ad1b` (doctrine et gates OOXML) · `00e7a36` (G4, jeu de livrables, rendu arbitraire) · `2a8331a` (input en lecture seule, README) · + commit de clôture (registre, vues, entrants, synthèse) — tous poussés
 - Lot déposé : `C:\dev\Produit-02.com\input\00-travaux\pilot - TRAVAUX - 20260831a.md` (+ sidecar), sceau `36b21c3f29d1`
 - Registre : `todo\TODO.jsonl` — TF-0729/0730/0731/0732 créés, 9 clôtures, 4 suivis, 15 archivés ; vues `TODO.md` / `TODO.html` / `AVANCEMENT.md`, sceau `b7a25e192b74`

@@ -83,8 +83,8 @@ Ce tableau ne liste que les restes ; ce qui est fait est au bloc 4 avec sa preuv
 
 ## 9. Traces
 
-- `output\04-plans\Digit-AI - Synthese Mandat - D-13 a executee pilot et forge publies CI lue - 20260911e.md` — ce document.
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - D-13 a executee pilot et forge publies CI lue - 20260911e.md` — ce document.
 - Pilot : push `c37732c..233d582` (motif de GO `D-13 (a) du 11/09/2026`) ; clone de vérification sous `%TEMP%` : 701 enregistrements, 1 435 fichiers, porte PASS 1/0/0 — supprimé après mesure ; `input\01-candidatures\fiche-pdf-deux-pages-sur-runner-sans-polices-forge-audit-20260911a.tf.jsonl` (TF-1020, lot `8beafca17d9a`) ; enregistrement `0da9a54` (candidature seule).
 - Forge-audit : push `53ca664..ebdf745`, tag `v1.18.0` (`e9b80eb`) ; run hébergé `34581219111` (batterie vert, windows vert, ubuntu rouge sur le test 110) ; runs précédents `34498539196`, `34133936024` (rouges sur les tests 61 et 92).
-- `output\04-plans\Digit-AI - Synthese Mandat - Quinze actions traitees publication en attente - 20260911d.md` — la synthèse précédente, dont D-13 est la décision exécutée ici, en ligne en `233d582`.
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Quinze actions traitees publication en attente - 20260911d.md` — la synthèse précédente, dont D-13 est la décision exécutée ici, en ligne en `233d582`.
 - Aucun livrable HTML produit dans ce tour ; aucune écriture chez un produit ni dans un dépôt frère autre que le push de forge-audit.

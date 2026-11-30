@@ -120,7 +120,7 @@ Ordre du tableau : les actions de l'IA d'abord (tri par acteur), celle qui atten
 ## 9. Traces
 
 - Analyse : `output\03-etudes\20260925-L99-niveaux-d-intervention.md` (prompt réécrit au chapitre 8, repris en annexe ci-dessous).
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese L99 - Niveaux d intervention prompt reecrit - 20260925b.md`.
+- Cette synthèse : `output\04-plans\2026-09\Digit-AI - Synthese L99 - Niveaux d intervention prompt reecrit - 20260925b.md`.
 - Mesure des délais : scripts et sorties dans le dossier de travail temporaire de la session, hors dépôt.
 - Oracles : `check_markdown.py` (PASS) ; `oracle-synthese` sur ce fichier (verdict au journal d'oracles homonyme).
 - Git : aucun enregistrement dans ce tour ; pilot local `71649f4`.

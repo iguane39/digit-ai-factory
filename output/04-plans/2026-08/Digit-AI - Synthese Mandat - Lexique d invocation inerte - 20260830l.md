@@ -110,7 +110,7 @@ Ordre de traitement : la décision ci-dessus vient en premier parce qu'elle est 
 
 ## 9. Traces
 
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Lexique d invocation inerte - 20260830l.md`
+- Cette synthèse : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Lexique d invocation inerte - 20260830l.md`
 - Cause : champ `disable-model-invocation: true`, ligne 7 des fiches concernées ; 7 copies sur le parc, 4 installées et 3 en source
 - Décision d'origine : fiche TF-0475 au registre, close le 23/08 sur autorisation humaine ; commit `7621c8f` chez `digit-ai-forge-agents`
 - Prescription contredite : section « Lexique d'invocation » du noyau `CLAUDE.md`, 3 formules routées vers ces 3 skills

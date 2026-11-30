@@ -73,4 +73,4 @@ Commits prêts, par dépôt, hors le commit de cette synthèse : pilot 53, outil
 - `input/00-retours/Produit-11 - RETOURS - 20260914b.md` et `.tf.jsonl` : adresse masquée, non suivis par git.
 - `todo/TODO.jsonl` : 10 événements de ce tour, non enregistrés.
 - Scratchpad de session : tables de remplacement `d14-blobs.txt` et `d14-messages.txt`, copie d'avant du lot sous `d15-avant/`, événements `maj-d14-d15.json`.
-- Ce fichier : `output/04-plans/Digit-AI - Synthese Mandat - Decisions 14a et 15a executees - 20260915b.md`.
+- Ce fichier : `output/04-plans/2026-09/Digit-AI - Synthese Mandat - Decisions 14a et 15a executees - 20260915b.md`.

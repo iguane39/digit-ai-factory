@@ -70,4 +70,4 @@ Produit-02 suit son cours sous sa propre gouvernance.
 - `gabarits\RESTITUTION.md` (v2.1.0) · `gabarits\AGENT-CAMPAGNE.md` (§Synthèse) ·
   `oracles\oracle-synthese.mjs` · `CLAUDE.md` (§Parallélisme) ;
 - forge-seo : `referentiel\correspondances-grille.json` (seo@8263a8e) ;
-- ce fichier : `output\04-plans\Digit-AI - Synthese Campagne - Quatrieme mandat global - 20260815a.md`.
+- ce fichier : `output\04-plans\2026-08\Digit-AI - Synthese Campagne - Quatrieme mandat global - 20260815a.md`.

@@ -210,7 +210,7 @@ l'ordre où je recommande de les traiter, la publication avant les lots, les lot
 ## 9. Traces
 
 - Fichier jugé : ce document — verdict d'`oracle-synthese` au journal homonyme. Point d'étape du tour :
-  `output\04-plans\Digit-AI - Synthese Mandat - Decisions 2a 3a 5a executees 4b et 6b en cours - 20260920f.md`.
+  `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Decisions 2a 3a 5a executees - 20260920f.md`.
 - Publiés le 20/09/2026 à 21h10 : pilot `c70de52e`, forge-agents `9b042dc`, forge-data `b58213f`,
   forge-audit `f209679`, forge-tests `29fd97b`.
 - Enregistrements locaux non publiés — pilot : `6f861f7f`, `a548cf02`, `00e1403b`, `70b26a71`,

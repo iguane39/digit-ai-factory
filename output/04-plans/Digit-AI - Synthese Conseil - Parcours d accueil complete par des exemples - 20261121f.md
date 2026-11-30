@@ -43,7 +43,7 @@ Aucune décision nouvelle : le lancement de chaque lot reste le GO prévu par le
 
 ## 5. Non traité
 
-- La démarche par lots `output/03-etudes/Digit-AI - Proposition - Lots du parcours d accueil - 20261121e.md` n'est pas réécrite : son fond n'a pas changé, et l'étude complétée en résume les lots au chapitre 9 par ce que l'utilisateur voit de nouveau.
+- La démarche par lots `output/03-etudes/Digit-AI - Proposition - Lots du parcours d accueil - 20261121l.md` n'est pas réécrite : son fond n'a pas changé, et l'étude complétée en résume les lots au chapitre 9 par ce que l'utilisateur voit de nouveau.
 - Les gains « savoir quoi dire » et « savoir où il en est » restent attendus, non mesurés : leur mesure naît avec le lot L-01.
 
 ## 6. Écarts à la lettre
@@ -64,5 +64,5 @@ Ordre : d'abord votre lecture, parce qu'elle conditionne le GO du premier lot.
 ## 9. Traces
 
 - Étude complétée : `output/03-etudes/Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121g.md`.
-- Version précédente, conservée : `output/03-etudes/Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121d.md`.
+- Version précédente, conservée : `output/03-etudes/Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121k.md`.
 - Rien n'est enregistré dans git ni poussé.

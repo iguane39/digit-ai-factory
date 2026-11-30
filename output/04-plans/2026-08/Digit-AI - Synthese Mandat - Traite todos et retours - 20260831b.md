@@ -128,7 +128,7 @@ Ordre de traitement : rouvrir l'ingestion passe devant, parce que c'est la seule
 
 ## 9. Traces
 
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Traite todos et retours - 20260831b.md`
+- Cette synthèse : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Traite todos et retours - 20260831b.md`
 - Corrigé : `oracles\hook-produits-intacts.mjs` — rendu extrait en fonction, disculpation rendue avant la branche d'échec, cas neuf autonome ; recette **14/14**, mutation jouée dans les deux sens
 - Registre : événement de clôture journalisé dans `todo\TODO.jsonl` ; 23 → **22 items actifs**, verdict **PASS**
 - Cliquet : `oracles\baseline-recettes.json` — deux montées inscrites par le banc, dont 13 → 14 sur la recette corrigée

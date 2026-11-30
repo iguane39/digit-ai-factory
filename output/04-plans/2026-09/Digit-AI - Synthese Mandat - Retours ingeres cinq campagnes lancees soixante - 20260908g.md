@@ -155,7 +155,7 @@ Ordre : A-70 en premier, parce que c'est la seule chose qui manque et qu'elle ti
 
 - pilot — 41 commits locaux depuis ce matin, de a9e8dbe à f4d8720 ; `todo\TODO.jsonl` (139 clos, 29 décidés, 5 en cours, 3 candidats) et ses trois vues ; `todo\anonymiser-entrant.mjs`, `todo\anonymiser-suivis.mjs`, `todo\emettre-travaux.mjs`, `todo\generer-archive.mjs`, `todo\CLASSES.json` (49 classes) ; `gabarits\oracle-travaux-pilot.mjs` et son banc, `gabarits\TRAVAUX-PILOT.md` ; les cinq bancs isolés ; 13 fichiers d'archive nettoyés ; 3 lots du jour ingérés. Porte de publication PASS, 0 bloquant. 46 bancs verts sur 46.
 - `..\digit-ai-forge-agents` — 15 commits (aff3cde → a539fa9), cliquet du socle 236/236 et recette des oracles 233 contrôles rejoués ici ; `..\digit-ai-forge-data` — 4 commits, self-test 210 PASS ; `..\digit-ai-forge-conception` — 5 commits, self-test vert ; `..\digit-ai-forge-design` — 3 commits, self-test 39 oracles / 120 règles ; `..\digit-ai-forge-tests` — e30f536 ; `..\digit-ai-forge-organization` — 905ae78 ; `..\digit-ai-forge-seo-geo` — 7cb87fe. Huit dépôts, arbres propres, 71 commits locaux, aucun publié.
-- `output\04-plans\Digit-AI - Synthese Mandat - Retours ingeres et cinq campagnes lancees sur soixante cinq items - 20260908g.md` — cette synthèse.
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Retours ingeres cinq campagnes lancees soixante - 20260908g.md` — cette synthèse.
 - Canal confidentiel — `tables\produits-pseudonymes.json` restaurée à sa version consignée, 64 clés, arbre propre après le rejeu complet des 46 bancs.
 - `input\00-retours\` — 95 sidecars, tous ingérés ou rattachés ; `oracle-boite-entree` PASS.
 

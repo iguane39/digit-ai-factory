@@ -123,5 +123,5 @@ Ordre du tableau : les actions de l'IA d'abord, par le tri ; parmi celles de l'h
 - Régénérer : depuis `brag-output\composition\`, avec ffmpeg sur le chemin, `npx hyperframes check` puis `npx hyperframes render --quality delivery --output ../brag.mp4`.
 - Sources de l'outil lues : `github.com/latent-spaces/brag` au commit `d4943c9`, `github.com/heygen-com/hyperframes` (dossier des skills), clonés dans le dossier temporaire de la session, qui ne dure pas.
 - État git du pilot : tête `f5d325ea` inchangée, aucun enregistrement, aucun push ; chemins neufs non suivis : `brag-output\`, cette synthèse et ses journaux d'oracle.
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Video - Film de 25 secondes sur le depot factory rendu en local - 20260919f.md`.
+- Cette synthèse : `output\04-plans\2026-09\Digit-AI - Synthese Video - Film de 25 secondes sur depot factory rendu local - 20260919f.md`.
 - Aucune page HTML livrée ni modifiée dans ce tour : le seul fichier de ce type est la source de la composition, jamais remise à un lecteur.

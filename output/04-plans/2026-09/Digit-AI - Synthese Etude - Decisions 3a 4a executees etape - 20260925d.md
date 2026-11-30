@@ -96,6 +96,6 @@ Ordre du tableau : les actions de l'IA d'abord (tri par acteur), celle qui atten
 - Hook et banc : `oracles\hook-lexique.mjs`, `oracles\hook-lexique.test.mjs`.
 - Registre : `todo\TODO.jsonl`, TF-1391 ; ses 2 vues générées, ignorées par git.
 - Commit local : `1b2c6bd`, « Niveaux d intervention : analyse L99 du prompt, etude d opportunite (verdict O3) et leurs syntheses du 25/09 ».
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Etude - Decisions 3a 4a executees etape 1 des niveaux en essai - 20260925d.md`.
+- Cette synthèse : `output\04-plans\2026-09\Digit-AI - Synthese Etude - Decisions 3a 4a executees etape - 20260925d.md`.
 - Oracles : `oracle-claude-md` PASS ; `hook-lexique` 29 sur 29 et 10 sur 10 ; `oracle-todo` PASS ; `oracle-synthese` sur ce fichier.
 - Aucune page HTML livrée dans ce tour.

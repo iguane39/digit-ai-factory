@@ -65,6 +65,6 @@ Ordre du tableau : une seule action, datée du 2026-10-02, parce que rien d'autr
 
 - Commit local : `1a747f5`, « Niveaux d intervention, etape 1 : references/NIVEAUX.md, renvoi du noyau, mots-cles vite et complet au lexique (pilot seul), TF-1391 en cours ».
 - Commit précédent du même travail : `1b2c6bd`.
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Etude - Decision 5a executee etape 1 des niveaux enregistree - 20260925e.md`.
+- Cette synthèse : `output\04-plans\2026-09\Digit-AI - Synthese Etude - Decision 5a executee etape - 20260925e.md`.
 - Oracles : `oracle-synthese` sur ce fichier ; contrôles de pré-commit du dépôt, passés.
 - Aucune page HTML livrée dans ce tour.

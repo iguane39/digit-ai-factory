@@ -79,7 +79,7 @@ Rien de **neuf** n'attend une décision : le mandat du jour ÉTAIT la décision,
 
 ## 9. Traces
 
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese Mandat - Campagne tous les todos - 20260901b.md`
+- Cette synthèse : `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Campagne tous les todos - 20260901b.md`
 - Pilot : commits `0715add` (conformité et secrets) · `c211876` (trois voies mortes) · `6220b99` (doctrine) · + clôture — poussés
 - Forge des skills : commit du socle (garde `[hidden]` + L23 + squelette TF-0724) — poussé
 - Registre : [TODO.jsonl](todo/TODO.jsonl) — 33 décisions, 22 clôtures, 22 archivés, **22 actifs** ; vues sceau `ad2b1ab68399`

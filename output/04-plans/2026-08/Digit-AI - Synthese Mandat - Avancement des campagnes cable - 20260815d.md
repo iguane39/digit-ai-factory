@@ -67,4 +67,4 @@ Aucun : « a » a été appliqué comme décrit dans le choix fermé, rien de pl
 - `gabarits\AGENT-CAMPAGNE.md` (§Avancement) · `gabarits\AVANCEMENT-PROCESS.md`
   (renvoi croisé) ;
 - `todo\TODO.md` (14 candidats) · `todo\TODO-ARCHIVE.jsonl` (252) ;
-- ce fichier : `output\04-plans\Digit-AI - Synthese Mandat - Avancement des campagnes cable - 20260815a.md`.
+- ce fichier : `output\04-plans\2026-08\Digit-AI - Synthese Mandat - Avancement des campagnes cable - 20260815d.md`.

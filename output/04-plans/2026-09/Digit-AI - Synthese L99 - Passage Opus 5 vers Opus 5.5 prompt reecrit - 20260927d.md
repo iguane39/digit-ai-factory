@@ -148,7 +148,7 @@ Ordre du tableau : les actions de l'IA d'abord, dans l'ordre des décisions qu'e
 ## 9. Traces
 
 - Analyse : `output\03-etudes\20260927-L99-saut-opus-5-vers-opus-5-5.md` (prompt réécrit au chapitre 8.3).
-- Cette synthèse : `output\04-plans\Digit-AI - Synthese L99 - Passage Opus 5 vers Opus 5.5 prompt reecrit - 20260927d.md`.
+- Cette synthèse : `output\04-plans\2026-09\Digit-AI - Synthese L99 - Passage Opus 5 vers Opus 5.5 prompt reecrit - 20260927d.md`.
 - Journaux d'oracles : `.oracles\output\03-etudes\20260927-L99-saut-opus-5-vers-opus-5-5.md.oracles.json` et son historique.
 - Mesures : `curl -s -L -o /dev/null -w '%{http_code}'` sur 6 pages officielles (16:44:33 UTC) ; agrégation des journaux de session par script, champs `type`, `timestamp`, `effort`, `message.id`, `message.model`, `message.usage` (16:53 UTC) ; recherche d'appels directs à l'interface de programmation dans le code des 15 dépôts `digit-ai-*`.
 - Git : aucun enregistrement dans ce tour ; pilot à `13f2ea00`, tête déplacée pendant le tour par une autre session.

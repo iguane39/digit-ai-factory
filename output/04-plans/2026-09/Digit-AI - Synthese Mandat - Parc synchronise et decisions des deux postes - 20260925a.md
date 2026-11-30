@@ -405,7 +405,7 @@ tout en dépend, puis le remisage, qui fait refuser la porte des noms.
 - Sorties des portes et de la simulation : fichiers de la session, hors dépôt
   (`porte-noms-pilot-1.json`, `porte-noms-pilot-bundle.json`, `porte-noms-sim.json`).
 - Relus : le journal de la session du 24/09 au soir sur ce poste, pour D-22 à D-24 ; la synthèse
-  `output/04-plans/Digit-AI - Synthese Mandat - Parc synchronise et le retour de coherence devenu oracle - 20260924a.md`,
+  `output/04-plans/2026-09/Digit-AI - Synthese Mandat - Parc synchronise retour coherence - 20260924a.md`,
   pour D-15 et D-17 à D-21.
 - `todo/TODO.jsonl` : aucun événement dans ce tour.
 - Aucune page HTML livrée dans ce tour.

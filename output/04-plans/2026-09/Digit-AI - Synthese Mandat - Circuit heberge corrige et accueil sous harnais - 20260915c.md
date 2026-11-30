@@ -72,4 +72,4 @@ Commits prêts, par dépôt, hors le commit de cette synthèse : pilot 57, outil
 - `input/01-candidatures/constat-accueil-hors-harnais-20260915c.tf.jsonl` : constat TF-1135.
 - `todo/TODO.jsonl` : TF-1133, TF-1134 et TF-1135 clos, empreinte du lot consignée, non enregistrés.
 - Scratchpad de session : verdicts de simulation sous `sim2/` et `sim3/`, clone gardé sous `sim3/digit-ai-factory/`, extractions du sens rouge sous `i2r-av/` et `i2r-ap/`.
-- Ce fichier : `output/04-plans/Digit-AI - Synthese Mandat - Circuit heberge corrige et accueil sous harnais - 20260915c.md`.
+- Ce fichier : `output/04-plans/2026-09/Digit-AI - Synthese Mandat - Circuit heberge corrige et accueil sous harnais - 20260915c.md`.

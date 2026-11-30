@@ -1,8 +1,8 @@
 {
  "format": "pilot/jugement@1",
- "fichier": "Digit-AI - Synthese Mandat - Traite les todos a faire - 20260817a.md",
- "empreinte": "740c557fc717bab0cbcd4012fc5259a1f0fa77858f000f42bb95cb66d2677f13",
+ "fichier": "Digit-AI - Synthese Mandat - Traite les todos a faire - 20260817b.md",
+ "empreinte": "4eaac9d6d57a1fe6d5af2cdbdfbbd00957cd0017f0a678c95c73ca10c6ae3300",
  "methode": "sha256/lf",
- "scelle_le": "2026-09-22T16:19:01.431Z",
+ "scelle_le": "2026-11-30T14:39:51.154Z",
  "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
 }

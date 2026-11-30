@@ -79,4 +79,4 @@ Ordre : A-29 conditionne A-28 ; A-24 avant A-25 parce que Gold se conçoit avant
 - `todo\TODO.jsonl` — événement 2026-09-07T13:38:10Z (TF-0859 corrigé) ; `todo\TODO.md` sceau 6132d46a617a.
 - `..\digit-ai-forge-data` — commit local 41c85ef, branche `sauvegarde/ancienne-histoire-20260907` porteuse des trois constats ; `c:\dev\_sauvegarde-reconstruction-20260907` — paquets git.
 - `oracles\oracle-skills.mjs` — PASS après `--appliquer`.
-- `output\04-plans\Digit-AI - Synthese Mandat - Decisions 27a 28a forges rebaties - 20260907b.md` — décisions D-29 et D-30.
+- `output\04-plans\2026-09\Digit-AI - Synthese Mandat - Decisions 27a 28a forges rebaties - 20260907b.md` — décisions D-29 et D-30.

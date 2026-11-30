@@ -83,4 +83,4 @@ Commits prêts, par dépôt, hors le commit de cette synthèse : pilot 58, outil
 - `../digit-ai-forge-development` : branche `fix/manifeste-opposable-avant-detection-stack`, tête f055f05, locale et publiée.
 - Pilot : `git status --porcelain` → 70 entrées, classées par propriétaire dans cette synthèse.
 - `../digit-ai-marketing` : 7 fichiers non suivis, dernier commit 05efebe du 12/09.
-- Ce fichier : `output/04-plans/Digit-AI - Synthese Mandat - Etat des merges et commits - 20260915d.md`.
+- Ce fichier : `output/04-plans/2026-09/Digit-AI - Synthese Mandat - Etat des merges et commits - 20260915d.md`.

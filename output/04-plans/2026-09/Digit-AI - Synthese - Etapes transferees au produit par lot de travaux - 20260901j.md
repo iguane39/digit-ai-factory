@@ -56,4 +56,4 @@ Ordre : A-10 d'abord — tout le chantier vit dans la session qu'elle ouvre ; A-
 - `c:\dev\Produit-02.com\input\00-travaux\pilot - TRAVAUX - 20260901a.md` — le lot déposé (sceau 3532d443faf2) ;
 - `todo\TODO.jsonl` — événement TF-0741 du 2026-09-01T20:41:15Z (étapes + destinataire produit) ; vues `todo\TODO.md` et `todo\TODO.html` ;
 - `output\03-etudes\20260901-etude-opportunite-donnees-de-recherche.md` — l'étude, donnée d'entrée citée par le lot ;
-- synthèse jugée : `output\04-plans\Digit-AI - Synthese - Etapes transferees au produit par lot de travaux - 20260901j.md`.
+- synthèse jugée : `output\04-plans\2026-09\Digit-AI - Synthese - Etapes transferees au produit par lot de travaux - 20260901j.md`.
