@@ -176,7 +176,9 @@ try {
 
   // ---- 8. la ressemblance, sur les VRAIS numéros du registre du pilot (lecture seule)
   const reel = lireRegistrePilot();
-  const parNumero = new Map(); for (const e of reel.entrees) { if (!parNumero.has(e.n)) parNumero.set(e.n, []); parNumero.get(e.n).push(e); }
+  // Une reformulation (origine « reformulation », écrite par l'outil lui-même) est la même question réécrite, pas une
+  // collision : écartée ici comme dans `lib-decisions.mjs` (D-253 du 30/11/2026 la faisait compter à 0,93).
+  const parNumero = new Map(); for (const e of reel.entrees.filter((x) => x.origine !== "reformulation")) { if (!parNumero.has(e.n)) parNumero.set(e.n, []); parNumero.get(e.n).push(e); }
   let collisionsReelles = 0, pireCollision = 0;
   for (const [, es] of parNumero) for (let i = 0; i < es.length; i++) for (let j = i + 1; j < es.length; j++) { collisionsReelles++; pireCollision = Math.max(pireCollision, ressemblance(es[i].question, es[j].question)); }
   att(reel.entrees.length >= 20 && collisionsReelles >= 4, `8 : le registre amorcé doit porter au moins 20 entrées et 4 collisions du 18/10 (D-24, D-25, D-26, D-27), obtenu ${reel.entrees.length} / ${collisionsReelles}`);

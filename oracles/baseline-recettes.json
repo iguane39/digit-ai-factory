@@ -51,8 +51,8 @@
   "vu_le": "2026-11-26"
  },
  "gabarits/ledger.test.mjs": {
-  "cas": 89,
-  "vu_le": "2026-11-26"
+  "cas": 96,
+  "vu_le": "2026-11-30"
  },
  "gabarits/oracle-demande-produit.test.mjs": {
   "cas": 14,
@@ -371,8 +371,8 @@
   "vu_le": "2026-11-22"
  },
  "oracle-synthese.mjs": {
-  "cas": 406,
-  "vu_le": "2026-11-26"
+  "cas": 413,
+  "vu_le": "2026-11-30"
  },
  "oracle-tableau-de-bord-pilotage.mjs": {
   "cas": 31,
@@ -463,16 +463,16 @@
   "vu_le": "2026-11-15"
  },
  "oracles/hook-lexique.test.mjs": {
-  "cas": 30,
-  "vu_le": "2026-11-16"
+  "cas": 40,
+  "vu_le": "2026-11-30"
  },
  "oracles/hook-mutation-en-cours.test.mjs": {
   "cas": 37,
   "vu_le": "2026-11-04"
  },
  "oracles/hook-ouverture.test.mjs": {
-  "cas": 105,
-  "vu_le": "2026-11-22"
+  "cas": 112,
+  "vu_le": "2026-11-30"
  },
  "oracles/hook-publication-hebergee.test.mjs": {
   "cas": 12,
@@ -507,12 +507,12 @@
   "vu_le": "2026-10-15"
  },
  "oracles/hook-restitution.test.mjs": {
-  "cas": 84,
-  "vu_le": "2026-11-27"
+  "cas": 86,
+  "vu_le": "2026-11-30"
  },
  "oracles/hook-sessions.test.mjs": {
-  "cas": 26,
-  "vu_le": "2026-11-15"
+  "cas": 31,
+  "vu_le": "2026-11-30"
  },
  "oracles/hook-suivi-agents.test.mjs": {
   "cas": 59,
@@ -530,13 +530,17 @@
   "cas": 17,
   "vu_le": "2026-11-15"
  },
+ "oracles/lib-charge-poste.test.mjs": {
+  "cas": 4,
+  "vu_le": "2026-11-30"
+ },
  "oracles/lib-chiffres-releves.test.mjs": {
   "cas": 20,
   "vu_le": "2026-11-03"
  },
  "oracles/lib-decisions.test.mjs": {
-  "cas": 24,
-  "vu_le": "2026-11-22"
+  "cas": 27,
+  "vu_le": "2026-11-30"
  },
  "oracles/lib-enumeration-liste.test.mjs": {
   "cas": 39,
@@ -618,6 +622,10 @@
   "cas": 16,
   "vu_le": "2026-09-22"
  },
+ "oracles/oracle-liens-output.test.mjs": {
+  "cas": 11,
+  "vu_le": "2026-11-30"
+ },
  "oracles/oracle-modeles-tiers.test.mjs": {
   "cas": 34,
   "vu_le": "2026-11-16"
@@ -655,8 +663,8 @@
   "vu_le": "2026-09-10"
  },
  "oracles/releve-workflows-heberges.test.mjs": {
-  "cas": 26,
-  "vu_le": "2026-11-27"
+  "cas": 27,
+  "vu_le": "2026-11-30"
  },
  "oracles/resoudre-pilot.test.mjs": {
   "cas": 9,
@@ -691,8 +699,8 @@
   "vu_le": "2026-08-26"
  },
  "scripts/boussole.test.mjs": {
-  "cas": 36,
-  "vu_le": "2026-11-26"
+  "cas": 54,
+  "vu_le": "2026-11-30"
  },
  "scripts/compiler-flotte.test.mjs": {
   "cas": 42,
@@ -927,8 +935,8 @@
   "vu_le": "2026-11-16"
  },
  "scripts/renommer-livrable.test.mjs": {
-  "cas": 22,
-  "vu_le": "2026-11-26"
+  "cas": 28,
+  "vu_le": "2026-11-30"
  },
  "scripts/reserver-decision.test.mjs": {
   "cas": 130,
@@ -1143,8 +1151,8 @@
   "vu_le": "2026-08-26"
  },
  "todo/noms-de-personnes.test.mjs": {
-  "cas": 11,
-  "vu_le": "2026-10-15"
+  "cas": 14,
+  "vu_le": "2026-11-30"
  },
  "todo/normaliser-lot.test.mjs": {
   "cas": 9,
@@ -1159,8 +1167,8 @@
   "vu_le": "2026-10-30"
  },
  "todo/pre-commit-anonymise.test.mjs": {
-  "cas": 21,
-  "vu_le": "2026-11-13"
+  "cas": 26,
+  "vu_le": "2026-11-30"
  },
  "todo/preflight-collision.test.mjs": {
   "cas": 7,
