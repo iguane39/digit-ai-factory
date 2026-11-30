@@ -1095,7 +1095,7 @@ def construire(chemin_source, sortie=None, version=None, retenues=None, chemin_f
         + (" · " + html.escape(sous_titre) if sous_titre else "") + "</small></h1>\n"
         '    <div class="outils">\n      <div class="barre-recherche">\n'
         '        <label for="recherche" hidden>Rechercher dans le document</label>\n'
-        '        <input id="recherche" type="search" placeholder="Rechercher dans le document…"'
+        '        <input id="recherche" type="search" placeholder="Rechercher…"'
         ' aria-controls="recherche-resultats" aria-expanded="false">\n'
         '        <div id="rechercheCompte" class="find-count" aria-live="polite"></div>\n      </div>\n'
         '      <button type="button" class="theme-toggle" aria-pressed="false">Thème sombre</button>\n'
