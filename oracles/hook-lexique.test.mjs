@@ -421,9 +421,13 @@ check("hook — « 48b » dans une session du pilot consigne la réponse de D-48
       let o = null; try { o = JSON.parse(r.stdout.trim().split("\n").pop()); } catch { /* sortie illisible */ }
       return { code: r.status, o };
     };
-    const court = prejuger(reponse("Le parc est à jour : chaque dépôt suit sa branche distante."), [humainB("Bonjour, où en est le parc ?")]);
+    // La transcription de recette porte, comme une transcription réelle, l'attachement du hook UserPromptSubmit juste après le message humain
+    // (relevé sur la preuve à l'écran du 30/11/2026) : la note de la boussole y est lue, et S90 ne la compte pas comme un chiffre non relevé.
+    const sortieDuHook = { type: "attachment", attachment: { type: "hook_success", hookName: "UserPromptSubmit", hookEvent: "UserPromptSubmit",
+      content: premier.stdout, stdout: premier.stdout, stderr: "", exitCode: 0 } };
+    const court = prejuger(reponse("Le parc est à jour : chaque dépôt suit sa branche distante."), [humainB("Bonjour, où en est le parc ?"), sortieDuHook]);
     const heure = "2026-11-30 17:05";
-    const tourEcrit = [humainB("Mets la note à jour, puis rends compte."),
+    const tourEcrit = [humainB("Mets la note à jour, puis rends compte."), sortieDuHook,
       { type: "assistant", message: { id: "m-date", role: "assistant", content: [{ type: "tool_use", id: "t-date", name: "Bash", input: { command: "date '+%Y-%m-%d %H:%M'" } }] } },
       { type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t-date", content: heure }] } },
       { type: "assistant", message: { id: "m-ecr", role: "assistant", content: [{ type: "tool_use", id: "t-ecr", name: "Write", input: { file_path: join(U, "note.txt"), content: "x" } }] } },
