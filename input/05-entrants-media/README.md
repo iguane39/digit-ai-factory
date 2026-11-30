@@ -16,7 +16,6 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 
 | Élément | Type | Taille | Titre / nature |
 |---|---|---|---|
-| [`iguane39 (@iguane39) _ TikTok. - 20261130ahtml_files\`](iguane39 (@iguane39) _ TikTok. - 20261130ahtml_files/README.md) | dossier (0 fichier) | — | rôle à rédiger dans son README |
 | `LISEZMOI.md` | fichier | 1,1 Ko | `input\05-entrants-media\` — médias fournis |
 
-_1 fichier(s), 1 sous-dossier(s)_ · voir aussi `LISEZMOI.md` (conventions et correspondance des anciens chemins)
+_1 fichier(s), 0 sous-dossier(s)_ · voir aussi `LISEZMOI.md` (conventions et correspondance des anciens chemins)
