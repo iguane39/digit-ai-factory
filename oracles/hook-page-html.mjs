@@ -173,14 +173,19 @@ process.exit(fail ? 1 : 0);
   const pageLongue = join(dir, "page-phrases-longues.html");
   writeFileSync(pageLongue, pageDeTexte(Array.from({ length: 7 }, (_, k) => `<p>${motsDe(40, k * 40)}</p>`).join("\n")), "utf8");
   const pageCourte = join(dir, "page-phrases-courtes.html");
-  writeFileSync(pageCourte, pageDeTexte(`<p>${Array.from({ length: 28 }, (_, k) => motsDe(10, k * 10)).join(" ")}</p>`), "utf8");
+  // 30/11/2026 : 7 paragraphes de 4 phrases, plus un seul de 28 — EC-20 (D-230 (b)) avertit au-delà de 6 phrases par paragraphe.
+  writeFileSync(pageCourte, pageDeTexte(Array.from({ length: 7 }, (_, p) => `<p>${Array.from({ length: 4 }, (_, k) => motsDe(10, (p * 4 + k) * 10)).join(" ")}</p>`).join("\n")), "utf8");
   mkdirSync(join(dir, "old"), { recursive: true });
   const pageAncienne = join(dir, "old", "page-phrases-longues.html");
   writeFileSync(pageAncienne, readFileSync(pageLongue, "utf8"), "utf8");
   if (!/\[ecriture\][^\n]*style FAIL/.test(lancerHook(pageLongue)) || !/\[ecriture\][^\n]*EC-2/.test(lancerHook(pageLongue)))
     casse.push("TF-1968 : sept phrases de 40 mots d'affilée dans une PAGE ne sont pas signalées à son écriture (style FAIL, EC-2)");
-  if (!/\[ecriture\][^\n]*style PASS/.test(lancerHook(pageCourte)))
-    casse.push("TF-1968 : les MÊMES mots coupés en phrases de 10 mots ne sont pas déclarés style PASS — le remède échoue");
+  // Le remède se juge à ce qu'il doit faire taire (style FAIL, EC-2, EC-20), pas à la seule ligne « style PASS » : une alerte
+  // datée sans rapport avec la page (EC-13, revue du référentiel des tics en retard) remplace cette ligne et rendait le cas rouge
+  // à date fixe (constaté le 30/11/2026, rouge depuis le 16/11 sur toute version).
+  const sortieCourte = lancerHook(pageCourte);
+  if (!/\[ecriture\]/.test(sortieCourte) || /style FAIL|EC-2\b|EC-20\b/.test(sortieCourte))
+    casse.push("TF-1968 : les MÊMES mots coupés en phrases de 10 mots, 4 par paragraphe, restent accusés (style FAIL, EC-2 ou EC-20) — le remède échoue : " + sortieCourte.split("\n").filter((l) => l.includes("[ecriture]")).join(" | ").slice(0, 300));
   if (/\[ecriture\]/.test(lancerHook(pageAncienne)))
     casse.push("TF-1968 : une page sous old\\ est jugée — l'historique ne se réécrit pas");
   rmSync(dir, { recursive: true, force: true });

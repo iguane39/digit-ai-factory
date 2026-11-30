@@ -17,6 +17,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, wri
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { budgetJouable } from "./lib-charge-poste.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const HOOK = join(ICI, "hook-fiches.mjs");
@@ -120,14 +121,17 @@ try {
     d.sort((a, b) => a - b);
     return { mediane: Math.round(d[2]), max: Math.round(d[4]) };
   };
-  check("budget — le hook rend la main en moins de 300 ms (médiane de 5) à la taille médiane et au 99e centile ; le maximum est mesuré et dit", () => {
+  // 30/11/2026 : sur un poste trop chargé pour juger 300 ms (lib-charge-poste.mjs), les 2 cas de budget se DÉCLARENT non joués.
+  const charge = budgetJouable("budget du hook des fiches");
+  const jouerBudget = (nom, fn) => (charge.jouable ? check(nom, fn) : console.log(charge.ligne));
+  jouerBudget("budget — le hook rend la main en moins de 300 ms (médiane de 5) à la taille médiane et au 99e centile ; le maximum est mesuré et dit", () => {
     const tailles = [["mediane", 0.51], ["p99", 6.59], ["max", 30.34]].map(([id, mo]) => ({ id, mo, ...transcription(`budget-${id}`, mo * 1048576) }));
     const m = tailles.map((t) => ({ ...t, ...mediane(HOOK, `budget-${t.id}`, t.chemin) }));
     console.log(`  [MESURE] budget du hook, médiane de 5 passages : ${m.map((x) => `${String(x.mo).replace(".", ",")} Mo ${x.mediane} ms (max ${x.max})`).join(" ; ")}`);
     const trop = m.filter((x) => x.id !== "max" && x.mediane >= 300);
     att(!trop.length, `au-dessus de 300 ms : ${trop.map((x) => `${x.mo} Mo ${x.mediane} ms`).join(", ")}`);
   });
-  check("budget — par le lanceur d'un produit (deux processus node), moins de 300 ms au 99e centile", () => {
+  jouerBudget("budget — par le lanceur d'un produit (deux processus node), moins de 300 ms au 99e centile", () => {
     // Copie JETABLE du lanceur, à laquelle le banc ajoute le nom `fiches` tant que le gabarit ne le déclare pas : elle mesure le coût du
     // câblage produit sans toucher au gabarit.
     const source = readFileSync(join(ICI, "..", "gabarits", "hooks-factory.mjs"), "utf8");

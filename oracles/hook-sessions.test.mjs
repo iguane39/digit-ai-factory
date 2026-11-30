@@ -18,6 +18,7 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { budgetJouable } from "./lib-charge-poste.mjs";
 import { ID_POSABLE, SOURCES, VARIABLE_SESSION, court, ligneVariable, poserVariable, sessionCourante, signature } from "./lib-session.mjs";
 import {
   EXPIRATION_MIN, FICHIER_SESSIONS, PanneRegistre, ROLE_COORDINATRICE, VERROU_SESSIONS, avertissementChemin, cheminRelatif, doitRevendiquerLeRole,
@@ -395,7 +396,9 @@ try {
 
   // Le budget : chaque hook rend la main en moins de 300 ms sur un registre de 1 000 lignes, mesuré par le lanceur du produit
   // (deux processus node, comme chez un produit), médiane de 5 passages par événement.
-  check("I3 — budget : par le lanceur, chaque événement rend la main en moins de 300 ms (médiane de 5) sur un registre de 1 000 lignes", () => {
+  // 30/11/2026 : sur un poste trop chargé pour juger 300 ms (lib-charge-poste.mjs), le cas se DÉCLARE non joué.
+  const chargeI3 = budgetJouable("I3, budget des hooks de sessions");
+  (chargeI3.jouable ? check : () => console.log(chargeI3.ligne))("I3 — budget : par le lanceur, chaque événement rend la main en moins de 300 ms (médiane de 5) sur un registre de 1 000 lignes", () => {
     const p = produitJetable("i3-banc");
     mkdirSync(join(p, "forge", "hooks"), { recursive: true });
     copyFileSync(join(ICI, "..", "gabarits", "hooks-factory.mjs"), join(p, "forge", "hooks", "factory.mjs"));
