@@ -10,15 +10,15 @@
  *
  * LE CONTRAT. Le hook `sessions` (SessionStart, synchrone, au pilot comme chez les produits) pose `<session_id>.neuve` sur `startup`
  * et `clear`, `<session_id>.servie` sur les autres sources ; poser `.servie` efface le `.neuve` du même identifiant. Le hook
- * UserPromptSubmit (`hook-lexique`) renomme `.neuve` en `.servie` au premier message humain : le renommage est atomique, seul l'appel
- * qui le réussit sert la boussole. Chez un produit, SessionEnd efface les marqueurs de la session ; au pilot, dont le SessionEnd
+ * UserPromptSubmit (`hook-lexique`) consomme `.neuve` au premier message humain : seul l'appel qui crée en exclusif le jeton `.prise`
+ * sert la boussole, puis `.neuve` devient `.servie` (`consommerMarqueur`). Chez un produit, SessionEnd efface les marqueurs de la session ; au pilot, dont le SessionEnd
  * n'appelle pas ce hook, la purge les efface : chaque SessionStart retire les marqueurs de plus de 7 jours.
  *
  * Les marqueurs vivent sous le dossier de l'utilisateur (`~/.digit-ai`, `FORGE_UTILISATEUR_DIR` sous recette), dans `sessions/` :
  * ni nom de projet, ni chemin, ni contenu, un identifiant de session et une date. Rien ici ne lève : un marqueur qui ne se pose pas
  * prive la session de sa boussole, il ne bloque jamais un hook.
  */
-import { existsSync, mkdirSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -28,7 +28,7 @@ export const dossierMarqueurs = (dir) => join(dir, "sessions");
 /** Les sources de SessionStart qui ouvrent une session neuve ; toute autre (resume, compact, fork, inconnue) pose `.servie`. */
 export const SOURCES_NEUVES = new Set(["startup", "clear"]);
 export const DUREE_MARQUEUR_MS = 7 * 24 * 3600_000;
-const MOTIF_MARQUEUR = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}\.(?:neuve|servie)$/;
+const MOTIF_MARQUEUR = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}\.(?:neuve|servie|prise)$/;
 
 /** Un identifiant de session sûr pour un nom de fichier, ou null (le marqueur ne se pose alors pas). */
 export const nomSur = (session) => (typeof session === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(session) ? session : null);
@@ -60,6 +60,7 @@ export function marquerSession(dir, session, source, { maintenant = Date.now() }
     const date = new Date(maintenant).toISOString() + "\n";
     if (SOURCES_NEUVES.has(String(source || ""))) {
       writeFileSync(cheminMarqueur(dir, id, "neuve"), date, "utf8");
+      try { unlinkSync(cheminMarqueur(dir, id, "prise")); } catch { /* aucune prise antérieure pour cet identifiant */ }
       r.marqueur = "neuve";
     } else {
       writeFileSync(cheminMarqueur(dir, id, "servie"), date, "utf8");
@@ -76,19 +77,26 @@ export function effacerMarqueurs(dir, session) {
   const id = nomSur(session);
   if (!id) return 0;
   let n = 0;
-  for (const etat of ["neuve", "servie"]) { try { unlinkSync(cheminMarqueur(dir, id, etat)); n++; } catch { /* absent */ } }
+  for (const etat of ["neuve", "servie", "prise"]) { try { unlinkSync(cheminMarqueur(dir, id, etat)); n++; } catch { /* absent */ } }
   return n;
 }
 
 /**
- * Le premier message humain d'une session neuve CONSOMME son marqueur : `.neuve` renommé en `.servie`. Le renommage est atomique ;
- * de deux appels simultanés, un seul le réussit et rend vrai. Marqueur absent (reprise, compactage, hook en panne, produit sans le
- * groupe SessionStart) : faux, rien n'est servi.
+ * Le premier message humain d'une session neuve CONSOMME son marqueur. Marqueur absent (reprise, compactage, hook en panne, produit sans
+ * le groupe SessionStart) : faux, rien n'est servi.
+ *
+ * UNE SEULE PRISE, PAR CRÉATION EXCLUSIVE. Le renommage seul ne la garantit pas sous Windows : Node y renomme par un descripteur ouvert,
+ * et deux appels qui ont ouvert le fichier avant le premier renommage réussissent tous les deux (mesuré le 30/11/2026 : 2 boussoles servies
+ * sur 2 appels simultanés, recette 14 de oracles/hook-lexique.test.mjs). La prise est donc la création exclusive du jeton `<id>.prise`
+ * (ouverture « wx », atomique sur tous les systèmes) : un seul appel la réussit ; il renomme ensuite `.neuve` en `.servie`. Le jeton reste
+ * jusqu'au SessionEnd ou à la purge, et un nouveau `.neuve` (démarrage, /clear) le retire.
  */
 export function consommerMarqueur(dir, session) {
   const id = nomSur(session);
   if (!id) return false;
   const neuve = cheminMarqueur(dir, id, "neuve");
   if (!existsSync(neuve)) return false;
-  try { renameSync(neuve, cheminMarqueur(dir, id, "servie")); return true; } catch { return false; }
+  try { closeSync(openSync(cheminMarqueur(dir, id, "prise"), "wx")); } catch { return false; }
+  try { renameSync(neuve, cheminMarqueur(dir, id, "servie")); } catch { /* le jeton fait foi : la boussole n'est servie qu'une fois */ }
+  return true;
 }

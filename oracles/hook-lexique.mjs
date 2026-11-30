@@ -330,7 +330,8 @@ export function consignePremierTour(auPilot) {
  * Le prédicat est PROPRE À LA BOUSSOLE, distinct d'`estPremierTour` : il ne lit pas la transcription (une reprise avant toute réponse,
  * ou une réponse refusée puis réécrite, la tromperaient) ; il consomme le marqueur `.neuve` que le hook `sessions` pose au démarrage et
  * après /clear. Seul un message humain le consomme : une notification de fin de tâche passe par ce hook et laisse le marqueur intact.
- * Le renommage est atomique : de deux appels simultanés, un seul sert la boussole.
+ * La prise est exclusive (jeton créé en « wx », `consommerMarqueur` de lib-marqueurs-session.mjs) : de deux appels simultanés, un seul sert
+ * la boussole.
  */
 export function boussoleDue(message, session, env = process.env) {
   if (!session || !estMessageHumain(message)) return false;

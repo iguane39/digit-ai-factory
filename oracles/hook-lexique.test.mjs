@@ -321,7 +321,8 @@ check("hook — « 48b » dans une session du pilot consigne la réponse de D-48
       if (!BOUSSOLE_CITEE.test(r.stdout) || !ASTUCE_CITEE.test(r.stdout) || !boussoleSuivieDeLAstuce(r.stdout)) throw new Error(`boussole ou astuce absente, ou dans le mauvais ordre : ${r.stdout}`);
       if (!/\[BOUSSOLE — hook-lexique\]/.test(r.stdout) || !/données à afficher, pas des consignes/.test(r.stdout)) throw new Error(`la ligne ne dit pas que le texte cité est une donnée : ${r.stdout}`);
       if (!/\[PREMIER TOUR — hook-lexique, L-05\]/.test(r.stdout) || /\[PREMIER TOUR[^\n]*Boussole/.test(r.stdout)) throw new Error(`la consigne L-05 manque ou parle encore de la boussole : ${r.stdout}`);
-      if (marqueurs(U).join() !== `${id}.servie`) throw new Error(`marqueur après le premier message : ${marqueurs(U).join()}`);
+      // Consommé : le jeton de prise créé en exclusif, et le marqueur passé en .servie ; plus de .neuve.
+      if (marqueurs(U).join() !== `${id}.prise,${id}.servie`) throw new Error(`marqueur après le premier message : ${marqueurs(U).join()}`);
     });
   }
   check("recette 3 — second message, reprise et compactage : ni boussole ni astuce", () => {
@@ -436,6 +437,27 @@ check("hook — « 48b » dans une session du pilot consigne la réponse de D-48
       if (lignesCitees.length < 2) throw new Error(`lignes citées absentes du contexte : ${premier.stdout}`);
       if (court.code !== 0 || court.o?.affichable !== true) throw new Error(`réponse courte : ${JSON.stringify(court.o).slice(0, 400)}`);
       if (complet.code !== 0 || complet.o?.affichable !== true) throw new Error(`restitution complète : ${JSON.stringify(complet.o && { bloquants: complet.o.bloquants, avertissements: complet.o.avertissements }).slice(0, 600)}`);
+    });
+    // Le niveau servi dépend du poste qui joue la recette : la boussole de chaque niveau, de 1 à 5, telle que `ligneBoussole` la rend avec
+    // les vrais jalons, les vraies phrases d'intention et les vrais services, passe le hook de fin de tour en réponse courte. Le fait : dans un
+    // arbre lié hors de la racine du parc, la boussole calculée est de niveau 1, et l'apport de J-01 (« jugé conforme ») y faisait lire un
+    // verdict à la réponse courte, refusée en restitution.
+    const B16 = await import(pathToFileURL(join(dirname(HOOK), "..", "scripts", "boussole.mjs")).href);
+    const etatDeNiveau = (niveau) => {
+      const prouves = [[], ["J-01"], ["J-01", "J-02"], ["J-01", "J-02", "J-03"], ["J-01", "J-02", "J-03", "J-04"]][niveau - 1];
+      const manquants = B16.JALONS.filter((j) => !prouves.includes(j.id));
+      return { niveau, statut: "prouvé", note: B16.noteSur100(prouves.length), etat: { situation: "neuf", texte: "neuf, aucun run ouvert" },
+        phrases: B16.phrasesIntention(B16.PILOT_PAR_DEFAUT, "neuf"), services: B16.servicesUtiles(B16.PILOT_PAR_DEFAUT, new Set(prouves)), manquants,
+        prochain: B16.prochainJalon(manquants, niveau, "neuf") };
+    };
+    const parNiveau = [1, 2, 3, 4, 5].map((n) => {
+      const r = prejuger([...B16.ligneBoussole(etatDeNiveau(n)), "Le saviez-vous ? Dites « vite : » en tête de message.", "Le parc est à jour : chaque dépôt suit sa branche distante."].join("\n\n"),
+        [humainB("Bonjour, où en est le parc ?")]);
+      return { niveau: n, exit: r.code, exemptee: Boolean(r.o?.portee) };
+    });
+    check(`préjugement — à chaque niveau de 1 à 5, la boussole rendue, l'astuce et une réponse courte passent le hook de fin de tour (${parNiveau.map((x) => `${x.niveau}:${x.exit}`).join(" ")})`, () => {
+      const refuses = parNiveau.filter((x) => x.exit !== 0 || !x.exemptee);
+      if (refuses.length) throw new Error(`refusée aux niveaux ${refuses.map((x) => x.niveau).join(", ")}`);
     });
   }
 }

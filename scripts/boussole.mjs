@@ -56,7 +56,9 @@ export const TYPES_RUN = ["complet", "version", "mandat", "conseil"];
 
 /** Les 30 jalons, dans l'ordre où la boussole propose le suivant. */
 export const JALONS = [
-  { id: "J-01", libelle: "premier livrable vert", famille: "geste", court: "un livrable vert", apport: "un livrable jugé conforme par ses oracles, prêt à être remis" },
+  // Mandat du 30/11/2026 : l'apport ne porte aucun mot que le hook de fin de tour lit comme un verdict (« conforme ») : la boussole de niveau 1,
+  // recopiée en tête d'une réponse courte, la faisait juger en restitution, donc refuser.
+  { id: "J-01", libelle: "premier livrable vert", famille: "geste", court: "un livrable vert", apport: "un livrable accepté par ses oracles, prêt à être remis" },
   { id: "J-02", libelle: "première décision tranchée", famille: "geste", court: "une décision tranchée", apport: "vous gardez la main sur ce que la Factory ne tranche jamais seule" },
   { id: "J-03", libelle: "premier run clos", famille: "geste", court: "un run clos", apport: "un run mené jusqu'à sa synthèse, avec ses retours remontés" },
   { id: "J-04", libelle: "premier lot de retours remis", famille: "geste", court: "un lot de retours", apport: "ce que votre projet a appris améliore la Factory pour les suivants" },
@@ -310,13 +312,30 @@ export function prendreVerrou(dir, { attenteMs = ATTENTE_VERROU_MS, pid = proces
     const occupant = lireVerrou(chemin);
     const orphelin = occupant ? !processusVivant(occupant.pid) : ageMs(chemin) > VIDE_ORPHELIN_MS;
     if (orphelin) {
-      const pris = `${chemin}.reprise-${jeton}`;
-      try { renameSync(chemin, pris); } catch { dormir(PAS_VERROU_MS); continue; } // un autre repreneur l'a pris : on retente la création
-      const vu = lireVerrou(pris);
-      if (occupant ? vu?.jeton === occupant.jeton : !vu) { try { unlinkSync(pris); } catch { /* déjà effacé */ } repris = true; continue; }
-      // Le renommage a pris un verrou VIVANT posé entre la lecture et le renommage : il retourne à sa place s'il la trouve libre.
-      try { linkSync(pris, chemin); } catch { /* place prise : son porteur le verra avant de renommer */ }
-      try { unlinkSync(pris); } catch { /* déjà effacé */ }
+      // Un seul repreneur à la fois, par une garde créée en exclusif (« wx ») : sous Windows, Node renomme par un descripteur ouvert, et
+      // deux renommages du même fichier peuvent réussir tous les deux (mesuré le 30/11/2026 sur le marqueur de session, recette 14).
+      const garde = `${chemin}.reprise`;
+      let fdg = null;
+      try { fdg = openSync(garde, "wx"); } catch (e) {
+        if (e?.code === "EEXIST" && ageMs(garde) > VIDE_ORPHELIN_MS) { try { unlinkSync(garde); } catch { /* reprise par un autre */ } }
+        dormir(PAS_VERROU_MS); continue;
+      }
+      try {
+        closeSync(fdg);
+        const pris = `${chemin}.reprise-${jeton}`;
+        let renomme = false;
+        if ((lireVerrou(chemin)?.jeton ?? null) === (occupant?.jeton ?? null)) { try { renameSync(chemin, pris); renomme = true; } catch { /* disparu entre-temps */ } }
+        if (renomme) {
+          const vu = lireVerrou(pris);
+          if (occupant ? vu?.jeton === occupant.jeton : !vu) { try { unlinkSync(pris); } catch { /* déjà effacé */ } repris = true; }
+          else {
+            // Le renommage a pris un verrou VIVANT posé entre la lecture et le renommage : il retourne à sa place s'il la trouve libre.
+            try { linkSync(pris, chemin); } catch { /* place prise : son porteur le verra avant de renommer */ }
+            try { unlinkSync(pris); } catch { /* déjà effacé */ }
+          }
+        }
+      } finally { try { unlinkSync(garde); } catch { /* déjà retirée */ } }
+      continue;
     }
     dormir(PAS_VERROU_MS);
   }
