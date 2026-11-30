@@ -155,6 +155,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Essai de relecture d intention lance - 20261018j.md` | fichier | 11,3 Ko | Synthèse Mandat — l'essai de relecture d'intention est en place sur le poste, et la mesure |
 | `Digit-AI - Synthese Mandat - Essai du conseil de cinq agents - 20261020g.md` | fichier | 6,7 Ko | Synthèse Mandat — essai du conseil de cinq agents joué, D-53 (a) exécutée (20/10/2026) |
 | `Digit-AI - Synthese Mandat - Essai du conseiller et suites du tri TikTok du 30-11 - 20261130h.md` | fichier | 11,6 Ko | Synthèse Mandat — essai du conseiller et suites du tri TikTok du 30/11 (30/11/2026) |
+| `Digit-AI - Synthese Mandat - Essai dur du conseiller et acces des agents - 20261130j.md` | fichier | 10,2 Ko | Synthèse Mandat — essai dur du conseiller, accès des agents et référentiel des modèles (30 |
 | `Digit-AI - Synthese Mandat - Essai publie et boucle de correction - 20261018l.md` | fichier | 12,6 Ko | Synthèse Mandat — l'essai est publié ; les alertes ne corrigent encore rien d'elles-mêmes, |
 | `Digit-AI - Synthese Mandat - Essai unslop dans oracle-slop - 20261109b.md` | fichier | 7,8 Ko | Synthèse Mandat — essai unslop dans oracle-slop (09/11/2026) |
 | `Digit-AI - Synthese Mandat - Essais de MarkItDown et du skill de logo - 20261103d.md` | fichier | 8,0 Ko | Synthèse Mandat — essais de MarkItDown et du skill de logo (03/11/2026) |
@@ -283,4 +284,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` | fichier | 4,4 Ko | Synthèse Mandat — trois chantiers fusionnés sur quatre : écrits à un tiers rejoués au lieu |
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 
-_262 fichier(s), 4 sous-dossier(s)_
+_263 fichier(s), 4 sous-dossier(s)_
