@@ -19,7 +19,7 @@ Source : page officielle « Use skills in Claude » du centre d'aide de Claude, 
    - Choisissez « Upload a skill ».
    - Résultat attendu : une fenêtre de choix de fichier.
 3. Choisir l'archive.
-   - Prenez `C:\dev\_confidentiel\skills-a-importer\client-a-page-html-1.2.0.zip` ; sa racine porte le dossier `client-a-page-html`, au nom du skill, comme la page l'exige.
+   - Prenez la seule archive `.zip` du dossier `C:\dev\_confidentiel\skills-a-importer\`, en version 1.2.0 ; sa racine porte le dossier au nom du skill, comme la page l'exige.
    - Résultat attendu : la charte apparaît en version 1.2.0 dans la liste.
 4. Si l'import est refusé parce que le nom existe déjà.
    - Retirez la charte 1.1.0 de la liste.
@@ -87,12 +87,12 @@ Ordre : l'import d'abord, parce que la charte n'agit qu'une fois dans votre comp
 
 | Sél. | Action | Identifiant | Acteur | Motif | Chemin ou commande | Coût de ne pas la faire |
 |---|---|---|---|---|---|---|
-| A-1 | Importer la charte du client 1.2.0 dans les réglages des skills de votre compte claude.ai, à la place de la 1.1.0 | TF-2920 | manuelle_utilisateur | acces : voies mesurées le 30/11/2026 à 12:05 — identité de la session : aucune clé d'API (`env-session.mjs --presente ANTHROPIC_API_KEY` rend « non »), et l'aide de `claude` ne porte aucune commande d'import de skill ; identités de service : aucune ne détient les skills du compte ; automatisation des dépôts : 0 script du parc (`git grep`, seule trace au registre, TF-1991, même geste humain le 02/11) ; API de la plateforme : `https://api.anthropic.com/v1/skills` rend HTTP 401 sans clé, et elle sert les skills de l'API, pas ceux synchronisés du compte ; reste l'interface, selon « Use skills in Claude » du centre d'aide, lue le 30/11/2026 | `C:\dev\_confidentiel\skills-a-importer\client-a-page-html-1.2.0.zip`, gestes au Guide en tête, source https://support.claude.com/en/articles/12512180-use-skills-in-claude lue le 30/11/2026 | si rien n'est fait, les pages du client passent encore leur charte avec des codes sans infobulle |
+| A-1 | Importer la charte du client 1.2.0 dans les réglages des skills de votre compte claude.ai, à la place de la 1.1.0 | TF-2920 | manuelle_utilisateur | acces : voies mesurées le 30/11/2026 à 12:05 — identité de la session : aucune clé d'API (`env-session.mjs --presente ANTHROPIC_API_KEY` rend « non »), et l'aide de `claude` ne porte aucune commande d'import de skill ; identités de service : aucune ne détient les skills du compte ; automatisation des dépôts : 0 script du parc (`git grep`, seule trace au registre, TF-1991, même geste humain le 02/11) ; API de la plateforme : `https://api.anthropic.com/v1/skills` rend HTTP 401 sans clé, et elle sert les skills de l'API, pas ceux synchronisés du compte ; reste l'interface, selon « Use skills in Claude » du centre d'aide, lue le 30/11/2026 | l'archive `.zip` de `C:\dev\_confidentiel\skills-a-importer\`, gestes au Guide en tête, source https://support.claude.com/en/articles/12512180-use-skills-in-claude lue le 30/11/2026 | si rien n'est fait, les pages du client passent encore leur charte avec des codes sans infobulle |
 | A-2 | Trancher les 7 sceaux périmés du pilot : re-sceller les modifications voulues ou leur donner un nouvel indice | neuve | auto_ia | hors_mandat | `node scripts/verifier-jugement.mjs output` | si rien n'est fait, la recette entière garde un rouge de contrôle d'état |
 
 ## 9. Traces
 
-- Canal confidentiel : `skills-a-importer/client-a-page-html/`, `skills-a-importer/client-a-page-html-1.2.0.zip`, `LISEZMOI.md` ; commit 1baf071
+- Canal confidentiel : `skills-a-importer/` (le dossier du skill et son archive), `LISEZMOI.md` ; commit 1baf071
 - Pilot : `oracles/hook-page-html.mjs`, `oracles/hook-fiches.test.mjs`, `oracles/hook-sessions.test.mjs`, `oracles/lib-charge-poste.mjs`, `oracles/lib-charge-poste.test.mjs` ; commit 9126f970, et celui de cette synthèse
 - Registre : `todo/TODO.jsonl` (TF-2927, TF-2920, TF-2921)
 
