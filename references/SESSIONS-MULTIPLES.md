@@ -151,6 +151,29 @@ mécanisme, puis ce qu'il ne garantit pas.
 | indices de livrables | `allouer-indice.mjs --reserver` réserve sous verrou la lettre rendue ; l'appel suivant d'une autre session la saute | deux postes ; une réservation dont la session a expiré |
 | numéros D-N | rien ne change, en dehors de l'identité qui signe la réservation | deux postes (D-83 (a)) |
 | `forge/gestes-en-cours.jsonl` | inchangé (TF-2084) | voir `references/GESTES-DISTANTS.md` |
+| la pile docker locale | `verrou-pile.mjs --executer` revendique `pile/docker` pour la durée de la série (TF-2961) | un fichier écrit par commande shell ; deux postes |
+
+## Le verrou de pile docker (TF-2961, 01/12/2026)
+
+Le fait du 30/11/2026 : deux sessions vivantes d'un même produit partagent sa pile docker locale. Une série `make test` a rendu 6 échecs
+pendant que l'autre session modifiait un fichier monté dans les conteneurs ; rejouée sur pile calme, elle a rendu exit 0.
+
+Une série longue se joue sous le verrou de pile, qui est une revendication de plus du registre (chemin virtuel `pile/<nom>`, origine
+`verrou-pile`, avec la série et les dossiers montés) :
+
+    node <pilot>/scripts/verrou-pile.mjs --executer --compose docker-compose.yml -- make test
+
+La commande pose le verrou, joue la série, écrit un battement de vie toutes les 4 minutes pendant qu'elle tourne (sans lui, 15 minutes de
+silence feraient expirer la session et tomber le verrou), libère le verrou à la fin, même sur échec, et rend le code de la série. Une autre
+session vivante qui demande la même pile est refusée avec la série et l'heure de la première. `--lire` montre les verrous, `--poser` et
+`--liberer` posent et libèrent à la main. Les dossiers montés se donnent par `--monte` ou se lisent d'un fichier compose (`--compose`) ;
+sans eux le verrou se lit, mais aucune écriture n'avertit.
+
+Le hook `oracles/hook-sessions.mjs` (PreToolUse) avertit toute autre session qui écrit, par Write, Edit ou MultiEdit, un fichier sous un
+dossier monté pendant que le verrou tient. Il n'arrête rien. Il ne voit pas un fichier écrit par commande shell, ni un autre poste.
+Sources : `oracles/lib-verrou-pile.mjs`, `scripts/verrou-pile.mjs`. Recettes : `scripts/verrou-pile.test.mjs`, et le cas TF-2961 de
+`oracles/hook-sessions.test.mjs`. Reste à brancher : prescrire le geste dans le `CLAUDE.md` d'un produit (gabarit `gabarits/CLAUDE-PRODUIT.md`,
+version de `gabarits/HERITAGE.json`), pour que la série longue d'un produit passe par `--executer` sans qu'on le rappelle.
 
 ## Ce que le mécanisme ne garantit pas
 

@@ -38,6 +38,7 @@ import {
   ligneClose, ligneExpire, ligneLibere, ligneObjet, ligneOpen, ligneRevendique, ligneVie, lignesDeContexte, lireRegistre, racineDeSession,
   registreDe, revendicationPour, ROLE_COORDINATRICE, sousVerrouDuRegistre, tenantsAutres, tientDeja, vieDeTranscription,
 } from "./lib-sessions.mjs";
+import { avertissementPile, verrousQuiCouvrent } from "./lib-verrou-pile.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const PILOT = resolve(ICI, "..");
@@ -50,6 +51,8 @@ const TOUR_AUTOMATIQUE = /^\s*<(?:task-notification|cross-session-message|system
 
 /** La commande qui montre l'état des sessions au porteur (scripts/sessions-actives.mjs, item I5). */
 export const commandeEtat = (racine) => `node "${join(PILOT, "scripts", "sessions-actives.mjs")}" --produit "${racine}"`;
+/** La commande qui montre les verrous de pile (scripts/verrou-pile.mjs, TF-2961). */
+export const commandePile = (racine) => `node "${join(PILOT, "scripts", "verrou-pile.mjs")}" --lire --produit "${racine}"`;
 
 /** Après les lignes propres à l'événement : les sessions disparues constatées, puis la revendication du rôle si la session est élue. */
 function completer(lignes, propres, session, maintenant, vieDe) {
@@ -126,7 +129,9 @@ export function traiter(entree, { env = process.env, maintenant = Date.now(), vi
       r.illisibles = lu.illisibles;
       const etat = etatDesSessions(lu.lignes, { maintenant, vieDe });
       const texte = avertissementChemin(tenantsAutres(etat, chemin, session), chemin, { maintenant, racine: base, commande: commandeEtat(reg.principal) });
-      if (texte) r.contexte = texte;
+      // TF-2961 : un fichier monté dans la pile docker qu'une série longue d'une AUTRE session fait tourner (verrou de pile, lib-verrou-pile.mjs).
+      const pile = avertissementPile(verrousQuiCouvrent(etat, chemin, session), chemin, { maintenant, court, commande: commandePile(reg.principal) });
+      if (texte || pile) r.contexte = [texte, pile].filter(Boolean).join("\n");
       return r;
     }
     const rep = entree?.tool_response;

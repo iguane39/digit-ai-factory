@@ -147,8 +147,10 @@ const ligne = (ev, session, maintenant, champs = {}) => ({ schema: SCHEMA, ev, s
 export const resumerObjet = (texte) => String(texte ?? "").replace(/\s+/g, " ").trim().slice(0, OBJET_MAX);
 export const ligneOpen = ({ session, racine, transcription = null }, m = Date.now()) => ligne("open", session, m, { racine, poste: hostname(), transcription });
 export const ligneObjet = ({ session, objet }, m = Date.now()) => ligne("objet", session, m, { objet: resumerObjet(objet) });
-export const ligneRevendique = ({ session, chemin = null, role = null, pour = null, origine = null }, m = Date.now()) =>
-  ligne("revendique", session, m, { ...(chemin ? { chemin } : {}), ...(role ? { role } : {}), ...(pour ? { pour } : {}), ...(origine ? { origine } : {}) });
+// TF-2961 : `pile`, `serie` et `monte` ne servent qu'au verrou de pile (oracles/lib-verrou-pile.mjs) : la pile, la série longue qui la tient, les dossiers montés dans ses conteneurs.
+export const ligneRevendique = ({ session, chemin = null, role = null, pour = null, origine = null, pile = null, serie = null, monte = null }, m = Date.now()) =>
+  ligne("revendique", session, m, { ...(chemin ? { chemin } : {}), ...(role ? { role } : {}), ...(pour ? { pour } : {}), ...(origine ? { origine } : {}),
+    ...(pile ? { pile, ...(serie ? { serie } : {}), ...(monte ? { monte } : {}) } : {}) });
 export const ligneLibere = ({ session, chemin, pour = null }, m = Date.now()) => ligne("libere", session, m, { chemin, ...(pour ? { pour } : {}) });
 export const ligneVie = ({ session }, m = Date.now()) => ligne("vie", session, m);
 export const ligneClose = ({ session, raison = null }, m = Date.now()) => ligne("close", session, m, { raison });
@@ -229,7 +231,8 @@ export function etatDesSessions(lignes, { maintenant = Date.now(), vieDe = vieDe
       if (!l.chemin && l.role === ROLE_COORDINATRICE) { s.roleLe = t; revendicationsRole.push({ session: l.session, t }); }
       else if (l.chemin) {
         const titulaire = l.role === ROLE_COORDINATRICE && l.pour ? fiche(String(l.pour)) : s;
-        titulaire.tient.set(cleDeChemin(l.chemin), { chemin: l.chemin, ts: l.ts, t, par: l.session, ...(l.origine ? { origine: l.origine } : {}) });
+        titulaire.tient.set(cleDeChemin(l.chemin), { chemin: l.chemin, ts: l.ts, t, par: l.session, ...(l.origine ? { origine: l.origine } : {}),
+          ...(l.pile ? { pile: String(l.pile), serie: l.serie ?? null, monte: Array.isArray(l.monte) ? l.monte.map(String) : [] } : {}) });
       }
     } else if (l.ev === "libere" && l.chemin) (l.pour ? fiche(String(l.pour)) : s).tient.delete(cleDeChemin(l.chemin));
     else if (l.ev === "close") { s.fermee = true; s.close = { ts: l.ts, t, raison: l.raison ?? null }; }

@@ -309,6 +309,30 @@ try {
     att(/Conflits : site\/index\.html tenu par aaaa1111 \(cette session\) et bbbb2222/.test(tourA.contexte || ""), tourA.contexte);
   });
 
+  // TF-2961 (01/12/2026) : le verrou de pile. Une série longue d'une session (`make test`) se revendique au registre ; une AUTRE session qui écrit un fichier monté dans la pile en est avertie.
+  const { poserVerrouPile, libererVerrouPile } = await import("./lib-verrou-pile.mjs");
+  check("TF-2961 rouge → vert — B écrit un fichier monté dans la pile que la série de A fait tourner : PreToolUse l'en avertit (série, session) ; un autre fichier, A lui-même, ou la pile libérée : rien", () => {
+    const p = produitJetable("pile-verrou");
+    jouer(entreeDe("SessionStart", A, p), T0);
+    jouer(entreeDe("SessionStart", B, p), T0 + 1000);
+    const monte = join(p, "backend", "app.py"), horsPile = join(p, "docs", "notes.md");
+    const avant = jouer(entreeDe("PreToolUse", B, p, { tool_name: "Edit", tool_input: { file_path: monte } }), T0 + 2000);
+    att(!avant.contexte, `avant tout verrou : ${avant.contexte}`);
+    const pose = poserVerrouPile(registreDe(p), { session: A, pile: "docker", serie: "make test", monte: ["backend"], maintenant: T0 + 3000, vieDe: sansTranscription });
+    att(pose.pose && !pose.refus, JSON.stringify(pose));
+    const apres = jouer(entreeDe("PreToolUse", B, p, { tool_name: "Edit", tool_input: { file_path: monte } }), T0 + 4000);
+    att(/PILE VERROUILLÉE/.test(apres.contexte || "") && /session aaaa1111/.test(apres.contexte) && /série « make test »/.test(apres.contexte) && /backend\/app\.py/.test(apres.contexte)
+      && /rien n'est bloqué/.test(apres.contexte) && /verrou-pile\.mjs" --lire/.test(apres.contexte), apres.contexte);
+    att(!jouer(entreeDe("PreToolUse", B, p, { tool_name: "Write", tool_input: { file_path: horsPile } }), T0 + 5000).contexte, "un fichier hors des dossiers montés avertit");
+    att(!jouer(entreeDe("PreToolUse", A, p, { tool_name: "Edit", tool_input: { file_path: monte } }), T0 + 6000).contexte, "A est averti sur sa propre pile");
+    const imbrique = jouer(entreeDe("PreToolUse", B, p, { tool_name: "Write", tool_input: { file_path: join(p, "backend", "sous", "profond.py") } }), T0 + 7000);
+    att(/PILE VERROUILLÉE/.test(imbrique.contexte || ""), "un fichier sous le dossier monté n'avertit pas");
+    const proche = jouer(entreeDe("PreToolUse", B, p, { tool_name: "Write", tool_input: { file_path: join(p, "backend-docs", "a.md") } }), T0 + 8000);
+    att(!proche.contexte, `un dossier au préfixe voisin (backend-docs) n'est pas monté : ${proche.contexte}`);
+    att(libererVerrouPile(registreDe(p), { session: A, pile: "docker", maintenant: T0 + 9000, vieDe: sansTranscription }).libere, "libération");
+    att(!jouer(entreeDe("PreToolUse", B, p, { tool_name: "Edit", tool_input: { file_path: monte } }), T0 + 10_000).contexte, "la pile libérée avertit encore");
+  });
+
   check("I3 rouge → vert — coordinatrice expirée : au tour de B, 20 minutes après, A est déclarée expirée et B revendique le rôle", () => {
     const p = produitJetable("i3-expiree");
     jouer(entreeDe("SessionStart", A, p), T0);
@@ -342,7 +366,7 @@ try {
     jouer(entreeDe("SessionStart", ENFANT, p), T0 + 1000, env);
     att(lignesDe(p).map((l) => l.session).every((s) => s === ENFANT) && readFileSync(envFile, "utf8").trim() === ligneVariable(ENFANT), readFileSync(envFile, "utf8"));
     const m = join(T, "mutant-hook", "oracles"); mkdirSync(m, { recursive: true });
-    for (const f of ["hook-sessions.mjs", "lib-sessions.mjs", "lib-session.mjs", "lib-decisions.mjs", "lib-marqueurs-session.mjs"]) copyFileSync(join(ICI, f), join(m, f));
+    for (const f of ["hook-sessions.mjs", "lib-sessions.mjs", "lib-session.mjs", "lib-decisions.mjs", "lib-marqueurs-session.mjs", "lib-verrou-pile.mjs"]) copyFileSync(join(ICI, f), join(m, f));
     const src = readFileSync(join(m, "hook-sessions.mjs"), "utf8"), ligne = "const session = s.source === SOURCES.HOOK ? s.id : null;";
     att(src.includes(ligne), "la ligne visée par la chirurgie est introuvable : le témoin est vide");
     writeFileSync(join(m, "hook-sessions.mjs"), src.replace(ligne, "const session = s.id;"), "utf8");
