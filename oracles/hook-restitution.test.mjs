@@ -3266,6 +3266,40 @@ try {
     const r86 = spawnSync(process.execPath, [HOOK], { encoding: "utf8", cwd: cwd86, env: ENV_SANS_SESSION, input: JSON.stringify({ session_id: "test-86", transcript_path: p86, stop_hook_active: false, cwd: cwd86 }) });
     if (r86.status !== 0) echecs.push(`86 septies : le hook a planté sur D-1000 : exit ${r86.status} ${String(r86.stderr).slice(0, 200)}`);
   }
+
+  // 87 — TF-2936 (01/12/2026, réponse « A1 » du porteur) : ENTRE DEUX MESSAGES HUMAINS, UN SÉLECTEUR A-N DÉSIGNE TOUJOURS LA MÊME ACTION. Le fait, le 30/11/2026 : la restitution
+  // de 19:56, ouverte par une notification de tâche, a renuméroté en A-1 l'action que celle de 19:52 appelait A-2 ; le porteur : « Pourquoi proposer A2 en plus de A1, alors qu'il
+  // n'y a pas de A2 ? » ROUGE : une notification sépare deux restitutions dont A-1 change de sens → avertissement SÉLECTEURS (sans refus). VERTS : la même restitution reprise
+  // telle quelle (silence), un message humain entre les deux (la numérotation se rouvre). Le préjugement rend SÉLECTEURS non motivé (affichable: false). Les sens fins vivent
+  // dans `oracles\lib-selecteurs-actions.test.mjs`.
+  if (veut(87)) {
+    const cwd87 = mkdtempSync(join(base, "hors-87-"));
+    const RENUM87 = BON.replace(/- \*\*A-1\*\* — auto_ia : TF-0001 rejouer la recette au prochain démarrage[^\n]*/, "- **A-1** — auto_ia : TF-0003 envoyer le dépôt du pilot vers son dépôt distant, après vérification.");
+    if (RENUM87 === BON) echecs.push("87 : la fixture renumérotée n'a pas été construite (la ligne A-1 de BON a changé) — le cas ne prouve plus rien");
+    const entree87 = ([role, texte]) => role === "humain" ? { type: "user", message: { role: "user", content: texte } }
+      : role === "notification" ? { type: "user", origin: { kind: "task_notification" }, message: { role: "user", content: "<task-notification>\n<task-id>b87</task-id>\n<status>completed</status>\n</task-notification>" } }
+        : { type: "assistant", message: { role: "assistant", content: [{ type: "text", text: texte }] } };
+    const ecrire87 = (nom, messages) => { const p = join(base, `tour-87-${nom}.jsonl`); writeFileSync(p, messages.map((m) => JSON.stringify(entree87(m))).join("\n") + "\n", "utf8"); return p; };
+    const hook87 = (nom, messages) => {
+      const p = ecrire87(nom, messages);
+      const r = spawnSync(process.execPath, [HOOK], { encoding: "utf8", cwd: cwd87, env: ENV_SANS_SESSION, input: JSON.stringify({ session_id: `test-87-${nom}`, transcript_path: p, stop_hook_active: false, cwd: cwd87 }) });
+      let o = null; try { o = JSON.parse(r.stdout || "null"); } catch { o = { brut: r.stdout }; }
+      return o;
+    };
+    const demande = ["humain", "A1"], premiere = ["assistant", BON], notif = ["notification", ""];
+    const rouge87 = hook87("renumerotee", [demande, premiere, notif, ["assistant", RENUM87]]);
+    if (!/SÉLECTEURS/.test(rouge87?.systemMessage || "") || !/A-1 désignait/.test(rouge87?.systemMessage || "") || rouge87?.decision)
+      echecs.push(`87 : A-1 change de sens après une notification → attendu l'avertissement SÉLECTEURS (sans refus) qui nomme A-1, obtenu ${JSON.stringify(rouge87).slice(0, 300)}`);
+    const reprise87 = hook87("reprise", [demande, premiere, notif, premiere]);
+    if (/SÉLECTEURS/.test(reprise87?.systemMessage || "")) echecs.push(`87 bis : la même restitution reprise telle quelle → attendu aucun avertissement SÉLECTEURS, obtenu ${JSON.stringify(reprise87).slice(0, 300)}`);
+    const humain87 = hook87("humain-entre", [demande, premiere, ["humain", "fais A1"], ["assistant", RENUM87]]);
+    if (/SÉLECTEURS/.test(humain87?.systemMessage || "")) echecs.push(`87 ter : un message humain entre les deux rouvre la numérotation → attendu aucun avertissement SÉLECTEURS, obtenu ${JSON.stringify(humain87).slice(0, 300)}`);
+    const t87 = ecrire87("pj", [demande, premiere, notif]), b87 = join(base, "brouillon-87.md"); writeFileSync(b87, RENUM87, "utf8");
+    const pj87 = spawnSync(process.execPath, [HOOK, "--prejuger", b87, "--transcript", t87], { encoding: "utf8", cwd: cwd87, env: ENV_SANS_SESSION });
+    let o87 = null; try { o87 = JSON.parse(pj87.stdout || "null"); } catch { /* illisible */ }
+    if (!(o87?.avertissements_sans_motif || []).includes("SÉLECTEURS") || o87?.affichable !== false)
+      echecs.push(`87 quater : --prejuger du brouillon renuméroté → attendu l'avertissement SÉLECTEURS non motivé (affichable: false), obtenu ${pj87.status} ${JSON.stringify(o87).slice(0, 300)}`);
+  }
 } catch (e) { echecs.push(`harnais : ${String(e).slice(0, 200)}`); }
 finally { try { rmSync(base, { recursive: true, force: true }); } catch { /* toléré */ } }
 
