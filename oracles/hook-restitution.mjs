@@ -303,8 +303,39 @@ const VERBES_EFFET = new RegExp([
   // TF-2688 (22/11/2026) : `-d` est l'option de données de curl seulement quand il COMMENCE un mot ; sans borne gauche, une adresse qui finit par `-d` suivie d'une espace
   // (`…/page-d -o f`) se lisait comme un POST. `(?<![^\s])` : début de commande ou espace avant l'option.
   String.raw`\b(?:curl|gh\s+api)\b[^|;&\n]*(?:-X\s*(?:POST|PUT|PATCH|DELETE)|--data\b|(?<![^\s])-d\s)`,
-  String.raw`\b(?:deploy|publish)\b`,
+  // TF-2960 (01/12/2026) : `deploy` et `publish` ne se lisent plus par un mot libre de la commande — voir `verbeDeploiement`. `gh workflow run` lance un flux distant : il garde son effet.
+  String.raw`\bgh\s+workflow\s+run\b`,
 ].join("|"), "i");
+// TF-2960 (01/12/2026, tri « A2 » du porteur, R-58) — UNE COMMANDE SE CLASSE PAR SON VERBE, JAMAIS PAR UN MOT DE SES CHEMINS. Le fait : une réponse de lecture seule (seules `ls`, `grep`, `sed` et
+// `git check-ignore` avaient été jouées, l'une sur un chemin contenant `deploy/railway`) a été jugée « tour de travail, commande à effet deploy » : l'ancienne alternative `\b(?:deploy|publish)\b`
+// lisait le mot dans n'importe quel argument, le `/` étant une frontière de mot. Les cas voisins corrigés par le même mécanisme (le verbe est borné, la lecture est épargnée) : TF-2407 (`git merge-base`),
+// TF-2648 (`git tag --list`). LA RÈGLE : le verbe est le PROGRAMME (`deploy.sh`, `./publish`), le script qu'un interpréteur lance (`bash scripts/deploy.sh`), ou la SOUS-COMMANDE du programme (l'un
+// des 3 premiers mots qui ne sont pas des options, égal à `deploy` ou `publish` : `npm run deploy`, `vercel deploy`, `supabase functions deploy f`). Un mot de chemin (`deploy/railway`, `deploy.yml`)
+// n'est jamais un verbe. Les programmes de lecture (`ls`, `grep`, `cat`, `sed`, `git`…) n'ont pas de sous-commande de déploiement : `grep -rn deploy src` cherche, il ne déploie pas.
+// NON JUGÉ, l'erreur reste du côté sûr pour un programme inconnu : un mot `deploy` en première sous-commande d'un programme absent de la liste de lecture reste un effet.
+const PROGRAMMES_DE_LECTURE = new Set(["ls", "dir", "cat", "bat", "head", "tail", "less", "more", "grep", "egrep", "fgrep", "rg", "ag", "ack", "find", "fd", "sed", "awk", "gawk", "sort", "uniq", "wc", "diff", "cmp",
+  "echo", "printf", "stat", "file", "du", "tree", "cut", "tr", "test", "type", "git", "gh", "select-string", "get-content", "get-childitem", "get-item", "test-path", "resolve-path", "split-path", "join-path",
+  "measure-object", "write-output", "write-host", "xargs", "which", "where", "cd", "pwd", "realpath", "basename", "dirname", "readlink"]);
+const INTERPRETES = new Set(["bash", "sh", "zsh", "node", "python", "python3", "py", "pwsh", "powershell", "cmd"]);
+const NOM_DE_DEPLOIEMENT = /^(?:deploy|publish)(?:[-_.][\w.-]*)?$/i;
+export function verbeDeploiement(commande) {
+  const jetons = (String(commande || "").match(/"[^"]*"|'[^']*'|\S+/g) || []).map((j) => j.replace(/^["']|["']$/g, ""));
+  let i = 0;
+  while (i < jetons.length && (/^[A-Za-z_]\w*=/.test(jetons[i]) || /^(?:sudo|time|nohup|command|exec|env)$/i.test(jetons[i]))) i++;
+  const programme = jetons[i];
+  if (!programme) return null;
+  const nom = (j) => j.split(/[\\/]/).pop().replace(/\.(?:exe|cmd|bat)$/i, "");
+  if (PROGRAMMES_DE_LECTURE.has(nom(programme).toLowerCase())) return null;
+  if (NOM_DE_DEPLOIEMENT.test(nom(programme))) return [nom(programme)];
+  let reste = jetons.slice(i + 1);
+  if (INTERPRETES.has(nom(programme).toLowerCase())) {
+    const k = reste.findIndex((j) => !/^-/.test(j));
+    if (k >= 0 && NOM_DE_DEPLOIEMENT.test(nom(reste[k]))) return [nom(reste[k])];
+    reste = k >= 0 ? reste.slice(k + 1) : [];
+  }
+  const verbe = reste.filter((j) => !/^-/.test(j)).slice(0, 3).find((j) => /^(?:deploy|publish)$/i.test(j));
+  return verbe ? [verbe] : null;
+}
 // Une redirection vers un fichier écrit ; vers le néant, un descripteur ou le dossier temporaire, non.
 const REDIRECTION = /(?<![=\-<>])(\d?)>>?\s*("?)([^\s"&|;)]+)/g;
 const OUTILS_LECTURE = new Set(["Explore", "Plan", "claude-code-guide"]);
@@ -334,7 +365,8 @@ export function detecterEffets(segment) {
           if (suppressionTemporaireEnLigne(c)) return null;
           const m = c.match(VERBES_EFFET);
           const fichier = m && VERBES_FICHIER.test(m[0].replace(/^[\s;&|(]+/, "").trim());
-          return m && !(fichier && versTemporaire(c, dansTemp)) ? m : null;
+          if (m && !(fichier && versTemporaire(c, dansTemp))) return m;
+          return verbeDeploiement(c);   // TF-2960 : le verbe de la commande, pas un mot de ses chemins
         }).find(Boolean);
         if (v) effets.push(`commande à effet « ${v[0].trim()} »`);
         // Le contenu d'une chaîne entre guillemets (un `node -e "x > 2"`) n'est pas une redirection ;
@@ -1388,9 +1420,30 @@ const estMarque = (c) => {
     // appelle une fiche datée (E-16, gabarit `gd-fiche-constat-precos`) dont l'en-tête porte `destinataire: humain` : le hook la retenait comme synthèse et AFFICHAGE
     // exigeait d'y retrouver les actions A-N de la restitution, qu'un gabarit de fiche ne porte pas — la restitution ne passait qu'en ajoutant des sélecteurs à la fiche.
     // Un fichier qui déclare `gabarit:` dans son en-tête est un document, jamais une restitution (0 synthèse sur 191 sous output/04-plans/ le déclare, mesuré le 06/11/2026).
-    return !/^gabarit\s*:\s*\S/m.test((/^﻿?---\r?\n([\s\S]*?)\r?\n---/.exec(contenu) || [])[1] || "");
+    if (/^gabarit\s*:\s*\S/m.test((/^﻿?---\r?\n([\s\S]*?)\r?\n---/.exec(contenu) || [])[1] || "")) return false;
+    return estSyntheseDeposable(c, contenu);
   } catch { return false; /* illisible : ce n'est pas un constat sur l'auteur, on passe */ }
 };
+// TF-2959 et TF-2962 (01/12/2026, tri « A2 » du porteur, R-58) — UNE SYNTHÈSE DÉPOSÉE SE RANGE SOUS output\ OU forge\ ET PORTE LES BLOCS DU GABARIT.
+// Le fait, deux fois. (1) `--prejuger` a pris `fidelite/DIFFERENCES.md`, au frontmatter `destinataire: humain`, pour la synthèse déposée et a exigé que l'écran en reprenne
+// décisions, actions et verdict : le fichier n'a ni bloc 3 ni bloc 8. (2) Chez un produit, un point d'étape a été jugé contre un brouillon .md du dossier temporaire de la session
+// (écrit par Write, comme le prescrit `references\NIVEAUX.md` pour un brouillon) : 2 bloquants AFFICHAGE. Le marqueur `destinataire: humain` ne dit ni où ni quoi.
+// LA RÈGLE : le fichier est retenu seulement s'il est rangé sous `output\` ou `forge\` (un segment du chemin ; jamais le dossier `scratchpad` de la session, jamais un brouillon hors
+// de ces dossiers) ET s'il porte le bloc 0 et le bloc 3 ou le bloc 8, reconnus comme `bloc0De`, `bloc3De` et `bloc8De` les reconnaissent à l'écran. Un fichier écarté ne se juge
+// pas : le contrôle AFFICHAGE se tait (« aucune synthèse déposée dans le tour »), plutôt que d'accuser le message d'un texte étranger.
+// NON JUGÉ : la qualité de ces blocs (c'est `oracle-synthese`) ; une synthèse écrite sous un autre dossier que output\ et forge\ n'est plus comparée à l'écran.
+const RANGEE_SOUS_OUTPUT_OU_FORGE = (p) => {
+  const segments = String(p || "").replace(/\\/g, "/").toLowerCase().split("/");
+  return !segments.includes("scratchpad") && (segments.includes("output") || segments.includes("forge"));
+};
+const TITRE_BLOC3 = /(^|\n)#{1,4}\s*\**\s*3[.)]?\s*\**\s*D[ée]cisions?/i;
+const TITRE_BLOC8 = /(^|\n)#{1,4}\s*\**\s*8[.)]?\s*\**\s*(?:Prochaines?\s+)?actions?/i;
+export function portesLesBlocsDuGabarit(contenu) {
+  const corps = String(contenu || "").replace(/^﻿?---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
+  const aBloc0 = bloc0De(corps.replace(/^#[ \t][^\n]*\n?/m, "")).replace(/\s/g, "") !== "";
+  return aBloc0 && (TITRE_BLOC3.test(corps) || TITRE_BLOC8.test(corps));
+}
+const estSyntheseDeposable = (chemin, contenu) => RANGEE_SOUS_OUTPUT_OU_FORGE(chemin) && portesLesBlocsDuGabarit(contenu);
 // TF-1720 (15/10/2026, lot Produit-83 20261014b RT-6) — UN DOCUMENT DE PROJET N'EST JAMAIS LA SYNTHÈSE.
 // Le 14/10 à 18:58, chez un produit, le hook a refusé une restitution préjugée PASS en la comparant à
 // `docs\projet\COMPOSANTS-OPS.md` : « options par défaut nommées : 0 dans le fichier jugé, 1 à l'écran ».

@@ -35,6 +35,10 @@ const ICI = dirname(fileURLToPath(import.meta.url));
 const HOOK = join(ICI, "hook-restitution.mjs");
 const ORACLE = join(ICI, "oracle-synthese.mjs");
 const base = mkdtempSync(join(tmpdir(), "hook-rest-"));
+// TF-2959 et TF-2962 (01/12/2026) : une synthèse déposée se range sous output\ ou forge\ et porte ses blocs 0 et 3 ou 8 ; les fixtures de synthèse le font.
+const OUT_BASE = join(base, "output");
+mkdirSync(OUT_BASE, { recursive: true });
+const MARQUE_BLOCS = "---\ndestinataire: humain\n---\n\nOuverture de la synthèse.\n\n## 3. Décisions\n\nAucune décision ne vous revient.\n";
 const echecs = [];
 // TF-2256 (06/11/2026) : `FORGE_CAS_RESTITUTION=66` (ou `65,66`, `60-66`) ne joue que les tranches de ces numéros de cas — voir
 // `lib-filtre-cas.mjs`. Sans la variable, tout se joue ; avec elle, la recette se dit PARTIELLE et n'écrit jamais son total.
@@ -519,9 +523,9 @@ try {
   // place. Les deux fichiers ne diffèrent que par la POSITION du marqueur : champ, ou mot dans une phrase.
   if (veut(19)) {
     const gabarit = join(base, "RESTITUTION.md");
-    const synthese = join(base, "Marque - Synthese Mandat - Objet - 20260917a.md");
+    const synthese = join(OUT_BASE, "Marque - Synthese Mandat - Objet - 20260917a.md");
     writeFileSync(gabarit, "# Consigne de restitution\n\nLa synthèse naît avec `destinataire: humain` en frontmatter YAML.\n", "utf8");
-    writeFileSync(synthese, "---\ndestinataire: humain\n---\n\n# Synthèse\n", "utf8");
+    writeFileSync(synthese, MARQUE_BLOCS + "\n# Synthèse\n", "utf8");
     const choisi = syntheseDuTour([synthese, gabarit]);   // le gabarit est écrit EN DERNIER, comme le 17/09
     if (choisi !== synthese) echecs.push(`19 : le gabarit qui CITE le marqueur est jugé à la place de la synthèse (${choisi})`);
     if (syntheseDuTour([gabarit]) !== null) echecs.push("19 bis : un fichier qui ne porte le marqueur que dans sa prose est pris pour une synthèse");
@@ -533,11 +537,11 @@ try {
   // longueur de chemin (S42). Le hook ne connaît que les chemins passés aux outils d'écriture ; ce
   // jour-là le repli a tenu parce qu'un seul fichier marqué existait, et rien ne le garantissait.
   if (veut(27, 28, 29)) {
-    const d = join(base, "renomme");
+    const d = join(OUT_BASE, "renomme");
     mkdirSync(d, { recursive: true });
     const ecrit = join(d, "Marque - Synthese Mandat - Un titre tres long qui depasse le plafond - 20260917a.md");
     const renomme = join(d, "Marque - Synthese Mandat - Court - 20260917a.md");
-    writeFileSync(renomme, "---\ndestinataire: humain\n---\n\n# Synthèse renommée\n", "utf8");
+    writeFileSync(renomme, MARQUE_BLOCS + "\n# Synthèse renommée\n", "utf8");
     // `ecrit` n'existe PAS : c'est l'état laissé par un `mv` — le chemin de l'outil d'écriture a
     // disparu, le nouveau n'a jamais transité par un outil.
     if (syntheseDuTour([ecrit]) !== renomme)
@@ -547,7 +551,7 @@ try {
     // 28 — LE CAS QUE LE 17/09 LAISSAIT OUVERT : deux fichiers marqués dans le même dossier. C'est
     // le PLUS RÉCEMMENT MODIFIÉ qui est la synthèse de ce tour, et rien d'autre ne les distingue.
     const vieux = join(d, "Marque - Synthese Mandat - De la veille - 20260916a.md");
-    writeFileSync(vieux, "---\ndestinataire: humain\n---\n\n# Synthèse de la veille\n", "utf8");
+    writeFileSync(vieux, MARQUE_BLOCS + "\n# Synthèse de la veille\n", "utf8");
     const jadis = new Date(Date.now() - 86400000);
     utimesSync(vieux, jadis, jadis);
     if (syntheseDuTour([ecrit]) !== renomme)
@@ -557,7 +561,7 @@ try {
     // 29 — LA BORNE : un chemin écrit qui EXISTE n'ouvre aucune relecture. Sans elle, un tour qui a
     // écrit deux .md dans un dossier plein ferait juger un fichier qu'il n'a pas touché.
     const present = join(d, "Marque - Synthese Mandat - Presente - 20260917b.md");
-    writeFileSync(present, "---\ndestinataire: humain\n---\n\n# Synthèse écrite par l'outil\n", "utf8");
+    writeFileSync(present, MARQUE_BLOCS + "\n# Synthèse écrite par l'outil\n", "utf8");
     if (syntheseDuTour([present]) !== present)
       echecs.push(`29 : un chemin écrit et PRÉSENT n'est plus retenu — la relecture du disque déborde sur un fichier que le tour n'a pas touché, obtenu ${syntheseDuTour([present])}`);
 
@@ -568,13 +572,13 @@ try {
     // restitution PASS sur 51 règles a été refusée sur trois constats d'un texte étranger.
     // Le cas ne dépend pas des dates : la synthèse écrite est ici la plus ANCIENNE des deux, pour
     // qu'un simple tri par date de modification ne suffise pas à le rendre vert.
-    const d30 = join(base, "ecrit-prime");
+    const d30 = join(OUT_BASE, "ecrit-prime");
     mkdirSync(d30, { recursive: true });
     const disparu = join(d30, "Marque - Synthese Mandat - Un brouillon renomme depuis - 20260917r.md");
     const duTour = join(d30, "Marque - Synthese Mandat - Celle du tour - 20260917s.md");
     const anterieure = join(d30, "Marque - Synthese Mandat - Tour anterieur deja restitue - 20260917q.md");
-    writeFileSync(duTour, "---\ndestinataire: humain\n---\n\n# Synthèse du tour\n", "utf8");
-    writeFileSync(anterieure, "---\ndestinataire: humain\n---\n\n# Synthèse d'un tour antérieur\n", "utf8");
+    writeFileSync(duTour, MARQUE_BLOCS + "\n# Synthèse du tour\n", "utf8");
+    writeFileSync(anterieure, MARQUE_BLOCS + "\n# Synthèse d'un tour antérieur\n", "utf8");
     const ilYATroisHeures = new Date(Date.now() - 3 * 3600000);
     utimesSync(duTour, ilYATroisHeures, ilYATroisHeures);
     if (syntheseDuTour([disparu, duTour]) !== duTour)
@@ -589,7 +593,7 @@ try {
   // qui prouve l'invariant — le sceau porte l'état exact que l'oracle vient de juger, et il ne se
   // pose que sur le fichier écrit dans le tour.
   if (veut(31, 32, 33, 34)) {
-    const d31 = join(base, "sceau");
+    const d31 = join(OUT_BASE, "sceau");
     mkdirSync(d31, { recursive: true });
     const JUGEUR = join(ICI, "..", "scripts", "verifier-jugement.mjs");
     const f31 = join(d31, "Marque - Synthese Mandat - Sceau pose sans geste - 20260919a.md");
@@ -2334,7 +2338,7 @@ try {
     const FICHE65 = "---\ndestinataire: humain\nrole_destinataire: le porteur, qui choisit ce que la session traite\ngabarit: gd-fiche-constat-precos\nversion_du_gabarit: 1.0.0\n---\n\n# Actions A-2 et A-3 : constat et préconisations\n\nAucun sélecteur de décision ici.\n";
     const SYNTHESE65 = "---\ndestinataire: humain\n---\n\n" + BON;
     const SANS_REPLI65 = BON.replace("  - si rien n'est décidé : (a) s'applique.\n", "");
-    const PROSE65 = "---\ndestinataire: humain\n---\n\nLe champ `gabarit:` d'une fiche se lit dans son en-tête.\ngabarit: cité en prose, pas en en-tête\n";
+    const PROSE65 = MARQUE_BLOCS + "\nLe champ `gabarit:` d'une fiche se lit dans son en-tête.\ngabarit: cité en prose, pas en en-tête\n";
     const d65 = join(base, "produit-65"); mkdirSync(join(d65, "output"), { recursive: true });
     const fiche65 = join(d65, "output", "Produit - Fiche - Actions A-2 et A-3 detaillees - 20261105b.md");
     const synthese65 = join(d65, "output", "Produit - Note Synthese Run - 20261105c.md");
@@ -2510,9 +2514,9 @@ try {
   // repli a retenu la restitution marquée la plus RÉCENTE du dossier, écrite par une autre session. Le conforme garde le cas de TF-1184 : le même livrable renommé pour tenir S42 (même
   // jeton date-indice) reste retrouvé, même quand la synthèse étrangère est plus récente que lui.
   if (veut(70)) {
-    const d70 = join(base, "repli-borne");
+    const d70 = join(OUT_BASE, "repli-borne");
     mkdirSync(d70, { recursive: true });
-    const MARQUEE = "---\ndestinataire: humain\n---\n\n# Synthèse\n";
+    const MARQUEE = MARQUE_BLOCS + "\n# Synthèse\n";
     const disparu70 = join(d70, "Marque - Synthese Mandat - Un titre tres long qui depasse le plafond - 20261110a.md");
     const etrangere70 = join(d70, "Marque - Synthese Mandat - D'une autre session - 20261110b.md");
     writeFileSync(etrangere70, MARQUEE, "utf8");
@@ -2952,7 +2956,7 @@ try {
     if (existant81.verdict !== "PASS") echecs.push(`81 sexies : un chemin qui existe de nouveau n'est jamais remplacé par le renvoi → attendu PASS sur le lien vers le nom écrit, obtenu ${existant81.verdict}`);
     // La synthèse renommée vers un AUTRE dossier : le repli du dossier ne la voit pas, le renvoi si.
     const synthese81 = join(depot81, "output", "04-plans", "Produit - Synthese Mandat - Essai - 20261123a.md");
-    writeFileSync(synthese81, "---\ndestinataire: humain\n---\n\n# Synthèse\n", "utf8");
+    writeFileSync(synthese81, MARQUE_BLOCS + "\n# Synthèse\n", "utf8");
     const range81 = join(depot81, "output", "04-plans", "old", "Produit - Synthese Mandat - Essai - 20261123a.md");
     const rr81 = spawnSync(process.execPath, [join(ICI, "..", "scripts", "renommer-livrable.mjs"), "--de", synthese81, "--vers", join(depot81, "output", "04-plans", "old") + "/", "--motif", "rangée"], { encoding: "utf8" });
     if (rr81.status !== 0 || !existsSync(range81)) echecs.push(`81 septies : le script n'a pas rangé la synthèse de la fixture : ${rr81.status} ${rr81.stderr}`);
@@ -3299,6 +3303,54 @@ try {
     let o87 = null; try { o87 = JSON.parse(pj87.stdout || "null"); } catch { /* illisible */ }
     if (!(o87?.avertissements_sans_motif || []).includes("SÉLECTEURS") || o87?.affichable !== false)
       echecs.push(`87 quater : --prejuger du brouillon renuméroté → attendu l'avertissement SÉLECTEURS non motivé (affichable: false), obtenu ${pj87.status} ${JSON.stringify(o87).slice(0, 300)}`);
+  }
+
+  // 88 — TF-2959 et TF-2962 (01/12/2026) : UNE SYNTHÈSE DÉPOSÉE SE RANGE SOUS output\ OU forge\ ET PORTE LES BLOCS DU GABARIT. Deux faits. (1) `fidelite/DIFFERENCES.md`
+  // (`destinataire: humain`, ni bloc 3 ni bloc 8) a été prise pour la synthèse par --prejuger, qui a exigé de l'écran décisions, actions et verdict. (2) Chez un produit, un brouillon .md
+  // du dossier temporaire de la session, écrit par Write, a été comparé à un point d'étape : 2 bloquants AFFICHAGE. ROUGES (code d'avant : retenus) : le document sans blocs 3 ni 8,
+  // même rangé sous output\ ; le brouillon du dossier temporaire qui porte tous les blocs ; un fichier hors output\ et forge\ ; un fichier sans bloc 0. VERTS : la synthèse sous output\,
+  // sous forge\, au bloc 8 sans bloc 3 ; --prejuger après un brouillon temporaire n'indique aucune synthèse déposée et ne refuse rien sur AFFICHAGE.
+  if (veut(88)) {
+    const COMPLET88 = MARQUE_BLOCS + "\n## 8. Prochaines actions\n\n- A-1 — `auto_ia` : relire.\n";
+    const dOut = join(OUT_BASE, "synthese-88"); mkdirSync(dOut, { recursive: true });
+    const dForge = join(base, "produit-88", "forge"); mkdirSync(dForge, { recursive: true });
+    const dTemp = join(base, "scratchpad", "session-88"); mkdirSync(dTemp, { recursive: true });
+    const dFidelite = join(base, "fidelite"); mkdirSync(dFidelite, { recursive: true });
+    const synthese88 = join(dOut, "Produit - Synthese Mandat - Objet - 20261201a.md");
+    const forge88 = join(dForge, "Produit - Synthese Mandat - Forge - 20261201b.md");
+    const sansBloc3 = join(dOut, "Produit - Note - Differences - 20261201c.md");
+    const brouillonTemp = join(dTemp, "brouillon-point-d-etape.md");
+    const horsDossiers = join(dFidelite, "Produit - Synthese Mandat - Hors - 20261201d.md");
+    const sansBloc0 = join(dOut, "Produit - Synthese Mandat - Sans ouverture - 20261201e.md");
+    writeFileSync(synthese88, COMPLET88, "utf8"); writeFileSync(forge88, COMPLET88, "utf8");
+    writeFileSync(sansBloc3, "---\ndestinataire: humain\n---\n\n# Différences\n\nLe tableau des écarts de fidélité.\n\n## Écarts\n\n- un écart\n", "utf8");
+    writeFileSync(brouillonTemp, COMPLET88, "utf8"); writeFileSync(horsDossiers, COMPLET88, "utf8");
+    writeFileSync(sansBloc0, "---\ndestinataire: humain\n---\n\n## 3. Décisions\n\nAucune.\n", "utf8");
+    for (const [chemin, attendu, quoi] of [
+      [synthese88, synthese88, "une synthèse sous output\\ qui porte les blocs 0, 3 et 8 n'est plus retenue"],
+      [forge88, forge88, "une synthèse sous forge\\ qui porte les blocs n'est plus retenue"],
+      [sansBloc3, null, "un document marqué `destinataire: humain` sans bloc 3 ni bloc 8 est pris pour la synthèse (le cas de fidelite/DIFFERENCES.md)"],
+      [brouillonTemp, null, "un brouillon du dossier temporaire de la session est pris pour la synthèse déposée"],
+      [horsDossiers, null, "un fichier hors output\\ et forge\\ est pris pour la synthèse déposée"],
+      [sansBloc0, null, "un fichier sans bloc 0 est pris pour la synthèse déposée"],
+    ]) { const o = syntheseDuTour([chemin]); if (o !== attendu) echecs.push(`88 : ${quoi} → attendu ${attendu}, obtenu ${o}`); }
+    if (syntheseDuTour([synthese88, brouillonTemp, sansBloc3]) !== synthese88) echecs.push("88 bis : la synthèse déposée sous output\\ passe derrière un brouillon temporaire et un document sans bloc 3");
+    const solo88 = join(dOut, "Produit - Synthese Mandat - Solo - 20261201f.md");
+    writeFileSync(solo88, MARQUE_BLOCS + "\n## 8. Prochaines actions\n\nAucune action.\n", "utf8");
+    if (syntheseDuTour([solo88]) !== solo88) echecs.push("88 ter : un bloc 8 sans bloc 3 ne suffit plus — le contrôle accepte l'un OU l'autre");
+    // --prejuger après un tour qui n'a écrit qu'un brouillon dans le dossier temporaire : aucune synthèse déposée, aucun refus AFFICHAGE.
+    const t88 = join(base, "tour-88.jsonl");
+    writeFileSync(t88, [
+      { type: "user", message: { role: "user", content: "où en est le lot ?" } },
+      { type: "assistant", message: { role: "assistant", content: [{ type: "tool_use", name: "Write", input: { file_path: brouillonTemp } }] } },
+      { type: "user", message: { role: "user", content: [{ type: "tool_result", content: "ok" }] } },
+      { type: "assistant", message: { role: "assistant", content: [{ type: "text", text: "Point d'étape." }] } },
+    ].map((e) => JSON.stringify(e)).join("\n") + "\n", "utf8");
+    const b88 = join(base, "brouillon-88.md"); writeFileSync(b88, BON, "utf8");
+    const pj88 = spawnSync(process.execPath, [HOOK, "--prejuger", b88, "--transcript", t88], { encoding: "utf8", env: ENV_SANS_SESSION });
+    let o88 = null; try { o88 = JSON.parse(pj88.stdout || "null"); } catch { /* illisible */ }
+    if (o88?.synthese_deposee !== null || (o88?.bloquants || []).some((x) => /^AFFICHAGE/.test(x)))
+      echecs.push(`88 quater : --prejuger après un brouillon du dossier temporaire → attendu aucune synthèse déposée et aucun refus AFFICHAGE, obtenu ${JSON.stringify(o88).slice(0, 300)}`);
   }
 } catch (e) { echecs.push(`harnais : ${String(e).slice(0, 200)}`); }
 finally { try { rmSync(base, { recursive: true, force: true }); } catch { /* toléré */ } }

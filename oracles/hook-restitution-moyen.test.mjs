@@ -120,6 +120,15 @@ try {
     // TF-2688 (22/11/2026) : une adresse qui FINIT par `-d` suivie d'une espace n'est pas l'option `-d` de curl (le cas : `…/page-d -o f`, lu comme un POST).
     outil("Bash", { command: `curl -s https://example.com/page-d -o "$TEMP/p.html"` }),
     outil("Bash", { command: `curl -sL https://example.com/kebab-d | head -5` }),
+    // TF-2960 (01/12/2026) : un mot `deploy` ou `publish` d'un CHEMIN ou d'un motif de recherche n'est pas le verbe de la commande (le cas : ls, grep, sed et git check-ignore sur deploy/railway).
+    outil("Bash", { command: "ls deploy/railway" }),
+    outil("Bash", { command: "grep -rn deploy src | head -5" }),
+    outil("Bash", { command: "sed -n '1,20p' deploy/railway/README.md" }),
+    outil("Bash", { command: "git check-ignore -v deploy/railway/.env.production" }),
+    outil("Bash", { command: "git log --oneline --grep publish -5" }),
+    outil("Bash", { command: "cat deploy/railway.toml && rg publish docs/" }),
+    outil("Bash", { command: "node oracles/hook-restitution.mjs --prejuger deploy-note.md" }),
+    outil("Bash", { command: "echo deploy" }),
   ];
   const e0 = detecterEffets(epargnes);
   check("4 détecteur : temporaire, néant, flèche, Explore, lecture connectée → aucun effet", e0.length === 0, e0.join(" ; "));
@@ -152,11 +161,20 @@ try {
     // TF-2688 : le remède ne rend pas muet le vrai `-d` — l'option de données, seule ou après d'autres options, reste une écriture distante.
     [outil("Bash", { command: "curl -s -d 'a=1' https://example.com/api" }), /curl -s -d/],
     [outil("Bash", { command: "curl https://example.com/page-d -d 'a=1'" }), /curl https:\/\/example\.com\/page-d -d/],
+    // TF-2960 : le remède ne rend pas muet le verbe — programme, script d'un interpréteur ou sous-commande restent des effets.
+    [outil("Bash", { command: "npm run deploy" }), /deploy/],
+    [outil("Bash", { command: "vercel deploy --prod" }), /deploy/],
+    [outil("Bash", { command: "supabase functions deploy envoyer" }), /deploy/],
+    [outil("Bash", { command: "bash scripts/deploy.sh" }), /deploy\.sh/],
+    [outil("Bash", { command: "./deploy.sh" }), /deploy\.sh/],
+    [outil("Bash", { command: "NODE_ENV=production wrangler deploy" }), /deploy/],
+    [outil("Bash", { command: "ls deploy/railway && vercel deploy" }), /deploy/],
+    [outil("Bash", { command: "gh workflow run deploy.yml" }), /gh workflow run/],
   ];
   // TF-2648 : le MÊME jeu par le relevé que le hook de fin de tour joue, `git -C <dossier>` compris (`GIT_A_OPTIONS`).
   const parRelevé = (cmd) => ecrituresDuTour([outil("Bash", { command: cmd })]);
-  for (const cmd of ["git -C /c/dev/x tag --sort=-creatordate", "git -C /c/dev/x tag --contains HEAD | head -3", `curl -sL -o "$TEMP/p.html" https://example.com/q`, "git tag --sort=-creatordate | head -10"])
-    check(`4 relevé (TF-2648) : « ${cmd} » est une lecture`, parRelevé(cmd).length === 0, parRelevé(cmd).join(" ; "));
+  for (const cmd of ["git -C /c/dev/x tag --sort=-creatordate", "git -C /c/dev/x tag --contains HEAD | head -3", `curl -sL -o "$TEMP/p.html" https://example.com/q`, "git tag --sort=-creatordate | head -10", "ls deploy/railway", "grep -rn deploy src | head -3", "sed -n '1,9p' deploy/railway/README.md", "git check-ignore -v deploy/railway/.env.production"])
+    check(`4 relevé (TF-2648, TF-2960) : « ${cmd} » est une lecture`, parRelevé(cmd).length === 0, parRelevé(cmd).join(" ; "));
   for (const cmd of ["git -C /c/dev/x tag -d v1", "git -C /c/dev/x tag v2", "git -C /c/dev/x tag --sort=-creatordate -D v1"])
     check(`4 relevé (TF-2648) : « ${cmd} » reste un effet`, parRelevé(cmd).length === 1 && /git tag/.test(parRelevé(cmd)[0]), parRelevé(cmd).join(" ; ") || "aucun effet");
   for (const [o, re] of releves) {

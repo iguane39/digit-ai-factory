@@ -23,10 +23,12 @@ const check = (nom, fn) => {
   catch (e) { console.error(`  [FAIL] ${nom} — ${e.message}`); fail++; }
 };
 const T = mkdtempSync(join(tmpdir(), "hook-sel-"));
-const MARQUE = "---\ndestinataire: humain\n---\n\n# x\n";
-const analyse = join(T, "ANALYSE-L99-PROMPT-CONSOLE-20260902.md");
-const synthese = join(T, "Produit - Synthese Mandat - Console - 20260902a.md");
-const restitution = join(T, "RESTITUTION-20260902.md");
+// TF-2959 et TF-2962 (01/12/2026) : la synthèse déposée se range sous output\ et porte ses blocs 0 et 3 ou 8 ; les fixtures le font.
+const MARQUE = "---\ndestinataire: humain\n---\n\nOuverture.\n\n## 3. Décisions\n\nAucune.\n";
+mkdirSync(join(T, "output"), { recursive: true });
+const analyse = join(T, "output", "ANALYSE-L99-PROMPT-CONSOLE-20260902.md");
+const synthese = join(T, "output", "Produit - Synthese Mandat - Console - 20260902a.md");
+const restitution = join(T, "output", "RESTITUTION-20260902.md");
 const note = join(T, "note.md");
 for (const f of [analyse, synthese, restitution]) writeFileSync(f, MARQUE, "utf8");
 writeFileSync(note, "# sans marqueur\n", "utf8");
@@ -50,8 +52,8 @@ check("aucun fichier marqué → null (la règle ne réclame pas un fichier)", (
 // TF-1720 (15/10/2026) — le cas du 14/10 chez un produit : un document de projet marqué par son
 // gabarit, écrit dans le tour, sans synthèse nommée. Il n'est plus retenu ; le repli hors de
 // `docs\projet\` garde son rôle, et une synthèse nommée l'emporte toujours.
-mkdirSync(join(T, "docs", "projet"), { recursive: true });
-const composants = join(T, "docs", "projet", "COMPOSANTS-OPS.md");
+mkdirSync(join(T, "output", "docs", "projet"), { recursive: true });
+const composants = join(T, "output", "docs", "projet", "COMPOSANTS-OPS.md");
 writeFileSync(composants, MARQUE, "utf8");
 check("rouge → vert (TF-1720) : un document de projet marqué par son gabarit n'est pas jugé à la place de la restitution", () => {
   const r = syntheseDuTour([note, composants]);
