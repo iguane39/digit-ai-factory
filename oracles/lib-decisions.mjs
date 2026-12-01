@@ -408,21 +408,25 @@ export function lireRegistreCommun(produit) {
  * y portent (`git show <amont>:<fichier>`, sans toucher à l'arbre). `fetch: false` (ou FORGE_SANS_FETCH=1) lit l'état local de la branche amont sans l'actualiser : il peut dater.
  * Rend { disponible, raison?, ref, fetch, retard, max, numeros }. Sans branche amont (dépôt sans origine, branche locale) : disponible false, max 0 — le calcul reste celui d'avant.
  */
-export function numerosDeLOrigine(produit, { fetch = process.env.FORGE_SANS_FETCH !== "1", delaiMs = 20_000 } = {}) {
+export function numerosDeLOrigine(produit, { fetch = process.env.FORGE_SANS_FETCH !== "1", delaiMs = 20_000, etape = () => {} } = {}) {
   // TF-2953 (01/12/2026) : GIT_TERMINAL_PROMPT=0 ne ferme que l'invite du terminal ; le gestionnaire d'identifiants de Git pour Windows ouvre sa propre fenêtre
   // (« User canceled authentication », puis ETIMEDOUT le 30/11/2026) tant que GCM_INTERACTIVE n'est pas « never ».
   const env = { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never" }; for (const k of ["GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"]) delete env[k];
   const git = (...args) => spawnSync("git", args, { encoding: "utf8", cwd: produit, env, timeout: delaiMs });
   const vide = (raison) => ({ disponible: false, raison, ref: null, fetch: null, retard: null, max: 0, numeros: new Set() });
+  etape("origine : lecture de la branche amont (git rev-parse @{u})");
   const amont = git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}");
   if (amont.error) return vide(`git introuvable ou illisible (${amont.error.code || amont.error.message})`);
   if (amont.status !== 0) return vide("aucune branche amont (dépôt sans origine, ou branche locale) : le numéro ne tient compte que de l'arbre");
   const ref = String(amont.stdout).trim();
   let fetchDit = fetch ? null : "non joué (FORGE_SANS_FETCH ou --sans-fetch) : l'état de la branche amont peut dater";
   if (fetch) {
+    etape(`origine : git fetch ${ref.split("/")[0]} (${delaiMs / 1000} s au plus, sans fenêtre d'identifiants)`);
     const f = git("fetch", "--quiet", ref.split("/")[0]);
+    etape(`origine : fetch ${f.status === 0 ? "fait" : "ÉCHOUÉ"}`);
     fetchDit = f.status === 0 ? "fait" : `ÉCHOUÉ (${String(f.stderr || f.error?.message || `sortie ${f.status}`).trim().slice(0, 120)}) : l'état de la branche amont peut dater`;
   }
+  etape(`origine : retard de l'arbre et ledger de ${ref} (git rev-list, git show)`);
   const retard = Number(String(git("rev-list", "--count", `HEAD..${ref}`).stdout).trim());
   const numeros = new Set();
   for (const f of ["forge/ledger.jsonl", HORS_RUN_FICHIER]) {
@@ -484,11 +488,11 @@ export function prochainChezProduit({ produit, plancher = 0, origine = numerosDe
 
 /** Réserve le prochain numéro libre chez un produit et l'inscrit à son `forge\ledger.jsonl`, par l'écrivain du produit, sous un verrou propre à la réservation.
  *  Depuis TF-1911 : le numéro se calcule aussi sur le registre commun du poste, où la réservation s'inscrit AVANT le ledger, sous le verrou de ce registre. */
-export function reserverChezProduit({ produit, question, plancher = 0, racineParc, ecrivain = null, fetch }) {
+export function reserverChezProduit({ produit, question, plancher = 0, racineParc, ecrivain = null, fetch, etape = () => {} }) {
   const q = controlerQuestion(question);
   if (!q.ok) throw new Error(q.raison);
   // TF-2694 : le ledger de l'origine relève le plancher (relevé avant les verrous : un `git fetch` ne se joue pas verrou pris).
-  const origine = numerosDeLOrigine(produit, fetch === undefined ? {} : { fetch });
+  const origine = numerosDeLOrigine(produit, { ...(fetch === undefined ? {} : { fetch }), etape });
   const ledger = join(produit, "forge", "ledger.jsonl");
   // TF-2223 : hors run (aucun ledger de run), la réservation s'inscrit au journal hors run, sans écrivain de ledger — ledger.mjs refuse
   // d'ouvrir un journal autrement que par run_open. Le prochain lot de retours le compile.
@@ -497,7 +501,8 @@ export function reserverChezProduit({ produit, question, plancher = 0, racinePar
   if (!horsRun && !w) throw new Error("écrivain du ledger introuvable : ni forge/ledger.py chez le produit, ni ledger.mjs de forge-agents sous la racine du parc (node bootstrap.mjs --pull dans le pilot)");
   const g = dossierGitCommun(produit);
   const fichierCommun = g.ok ? join(g.dossier, REGISTRE_COMMUN_NOM) : null;
-  const section = () => reserverSousVerrous({ produit, q, plancher: Math.max(plancher, origine.max), w, ledger, fichierCommun, horsRun });
+  const section = () => { if (fichierCommun) etape("verrou du registre commun pris"); return reserverSousVerrous({ produit, q, plancher: Math.max(plancher, origine.max), w, ledger, fichierCommun, horsRun, etape }); };
+  if (fichierCommun) etape(`verrou du registre commun : prise (${(VERROU_COMMUN.essais * VERROU_COMMUN.pauseMs) / 1000} s au plus)`);
   // Le verrou du registre commun est pris EN PREMIER, celui du produit ensuite : toujours dans cet ordre, donc sans interblocage.
   const r = fichierCommun ? sousVerrou(fichierCommun + ".lock", section, VERROU_COMMUN) : section();
   const resume = { ref: origine.ref, fetch: origine.fetch, retard: origine.retard, plus_grand: origine.max, ...(origine.raison ? { raison: origine.raison } : {}) };
@@ -519,15 +524,18 @@ function ecrireHorsRun(produit, entree) {
   });
 }
 
-function reserverSousVerrous({ produit, q, plancher, w, ledger, fichierCommun, horsRun = false }) {
+function reserverSousVerrous({ produit, q, plancher, w, ledger, fichierCommun, horsRun = false, etape = () => {} }) {
   // Verrou PROPRE à la réservation : ceux de `ledger.py` et de `ledger.mjs` (`<ledger>.lock`) sont pris par l'écrivain lui-même, dans la section qui suit.
+  etape("verrou du produit (forge/decisions.lock) : prise");
   return sousVerrou(join(produit, "forge", "decisions.lock"), () => {
+    etape("numérotation : ledger, registre commun, numéros déjà affichés (forge/ et output/)");
     const avant = numerosDuLedger(produit);
     const commun = fichierCommun ? lireRegistrePilot(fichierCommun) : { max: 0 };
     const n = Math.max(avant.max, commun.max, numerosAffiches(produit).max, plancher) + 1;
     const id = "D-" + n;
     const decisions = { [id]: q.question };
     if (fichierCommun) {
+      etape("inscription au registre commun du poste");
       // Le registre commun d'abord : si l'écrivain du ledger refuse ensuite, le numéro reste pris (un trou n'est pas une erreur) ; l'inverse laisserait un numéro affiché et libre.
       const entree = { type: "decision", n, question: q.question, date: aujourdhui(), ts: new Date().toISOString(), ...session(null), arbre: resolve(produit), origine: "reservation" };
       const contenu = existsSync(fichierCommun) ? readFileSync(fichierCommun, "utf8") : "";
@@ -535,11 +543,13 @@ function reserverSousVerrous({ produit, q, plancher, w, ledger, fichierCommun, h
     }
     let r;
     if (horsRun) {
+      etape("inscription au journal hors run (forge/hors-run.jsonl)");
       const journal = ecrireHorsRun(produit, { type: "question_humain", champs: { decisions_posees: decisions, reservee_par: "reserver-decision.mjs" } });
       const apres = numerosDuLedger(produit);
       if (!apres.numeros.has(String(n))) throw new Error(`${id} n'apparaît pas au journal hors run après l'écriture : l'inscription n'est pas prouvée`);
       return { id, n, question: q.question, registre: journal, ecrit_par: "reserver-decision.mjs (journal hors run, aucun ledger de run)" };
     }
+    etape(`écrivain du ledger (${w.sorte === "python" ? "python forge/ledger.py : démarrage de l'interpréteur compris" : "node ledger.mjs"})`);
     if (w.sorte === "python") {
       r = spawnSync("python", [w.chemin, "question_humain", "--decisions_posees", JSON.stringify(decisions), "--reservee_par", "reserver-decision.mjs"], { encoding: "utf8", env: { ...process.env, PYTHONUTF8: "1" }, cwd: produit });
     } else {
@@ -549,6 +559,7 @@ function reserverSousVerrous({ produit, q, plancher, w, ledger, fichierCommun, h
       finally { try { unlinkSync(payload); } catch { /* déjà absent */ } }
     }
     if (r.status !== 0) throw new Error(`l'écrivain du ledger (${w.sorte}) a refusé l'inscription (exit ${r.status})${fichierCommun ? ` ; ${id} reste pris au registre commun du poste, un trou n'est pas une erreur` : ""} : ${(r.stderr || r.stdout || "").trim().slice(0, 300)}`);
+    etape("relecture du ledger : preuve de l'inscription");
     const apres = numerosDuLedger(produit);
     if (!apres.numeros.has(String(n))) throw new Error(`${id} n'apparaît pas au ledger après l'écriture : l'inscription n'est pas prouvée`);
     return { id, n, question: q.question, registre: ledger, ecrit_par: w.sorte === "python" ? "forge/ledger.py du produit" : "ledger.mjs de forge-agents" };

@@ -27,6 +27,13 @@
  *   Options : --produit <dossier> (désigne le produit sans y être), --sans-fetch, --depuis <N> (le prochain numéro dépasse N : plancher quand le produit
  *   a déjà affiché des numéros que son ledger ne nomme pas), --registre-pilot <fichier> (essais).
  *
+ * DURÉE ATTENDUE ET ÉTAPES (TF-2947, 01/12/2026). Une réservation chez un produit dure de 1 à 10 secondes : mesurée le 01/12/2026 sur un clone du produit
+ * Produit-64 (ledger de 40 entrées, 4,7 s sans fetch, 6,5 s avec) et sur une copie du plus gros ledger du client (1 161 entrées : 0,8 s), machine chargée.
+ * Le 30/11/2026 une réservation en a pris environ 120, avec `--sans-fetch` aussi : la lenteur ne s'est pas reproduite, sa cause reste inconnue (candidats
+ * restants : le `git fetch` du distant Azure, le verrou d'une autre session — 40 s au plus —, la charge du poste). Chaque étape s'écrit donc sur la
+ * SORTIE D'ERREUR avec le temps écoulé (« [reserver-decision +12.3 s] écrivain du ledger… ») : la dernière ligne vue dit où l'outil attend. La sortie
+ * standard reste UNE ligne JSON. Au pilot, la réservation est instantanée et ne dit rien.
+ *
  * Sortie : une ligne JSON { reserve: "D-34", question, registre, ... } ; exit 0 = numéro inscrit, 1 = refus (message), 2 = usage.
  * Le libellé réservé est celui qu'on AFFICHE : « > **D-34 — <cette question>** ». Le contrôle RÉSERVATION du hook de fin de tour
  * (oracles/hook-restitution.mjs) compare le sens, par les mots, et refuse une D-N absente du registre ou prise pour une autre question.
@@ -64,6 +71,12 @@ if (!produit && !estAuPilot(cwd) && !valeur("--registre-pilot"))
 const plancher = Number(valeur("--depuis")) || 0;
 // TF-2694 : chez un produit, le ledger de l'ORIGINE compte pour le prochain numéro ; `--sans-fetch` lit la branche amont sans l'actualiser.
 const sansFetch = args.includes("--sans-fetch");
+// TF-2947 : chez un produit, chaque étape s'écrit sur stderr avec le temps écoulé ; la durée attendue ouvre la série.
+const DEBUT = Date.now();
+const etape = produit
+  ? (texte) => process.stderr.write(`[reserver-decision +${((Date.now() - DEBUT) / 1000).toFixed(1)} s] ${texte}\n`)
+  : () => {};
+if (produit && !args.includes("--verifier")) etape(`durée attendue : 1 à 10 s (jusqu'à 20 s de plus si le distant ne répond pas, 40 s si une autre session tient le verrou) ; la dernière étape affichée dit où l'outil attend`);
 const avertissementRetard = (o) => (o && o.retard > 0 ? { avertissement: `l'arbre est en retard de ${o.retard} commit(s) sur ${o.ref} : le numéro tient compte du ledger de l'origine (D-${o.plus_grand} au plus haut), mais le seq de l'entrée vient de l'arbre local et peut se heurter à celui de l'origine à la fusion` } : {});
 
 try {
@@ -87,7 +100,7 @@ try {
   }
   if (args.includes("--prochain")) {
     if (produit) {
-      const p = prochainChezProduit({ produit, plancher, origine: numerosDeLOrigine(produit, sansFetch ? { fetch: false } : {}) });
+      const p = prochainChezProduit({ produit, plancher, origine: numerosDeLOrigine(produit, { ...(sansFetch ? { fetch: false } : {}), etape }) });
       const origine = { ref: p.origine.ref, fetch: p.origine.fetch, retard: p.origine.retard, plus_grand: p.origine.max, ...(p.origine.raison ? { raison: p.origine.raison } : {}) };
       sortie({ outil: "reserver-decision --prochain", cible: "produit", prochain: "D-" + p.n, ledger: p.ledger.fichier, registre_commun: p.commun.fichier, origine, ...avertissementRetard(origine), ecrit: false }, 0);
     }
@@ -104,9 +117,10 @@ try {
   }
   if (!question) sortie({ outil: "reserver-decision", verdict: "ERREUR", message: "--question \"<la question posée ?>\" est exigée" }, 2);
   const r = produit
-    ? reserverChezProduit({ produit, question, plancher, ...(sansFetch ? { fetch: false } : {}) })
+    ? reserverChezProduit({ produit, question, plancher, etape, ...(sansFetch ? { fetch: false } : {}) })
     : reserverAuPilot({ question, fichier: registrePilot, plancher });
   // TF-2704 : les décisions déjà tranchées du même objet se relisent avant d'écrire les options ; une option qu'une réponse a retirée ne se repropose pas sans motif écrit.
+  etape("décisions voisines déjà tranchées (lecture du ledger)");
   const voisines = decisionsVoisinesTranchees({ question: r.question, produit, registre: registrePilot }).filter((v) => v.id !== r.id);
   sortie({ outil: "reserver-decision", verdict: "PASS", reserve: r.id, n: r.n, cible: produit ? "produit" : "pilot", question: r.question, registre: r.registre, ecrit_par: r.ecrit_par,
     ...(produit ? { registre_commun: r.registre_commun, origine: r.origine, ...avertissementRetard(r.origine), ...(r.registre_commun_indisponible ? { registre_commun_indisponible: r.registre_commun_indisponible } : {}) } : {}),

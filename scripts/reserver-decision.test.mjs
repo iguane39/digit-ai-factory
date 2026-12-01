@@ -405,6 +405,28 @@ try {
     att(rp.code === 0 && rp.o?.reserve === "D-13" && vp.length === 1 && vp[0].id === "D-12" && /pas de clé d'API/.test(vp[0].reponse),
       `12 : chez un produit, la décision D-12 répondue au ledger doit être nommée avec le texte de sa réponse, obtenu ${rp.code} ${JSON.stringify(rp.o || rp.brut).slice(0, 400)}`);
   }
+  // 13 — TF-2947 (01/12/2026) : UNE RÉSERVATION CHEZ UN PRODUIT A MIS ~2 MINUTES LE 30/11 SANS RIEN DIRE. La lenteur ne s'est pas reproduite (0,8 à 6,5 s mesurées) ; l'outil écrit donc
+  // chaque étape sur stderr avec le temps écoulé, et dit la durée attendue en tête. ROUGE (code d'avant) : stderr vide. VERTS : la durée attendue ouvre la série, les étapes arrivent dans l'ordre,
+  // la sortie standard reste UNE ligne JSON, un `--prochain` chez un produit dit aussi son étape d'origine, et au pilot rien ne s'écrit sur stderr.
+  {
+    const p = join(base, "produit-etapes");
+    mkdirSync(join(p, "forge", "retours"), { recursive: true });
+    spawnSync("git", ["init", "-q"], { cwd: p });
+    const brut = (args, cwd = base) => spawnSync(process.execPath, [OUTIL, ...args], { encoding: "utf8", cwd });
+    const r = brut(["--question", "Faut-il afficher l'étape en cours de la réservation ?", "--produit", p]);
+    const e = r.stderr.split("\n").filter(Boolean);
+    const rang = (re) => e.findIndex((l) => re.test(l));
+    att(r.status === 0 && r.stdout.trim().split("\n").length === 1 && JSON.parse(r.stdout).reserve === "D-1", `13 : la sortie standard doit rester UNE ligne JSON qui réserve D-1, obtenu ${r.status} ${r.stdout.slice(0, 160)}`);
+    att(e.length > 0 && /^\[reserver-decision \+\d+\.\d s\] durée attendue : 1 à 10 s/.test(e[0]), `13 : la première ligne de stderr doit dire la durée attendue, obtenu « ${e[0]} »`);
+    const ordre = [/origine : lecture de la branche amont/, /verrou du registre commun : prise/, /verrou du registre commun pris/, /verrou du produit/, /numérotation/, /inscription au registre commun/, /inscription au journal hors run/, /décisions voisines/];
+    const rangs = ordre.map(rang);
+    att(rangs.every((x, i) => x >= 0 && (i === 0 || x > rangs[i - 1])), `13 : les étapes doivent s'écrire dans l'ordre (origine, verrous, numérotation, inscription, relecture), rangs ${rangs.join(",")} sur « ${e.join(" | ").slice(0, 400)} »`);
+    att(/décisions voisines/.test(e[e.length - 1] || ""), `13 : la dernière étape doit être la lecture des décisions voisines, obtenu « ${e[e.length - 1]} »`);
+    const sf = brut(["--prochain", "--produit", p, "--sans-fetch"]);
+    att(sf.status === 0 && /durée attendue/.test(sf.stderr) && /origine : lecture de la branche amont/.test(sf.stderr) && JSON.parse(sf.stdout).prochain === "D-2", `13 : --prochain chez un produit doit dire sa durée et son étape d'origine, obtenu ${sf.status} « ${sf.stderr.slice(0, 200)} »`);
+    const pilote = brut(["--prochain", "--registre-pilot", nouveauRegistre("registre-13.jsonl")]);
+    att(pilote.status === 0 && pilote.stderr === "", `13 : au pilot, rien ne doit s'écrire sur stderr, obtenu « ${pilote.stderr.slice(0, 160)} »`);
+  }
   att(empreinte(REGISTRE_PILOT) === empreintePilot, "9 : le registre du pilot a été modifié par la recette (elle ne doit jamais l'écrire)");
 } catch (e) { echecs.push(`harnais : ${String(e).slice(0, 240)}`); }
 finally { try { rmSync(base, { recursive: true, force: true }); } catch { /* toléré */ } }
