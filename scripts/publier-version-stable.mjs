@@ -29,7 +29,7 @@ import { join, dirname, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { depotsDuParc, versionSuivante, plusRecente, dossierCanal, journaliser, racineDuPoste, adresseDe } from "./lib-canal-stable.mjs";
+import { depotsDuParc, versionSuivante, plusRecente, dossierCanal, journaliser, racineDuPoste, adresseDe, MOTIF_VERSION } from "./lib-canal-stable.mjs";
 import { versionsPubliees } from "./canal-stable.mjs";
 import { PILOT } from "./lib-parc.mjs";
 
@@ -37,7 +37,12 @@ const ICI = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
 const publier = args.includes("--publier");
-if (!publier && !args.includes("--essai")) { console.error("usage : node scripts/publier-version-stable.mjs --essai | --publier [--racine <dossier>] [--garder-candidat]"); process.exit(2); }
+// `--reprendre <version>` achève une publication interrompue (un envoi refusé, mesuré le 01/12/2026 : la porte de
+// publication a refusé le tag d'une forge pour un nom de produit) : un dépôt qui porte déjà le tag au distant garde ce
+// commit, les autres prennent leur origin/main ; P1 se rejoue ; P2 se reprend du rapport enregistré si le pilot n'a pas
+// changé de commit, puisqu'elle juge la recette du pilot.
+const reprendre = opt("--reprendre");
+if (!publier && !args.includes("--essai")) { console.error("usage : node scripts/publier-version-stable.mjs --essai | --publier [--reprendre stable-AAAAMMJJx] [--racine <dossier>] [--garder-candidat]"); process.exit(2); }
 const racine = resolve(opt("--racine") || racineDuPoste(resolve(ICI, "..")));
 const GO = "D-262 (a) du 01/12/2026 : les produits utilisent une version stable publiée (tag et release GitHub)";
 const t0 = Date.now();
@@ -53,19 +58,24 @@ const echouer = (m, extra = []) => { console.log(`[FAIL] ${m}`); for (const x of
 // 1. L'état publié de chaque dépôt -------------------------------------------------------------
 const depots = depotsDuParc();
 const shas = {};
+const dejaPublies = new Set();
 for (const d of depots) {
   const rep = join(racine, d.nom);
   if (!existsSync(join(rep, ".git"))) echouer(`${d.nom} absent de ${racine} : la version doit couvrir le pilot et les 13 forges`);
   const f = git(["fetch", "--quiet", "--tags", "origin"], rep);
   if (f.status !== 0) echouer(`${d.nom} : fetch refusé (${f.err.slice(0, 160)})`);
+  const t = reprendre ? git(["ls-remote", "--tags", "--refs", "origin", `refs/tags/${reprendre}`], rep).out.split(/\s+/)[0] : "";
+  if (t) { shas[d.nom] = t; dejaPublies.add(d.nom); continue; }
   const s = git(["rev-parse", "origin/main"], rep);
   if (s.status !== 0) echouer(`${d.nom} : origin/main introuvable`);
   shas[d.nom] = s.out;
 }
-const publiees = versionsPubliees({ racine }) || [];
+const publiees = (versionsPubliees({ racine }) || []).filter((v) => v !== reprendre);
 const precedente = plusRecente(publiees);
-const version = versionSuivante(publiees);
-dire(`candidat ${version} : ${depots.length} dépôts à leur origin/main ; version stable précédente : ${precedente || "aucune"}`);
+if (reprendre && !MOTIF_VERSION.test(reprendre)) echouer(`--reprendre : nom de version invalide (${reprendre})`);
+const version = reprendre || versionSuivante(publiees);
+const fichierPublication = join(dossierCanal(racine), `publication-${version}.json`);
+dire(`candidat ${version} : ${depots.length} dépôts${reprendre ? `, dont ${dejaPublies.size} déjà au tag (${[...dejaPublies].join(", ") || "aucun"})` : " à leur origin/main"} ; version stable précédente : ${precedente || "aucune"}`);
 
 // 2. Le candidat, dans un dossier jetable --------------------------------------------------------
 const base = mkdtempSync(join(tmpdir(), "candidat-stable-"));
@@ -98,9 +108,17 @@ const p1ok = Boolean(r1 && r1.controles.every((c) => c.ok !== false || HORS_PORT
 const p1rouges = r1 ? r1.controles.filter((c) => c.ok === false && !HORS_PORTE.has(c.quoi)).map((c) => `${c.quoi} : ${c.detail}`.slice(0, 220)) : [`sortie illisible (exit ${p1.status}) : ${(p1.out + p1.err).slice(0, 200)}`];
 dire(`P1 installabilité : ${p1ok ? "verte" : "ROUGE"}${r1 ? ` (${r1.controles.filter((c) => c.ok).length}/${r1.controles.filter((c) => c.ok !== null).length} contrôles verts)` : ""}`);
 
-const p2 = lancer(process.execPath, [join(cand, PILOT, "oracles", "self-tests.mjs")], { cwd: join(cand, PILOT), env: envCand });
-const sortie2 = p2.out + "\n" + p2.err;
-const echecs = sortie2.split(/\r?\n/).filter((l) => /^\s*\[ECHEC\s*\]/.test(l)).map((l) => l.trim().replace(/\s+/g, " ").slice(0, 160));
+let enregistre = null;
+try { enregistre = JSON.parse(readFileSync(fichierPublication, "utf8")); } catch { /* aucune porte enregistrée pour cette version */ }
+const p2Repris = Boolean(reprendre && enregistre && enregistre.shas && enregistre.shas[PILOT] === shas[PILOT] && enregistre.p2);
+let echecs;
+if (p2Repris) {
+  echecs = enregistre.p2.liste;
+  dire(`P2 reprise du rapport enregistré (${fichierPublication}) : le pilot est au même commit ${shas[PILOT].slice(0, 8)}`);
+} else {
+  const p2 = lancer(process.execPath, [join(cand, PILOT, "oracles", "self-tests.mjs")], { cwd: join(cand, PILOT), env: envCand });
+  echecs = (p2.out + "\n" + p2.err).split(/\r?\n/).filter((l) => /^\s*\[ECHEC\s*\]/.test(l)).map((l) => l.trim().replace(/\s+/g, " ").slice(0, 160));
+}
 let reference = null;
 if (precedente) {
   const v = lancer("gh", ["release", "view", precedente, "-R", adresseDe(PILOT, { racine }).replace(/^https:\/\/github\.com\//, "").replace(/\.git$/, ""), "--json", "body", "-q", ".body"]);
@@ -129,10 +147,18 @@ if (!publier) {
 }
 
 // 4. Publication : tags, envoi vérifié, release --------------------------------------------------
+// Le rapport de la porte s'enregistre AVANT l'envoi : une publication interrompue se reprend sans rejouer P2.
+mkdirSync(dossierCanal(racine), { recursive: true });
+writeFileSync(fichierPublication, JSON.stringify(rapport, null, 1), "utf8");
 const journalEnvoi = join(base, "envoi.log");
-for (const d of depots) {
+// Le pilot en DERNIER : les postes lisent les versions aux tags du pilot, qui n'en porte donc un qu'une fois les
+// 13 forges servies. Une publication interrompue ne montre jamais une version incomplète.
+for (const d of [...depots.filter((x) => x.nom !== PILOT), ...depots.filter((x) => x.nom === PILOT)]) {
   const rep = join(racine, d.nom);
-  const t = git(["tag", version, shas[d.nom]], rep);
+  if (dejaPublies.has(d.nom)) { dire(`${d.nom} : ${version} déjà publié sur ${shas[d.nom].slice(0, 8)}`); continue; }
+  const local = git(["rev-parse", "--verify", "--quiet", `refs/tags/${version}^{commit}`], rep).out;
+  if (local && local !== shas[d.nom]) git(["tag", "-d", version], rep);   // tag local d'un essai interrompu, jamais envoyé
+  const t = local === shas[d.nom] ? { status: 0 } : git(["tag", version, shas[d.nom]], rep);
   if (t.status !== 0) echouer(`${d.nom} : tag ${version} non posé (${t.err.slice(0, 160)})`);
   // Sortie dans un fichier, jamais dans un filtre : un filtre qui meurt fait publier sans la porte pre-push (TF-1360).
   const p = spawnSync("git", ["push", "origin", `refs/tags/${version}`], { cwd: rep, encoding: "utf8", windowsHide: true, env: { ...process.env, FORGE_PUSH_GO: GO, GIT_TERMINAL_PROMPT: "0" } });
