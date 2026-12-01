@@ -118,11 +118,11 @@ export function creerGarde(racine) {
             // TF-2946 (01/12/2026) — UNE FENÊTRE TÉMOIN, SANS RECETTE. La recette entière de 10:37 a accusé 4 recettes courtes
             // d'écrire todo\TODO.jsonl, qu'aucune n'écrit jouée seule : une autre session ingérait 9 lots pendant le passage et
             // réécrivait le registre plus vite que chaque recette ne se rejouait. Après le rejeu, la garde observe donc l'arbre
-            // pendant une fenêtre de la durée du rejeu (entre 1 et 60 secondes) sans rien jouer : un chemin écrit pendant cette
+            // pendant une fenêtre de la durée du rejeu (de 1 seconde à 10 minutes ; plafonnée d'abord à 60 s, elle laissait accuser verifier-rendu-instances, dont chaque rejeu dure plusieurs minutes, le 01/12 à 15:04) sans rien jouer : un chemin écrit pendant cette
             // fenêtre l'est par un autre processus, et il rejoint les concurrentes.
             if (rejouees && chemins.some((c) => rejouees.has(c))) {
               const temoinDebut = releve;
-              attendreSync(Math.min(60000, Math.max(1000, dureeRejeu)));
+              attendreSync(Math.min(600000, Math.max(1000, dureeRejeu)));
               const temoinFin = releverSuivis(racine);
               if (temoinFin) { for (const c of ecritsEntre(temoinDebut, temoinFin)) rejouees.delete(c); releve = temoinFin; }
             }
