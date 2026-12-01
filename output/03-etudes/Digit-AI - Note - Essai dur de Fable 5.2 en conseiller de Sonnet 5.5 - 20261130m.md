@@ -5,6 +5,8 @@ destinataire: humain
 
 # Note — essai dur de Fable 5.2 en conseiller de Sonnet 5.5 — 20261130m
 
+Correction du 01/12/2026, par la note `20261201a` : le gain attribué ci-dessous au conseil ne tient pas. Rejoué seul avec la même consigne, Sonnet 5.5 réussit 4 des 5 tâches dites rattrapées. Sonnet tenu d'exposer son plan, sans conseiller, réussit 46 tâches sur 50, autant que Sonnet conseillé. La suite « router le conseil sur les documents refusés » est retirée.
+
 Sur des tâches réelles de la Factory, le conseil imposé de Fable 5.2 a corrigé toutes les tâches que Sonnet 5.5 ratait seul, sans en dégrader aucune. Sur 36 tâches où le conseil a bien été rendu, Sonnet seul en rate 5 et Sonnet conseillé 0. Le gain se paie cher : environ 31 dollars de crédits Fable, soit 6 dollars par tâche rattrapée, et des sessions 5 fois plus longues. Il se concentre sur une famille : les documents refusés par un oracle, où Sonnet seul rate 1 tâche sur 2. Sur le code et les contrôles à écrire, Sonnet seul suffit.
 
 Demande : « 255b », le 30/11/2026, en réponse à D-255. L'option (b) disait : « J'écris 50 tâches réelles jugées par oracle, puis je joue Sonnet seul contre Sonnet conseillé une fois par Fable 5.2, avec un plafond de 30 dollars ». Elle fait suite à la note `20261130l`, dont le banc de 50 fonctions était trop facile.
