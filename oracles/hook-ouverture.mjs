@@ -463,7 +463,7 @@ if (iPilot >= 0) {
     const { mesurerFraicheur } = await import(pathToFileURL(join(PILOT, "scripts", "fraicheur-depot.mjs")).href);
     const f = mesurerFraicheur(process.cwd());
     lignes.push("", "## Fraîcheur du dépôt de ce produit (TF-1642)",
-      f.etat === "non_jugeable" ? `- non jugeable — ${f.motif}` : `- ${f.etat === "en_retard" || f.etat === "diverge" ? "**" + f.etat.toUpperCase().replace("_", " ") + "** — " : ""}${f.citation}${f.retard ? ` ; ${f.geste}` : ""}`,
+      f.etat === "non_jugeable" ? `- non jugeable — ${f.motif}` : `- ${f.etat === "en_retard" || f.etat === "diverge" ? "**" + f.etat.toUpperCase().replace("_", " ") + "** — " : ""}${f.citation}${f.retard ? ` ; ${f.geste}` : ""}${!f.retard && f.signal_branche ? ` ; ${f.signal_branche}` : ""}`,
       `- Tout AUTRE dépôt dont le code est lu ou cité se mesure avant : \`node "${enSlash(join(PILOT, "scripts", "fraicheur-depot.mjs"))}" <dépôt>\` (référence lue et écart au distant à citer ; en retard, lire la référence distante).`);
   } catch (e) { lignes.push("", `- fraîcheur du dépôt du produit : NON mesurée (${String(e.message).slice(0, 160)})`); }
 }
@@ -1082,7 +1082,8 @@ function lignesGates() { return ["",
   "- Quand la factory est impliquée, ses règles priment sur celles du projet (R-43).",
   ...lignesRacineMinuscule(),
   ...(BOUSSOLE || []),
-  ...lignesPreferences()]; }
+  ...lignesPreferences(),
+  ...(() => { try { return lignesProjetCommun(process.cwd(), dirname(PILOT)); } catch { return []; } })()]; }
 
 // TF-2547 (14/11/2026, décidé après le retour 20261114f) — L'OUVERTURE DIT QU'UNE RACINE DE SESSION EN MINUSCULE INTERDIT L'ISOLATION DES AGENTS.
 // Le fait : la racine `c:\dev\forge-digit-ai-fr`, à lettre de lecteur minuscule, interdit `isolation: "worktree"` (TF-2443 : git résout `C:/…`, le harnais
@@ -1111,6 +1112,39 @@ function corpsPlafonne(chemin) {
 export function dossierClient(cwd, racine) {
   const rel = cwd.slice(racine.length).split(/[\\/]/).filter(Boolean);
   return cwd.toLowerCase().startsWith(racine.toLowerCase()) && rel.length > 1 && rel[0].startsWith("_") ? join(racine, rel[0]) : null;
+}
+/**
+ * TF-2951 (01/12/2026) — UN PRODUIT DU CLIENT SANS LE RELAIS DU PROJET COMMUN LE DIT À L'OUVERTURE. Le fait : chez un client, 8 clones de produit sur 25 portaient le relais
+ * `.claude/hooks/projet-commun-<client>.mjs`, les autres non, et sans relais aucun hook du projet commun ne s'exécute (ni ouverture, ni fin de tour) : la session ne le sait pas.
+ * Le projet commun se reconnaît comme CONVENTIONS-CLIENT.md (T1, TF-1946) : le dossier, à un niveau sous `_<client>`, qui porte ce fichier ET `tools/projet-commun/installer-produit.mjs`.
+ * Le nom du relais se lit à sa source (`RELAIS_REL`, `lib-projet-commun.mjs`), jamais écrit ici. Le relevé mesure seulement la présence du fichier (existsSync : rien à rendre au budget du
+ * hook, synchrone sous 45 s) ; la pose et la vérification complète sont celles de l'installateur du projet commun. Rend [] hors d'un produit du client, chez le projet commun lui-même
+ * (il ne s'installe pas chez lui-même) et quand le relais est en place.
+ */
+export function lignesProjetCommun(cwd, racineParc) {
+  const client = dossierClient(cwd, racineParc);
+  if (!client) return [];
+  let commun = null;
+  try {
+    for (const d of readdirSync(client, { withFileTypes: true })) {
+      const dossier = join(client, d.name);
+      if (d.isDirectory() && existsSync(join(dossier, "CONVENTIONS-CLIENT.md")) && existsSync(join(dossier, "tools", "projet-commun", "installer-produit.mjs"))) { commun = dossier; break; }
+    }
+  } catch { return []; }
+  if (!commun) return [];
+  let produit = null;
+  for (let d = cwd; d.length > client.length; d = dirname(d)) if (existsSync(join(d, ".git"))) { produit = d; break; }
+  if (!produit || produit.toLowerCase() === commun.toLowerCase()) return [];
+  const installateur = join(commun, "tools", "projet-commun", "installer-produit.mjs");
+  let relais = null;
+  try { relais = /RELAIS_REL\s*=\s*["'`]([^"'`]+)["'`]/.exec(readFileSync(join(commun, "tools", "projet-commun", "lib-projet-commun.mjs"), "utf8"))?.[1] ?? null; } catch { /* illisible : dit plus bas */ }
+  const entete = ["", "## Projet commun du client (TF-2951)"];
+  if (!relais) return [...entete, `- relais du projet commun non mesuré : \`lib-projet-commun.mjs\` de ${enSlash(commun)} ne nomme pas \`RELAIS_REL\` ; vérification sans écriture : \`node "${enSlash(installateur)}" --produit "${enSlash(produit)}" --verifier --sans-poste\``];
+  if (existsSync(join(produit, relais))) return [];
+  return [...entete,
+    `- **Produit non branché au projet commun** : \`${relais}\` est absent chez ${enSlash(produit)} ; sans ce relais aucun hook du projet commun ne s'exécute (ni ouverture, ni fin de tour). `
+    + `Pour le brancher (écrit chez le produit : le relais, \`.claude/settings.json\`, \`.gitignore\`) : \`node "${enSlash(installateur)}" --produit "${enSlash(produit)}"\` ; `
+    + `vérification sans écriture : \`node "${enSlash(installateur)}" --produit "${enSlash(produit)}" --verifier --sans-poste\`.`];
 }
 function lignesPreferences() {
   const out = [];

@@ -1161,6 +1161,26 @@ if (veut(1642)) {
     const s = joue(lue);
     if (/\*\*EN RETARD\*\*/.test(s) || !/0 commit\(s\) de retard/.test(s)) throw new Error("alerte ou écart faux sur un dépôt à jour");
   });
+  // TF-2966 (01/12/2026) : le réalignement s'offre en un geste, et une racine hors de la branche de travail que le produit déclare se dit, en retard ou non.
+  const declare = join(T4, "declare");
+  execFileSync("git", ["clone", "-q", nu, declare], { stdio: "ignore" });
+  writeFileSync(join(declare, "CLAUDE.md"), "# Produit factice\n\n## Branche de travail\n\nLe travail part d'`env/dev` ; il ne se commite jamais directement sur `main`.\n", "utf8");
+  gx(declare, "add", "-A"); gx(declare, "commit", "-q", "-m", "déclaration de la branche de travail"); gx(declare, "push", "-q", "origin", "main");
+  gx(autre, "pull", "-q", "--ff-only");
+  writeFileSync(join(autre, "c.txt"), "z\n"); gx(autre, "add", "-A"); gx(autre, "commit", "-q", "-m", "v2"); gx(autre, "push", "-q", "origin", "main");
+  check("TF-2966 vert — un produit en retard reçoit le réalignement en un geste (`merge --ff-only`) dans le relevé d'ouverture", () => {
+    const s = joue(declare);
+    if (!/\*\*EN RETARD\*\* — .*réalignement \(avance rapide[^)]*\) : git -C "[^"]+" merge --ff-only origin\/main/.test(s)) throw new Error(`le geste de réalignement n'est pas dit : ${s.slice(s.indexOf("## Fraîcheur"), s.indexOf("## Fraîcheur") + 700)}`);
+  });
+  gx(declare, "pull", "-q", "--ff-only");
+  check("TF-2966 rouge — une racine à jour mais sur `main`, que le produit déclare interdite au travail, est signalée HORS de la branche de travail", () => {
+    const s = joue(declare);
+    if (!/## Fraîcheur du dépôt de ce produit \(TF-1642\)\n- .*0 commit\(s\) de retard.*RACINE HORS de la branche de travail déclarée : sur « main »/.test(s)) throw new Error(`signal absent : ${s.slice(s.indexOf("## Fraîcheur"), s.indexOf("## Fraîcheur") + 700)}`);
+  });
+  gx(declare, "switch", "-q", "-c", "env/dev1");
+  check("TF-2966 vert — la même racine sur une branche de développeur : aucun signal", () => {
+    if (/RACINE HORS de la branche de travail/.test(joue(declare))) throw new Error("signal sur une branche de travail");
+  });
 }
 
 // ---- TF-1676 (14/10/2026) : LA RÈGLE DES NOMS ATTEINT CHAQUE PRODUIT, SELON LA VISIBILITÉ MESURÉE --
@@ -1654,6 +1674,69 @@ if (veut(249)) {
     if (apres.status !== 0 || !existsSync(join(U, "sessions", `${ID_APRES}.neuve`))) throw new Error(`marqueur absent à l'ouverture suivante : exit ${apres.status} ${apres.stderr}`);
   });
   rmSync(cwd249, { recursive: true, force: true });
+}
+
+// ---- TF-2951 (01/12/2026) : un produit du client SANS le relais du projet commun le dit à l'ouverture. Le fait : 8 clones sur 25 portaient le relais ; sans lui aucun hook du projet commun ne
+// s'exécute et la session ne le savait pas. Banc : un parc factice (pilot factice, dossier `_ClientFictif`, projet commun factice qui nomme son relais, deux produits git dont un seul
+// porte le relais). ROUGE (code d'avant) : aucune section « Projet commun du client ». VERTS : le produit sans relais reçoit la ligne et les deux gestes (poser, vérifier sans écrire) ;
+// depuis un sous-dossier aussi ; le produit relayé, le projet commun lui-même, un dépôt hors du dossier client, un client sans projet commun : rien. Aucun nom réel, aucun réseau.
+if (veut(2951)) {
+  const parc = mkdtempSync(join(tmpdir(), "ouv-2951-parc-"));
+  try {
+    const pilot = join(parc, "pilot-factice");
+    const depot = (d) => { mkdirSync(d, { recursive: true }); execFileSync("git", ["-C", d, "init", "-q"]); };
+    depot(pilot); execFileSync("git", ["-C", pilot, "-c", "user.email=banc@example.invalid", "-c", "user.name=banc", "commit", "-q", "--allow-empty", "-m", "banc"]);
+    const client = join(parc, "_ClientFictif"), commun = join(client, "commun-fictif");
+    depot(commun);
+    mkdirSync(join(commun, "tools", "projet-commun"), { recursive: true });
+    writeFileSync(join(commun, "CONVENTIONS-CLIENT.md"), "# Conventions" + NL + NL + "- Une convention factice." + NL);
+    writeFileSync(join(commun, "tools", "projet-commun", "installer-produit.mjs"), "console.log('installateur factice');" + NL);
+    writeFileSync(join(commun, "tools", "projet-commun", "lib-projet-commun.mjs"), 'export const RELAIS_REL = ".claude/hooks/projet-commun-fictif.mjs";' + NL);
+    const sansRelais = join(client, "produit-sans-relais"), avecRelais = join(client, "produit-relaye"), horsClient = join(parc, "dossier-sans-tiret-bas", "produit-hors-client");
+    depot(sansRelais); depot(avecRelais); depot(horsClient);
+    mkdirSync(join(sansRelais, "src"), { recursive: true });
+    mkdirSync(join(avecRelais, ".claude", "hooks"), { recursive: true });
+    writeFileSync(join(avecRelais, ".claude", "hooks", "projet-commun-fictif.mjs"), "// relais factice" + NL);
+    const jouer = (cwd, piloteDe = pilot) => execFileSync(process.execPath, [hook, "--sans-bootstrap", "--sans-readme", "--pilot", piloteDe], { cwd, encoding: "utf8", timeout: delaiSousCharge(120000) });
+    const SECTION = "## Projet commun du client (TF-2951)";
+    const installateur = join(commun, "tools", "projet-commun", "installer-produit.mjs").replace(/\\/g, "/");
+    const a = jouer(sansRelais);
+    check("TF-2951 rouge/vert — un produit du client sans relais reçoit la ligne « produit non branché au projet commun » et nomme le relais attendu", () => {
+      if (!a.includes(SECTION)) throw new Error(`section absente : ${a.slice(0, 300)}`);
+      if (!/\*\*Produit non branché au projet commun\*\*/.test(a) || !a.includes(".claude/hooks/projet-commun-fictif.mjs")) throw new Error("la ligne ne nomme pas le constat et le relais");
+    });
+    check("TF-2951 vert — la ligne donne le geste qui branche et la vérification sans écriture (`--verifier --sans-poste`), avec le chemin RÉSOLU de l'installateur", () => {
+      const produit = sansRelais.replace(/\\/g, "/");
+      if (!a.includes(`node "${installateur}" --produit "${produit}"\``)) throw new Error("le geste qui branche est absent ou son chemin n'est pas résolu");
+      if (!a.includes(`node "${installateur}" --produit "${produit}" --verifier --sans-poste`)) throw new Error("la vérification sans écriture est absente");
+    });
+    check("TF-2951 vert — la vérification imprimée se joue (le remède qu'on recommande se joue, TF-1013) : l'installateur est trouvé et sort 0", () => {
+      const m = /vérification sans écriture : `(node [^`]+)`/.exec(a);
+      if (!m) throw new Error("commande de vérification absente");
+      const r = spawnSync(m[1], { shell: true, cwd: sansRelais, encoding: "utf8" });
+      if (r.status !== 0 || !/installateur factice/.test(r.stdout || "")) throw new Error(`commande imprimée en échec (exit ${r.status}) : ${(r.stderr || "").slice(0, 200)}`);
+    });
+    const sous = jouer(join(sansRelais, "src"));
+    check("TF-2951 vert — depuis un sous-dossier du produit, la ligne désigne la RACINE du produit (celle qui porte .git)", () => {
+      if (!sous.includes(SECTION) || !sous.includes(`--produit "${sansRelais.replace(/\\/g, "/")}"`)) throw new Error(`racine du produit non désignée : ${sous.slice(sous.indexOf(SECTION), sous.indexOf(SECTION) + 400)}`);
+    });
+    check("TF-2951 vert — un produit qui porte le relais n'a aucune ligne", () => {
+      const b = jouer(avecRelais);
+      if (b.includes(SECTION) || /non branché au projet commun/.test(b)) throw new Error("un produit relayé est signalé non branché");
+    });
+    check("TF-2951 vert — le projet commun lui-même (il ne s'installe pas chez lui-même) et un dépôt hors du dossier client n'ont aucune ligne", () => {
+      const c = jouer(commun), h = jouer(horsClient);
+      if (c.includes(SECTION) || h.includes(SECTION)) throw new Error("une ligne est écrite chez le projet commun ou hors du dossier client");
+    });
+    check("TF-2951 vert — un client sans projet commun (aucun CONVENTIONS-CLIENT.md ni installateur) n'a aucune ligne", () => {
+      const autreParc = mkdtempSync(join(tmpdir(), "ouv-2951-autre-"));
+      try {
+        const p2 = join(autreParc, "pilot-factice"), prod = join(autreParc, "_SansCommun", "produit");
+        depot(p2); depot(prod);
+        if (jouer(prod, p2).includes(SECTION)) throw new Error("une ligne est écrite sans projet commun");
+      } finally { rmSync(autreParc, { recursive: true, force: true }); }
+    });
+  } finally { rmSync(parc, { recursive: true, force: true }); }
 }
 
 if (filtre.actif) { const c = conclureFiltre("hook-ouverture", filtre, fail ? [`${fail} contrôle(s) en échec (lignes [FAIL] ci-dessus)`] : []); (c.code === 0 ? console.log : console.error)(c.ligne); process.exit(c.code); }
