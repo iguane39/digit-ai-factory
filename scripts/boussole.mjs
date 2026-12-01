@@ -567,7 +567,14 @@ export function calculer({ pilot = PILOT_PAR_DEFAUT, cwd = process.cwd(), racine
  * existence locale. Le juge du catalogue : oracles/oracle-astuces.mjs.
  *
  * LA SÉLECTION. Parmi les astuces au signal vrai, au niveau couvert, jamais vues, vérifiées depuis 90 jours au plus (90 compris) et à
- * la preuve résolue : les `jalon_absent` d'abord, puis les `toujours`, chacune dans l'ordre du fichier. Rien d'éligible : aucune ligne.
+ * la preuve résolue : les `jalon_absent` d'abord, puis les `toujours`. Dans chaque classe, le plancher le plus haut passe devant (le
+ * plus petit des `niveaux` : une astuce écrite pour les niveaux 4 et 5 avant une astuce ouverte dès le niveau 1), puis l'ordre du
+ * fichier. Rien d'éligible : aucune ligne.
+ *
+ * LE GRADUÉ (demande du porteur du 01/12/2026). Au niveau 5, à 97/100, la boussole servait « où en suis-je ? », /clear et /compact :
+ * toutes les astuces `toujours` couvraient les cinq niveaux et sortaient dans l'ordre du fichier, celles de débutant en tête. Un expert
+ * attend un geste qu'il ne connaît pas. Le plancher ordonne ici ; la règle AS8 de oracles/oracle-astuces.mjs interdit au catalogue
+ * une astuce `toujours` qui couvre le niveau 5 sans commencer au niveau 4 au plus tôt.
  */
 export const FICHIER_ASTUCES = join("catalogues", "astuces.jsonl");
 export const DELAI_VERIFICATION_JOURS = 90;
@@ -591,13 +598,15 @@ export function preuveResolue(astuce, { pilot = PILOT_PAR_DEFAUT, env = process.
 }
 
 const joursEntre = (de, a) => Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / 86400000);
-/** Les astuces éligibles, dans l'ordre de service : `jalon_absent` d'abord, puis `toujours`, chacune dans l'ordre du fichier. */
+/** Les astuces éligibles, dans l'ordre de service : `jalon_absent` d'abord, puis `toujours` ; dans chacune, le plancher le plus haut d'abord, puis l'ordre du fichier. */
 export function astucesEligibles(astuces, { niveau, ids = new Set(), vues = new Set(), aujourdhui = dateDuJour(), pilot = PILOT_PAR_DEFAUT, env = process.env } = {}) {
   const classe = (a) => (/^jalon_absent:J-\d{2}$/.test(a.signal) ? 0 : a.signal === "toujours" ? 1 : -1);
   const signalVrai = (a) => (classe(a) === 0 ? !ids.has(a.signal.slice("jalon_absent:".length)) : classe(a) === 1);
   const frais = (a) => /^\d{4}-\d{2}-\d{2}$/.test(String(a.verifie_le || "")) && joursEntre(a.verifie_le, aujourdhui) >= 0 && joursEntre(a.verifie_le, aujourdhui) <= DELAI_VERIFICATION_JOURS;
   const retenues = astuces.filter((a) => signalVrai(a) && a.niveaux.includes(niveau) && !vues.has(a.id) && frais(a) && preuveResolue(a, { pilot, env }));
-  return [...retenues.filter((a) => classe(a) === 0), ...retenues.filter((a) => classe(a) === 1)];
+  // Tri stable (Array.prototype.sort l'est depuis ES2019) : à plancher égal, l'ordre du fichier reste.
+  const parPlancher = (liste) => liste.map((a, i) => ({ a, i, p: Math.min(...a.niveaux) })).sort((x, y) => y.p - x.p || x.i - y.i).map((x) => x.a);
+  return [...parPlancher(retenues.filter((a) => classe(a) === 0)), ...parPlancher(retenues.filter((a) => classe(a) === 1))];
 }
 
 /**

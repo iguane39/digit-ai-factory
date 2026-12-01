@@ -103,7 +103,7 @@
   "vu_le": "2026-09-22"
  },
  "oracle-astuces.mjs": {
-  "cas": 18,
+  "cas": 20,
   "vu_le": "2026-12-01"
  },
  "oracle-astuces.mjs (parc réel)": {
@@ -716,8 +716,8 @@
   "vu_le": "2026-08-26"
  },
  "scripts/boussole.test.mjs": {
-  "cas": 54,
-  "vu_le": "2026-11-30"
+  "cas": 56,
+  "vu_le": "2026-12-01"
  },
  "scripts/compiler-flotte.test.mjs": {
   "cas": 42,

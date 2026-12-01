@@ -206,6 +206,8 @@ ok(!eH2.ids.has("J-07") && Boolean(eH2.progression.historique_lu_le), "J-07, rou
     ast("A-V90", "toujours", chemin("digit-ai-factory/references/ACCUEIL.md"), { verifie_le: jour(90) }),
     ast("A-ABS", "toujours", chemin("digit-ai-factory/references/DISPARU.md")),
     ast("A-DOC", "toujours", { type: "documentation", valeur: "https://code.claude.com/docs/en/hooks", version: "2.1.318" }, { domaine: "claude" }),
+    // Astuce d'expert, placée en dernier dans le fichier : au niveau 5, elle passe devant les astuces ouvertes dès le niveau 1.
+    ast("A-E45", "toujours", chemin("digit-ai-factory/references/ACCUEIL.md"), { niveaux: [4, 5] }),
   ];
   writeFileSync(join(pilot, "catalogues", "astuces.jsonl"), CATALOGUE.map((x) => JSON.stringify(x)).join("\n") + "\n", "utf8");
   const ids = (liste) => liste.map((x) => x.id);
@@ -228,9 +230,19 @@ ok(!eH2.ids.has("J-07") && Boolean(eH2.progression.historique_lu_le), "J-07, rou
     const x = ids(eligibles(5, TOUS_SAUF("J-23")));
     return x.indexOf("A-J23") === 0 && x.indexOf("A-T1") > x.indexOf("A-J23");
   });
-  essai("recette 7 — sans jalon absent couvert, l'ordre du fichier des astuces « toujours » (A-T1 avant A-T2)", () => {
+  essai("recette 7 — sans jalon absent couvert, à plancher égal, l'ordre du fichier des astuces « toujours » (A-T1 avant A-T2)", () => {
+    const x = ids(eligibles(3, TOUS_SAUF()));
+    return x[0] === "A-T1" && x.indexOf("A-T2") > 0 && !x.some((i) => /^A-J/.test(i)) && !x.includes("A-E45");
+  });
+  // Demande du porteur du 01/12/2026 : au niveau 5, la boussole servait « où en suis-je ? » à un expert, parce que l'ordre du fichier
+  // plaçait les astuces de débutant en tête. Le plancher le plus haut passe devant ; un jalon absent reste devant tout « toujours ».
+  essai("01/12 — niveau 5 : l'astuce d'expert (niveaux 4 et 5), dernière du fichier, passe devant celles ouvertes dès le niveau 1", () => {
     const x = ids(eligibles(5, TOUS_SAUF()));
-    return x[0] === "A-T1" && x.indexOf("A-T2") > 0 && !x.some((i) => /^A-J/.test(i));
+    return x[0] === "A-E45" && x.indexOf("A-T1") > 0 && x.indexOf("A-T1") < x.indexOf("A-T2");
+  });
+  essai("01/12 — rouge : l'astuce d'expert ne passe jamais devant un jalon absent", () => {
+    const x = ids(eligibles(5, TOUS_SAUF("J-23")));
+    return x[0] === "A-J23" && x[1] === "A-E45";
   });
 
   // Recette 8 : vérifiée depuis 90 jours au plus, preuve chemin ou skill résolue par existence locale ; la documentation ne se vérifie pas en servant.

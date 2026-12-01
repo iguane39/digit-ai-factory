@@ -20,7 +20,10 @@
  *   AS6 date de vérification : verifie_le est une date AAAA-MM-JJ réelle, jamais dans le futur ; au-delà de 90 jours, l'astuce n'est plus
  *       servie (avertissement) ;
  *   AS7 aucun nom des tables de la porte de publication (clients, produits) dans le texte, la source ou la preuve : jugé par `anonymiser`
- *       de todo/anonymiser-entrant.mjs, seul lecteur des tables ; aucun nom n'est jamais affiché, seulement compté.
+ *       de todo/anonymiser-entrant.mjs, seul lecteur des tables ; aucun nom n'est jamais affiché, seulement compté ;
+ *   AS8 graduation (demande du porteur du 01/12/2026) : une astuce `toujours` qui couvre le niveau 5 commence au niveau 4 au plus tôt.
+ *       Au niveau 5, à 97/100, la boussole servait « où en suis-je ? », /clear et /compact : toutes les `toujours` couvraient les cinq
+ *       niveaux. Un geste de débutant n'est jamais servi à un expert ; une astuce `jalon_absent` en est exemptée, son signal le justifie.
  * Il ne modifie jamais le catalogue, n'exécute aucune commande qu'il cite et n'appelle aucun réseau.
  *
  * Usage : node oracles/oracle-astuces.mjs <catalogue.jsonl> [--aujourd-hui AAAA-MM-JJ]   |   --self-test
@@ -37,7 +40,7 @@ import { skillsInstalles } from "../scripts/lib-config-installee.mjs";
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const PILOT = path.resolve(ICI, "..");
 export const ORACLE = "oracle-astuces";
-export const VERSION = "1.0.0";
+export const VERSION = "1.1.0";
 const DOM = "Astuces « Le saviez-vous ? » : référentiel des astuces servies sous la boussole";
 export const NON_JUGE = [
   "la justesse de l'astuce sur le fond : qu'un geste fasse bien ce que le texte promet se vérifie à l'écriture, par son auteur, qui date verifie_le",
@@ -136,6 +139,8 @@ export async function juger(texte, { fichier = "catalogue", aujourdhui = dateDuJ
     else if (joursEntre(a.verifie_le, aujourdhui) < 0) ko("AS6", `${etiquette} : verifie_le ${a.verifie_le} est dans le futur`, n);
     else if (joursEntre(a.verifie_le, aujourdhui) > DELAI_JOURS) ko("AS6", `${etiquette} : vérifiée il y a ${joursEntre(a.verifie_le, aujourdhui)} jours, plus servie au-delà de ${DELAI_JOURS} : la revérifier, puis dater verifie_le`, n, "avertissement");
     else frais = true;
+    if (niveauxOk && a.signal === "toujours" && a.niveaux.includes(5) && Math.min(...a.niveaux) < 4)
+      ko("AS8", `${etiquette} : astuce « toujours » servie au niveau 5 dès le niveau ${Math.min(...a.niveaux)} : un geste de débutant n'est jamais servi à un expert ; la borner aux niveaux 1 à 4, ou écrire une astuce d'expert (niveaux 4 et 5)`, n);
     astuces.push({ a, n, eligible: niveauxOk && frais && !motif && a.signal === "toujours" });
   });
   if (!astuces.length) ko("AS1", "catalogue vide : aucune astuce");
@@ -177,7 +182,7 @@ async function selfTest() {
   const verte = await juger(lire("astuces-verte.jsonl"), { aujourdhui: AUJ, env });
   cas.push([verte.verdict === "PASS" && !verte.findings.length, `verte (fixtures/astuces-verte.jsonl) → PASS sans constat (${verte.verdict} ${JSON.stringify(verte.findings.slice(0, 2))})`]);
   const rouge = await juger(lire("astuces-rouge.jsonl"), { aujourdhui: AUJ, env });
-  cas.push([rouge.verdict === "FAIL" && regles(rouge) === "AS1,AS2,AS3,AS4,AS5,AS6,AS7", `rouge (fixtures/astuces-rouge.jsonl) → FAIL sur les 7 règles (${regles(rouge)})`]);
+  cas.push([rouge.verdict === "FAIL" && regles(rouge) === "AS1,AS2,AS3,AS4,AS5,AS6,AS7,AS8", `rouge (fixtures/astuces-rouge.jsonl) → FAIL sur les 8 règles (${regles(rouge)})`]);
   const autre = await juger(lire("astuces-autre-categorie.jsonl"), { aujourdhui: AUJ, env });
   cas.push([autre.verdict === "FAIL" && regles(autre) === regles(rouge), `autre catégorie (mêmes défauts, autres domaines) → le verdict de la rouge (${regles(autre)})`]);
   // Une règle à la fois : la verte, défaite d'un seul défaut, rend FAIL sur cette règle et elle seule.
@@ -188,7 +193,9 @@ async function selfTest() {
   await un("31 mots", avec("V-T1", { texte: `Dites « vite : » ${"pour une réponse courte et nette ".repeat(5)}sans plus.` }), "AS2");
   await un("texte sans geste nommé", avec("V-T1", { texte: "Une réponse courte se demande en tête de message et tient en peu de mots." }), "AS2");
   await un("famille « forge » sans astuce jalon_absent", sans((x) => x.id !== "V-J23"), "AS3");
-  await un("aucune astuce « toujours » au niveau 4", avec("V-T1", { niveaux: [1, 2, 3, 5] }), "AS4");
+  await un("aucune astuce « toujours » au niveau 4", avec("V-T1", { niveaux: [1, 2, 3] }), "AS4");
+  await un("astuce de débutant servie au niveau 5 (« vite : » des niveaux 1 à 5)", avec("V-T1", { niveaux: [1, 2, 3, 4, 5] }), "AS8");
+  await un("astuce « toujours » des niveaux 3 à 5", avec("V-E1", { niveaux: [3, 4, 5] }), "AS8");
   await un("niveau 4 couvert par une astuce périmée seulement", avec("V-T1", { verifie_le: "2026-08-01" }), "AS4");
   await un("chemin introuvable", avec("V-J14", { preuve: { type: "chemin", valeur: "digit-ai-factory/references/DISPARU.md" } }), "AS5");
   await un("skill non installé", avec("V-J07", { preuve: { type: "skill", valeur: "skill-inexistant" } }), "AS5");
