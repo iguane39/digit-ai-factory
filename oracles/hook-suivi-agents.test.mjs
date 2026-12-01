@@ -152,6 +152,58 @@ for (const auTranscript of [false, true]) {
     reveils[0].code === 2 && reveils[0].attente_min === 0 && reveils.slice(1).every((x) => x.code === 2 && x.attente_min >= 14), JSON.stringify(reveils));
 }
 
+// 4 bis bis. TF-2958 (01/12/2026, récidive de TF-2656) : le point déjà donné ne se redemande pas, même quand le fichier d'état se perd. Le 27/11/2026 le hook a redemandé le point 4 fois de suite, alors que 4 bis
+// (état intact) tient : la mémoire des points demandés vit dans un fichier d'état, et la recette d'avant ne le perdait jamais. Ici, après UN point conforme, 6 fins de tour consécutives (50 secondes d'horloge chacune) ;
+// avant chacune, l'état subit la perte. Attendu : 0 demande. Rouge avant le correctif : l'état dans un autre dossier, tronqué ou supprimé rend le point à la première fin de tour qui suit (la veille croit
+// qu'aucun point n'a été donné, l'échéance du lancement étant passée depuis 16 minutes). Vert : le double de l'état dans `subagents\`, ou la consigne du hook relue au transcript, tient la cadence.
+// La dernière perte (état et double effacés) n'est tenue que par la trace de la demande au transcript : sans elle, elle redemande (non tenu, dit).
+{
+  const { consignePoint, MARQUEUR_DEMANDE } = await import("./lib-suivi-agents.mjs");
+  const pertes = {
+    "état dans un autre dossier temporaire": (ctx) => { process.env.FORGE_SUIVI_ETAT = mkdtempSync(join(tmpdir(), "suivi-etat-autre-")); },
+    "fichier d'état tronqué (lecture pendant l'écriture)": (ctx) => { writeFileSync(join(process.env.FORGE_SUIVI_ETAT, `${ctx.id}.json`), '{"points_demandes":["2026-11-27T10:1'); },
+    "fichier d'état supprimé": (ctx) => { rmSync(join(process.env.FORGE_SUIVI_ETAT, `${ctx.id}.json`), { force: true }); },
+    "état et double effacés, demande tracée au transcript": (ctx) => {
+      rmSync(join(process.env.FORGE_SUIVI_ETAT, `${ctx.id}.json`), { force: true });
+      rmSync(join(ctx.sub, `.suivi-agents-${ctx.id}.json`), { force: true });
+    },
+  };
+  const etatInitial = process.env.FORGE_SUIVI_ETAT;
+  for (const [nom, perdre] of Object.entries(pertes)) {
+    const id = `perte-${Object.keys(pertes).indexOf(nom)}`;
+    const s = session(`s-${id}`);
+    const avc = agent(s, `p${id.slice(-1)}000001`, { lance: T0, derniere: T0 + 14 * M, av: [{ ts: iso(T0 + 14 * M), faits: ["a"], restants: ["b"] }] });
+    const avancement = join(s.dir, `avancement-p${id.slice(-1)}000001.jsonl`);
+    process.env.FORGE_SUIVI_ETAT = mkdtempSync(join(tmpdir(), "suivi-etat-perte-"));
+    let h = T0 + 16 * M;
+    const unTour = async () => {
+      appendFileSync(avancement, JSON.stringify({ ts: iso(h - 5000), faits: ["a"], restants: ["b"] }) + "\n");
+      let polls = 0;
+      const r = await veiller({ session_id: id, transcript_path: s.transcript }, { maintenant: () => h, dormirMs: async () => { h += M / 6; if (++polls >= 3) ecrireEtat(id, { generation_veille: "remplacante" }, s.transcript); } });
+      return r;
+    };
+    const premier = await unTour();
+    // Le harnais écrit au transcript la consigne que le hook a injectée (preuve de la demande, dont l'état peut se perdre).
+    appendFileSync(s.transcript, JSON.stringify({ type: "attachment", timestamp: iso(h), attachment: { type: "hook_additional_context", content: consignePoint(premier.point || "Suivi agents") } }) + "\n");
+    let apres = 0;
+    for (let tour = 1; tour <= 6; tour++) {
+      if (tour === 2) perdre({ id, sub: s.sub });
+      h += M / 3;
+      const r = await unTour();
+      if (r.code === 2) apres++;
+    }
+    verifier(`TF-2958 — après un point conforme, 6 fins de tour consécutives, ${nom} : aucune nouvelle demande`, premier.code === 2 && apres === 0, `premier=${premier.code}, redemandes=${apres}`);
+    process.env.FORGE_SUIVI_ETAT = etatInitial;
+  }
+  verifier("TF-2958 — le marqueur de la consigne est celui que le hook injecte", consignePoint("Suivi agents\n- a · actif (preuve de vie il y a 1 min) · faits : x · restants : y").startsWith(MARQUEUR_DEMANDE));
+  // La lecture du marqueur ne s'étend pas à un résultat d'outil qui cite le fichier source, ni à un message de l'assistant.
+  const sm = session("s-marqueur-cite");
+  agent(sm, "marq0001", { lance: T0, derniere: T0 + 14 * M, av: [{ ts: iso(T0 + 14 * M), faits: ["a"], restants: ["b"] }] });
+  appendFileSync(sm.transcript, JSON.stringify({ type: "user", timestamp: iso(T0 + 15 * M), message: { role: "user", content: [{ type: "tool_result", content: `lecture : ${MARQUEUR_DEMANDE}` }] } }) + "\n"
+    + JSON.stringify({ type: "assistant", timestamp: iso(T0 + 15 * M), message: { role: "assistant", content: [{ type: "text", text: `la consigne dit « ${MARQUEUR_DEMANDE} »` }] } }) + "\n");
+  verifier("TF-2958 — un résultat d'outil ou un texte de l'assistant qui CITE la consigne ne date aucune demande", etatSuivi(sm.transcript, T0 + 16 * M).points.length === 0, JSON.stringify(etatSuivi(sm.transcript, T0 + 16 * M).points));
+}
+
 // 4 ter. TF-2733 (22/11/2026) : un agent présumé arrêté n'a QU'UN point, et une session non interactive (`claude -p`) n'a qu'UNE veille. Le 14/11/2026, une session `-p` a été
 // relancée à 17:24 et 17:39 pour un explorateur présumé arrêté depuis 25 puis 40 min et ne s'est jamais terminée.
 const { sessionNonInteractive } = await import("./lib-suivi-agents.mjs");

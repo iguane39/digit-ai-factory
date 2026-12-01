@@ -31,11 +31,11 @@
  * Usage : node oracles/hook-suivi-agents.mjs [--veille]   (stdin : JSON du hook)
  * Exit : 0, ou 2 en mode veille quand un point est dû (réveil).
  */
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { etatSuivi, redigerPoint, consignePoint, nommeUnAvancement, sessionNonInteractive, MINUTE } from "./lib-suivi-agents.mjs";
+import { etatSuivi, redigerPoint, consignePoint, nommeUnAvancement, sessionNonInteractive, dossierAgents, MINUTE } from "./lib-suivi-agents.mjs";
 
 const POLL_MS = Number(process.env.FORGE_SUIVI_POLL_MS || 15000);
 const ECART_REVEILS_MS = 4 * MINUTE;
@@ -43,20 +43,59 @@ const ECART_RAPPELS_MS = 3 * MINUTE;
 const BORNE_VEILLE_MS = Number(process.env.FORGE_SUIVI_BORNE_VEILLE_MS || 19 * 60000); // sous le délai de 1200 s du hook
 
 export function dossierEtat() { return process.env.FORGE_SUIVI_ETAT || join(tmpdir(), "suivi-agents"); }
-export function lireEtat(session) {
-  try { return JSON.parse(readFileSync(join(dossierEtat(), `${session}.json`), "utf8")); } catch { return {}; }
+// TF-2958 (01/12/2026, tri « A2 » du porteur, R-58) — UN POINT DÉJÀ DONNÉ NE SE REDEMANDE PAS, MÊME QUAND LE FICHIER D'ÉTAT SE PERD. Le correctif de TF-2656 (« une réponse conforme repousse l'échéance
+// de 15 minutes ») tenait sur UNE condition que sa recette posait comme acquise : la mémoire des points demandés (`points_demandes`, `dernier_reveil`) survit d'une fin de tour à l'autre. Elle vit dans
+// `<dossier temporaire>/suivi-agents/<session>.json`, écrite sans verrou ni renommage et lue avec `catch { return {} }` : un fichier absent (autre dossier temporaire d'un processus à l'autre), tronqué
+// par une lecture qui tombe pendant l'écriture, ou illisible se lisait comme « jamais de point » — et, la session VS Code n'écrivant pas le texte du point au transcript, rien d'autre ne le disait.
+// La veille voyait alors un agent sans point couvrant, échéance passée depuis longtemps, et redemandait à chaque fin de tour (4 fois le 27/11, TF-2958 ; 6 fois le 13/11, TF-2656). Reproduit
+// (`hook-suivi-agents.test.mjs`, cas « TF-2958 ») : état dans un autre dossier, fichier tronqué, fichier supprimé entre deux fins de tour → 1 demande par fin de tour au lieu de 0 avant 15 minutes.
+// CAUSE NON ÉTABLIE SUR L'INCIDENT LUI-MÊME : la transcription du 27/11 d'un produit n'est pas lisible d'ici ; les trois pertes d'état ci-dessus sont les seules qui reproduisent la redemande, les autres
+// formes (agent sans avancement, trois agents échelonnés, état intact, point au transcript) rendent la cadence attendue. Le remède ne dépend donc d'aucune de ces trois causes : TROIS mémoires du point,
+// la demande se lit si l'une d'elles survit — (1) le fichier d'état, écrit par renommage et relu après un échec de lecture ; (2) son double, `.suivi-agents.json` dans le dossier `subagents\` de la session,
+// que le harnais écrit à côté du transcript et qui ne dépend pas du dossier temporaire ; (3) la consigne du hook relue au transcript (`MARQUEUR_DEMANDE`, lib-suivi-agents). NON JUGÉ : une session qui
+// perd les trois (aucun agent, donc aucun dossier `subagents\`, ne demande rien de toute façon).
+function lireJson(chemin) {
+  for (let essai = 0; essai < 3; essai++) {
+    let brut;
+    try { brut = readFileSync(chemin, "utf8"); } catch { return null; }   // absent : rien à relire
+    try { const o = JSON.parse(brut); return o && typeof o === "object" ? o : null; } catch { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 15); }   // tronqué par une écriture en cours : on relit
+  }
+  return null;
+}
+function ecrireAtomique(chemin, objet) {
+  const temporaire = `${chemin}.${process.pid}.tmp`;
+  try { writeFileSync(temporaire, JSON.stringify(objet)); renameSync(temporaire, chemin); return true; }
+  catch { try { writeFileSync(chemin, JSON.stringify(objet)); return true; } catch { return false; } }
+}
+/** Le double de l'état dans le dossier `subagents\` de la session (là où le harnais écrit les agents), ou null sans transcript ni dossier. */
+export function fichierDouble(transcript, session = "") {
+  const d = transcript ? dossierAgents(transcript) : null;
+  return d && existsSync(d) ? join(d, `.suivi-agents${session ? "-" + session : ""}.json`) : null;
+}
+const unionTriee = (a, b) => [...new Set([...(a || []), ...(b || [])])].sort();
+const plusRecent = (a, b) => [a, b].filter(Boolean).sort().pop() || undefined;
+export function lireEtat(session, transcript = null) {
+  const principal = lireJson(join(dossierEtat(), `${session}.json`)) || {};
+  const double = fichierDouble(transcript, session) ? lireJson(fichierDouble(transcript, session)) : null;
+  if (!double) return principal;
+  return { ...double, ...principal,
+    points_demandes: unionTriee(principal.points_demandes, double.points_demandes),
+    dernier_reveil: plusRecent(principal.dernier_reveil, double.dernier_reveil),
+    dernier_rappel: plusRecent(principal.dernier_rappel, double.dernier_rappel) };
 }
 // Les points demandés se gardent 8 jours, pas par nombre : le relevé d'usage d'une semaine les lit (oracle-suivi-agents,
 // session VS Code dont le transcript ne garde pas le texte du point, TF-2472). « Les 20 derniers » en perdait dès le 2e jour.
 export function ajouterDemande(liste, t) {
   return [...(liste || []), new Date(t).toISOString()].filter((x) => Date.parse(x) >= t - 8 * 24 * 60 * MINUTE);
 }
-export function ecrireEtat(session, maj) {
+export function ecrireEtat(session, maj, transcript = null) {
   try {
-    mkdirSync(dossierEtat(), { recursive: true });
-    const e = { ...lireEtat(session), ...maj };
-    writeFileSync(join(dossierEtat(), `${session}.json`), JSON.stringify(e));
-    return e;
+    const e = { ...lireEtat(session, transcript), ...maj };
+    let ecrit = false;
+    try { mkdirSync(dossierEtat(), { recursive: true }); ecrit = ecrireAtomique(join(dossierEtat(), `${session}.json`), e); } catch { /* dossier d'état inutilisable : le double prend le relais */ }
+    const double = fichierDouble(transcript, session);
+    if (double && ecrireAtomique(double, e)) ecrit = true;
+    return ecrit ? e : null;
   } catch { return null; }
 }
 
@@ -72,10 +111,10 @@ export async function veiller(entree, { maintenant = () => Date.now(), dormirMs 
   const transcript = entree.transcript_path;
   if (!transcript || !existsSync(transcript)) return { code: 0, motif: "transcript introuvable" };
   const generation = `${maintenant()}-${process.pid}-${Math.random().toString(36).slice(2, 8)}`;
-  ecrireEtat(session, { generation_veille: generation, veille_lancee: new Date(maintenant()).toISOString() });
+  ecrireEtat(session, { generation_veille: generation, veille_lancee: new Date(maintenant()).toISOString() }, transcript);
   const debut = maintenant();
   for (;;) {
-    const etatFichier = lireEtat(session);
+    const etatFichier = lireEtat(session, transcript);
     if (etatFichier.generation_veille && etatFichier.generation_veille !== generation) return { code: 0, motif: "remplacée par une veille plus récente" };
     // TF-2733 (22/11/2026) — EN SESSION NON INTERACTIVE (`claude -p`), UNE SEULE VEILLE. Le 14/11/2026, une session `claude -p` a été relancée à 17:24 et 17:39 après sa restitution
     // (17:11) : chaque réveil en code 2 redonne un tour au modèle, qui se termine, déclenche un nouveau Stop et une nouvelle veille ; la session ne se terminait jamais et son
@@ -90,7 +129,7 @@ export async function veiller(entree, { maintenant = () => Date.now(), dormirMs 
     if ((du && t - dernierReveil >= ECART_REVEILS_MS) || borne) {
       const point = redigerPoint(etat, t);
       if (point) {
-        ecrireEtat(session, { dernier_reveil: new Date(t).toISOString(), points_demandes: ajouterDemande(etatFichier.points_demandes, t) });
+        ecrireEtat(session, { dernier_reveil: new Date(t).toISOString(), points_demandes: ajouterDemande(etatFichier.points_demandes, t) }, transcript);
         return { code: 2, texte: consignePoint(point), point };
       }
       if (borne) return { code: 0, motif: "borne atteinte sans agent à montrer" };
@@ -117,16 +156,16 @@ export function enTour(entree, maintenant = Date.now()) {
     }
   }
   if (transcript && existsSync(transcript)) {
-    const e = lireEtat(session);
+    const e = lireEtat(session, transcript);
     const prochaine = e.verif_suivante ? Date.parse(e.verif_suivante) : 0;
     if (maintenant >= prochaine) {
-      ecrireEtat(session, { verif_suivante: new Date(maintenant + MINUTE).toISOString() });
+      ecrireEtat(session, { verif_suivante: new Date(maintenant + MINUTE).toISOString() }, transcript);
       const etat = etatSuivi(transcript, maintenant, { tourEnCours: true, pointsDemandes: e.points_demandes || [] });
       const dernierRappel = e.dernier_rappel ? Date.parse(e.dernier_rappel) : 0;
       if (etat.echeance !== null && maintenant >= etat.echeance && maintenant - dernierRappel >= ECART_RAPPELS_MS) {
         const point = redigerPoint(etat, maintenant);
         if (point) {
-          ecrireEtat(session, { dernier_rappel: new Date(maintenant).toISOString(), points_demandes: ajouterDemande(e.points_demandes, maintenant) });
+          ecrireEtat(session, { dernier_rappel: new Date(maintenant).toISOString(), points_demandes: ajouterDemande(e.points_demandes, maintenant) }, transcript);
           sorties.push(consignePoint(point, { enTour: true }));
         }
       }

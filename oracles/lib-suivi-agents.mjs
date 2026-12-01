@@ -31,6 +31,8 @@ export const ENTREE_POINT_MIN = 14;    // un agent entre dans les points à 14 m
 export const ACTIF_MIN = 5;
 export const ARRETE_MIN = 15;
 export const ETATS = ["actif", "silencieux", "commande longue", "présumé arrêté", "fini"];
+/** Début de la consigne que le hook injecte quand un point est dû ; la même chaîne, relue au transcript, date la demande (TF-2958). */
+export const MARQUEUR_DEMANDE = "[suivi-agents] Un point de suivi est dû";
 
 const LIGNE_AGENT = new RegExp(`^-\\s+\\S.*\\s·\\s(?:${ETATS.join("|")})(?![A-Za-zÀ-ÿ])[^\\n]*?\\d+\\s?min`);
 const POSE_UN_GESTE = /(?<![A-Za-zÀ-ÿ])[DA]\s*-\s*\d{1,4}(?![0-9])\**\s*(?:[—–:|]|-\s|\(\s*[a-e]\s*\))/m;
@@ -143,6 +145,10 @@ export function lireParent(cheminTranscript) {
     if (!Number.isNaN(ts)) { if (res.premierTs === null) res.premierTs = ts; res.dernierTs = ts; }
     const ta = texteAssistant(e);
     if (ta && estPointDeSuivi(ta) && !Number.isNaN(ts)) res.points.push({ ts, texte: ta });
+    // TF-2958 (01/12/2026) — LA DEMANDE DU HOOK, ÉCRITE AU TRANSCRIPT, EST UNE TROISIÈME TRACE DU POINT. Le texte du point n'entre pas toujours au transcript (session VS Code), et le fichier d'état de
+    // `hook-suivi-agents` peut manquer (autre dossier temporaire, fichier illisible) : sans trace, la veille croit qu'aucun point n'a été donné et le redemande à chaque fin de tour. La consigne que le hook
+    // injecte (`consignePoint`) porte `MARQUEUR_DEMANDE` ; l'entrée qui la porte, hors message de l'assistant et hors résultat d'outil (qui cite des fichiers), date une demande.
+    if (!Number.isNaN(ts) && e.type !== "assistant" && l.includes(MARQUEUR_DEMANDE) && !l.includes('"tool_result"')) res.points.push({ ts, texte: null, demande: true });
     if (estMessageHumain(e) && !Number.isNaN(ts)) res.debutTour = ts;
     if (l.includes("<task-notification>")) {
       for (const m of l.matchAll(/<task-id>([^<]+)<\/task-id>[\s\S]*?<status>([^<]+)<\/status>/g)) {
@@ -358,7 +364,7 @@ export function redigerPoint(etat, maintenant = Date.now()) {
 /** Consigne qui accompagne le point dans le contexte de la session. */
 export function consignePoint(point, { enTour = false } = {}) {
   return [
-    `[suivi-agents] Un point de suivi est dû : un agent de cette session tourne depuis plus de 15 minutes${enTour ? ", ou ton propre tour dépasse 15 minutes" : ""}.`,
+    `${MARQUEUR_DEMANDE} : un agent de cette session tourne depuis plus de 15 minutes${enTour ? ", ou ton propre tour dépasse 15 minutes" : ""}.`,
     `Écris ${enTour ? "maintenant, avant ton prochain appel d'outil," : "maintenant"} un message de texte qui reprend le point ci-dessous tel quel, première ligne exactement « Suivi agents ».`,
     enTour ? "Remplace les marques <…> de la ligne « session principale » par tes tâches réelles, puis reprends ton travail." : "N'ajoute rien d'autre, puis termine ton tour : la veille se réarme seule à la fin du tour.",
     "",
