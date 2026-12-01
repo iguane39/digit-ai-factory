@@ -74,10 +74,10 @@ Aucune tâche n'est réussie par le conseiller seul de façon stable.
 - Les tâches 38, 48 et 49 ratent les mêmes cas dans les 4 passes. Soit le défaut caché échappe à toutes les conditions, soit le cas exige ce que la consigne ne fixe pas ; leurs juges n'ont pas été relus.
 - Le banc ne dit rien des tâches de conception, des sessions longues ni des tâches où Sonnet seul rate plus souvent.
 
-## Conséquences pour la flotte
+## Portée pour la flotte
 
-- Ne pas router Fable 5.2 en conseiller dans la flotte. Sur ce banc, son avis ne fait pas mieux que le plan imposé, qui ne coûte aucun crédit.
+- Le conseiller n'est routé nulle part aujourd'hui. Sur ce banc, son avis ne fait pas mieux que le plan imposé, qui ne coûte aucun crédit.
 - La phrase de plan imposé coûte 26 % de jetons en entrée et rattrape de façon stable 2 tâches sur 50. C'est un signal faible, pas une preuve.
-- Un essai à une passe par condition doit rejouer la condition de référence avant de conclure. Le registre porte ce constat sous TF-2945.
+- Le registre porte, en candidat, le constat de méthode sous TF-2945 : la conclusion du 30/11 reposait sur une passe unique par condition.
 
 Traces, hors dépôt : banc, lanceur, analyse à 3 conditions (`analyse3.mjs`) dans `%TEMP%\essai-conseiller-dur\banc\` ; résultats ligne par ligne dans `%TEMP%\essai-conseiller-dur\resultats.jsonl`, état d'avant ce lancement dans `resultats-avant-257.jsonl`, analyse rendue dans `analyse-257.json` ; transcriptions dans `%TEMP%\essai-conseiller-dur\runs\_transcripts\`.
