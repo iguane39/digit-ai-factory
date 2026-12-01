@@ -59,5 +59,6 @@ l'oracle refuse l'orphelin dans les deux sens (référence sans entrée ici, ent
 | `references\RUN-MANDAT.md` | Run de mandat transverse — quand le livrable est un document, pas un logiciel |
 | `references\RUN-RESEAU.md` | Run d'animation de réseau — quand le livrable est une présence tenue chaque semaine, pas un document ni une offre |
 | `references\RUN-VERSION.md` | Run de version (produit existant), détail opérationnel |
+| `references\CANAL-STABLE.md` | Canal stable : les produits lisent une version publiée du pilot et des forges (D-262 (a)) |
 | `references\SEO-RECHERCHE.md` | Expertise SEO : données de recherche multilingues |
 | `references\TODO-FORGE.md` | TODO-FORGE : registre des améliorations, mode opératoire |

@@ -86,16 +86,35 @@ if (iPilot >= 0) {
 }
 
 if (!args.includes("--sans-bootstrap")) {
-  const b = join(PILOT, "bootstrap.mjs");
-  if (existsSync(b)) {
+  // D-262 (a) du 01/12/2026 — SOUS LE CANAL STABLE, LA VERSION LUE NE SE TIRE PAS : elle est figée au tag. Le
+  // `--pull` se joue depuis l'arbre de travail sur la racine vivante (forges, skills, canal confidentiel), puis
+  // `canal-stable --mettre-a-jour` prend la version publiée suivante s'il y en a une.
+  const stable = process.env.FORGE_CANAL_STABLE && iPilot >= 0;
+  const pilotPull = stable ? process.env.FORGE_PILOT_DEV : PILOT;
+  const racineVive = stable ? process.env.FORGE_RACINE_POSTE : null;
+  const b = pilotPull ? join(pilotPull, "bootstrap.mjs") : "";
+  if (stable && !existsSync(b)) lignes.push(`## Fraîcheur : canal stable ${process.env.FORGE_CANAL_STABLE}, arbre de travail du pilot introuvable — forges et skills NON tirés.`);
+  else if (existsSync(b)) {
     // TF-1657 : chez un produit, un défaut du parc (canal confidentiel) n'empêche pas CE produit de
     // travailler — il est dit en avertissement, à relever au lot, sans rendre le poste « NON prêt ».
-    const r = spawnSync(process.execPath, [b, "--pull", ...(iPilot >= 0 ? ["--pour-produit"] : [])], { encoding: "utf8", timeout: 200000, cwd: PILOT });
+    const envPull = stable ? { ...process.env, FORGE_ROOT: racineVive } : process.env;
+    const r = spawnSync(process.execPath, [b, "--pull", ...(iPilot >= 0 ? ["--pour-produit"] : []), ...(racineVive ? ["--racine", racineVive] : [])], { encoding: "utf8", timeout: 200000, cwd: pilotPull, env: envPull });
     const sortie = (r.stdout || "") + (r.stderr || "");
     const utiles = sortie.split(/\r?\n/).filter((l) => /^\[(DEFAUT|avert|relance)\]|^Poste|^Parc|^\s{2}digit-ai-/.test(l));
     lignes.push(`## Fraîcheur (bootstrap --pull, exit ${r.status ?? "?"})`, ...utiles.map((l) => l.trimEnd()));
     if (r.status !== 0) lignes.push("→ Poste NON prêt : appliquer les remèdes ci-dessus AVANT tout run (règle Fraîcheur, R-19).");
   } else lignes.push("## Fraîcheur : bootstrap.mjs introuvable dans le pilot — mise à jour NON jouée.");
+  // D-262 (a) : chez un produit, la version stable suivante se tire ici (la première aussi : un produit qui lisait
+  // l'arbre de travail passe au canal dès qu'une version est publiée). Elle sert à la PROCHAINE session.
+  const canal = join(PILOT, "scripts", "canal-stable.mjs");
+  if (iPilot >= 0 && existsSync(canal) && process.env.FORGE_SANS_CANAL_STABLE !== "1") {
+    const c = spawnSync(process.execPath, [canal, "--mettre-a-jour", "--json", ...(racineVive ? ["--racine", racineVive] : [])], { encoding: "utf8", timeout: 180000, cwd: PILOT });
+    let o = null;
+    try { o = JSON.parse((c.stdout || "").trim().split(/\r?\n/).pop()); } catch { /* sortie illisible : dite ci-dessous */ }
+    lignes.push("", `## Canal stable (D-262 (a), scripts/canal-stable.mjs, exit ${c.status ?? "?"})`,
+      `- ${stable ? `ce produit lit la version stable ${process.env.FORGE_CANAL_STABLE}` : "ce produit lit l'arbre de travail du pilot"} ; ${o ? `[${o.verdict}] ${o.message}` : `sortie illisible : ${String(c.stderr || c.stdout || "").slice(0, 200)}`}`,
+      ...((o && o.defauts) || []).map((d) => `  - ${d}`));
+  }
   indicesApresRapatriement();
 }
 

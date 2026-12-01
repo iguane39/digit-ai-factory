@@ -71,6 +71,16 @@ export function installer({ projet, racine = process.env.FORGE_ROOT || dirname(P
   let sortieBootstrap = "";
   if (sansBootstrap) ctl("poste (bootstrap --pull)", null, "non joué (--sans-bootstrap) : poste NON vérifié");
   else {
+    // D-262 (a) du 01/12/2026 — LE CANAL STABLE AVANT LE POSTE. Le produit lira la dernière version publiée de la
+    // Factory et de ses forges (`<racine>\_stable\`), jamais l'arbre de travail du pilot ; tirée ici, elle permet
+    // au bootstrap ci-dessous de dire le travail en cours du pilot sans en faire un défaut de CE projet.
+    log("Version stable de la Factory et de ses forges (une minute au premier passage)…");
+    const cs = node("scripts/canal-stable.mjs", "--mettre-a-jour", "--json", "--racine", racine);
+    let oc = null;
+    try { oc = JSON.parse(cs.out.trim().split(/\r?\n/).find((l) => l.startsWith("{\"outil\":\"canal-stable\"")) || ""); } catch { /* dit ci-dessous */ }
+    ctl("version stable", cs.status === 0 || cs.status === 2,
+      oc ? oc.message + (cs.status === 2 ? " (le projet lit l'arbre de travail du pilot en attendant)" : "") : `sortie illisible (exit ${cs.status}) : ${cs.out.slice(0, 200)}`,
+      `node "${join(PILOT, "scripts", "canal-stable.mjs")}" --mettre-a-jour`);
     log("Mise à jour du pilot et des forges, propagation des skills (1 à 3 minutes au premier passage)…");
     // TF-1657 : l'installation sert un projet ; un défaut du parc (canal confidentiel) ne la rend pas incomplète.
     const bootstrap = () => jouer([process.execPath, join(PILOT, "bootstrap.mjs"), "--pull", "--racine", racine, "--pour-produit", "--sous-installateur"], PILOT);

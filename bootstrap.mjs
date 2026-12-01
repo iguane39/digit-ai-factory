@@ -52,6 +52,7 @@ const SOURCE = (process.env.BOOTSTRAP_SOURCE || "https://github.com/iguane39").r
 // Les dépôts déclarés du parc vivent dans scripts/lib-parc.mjs depuis le 27/09/2026 (TF-1327) : les
 // balayages du parc les lisent là, au lieu de juger un dossier à la forme de son nom.
 import { FORGES, PRODUITS_DE_L_ECOSYSTEME, PILOT, ALIAS_PILOT, CANAL, ACCES_REFUSE } from "./scripts/lib-parc.mjs";
+import { lireCourante } from "./scripts/lib-canal-stable.mjs";
 
 const args = process.argv.slice(2);
 // --rebatir <dépôt> (D-12 a, 07/09/2026, TF-0877) : quand un dépôt rend « DIVERGÉ » parce que son
@@ -265,7 +266,12 @@ function traiterPresent(nom, dest) {
     // une session en cours ; 78 chemins finis sont restés 3 à 6 jours hors de l'histoire du pilot.
     const m = releverNonEnregistres(dest);
     const phrase = dire(nom, m);
-    if (m.perime && estPilot) {
+    // D-262 (a) du 01/12/2026 : un produit qui lit la VERSION STABLE ne lit pas l'arbre de travail du pilot.
+    // Son travail non enregistré y reste un avertissement nommé, jamais un défaut du poste de ce produit.
+    const versionStable = pourProduit && estPilot ? lireCourante(racine) : null;
+    if (m.perime && estPilot && versionStable) {
+      ligne("avert", `${phrase} — au-delà du seuil de ${m.seuil} h ; sans effet sur les produits, qui lisent la version stable ${versionStable.version} (D-262 (a)) — à enregistrer depuis une session du pilot`);
+    } else if (m.perime && estPilot) {
       defaut(`${phrase} — au-delà du seuil de ${m.seuil} h`,
         "enregistrer ce qui est fini (git commit --only -- <chemins>) ou le mettre de côté ; seuil : BOOTSTRAP_SEUIL_NON_ENREGISTRE_HEURES");
     } else if (phrase) {

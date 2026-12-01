@@ -3,8 +3,8 @@
  * hooks-factory.mjs — lanceur des hooks de la factory DEPUIS un produit (copié en
  * forge\hooks\factory.mjs à l'ouverture du run — gabarits\settings-produit.json, R-44).
  *
- * Il ne porte aucune règle : il RÉSOUT le pilot (même ordre que AGENTS.md — $FORGE_ROOT,
- * parent du produit, c:\dev, ~/.digit-ai-forge) et délègue au hook du pilot, stdin compris
+ * Il ne porte aucune règle : il RÉSOUT le pilot (la version stable du poste d'abord, D-262 (a) ; sinon
+ * même ordre que AGENTS.md — $FORGE_ROOT, parent du produit, c:\dev, ~/.digit-ai-forge) et délègue au hook du pilot, stdin compris
  * (le hook Stop lit le transcript sur stdin). Ainsi une règle corrigée dans la factory
  * s'applique au produit sans recopie — et quand la factory est impliquée, ses règles
  * priment sur celles du projet (R-43).
@@ -110,7 +110,33 @@ const candidats = [
   "c:\\dev\\digit-ai-factory",
   join(homedir(), ".digit-ai-forge", "digit-ai-factory"),
 ].filter(Boolean);
-const pilot = candidats.find((c) => existsSync(join(c, "bootstrap.mjs")) && existsSync(join(c, "oracles", `hook-${nom}.mjs`)));
+const pilotDev = candidats.find((c) => existsSync(join(c, "bootstrap.mjs")) && existsSync(join(c, "oracles", `hook-${nom}.mjs`)));
+// D-262 (a) du 01/12/2026 — LE CANAL STABLE D'ABORD. Le produit lit la version stable que désigne
+// `<racine>\_stable\COURANTE.json` (scripts/canal-stable.mjs du pilot), jamais l'arbre de travail où d'autres
+// sessions écrivent : le 01/12/2026, 68 modifications non enregistrées du pilot ont fait dire « INSTALLATION
+// INCOMPLÈTE » à un produit qui ne les lisait pas. Sans version sur le poste, ou si cette version ne porte pas
+// ce hook, le lanceur retombe sur l'arbre de travail, comme avant. `FORGE_CANAL=dev` force l'arbre de travail.
+let stable = null;
+if (process.env.FORGE_CANAL !== "dev") {
+  const racines = [process.env.FORGE_RACINE_POSTE, process.env.FORGE_ROOT, dirname(PRODUIT), "c:\\dev", join(homedir(), ".digit-ai-forge")].filter(Boolean);
+  for (const r of racines) {
+    try {
+      const c = JSON.parse(readFileSync(join(r, "_stable", "COURANTE.json"), "utf8"));
+      const parc = join(r, "_stable", String(c.dossier || ""));
+      const p = join(parc, "digit-ai-factory");
+      if (/^stable-\d{8}[a-z]+$/.test(c.version || "") && existsSync(join(p, "bootstrap.mjs")) && existsSync(join(p, "oracles", `hook-${nom}.mjs`))) {
+        stable = { racine: resolve(r), version: c.version, parc, pilot: p };
+        break;
+      }
+    } catch { /* pas de pointeur ici : racine suivante */ }
+  }
+}
+const pilot = stable ? stable.pilot : pilotDev;
+// Sous le canal stable, les scripts du pilot trouvent les forges de LA MÊME version (FORGE_ROOT = le dossier de la
+// version) ; la racine vivante et l'arbre de travail restent nommés pour ce qui n'est pas figé (mise à jour, parc).
+const envHook = stable
+  ? { ...process.env, FORGE_ROOT: stable.parc, FORGE_RACINE_POSTE: stable.racine, FORGE_CANAL_STABLE: stable.version, ...(pilotDev ? { FORGE_PILOT_DEV: pilotDev } : {}) }
+  : process.env;
 if (!pilot) {
   console.error(`[hooks-factory] pilot introuvable (${candidats.join(" ; ")}) — hook ${nom} SAUTÉ, règle non jouée : installer la factory (AGENTS.md phase 0) ou exporter FORGE_ROOT.`);
   process.exit(0);
@@ -125,7 +151,7 @@ if (!["--prejuger", "--poser", "--ouvrir", "--clore", "--lister", "--revendiquer
 const argv = [join(pilot, "oracles", `hook-${nom}.mjs`), ...options];
 if (nom === "ouverture") argv.push("--pilot", pilot);
 const delai = nom === "suivi-agents" && options.includes("--veille") ? 1190000 : 230000;
-const r = spawnSync(process.execPath, argv, { encoding: "utf8", input: stdin, cwd: PRODUIT, timeout: delai });
+const r = spawnSync(process.execPath, argv, { encoding: "utf8", input: stdin, cwd: PRODUIT, timeout: delai, env: envHook });
 if (r.stdout) process.stdout.write(r.stdout);
 if (r.stderr) process.stderr.write(r.stderr);
 process.exit(r.status ?? 0);
