@@ -10,8 +10,10 @@
  *
  * LES RÈGLES (une ligne = une astuce) :
  *   AS1 schéma : id unique, texte d'une ligne, domaine (claude, factory ou forge-<nom> des forges de la boussole), niveaux (1 à 5, sans
- *       doublon), signal (`toujours` ou `jalon_absent:J-NN` d'un jalon de JALONS), preuve typée, source, verifie_le ; aucun autre champ ;
- *   AS2 texte : 30 mots au plus, et il nomme le geste — une phrase à dire entre « », une commande (/clear, --astuces) ou un skill nommé ;
+ *       doublon), signal (`toujours` ou `jalon_absent:J-NN` d'un jalon de JALONS), preuve typée, source, verifie_le, et `apport` (voir AS9) ;
+ *       aucun autre champ ;
+ *   AS2 texte : 45 mots au plus (30 jusqu'au 01/12/2026 ; plafond relevé par D-261 (a) du 01/12/2026, pour que le texte dise l'apport de la
+ *       Factory), et il nomme le geste — une phrase à dire entre « », une commande (/clear, --astuces) ou un skill nommé ;
  *   AS3 au moins une astuce `jalon_absent` par famille de jalons (geste, etape, type, forge), lues dans JALONS de scripts/boussole.mjs ;
  *   AS4 au moins une astuce `toujours` ÉLIGIBLE à chaque niveau de 1 à 5 : niveau couvert, vérifiée depuis 90 jours au plus, preuve résolue ;
  *   AS5 preuve résolue hors ligne : `chemin`, un fichier du parc (racine : FORGE_ROOT, sinon le parent du pilot), sans « .. » ; `skill`, un
@@ -24,6 +26,10 @@
  *   AS8 graduation (demande du porteur du 01/12/2026) : une astuce `toujours` qui couvre le niveau 5 commence au niveau 4 au plus tôt.
  *       Au niveau 5, à 97/100, la boussole servait « où en suis-je ? », /clear et /compact : toutes les `toujours` couvraient les cinq
  *       niveaux. Un geste de débutant n'est jamais servi à un expert ; une astuce `jalon_absent` en est exemptée, son signal le justifie.
+ *   AS9 apport (D-261 (a) du 01/12/2026, retour RP-226 : aucune astuce ne disait ce que la Factory rend de plus que Claude seul) : une astuce
+ *       du domaine `factory` ou `forge-<nom>` porte un champ `apport` « livrable : … », « contrôle : … » ou « trace : … » (trois mots au moins
+ *       après les deux-points), et son texte reprend cette expression mot pour mot, APRÈS le geste. Une astuce du domaine `claude` n'en porte
+ *       pas : son texte dit son bénéfice, l'apport étant celui de la Factory. Que la preuve établisse l'apport se vérifie à l'écriture.
  * Il ne modifie jamais le catalogue, n'exécute aucune commande qu'il cite et n'appelle aucun réseau.
  *
  * Usage : node oracles/oracle-astuces.mjs <catalogue.jsonl> [--aujourd-hui AAAA-MM-JJ]   |   --self-test
@@ -40,16 +46,20 @@ import { skillsInstalles } from "../scripts/lib-config-installee.mjs";
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const PILOT = path.resolve(ICI, "..");
 export const ORACLE = "oracle-astuces";
-export const VERSION = "1.1.0";
+export const VERSION = "1.2.0";
 const DOM = "Astuces « Le saviez-vous ? » : référentiel des astuces servies sous la boussole";
 export const NON_JUGE = [
   "la justesse de l'astuce sur le fond : qu'un geste fasse bien ce que le texte promet se vérifie à l'écriture, par son auteur, qui date verifie_le",
   "le contenu d'une page de documentation : l'adresse et la version citées sont jugées dans leur forme, la page n'est jamais lue (aucun réseau)",
   "l'égalité de la version citée avec le `claude --version` du poste : la version est celle relevée à l'écriture",
   "l'ordre des astuces : il décide de ce qui est servi, et il appartient à l'auteur du catalogue",
+  "AS9 : que la preuve de l'astuce établisse l'apport annoncé (la source relue à l'écriture, par son auteur) ; que le texte d'une astuce claude dise un bénéfice",
 ];
 export const DELAI_JOURS = 90;
-const CHAMPS = new Set(["id", "texte", "domaine", "niveaux", "signal", "preuve", "source", "verifie_le"]);
+/** Le plafond du texte d'une astuce, en mots (D-261 (a) du 01/12/2026 : 45, contre 30 jusqu'alors). */
+export const PLAFOND_MOTS = 45;
+export const NATURES_APPORT = ["livrable", "contrôle", "trace"];
+const CHAMPS = new Set(["id", "texte", "domaine", "niveaux", "signal", "preuve", "source", "verifie_le", "apport"]);
 const FAMILLES = [...new Set(JALONS.map((j) => j.famille))];
 const IDS_JALONS = new Set(JALONS.map((j) => j.id));
 
@@ -65,6 +75,40 @@ export function gesteNomme(texte, preuve = {}) {
   if (/(^|[\s(])\/[a-z][a-z-]*\b/.test(t) || /(^|\s)--[a-z][a-z-]*/.test(t)) return true;
   if (/\bskill\s+[a-z0-9][a-z0-9-]*/i.test(t)) return true;
   return preuve?.type === "skill" && typeof preuve.valeur === "string" && t.includes(preuve.valeur);
+}
+const normaliser = (t) => String(t).toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim();
+/** Où finit le geste nommé, dans l'ordre de `gesteNomme` ; 0 si aucune de ces formes ne le porte. Le texte passé est déjà normalisé. */
+export function finGeste(texte, preuve = {}) {
+  const t = String(texte);
+  const fin = (m) => m.index + m[0].length;
+  let m = /«[^»]*[\p{L}\p{N}][^»]*»/u.exec(t);
+  if (m) return fin(m);
+  m = /(^|[\s(])\/[a-z][a-z-]*\b/.exec(t) || /(^|\s)--[a-z][a-z-]*/.exec(t);
+  if (m) return fin(m);
+  m = /\bskill\s+[a-z0-9][a-z0-9-]*/i.exec(t);
+  if (m) return fin(m);
+  if (preuve?.type === "skill" && typeof preuve.valeur === "string") { const i = t.indexOf(normaliser(preuve.valeur)); if (i >= 0) return i + preuve.valeur.length; }
+  return 0;
+}
+
+/** AS9 : l'apport d'une astuce factory ou forge est-il écrit, de forme valide, et dit par le texte après le geste ? Rend null, ou le motif. */
+export function motifApport(a) {
+  const dom = a?.domaine;
+  const factoryOuForge = dom === "factory" || (typeof dom === "string" && /^forge-/.test(dom));
+  const ap = a?.apport;
+  if (dom === "claude") return ap === undefined ? null : "apport sur une astuce du domaine claude : l'apport est celui de la Factory, une astuce claude dit son bénéfice dans son texte";
+  if (!factoryOuForge) return null;
+  if (typeof ap !== "string" || !ap.trim()) return "apport absent : une astuce factory ou forge dit, après le geste, le livrable, le contrôle ou la trace que la Factory ajoute (champ `apport`)";
+  const m = /^(livrable|contrôle|trace) : (.+)$/u.exec(ap.trim());
+  if (!m) return `apport mal formé « ${ap} » : attendu « livrable : … », « contrôle : … » ou « trace : … »`;
+  const expression = normaliser(m[2]);
+  if (mots(expression) < 3) return "apport trop court : trois mots au moins après les deux-points, qui disent ce que la Factory ajoute";
+  if (typeof a.texte !== "string") return null;
+  const t = normaliser(a.texte);
+  const i = t.indexOf(expression);
+  if (i < 0) return `le texte ne dit pas l'apport « ${m[2].trim()} » mot pour mot`;
+  if (i < finGeste(t, a.preuve)) return "l'apport se dit après le geste, pas avant lui";
+  return null;
 }
 const racineParc = (env) => env.FORGE_ROOT || path.dirname(PILOT);
 
@@ -128,9 +172,11 @@ export async function juger(texte, { fichier = "catalogue", aujourdhui = dateDuJ
     if (!(a.signal === "toujours" || (m && IDS_JALONS.has(m[1])))) ko("AS1", `${etiquette} : signal « ${a.signal} » hors liste (toujours, jalon_absent:J-NN d'un jalon de la boussole)`, n);
     if (typeof a.source !== "string" || !a.source.trim()) ko("AS1", `${etiquette} : source absente`, n);
     if (typeof a.texte === "string") {
-      if (mots(a.texte) > 30) ko("AS2", `${etiquette} : ${mots(a.texte)} mots, 30 au plus`, n);
+      if (mots(a.texte) > PLAFOND_MOTS) ko("AS2", `${etiquette} : ${mots(a.texte)} mots, ${PLAFOND_MOTS} au plus`, n);
       if (!gesteNomme(a.texte, a.preuve)) ko("AS2", `${etiquette} : le texte ne nomme aucun geste (phrase entre « », commande ou skill)`, n);
     }
+    const motifAp = motifApport(a);
+    if (motifAp) ko("AS9", `${etiquette} : ${motifAp}`, n);
     const motif = motifPreuve(a, env);
     if (motif) ko("AS5", `${etiquette} : ${motif}`, n);
     if (a.domaine === "claude" && a.preuve?.type !== "documentation") ko("AS5", `${etiquette} : une astuce du domaine claude cite sa page de documentation et la version de Claude Code`, n);
@@ -182,7 +228,7 @@ async function selfTest() {
   const verte = await juger(lire("astuces-verte.jsonl"), { aujourdhui: AUJ, env });
   cas.push([verte.verdict === "PASS" && !verte.findings.length, `verte (fixtures/astuces-verte.jsonl) → PASS sans constat (${verte.verdict} ${JSON.stringify(verte.findings.slice(0, 2))})`]);
   const rouge = await juger(lire("astuces-rouge.jsonl"), { aujourdhui: AUJ, env });
-  cas.push([rouge.verdict === "FAIL" && regles(rouge) === "AS1,AS2,AS3,AS4,AS5,AS6,AS7,AS8", `rouge (fixtures/astuces-rouge.jsonl) → FAIL sur les 8 règles (${regles(rouge)})`]);
+  cas.push([rouge.verdict === "FAIL" && regles(rouge) === "AS1,AS2,AS3,AS4,AS5,AS6,AS7,AS8,AS9", `rouge (fixtures/astuces-rouge.jsonl) → FAIL sur les 9 règles (${regles(rouge)})`]);
   const autre = await juger(lire("astuces-autre-categorie.jsonl"), { aujourdhui: AUJ, env });
   cas.push([autre.verdict === "FAIL" && regles(autre) === regles(rouge), `autre catégorie (mêmes défauts, autres domaines) → le verdict de la rouge (${regles(autre)})`]);
   // Une règle à la fois : la verte, défaite d'un seul défaut, rend FAIL sur cette règle et elle seule.
@@ -190,8 +236,13 @@ async function selfTest() {
   const sans = (filtre) => lignesVertes.filter(filtre).map((x) => JSON.stringify(x)).join("\n");
   const avec = (id, change) => lignesVertes.map((x) => JSON.stringify(x.id === id ? { ...x, ...change } : x)).join("\n");
   const un = async (nom, t, attendu) => { const r = await juger(t, { aujourdhui: AUJ, env }); cas.push([r.verdict === "FAIL" && regles(r) === attendu, `rouge ${nom} → FAIL ${attendu} seul (${regles(r)})`]); };
-  await un("31 mots", avec("V-T1", { texte: `Dites « vite : » ${"pour une réponse courte et nette ".repeat(5)}sans plus.` }), "AS2");
-  await un("texte sans geste nommé", avec("V-T1", { texte: "Une réponse courte se demande en tête de message et tient en peu de mots." }), "AS2");
+  // Le plafond de D-261 (a) du 01/12/2026 : 45 mots passent, 46 échouent (l'apport reste dit, après le geste : seule AS2 est en défaut).
+  const texteT1 = lignesVertes.find((x) => x.id === "V-T1").texte;
+  const rempli = (total) => `${texteT1} ${"mot ".repeat(total - mots(texteT1)).trim()}`;
+  await un("46 mots", avec("V-T1", { texte: rempli(46) }), "AS2");
+  const a45 = await juger(avec("V-T1", { texte: rempli(45) }), { aujourdhui: AUJ, env });
+  cas.push([mots(rempli(45)) === 45 && a45.verdict === "PASS" && !a45.findings.length, `45 mots (le plafond) → PASS sans constat (${mots(rempli(45))} mots, ${a45.verdict} ${JSON.stringify(a45.findings.slice(0, 2))})`]);
+  await un("texte sans geste nommé", avec("V-T1", { texte: "Une réponse courte se demande en tête de message, avec une ligne de source." }), "AS2");
   await un("famille « forge » sans astuce jalon_absent", sans((x) => x.id !== "V-J23"), "AS3");
   await un("aucune astuce « toujours » au niveau 4", avec("V-T1", { niveaux: [1, 2, 3] }), "AS4");
   await un("astuce de débutant servie au niveau 5 (« vite : » des niveaux 1 à 5)", avec("V-T1", { niveaux: [1, 2, 3, 4, 5] }), "AS8");
@@ -201,8 +252,16 @@ async function selfTest() {
   await un("skill non installé", avec("V-J07", { preuve: { type: "skill", valeur: "skill-inexistant" } }), "AS5");
   await un("documentation sans version", avec("V-C1", { preuve: { type: "documentation", valeur: "https://code.claude.com/docs/en/commands" } }), "AS5");
   await un("date dans le futur", avec("V-J07", { verifie_le: "2027-01-01" }), "AS6");
-  await un("nom de client des tables dans le texte", avec("V-J07", { texte: "Dites « Améliore ce prompt : » comme chez Zorglubia : le skill prompt-analyzer-l99 le passe au crible." }), "AS7");
+  await un("nom de client des tables dans le texte", avec("V-J07", { texte: "Dites « Où en suis-je ? » comme chez Zorglubia : le skill ou-en-suis-je rend un niveau sur cinq et vos jalons prouvés sur tous vos projets." }), "AS7");
   await un("champ inconnu", avec("V-J07", { url: "https://exemple.fr" }), "AS1");
+  // AS9 (D-261 (a)) : l'apport d'une astuce factory ou forge, un défaut à la fois.
+  await un("astuce factory sans apport", avec("V-T1", { apport: undefined }), "AS9");
+  await un("astuce forge avec un apport vide", avec("V-J23", { apport: "" }), "AS9");
+  await un("apport d'une nature inconnue (« bénéfice : … »)", avec("V-T1", { apport: "bénéfice : une ligne de source" }), "AS9");
+  await un("apport de moins de trois mots", avec("V-T1", { apport: "trace : une source" }), "AS9");
+  await un("apport que le texte ne dit pas", avec("V-T1", { apport: "trace : un journal chiffré de toutes vos sessions" }), "AS9");
+  await un("apport dit avant le geste", avec("V-J14", { texte: "Un journal du run dès l'ouverture s'obtient en disant « Je veux créer un produit : … » pour ouvrir un run complet.", apport: "trace : un journal du run dès l'ouverture" }), "AS9");
+  await un("apport posé sur une astuce du domaine claude", avec("V-C1", { apport: "trace : une ligne de plus" }), "AS9");
   // Vert à 90 jours, avertissement sans échec à 91 (l'astuce cesse d'être servie, le catalogue reste valide).
   const a90 = await juger(avec("V-C1", { verifie_le: "2026-09-01" }), { aujourdhui: AUJ, env });
   const a91 = await juger(avec("V-J07", { verifie_le: "2026-08-31" }), { aujourdhui: AUJ, env });

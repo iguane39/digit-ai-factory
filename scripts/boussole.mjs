@@ -561,8 +561,8 @@ export function calculer({ pilot = PILOT_PAR_DEFAUT, cwd = process.cwd(), racine
  * de ses forges en lien avec les utilisations précédentes de l'utilisateur ». Les utilisations se lisent sans rien lire de plus que
  * la boussole : son niveau et ses jalons absents (les forges jamais mobilisées, les types de run jamais joués en sont).
  *
- * LA DONNÉE. `catalogues/astuces.jsonl`, une astuce par ligne : id, texte (30 mots au plus, qui nomme le geste), domaine, niveaux,
- * signal (`jalon_absent:J-NN` ou `toujours`), preuve typée (chemin, skill ou documentation), source, verifie_le. Aucune astuce n'est
+ * LA DONNÉE. `catalogues/astuces.jsonl`, une astuce par ligne : id, texte (45 mots au plus depuis D-261 (a) du 01/12/2026, qui nomme le geste), domaine, niveaux,
+ * signal (`jalon_absent:J-NN` ou `toujours`), preuve typée (chemin, skill ou documentation), source, verifie_le, apport (factory et forges). Aucune astuce n'est
  * composée en séance ; aucune commande du catalogue ne s'exécute ; seule une preuve chemin ou skill se vérifie en servant, par
  * existence locale. Le juge du catalogue : oracles/oracle-astuces.mjs.
  *
