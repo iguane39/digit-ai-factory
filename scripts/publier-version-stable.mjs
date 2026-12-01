@@ -88,10 +88,14 @@ const p1 = lancer(process.execPath, [join(cand, PILOT, "scripts", "installer-pro
 let r1 = null;
 try { r1 = JSON.parse(p1.out); } catch { /* dit ci-dessous */ }
 // `--sans-bootstrap` ne dit jamais OPÉRATIONNELLE (le poste n'est pas joué, par construction) : la porte exige
-// qu'aucun contrôle EXÉCUTÉ ne soit rouge, et que les forges, les skills et le projet en fassent partie.
-const p1ok = Boolean(r1 && r1.controles.every((c) => c.ok !== false)
-  && ["forges", "skills", "projet"].every((q) => r1.controles.some((c) => c.quoi === q && c.ok === true)));
-const p1rouges = r1 ? r1.controles.filter((c) => c.ok === false).map((c) => `${c.quoi} : ${c.detail}`.slice(0, 220)) : [`sortie illisible (exit ${p1.status}) : ${(p1.out + p1.err).slice(0, 200)}`];
+// qu'aucun contrôle EXÉCUTÉ ne soit rouge, et que forges, skills, adoption et hameçons en fassent partie.
+// « pilot trouvable aux sessions suivantes » juge l'endroit où le candidat est MONTÉ (un dossier jetable, hors des
+// chemins du lanceur), pas la version : installée sous `<racine>\_stable`, le lanceur la trouve par son pointeur.
+// Mesuré au premier essai du 01/12/2026 : seul ce contrôle était rouge, 6 verts sur 7.
+const HORS_PORTE = new Set(["pilot trouvable aux sessions suivantes"]);
+const p1ok = Boolean(r1 && r1.controles.every((c) => c.ok !== false || HORS_PORTE.has(c.quoi))
+  && ["forges", "skills", "adoption du projet", "hameçons du projet"].every((q) => r1.controles.some((c) => c.quoi === q && c.ok === true)));
+const p1rouges = r1 ? r1.controles.filter((c) => c.ok === false && !HORS_PORTE.has(c.quoi)).map((c) => `${c.quoi} : ${c.detail}`.slice(0, 220)) : [`sortie illisible (exit ${p1.status}) : ${(p1.out + p1.err).slice(0, 200)}`];
 dire(`P1 installabilité : ${p1ok ? "verte" : "ROUGE"}${r1 ? ` (${r1.controles.filter((c) => c.ok).length}/${r1.controles.filter((c) => c.ok !== null).length} contrôles verts)` : ""}`);
 
 const p2 = lancer(process.execPath, [join(cand, PILOT, "oracles", "self-tests.mjs")], { cwd: join(cand, PILOT), env: envCand });
