@@ -247,7 +247,7 @@ import { enumerationsEnLigne, etapesDeGuide, etapesQuiEcriventDansUnEnv, etapesQ
 import { affirmationsDExhaustivite, lignesMesure, RAPPEL_MESURE } from "./lib-exhaustivite.mjs";
 import { chiffresSansReleve } from "./lib-chiffres-releves.mjs";
 import { estPointDeSuivi, lignesAgent } from "./lib-suivi-agents.mjs";
-import { lireCarte, derniereDemande, etatDesLivrables, sessionDe, REPLI_DIT } from "./lib-mobilisation.mjs";
+import { lireCarte, derniereDemande, etatDesLivrables, sessionDe, REPLI_DIT, standardClientAudit } from "./lib-mobilisation.mjs";
 import { motifDeResteAuProduit, retourNommeNonEcrit } from "./lib-frictions.mjs";
 import { decisionsSansReponse, decisionsPiloteSansReponse, estAuPilot, REGISTRE_PILOT } from "./lib-decisions.mjs";
 import { relever as personnesNommees, PRENOMS as PRENOMS_145 } from "../todo/noms-de-personnes.mjs";   // S145 (TF-2410) : le relevé des personnes de l'accueil des lots
@@ -1678,6 +1678,42 @@ function juger(texte, cheminJuge = null) {
     "une action laissée à l'humain sans chemin, commande, adresse http(s) ni libellé d'écran : le lecteur doit rouvrir le projet " +
     "pour savoir ce qu'on lui demande — c'est le coût que cette règle existe pour supprimer.",
     "chaque action humaine est exécutable telle quelle");
+
+  // ---- S177 (01/12/2026, TF-2963, gabarit 2.74.0, tri « A2 » du porteur, R-58 ; canal : D-260 (a) du 01/12/2026) — UNE ACTION QUI FAIT CRÉER UN IDENTIFIANT DIT QUOI CRÉER, COMMENT, ET OÙ LE REMETTRE ----
+  //
+  // LE FAIT. Une action `manuelle_utilisateur` « Créer un jeton … puis me le coller », avec une seule adresse, a été jugée affichable (S13 : une adresse est un localisateur) ; le porteur a dû demander
+  // le type de jeton, puis les étapes de l'écran. Un identifiant (jeton, clé d'API, mot de passe, secret d'application) se crée dans un écran de réglages que l'humain ne connaît pas par cœur : l'adresse ne dit
+  // ni le TYPE (jeton classique ou à granularité fine, clé de service ou publique), ni les RÉGLAGES (portée, durée), ni les ÉTAPES, ni où REMETTRE la valeur.
+  // LA RÈGLE, AVERTISSANTE : une action humaine dont le texte demande de créer, générer ou émettre un jeton, une clé d'API, un mot de passe ou un secret porte (1) son type, (2) ses réglages (portée
+  // et durée), (3) les étapes de l'écran, et (4) un canal de transmission HORS de la conversation. Décision D-260 (a) du porteur, 01/12/2026 : le canal par défaut est la ligne vide `NOM=` que la session prépare dans le
+  // fichier de secrets du produit, dont elle donne le lien ; le porteur y colle la valeur et répond « fait » ; le presse-papiers n'est plus proposé. Une action qui demande de coller la valeur dans la conversation, de
+  // la donner à la session ou de la copier dans le presse-papiers est signalée, même quand les quatre éléments sont là.
+  // NON JUGÉ : que le type, la portée ou la durée soient les bons (c'est l'écran du fournisseur) ; qu'un fichier de secrets existe ; une action `auto_ia` (la session ne se demande rien).
+  {
+    const CREE_UN_IDENTIFIANT = /\b(?:cr[ée]{1,2}\w*|g[ée]n[ée]r\w*|[ée]met\w*|[ée]mett\w*|produi\w*|obten\w*|ajout\w*)\b[^.\n|]{0,50}\b(?:jetons?|tokens?|cl[ée]s?\s+(?:d['’]\s*)?(?:API|acc[èe]s|secr[èe]te|de\s+service)|mots?\s+de\s+passe|secrets?(?:\s+d['’]application)?|PAT|identifiants?\s+(?:d['’]\s*)?(?:API|application))\b/i;
+    const REMISE_DANS_LA_CONVERSATION = /\b(?:coll\w+|envoy\w+|donn\w+|transm\w+|communiqu\w+|fourni\w*|renvoy\w+)\b[^.\n|]{0,60}\b(?:dans\s+(?:la\s+|cette\s+|le\s+)?(?:conversation|chat|discussion|message)|ici\b|au\s+chat|à\s+la\s+session|me\s+(?:le|la|l['’])|moi\b)|presse-papiers|clipboard/i;
+    const CANAL_NOMME = /\bfichier\s+(?:de\s+secrets?|d['’]\s*environnement)|(?:^|[\s`(\\/])\.env(?:\.\w+)?(?![\w])|\bNOM\s*=|\bligne\s+vide\b|\bcoffre\b|\bvault\b|\bgestionnaire\s+de\s+secrets\b|\bsecret\s+manager\b|\bvariable\s+d['’]\s*environnement\b|\bhors\s+de\s+la\s+conversation\b/i;
+    const CANAL_HORS_CONVERSATION = { test: (g) => CANAL_NOMME.test(g) || /(?<![\w])[A-Z][A-Z0-9_]{3,}=(?:\s|`|$)/.test(g) };   // `NOM=` : un nom de variable en majuscules suivi de « = » (casse respectée)
+    const REGLAGES = /\b(?:port[ée]es?|scopes?|permissions?|droits?|autorisations?|dur[ée]es?|expir\w+|validit[ée]|jours?|mois|ann[ée]es?|sans\s+expiration)\b/i;
+    const ETAPES = /(?:(?:^|\s)[1-9][.)]\s+\S[\s\S]*(?:\s|^)[2-9][.)]\s+\S|→|›|\s>\s|\bpuis\b[^.\n|]{0,60}\b(?:clique\w*|ouvr\w*|s[ée]lectionn\w*|choisi\w*|ouvre|coche\w*|saisi\w*|nomm\w*)|\b(?:clique\w*|ouvr\w*|s[ée]lectionn\w*|choisi\w*)\b[^.\n|]{0,80}\b(?:puis|ensuite|enfin)\b)/i;
+    const TYPE_NOMME = /\b(?:classic|classique|fine-?grained|granularit[ée]\s+fine|personnel(?:le)?|PAT|service[_\s-]?role|anon(?:yme)?|publishable|secr[èe]te?|OAuth|bearer|webhook|deploy\s*key|de\s+d[ée]ploiement|d['’]acc[èe]s\s+personnel|lecture\s+seule|read-?only|API\s+key|cl[ée]\s+(?:d['’]\s*)?API|mot\s+de\s+passe\s+d['’]application|secret\s+d['’]application|client\s+secret)\b/i;
+    const concernes177 = groupes8.filter((g) => HUMAINS.test(g) && CREE_UN_IDENTIFIANT.test(g.replace(/`?\b(auto_ia|manuelle_dev|manuelle_utilisateur)\b`?/g, " ")));
+    if (!concernes177.length) findings.push({ regle: "S177", statut: "SANS_OBJET", message: "aucune action humaine ne demande de créer un jeton, une clé, un mot de passe ou un secret" });
+    else {
+      const manques = (g) => [
+        ...(TYPE_NOMME.test(g) ? [] : ["le type de l'identifiant (jeton classique ou à granularité fine, clé de service ou publique…)"]),
+        ...(REGLAGES.test(g) ? [] : ["ses réglages (portée, durée de vie)"]),
+        ...(ETAPES.test(g) ? [] : ["les étapes de l'écran (menu, bouton, champ à remplir, dans l'ordre)"]),
+        ...(CANAL_HORS_CONVERSATION.test(g) ? [] : ["un canal de transmission hors de la conversation (par défaut, la ligne vide `NOM=` préparée dans le fichier de secrets du produit, avec son lien — D-260 (a) du 01/12/2026)"]),
+        ...(REMISE_DANS_LA_CONVERSATION.test(g) ? ["la remise de la valeur dans la conversation ou par le presse-papiers (la valeur se colle dans le fichier de secrets, puis « fait » ; le presse-papiers n'est plus proposé, D-260 (a))"] : []),
+      ];
+      const fautives = concernes177.map((g) => ({ g, m: manques(g) })).filter((x) => x.m.length);
+      if (!fautives.length) ok("S177", `${concernes177.length} action(s) qui font créer un identifiant disent son type, ses réglages, les étapes de l'écran et un canal hors de la conversation`);
+      else findings.push({ regle: "S177", statut: "AVERT", message: `${fautives.length} action(s) sur ${concernes177.length} font créer un jeton, une clé ou un secret sans le dire en entier. Ex. : ${fautives[0].g.replace(/\s+/g, " ").trim().slice(0, 110)} — manque : ${fautives[0].m.join(" ; ")}. `
+        + "Une adresse ne dit ni quoi créer ni où remettre la valeur : le 01/12/2026 le porteur a dû demander le type de jeton puis les étapes (TF-2963). Écris le type, la portée et la durée, les étapes de l'écran, puis le canal : la session prépare la ligne vide `NOM=` dans le fichier de secrets du produit et donne son lien ; "
+        + "le porteur y colle la valeur et répond « fait » (D-260 (a)). La règle n'arrête jamais un tour (S177)." });
+    }
+  }
 
   // 01/09 — LE SÉLECTEUR D'UNE ACTION N'EST PAS UN IDENTIFIANT DE REGISTRE, et S14 les
   // confondrait comme S15 confondait « D-10 » avec un identifiant nu le 30/08 : `ID_STABLE`
@@ -3327,6 +3363,39 @@ function juger(texte, cheminJuge = null) {
     }
   }
 
+  // ---- S176 (01/12/2026, TF-2950, gabarit 2.74.0, tri « A2 » du porteur, R-58) — « REMONTÉE AU PROJET COMMUN », LIGNE ADMISE ET JUGÉE AU PLUS EN AVERTISSEMENT -----------------
+  //
+  // LE FAIT. Chez un produit du client Client-A branché à son projet commun, le hook de fin de tour du PROJET COMMUN réclame au bloc 9, sous « Remontée à la factory », une ligne
+  // « Remontée au projet commun » ; 301 restitutions sur 305 en 30 jours ne la portent pas, et ni le gabarit (S48) ni le préjugement ne la nommaient : le porteur la découvrait par le refus.
+  // LA RÈGLE. Le pilot reconnaît le projet commun d'un produit comme `standardClientAudit` (lib-mobilisation, TF-2144) : le dossier `_<client>` qui contient le produit, à sa racine ou un niveau
+  // dessous, celui qui porte `CONVENTIONS-CLIENT.md` ou `STANDARD-AUDIT.json`. Chez un produit dont le client déclare un projet commun, la ligne est PRÉVUE par S48 (gabarit 2.74.0) : admise, non
+  // exigée, car l'exiger ferait avertir 301 restitutions sur 305. Quand elle est écrite, elle tranche : « rien à remonter », ce qui part au projet commun (chemin, lot, fichier), ou « reste au produit,
+  // parce que <motif> ». Sinon AVERT, jamais un refus. NON JUGÉ : que ce qui est dit remonté l'ait été ; un produit hors client et un client sans projet commun (SANS_OBJET, dit).
+  {
+    const departs176 = [];
+    if (cheminJuge) { try { departs176.push(dirname(resolve(cheminJuge))); } catch { /* chemin non résolu */ } }
+    if (RACINE_PROJET) { try { departs176.push(resolve(RACINE_PROJET)); } catch { /* racine non résolue */ } }
+    let produit176 = null;
+    for (let d of departs176) for (let i = 0; i < 12 && d && !produit176; i++) {
+      if (existsSync(join(d, "forge", "retours"))) produit176 = d;
+      const parent = dirname(d); if (parent === d) break; d = parent;
+    }
+    let commun176 = null;
+    if (produit176) { try { commun176 = standardClientAudit(produit176).projet_commun; } catch { /* client illisible : sans projet commun connu */ } }
+    const ligne176 = (texte.match(/^[^\n]*remont[ée]e (?:au|vers le) projet commun[^\n]*$/gim) || [])[0] || null;
+    if (!produit176) findings.push({ regle: "S176", statut: "SANS_OBJET", message: "la restitution jugée ne vit pas chez un produit : remontée au projet commun non jugée" });
+    else if (!commun176 && !ligne176) findings.push({ regle: "S176", statut: "SANS_OBJET", message: "le client de ce produit ne déclare aucun projet commun (ni CONVENTIONS-CLIENT.md ni STANDARD-AUDIT.json) : la ligne « Remontée au projet commun » est admise, jamais exigée" });
+    else if (!ligne176) findings.push({ regle: "S176", statut: "SANS_OBJET", message: `le client de ce produit déclare un projet commun (${basename(commun176)}) : la ligne « Remontée au projet commun » est prévue au bloc 9, admise et non exigée (TF-2950)` });
+    else {
+      const apres176 = ligne176.replace(/^[^:：]*[:：]/, "").replace(/[*_`]/g, " ").trim();
+      const tranche = /rien (?:à|a) remonter/i.test(ligne176) || /\b(?:reste|restent|gard[ée]e?s?)\b[^\n]{0,40}\b(?:au produit|ici)\b[^\n]{0,80}\b(?:parce que|car|faute de|tant que)\b/i.test(ligne176)
+        || (/(?:[\\/][\w.-]+|\b[\w-]+\.(?:md|json|jsonl|mjs|html)\b|\bRETOURS - \d{8}[a-z]|\b(?:remis|remise|déposé|déposée|envoy[ée]e?|transmis|transmise|consign[ée]e?|ajout[ée]e?)\b)/i.test(apres176) && apres176.split(/\s+/).filter(Boolean).length >= 3);
+      if (tranche) ok("S176", /rien (?:à|a) remonter/i.test(ligne176) ? "le tour déclare n'avoir rien à remonter au projet commun" : "le tour dit ce qu'il remonte au projet commun, ou pourquoi cela reste au produit");
+      else findings.push({ regle: "S176", statut: "AVERT", message: `la ligne « Remontée au projet commun » ne tranche pas : ni « rien à remonter », ni ce qui est remis (chemin, lot ou fichier nommé), ni « reste au produit, parce que <motif> » — ${ligne176.trim().slice(0, 140)}. `
+        + "Le hook de fin de tour du projet commun réclame cette ligne sous « Remontée à la factory » (TF-2950) ; la règle n'arrête jamais un tour." });
+    }
+  }
+
   // ---- S135 (12/11/2026, TF-2429, gabarit 2.67.0) — UN « LOT DE CLÔTURE » SUPPOSE UN RUN QUI SE CLORA -----------------------------------------------------
   //
   // LE FAIT. Le 26/10/2026 (un produit sans run ouvert) puis le 09/11/2026 (un autre, dont le ledger comptait 2 `run_open` pour 0 `run_close` : un run ouvert qui ne se clôt pas, cas que
@@ -3429,7 +3498,10 @@ function juger(texte, cheminJuge = null) {
       || /Recommandation[^(\n]{0,40}\(([a-z])\)/i.exec(g) || /\(([a-z])\)[^\n]{0,90}\brecommand[ée]/i.exec(g) || [])[1] || null;
     const decisions175 = groupesDecisions.map((g) => ({ n: numeroD175(g), lettre: lettreRecommandee175(g) })).filter((d) => d.n);
     const actions175 = groupes8
-      .filter((g) => /\bauto_ia\b/.test(g) && !/\bprogramm[ée]e\b/i.test(g))
+      // TF-2977 (01/12/2026, tri « A2 » du porteur, R-58) : une action `auto_ia` que la réponse du porteur ne lance pas n'est pas à recommander. Le fait : S175 a exigé « Réponse
+      // recommandée : A23 » pour une action en `dependance_externe`, qui attend un tiers. Le gabarit dit déjà « une action auto_ia à lancer » : sont exclues les actions d'un motif d'obstacle
+      // (`dependance_externe`, `dependance_bloc_3`, `garde_fou`, `gate_gouvernance`) et les actions programmées ; restent les décisions à options et les actions lançables.
+      .filter((g) => /\bauto_ia\b/.test(g) && !/\bprogramm[ée]e\b/i.test(g) && !/\b(?:dependance_externe|dependance_bloc_3|garde_fou|gate_gouvernance)\b/.test(g))
       .map((g) => (RE_SELECTEUR_A175.exec(g) || [])[1])
       .filter(Boolean);
     const selecteursA8 = new Set(groupes8.map((g) => (RE_SELECTEUR_A175.exec(g) || [])[1]).filter(Boolean));
@@ -7983,18 +8055,36 @@ Aucun écart : la demande a été suivie à la lettre.
   // (a) La verte, sans la ligne : AVERT, verdict PASS (exit 0) et le constat donne la ligne « 1a, A3 ». (b) La ligne en dernière position : PASS. (c) La ligne
   // suivie d'autres lignes : PASS, seule la présence se juge. (d) La décision absente de la ligne : AVERT qui nomme D-1. (e) Une action absente du bloc 8 : AVERT. (f) Ni décision ni
   // action `auto_ia` : SANS_OBJET. (g) Plus de 12 sélecteurs : AVERT. Jamais FAIL : un outil sans suggestion affiche la ligne comme du texte (S175).
-  if (veut(175)) {
+  if (veut(175, 2977)) {
     const constat175 = (r, regle) => { try { return (JSON.parse(r.stdout).findings || []).find((f) => f.regle === regle) || {}; } catch { return {}; } };
     const jouer175 = (nom, contenu) => { const f = join(dir, nom); writeFileSync(f, contenu, "utf8"); return spawnSync(process.execPath, [moi, f], { encoding: "utf8" }); };
     const LIGNE = "Réponse recommandée : 1a, A3";
-    const r175a = jouer175("s175-sans-ligne.md", verte);
-    const r175b = jouer175("s175-ligne-finale.md", verte + "\n" + LIGNE + "\n");
-    const r175c = jouer175("s175-ligne-pas-finale.md", verte.replace("## 9. Traces", LIGNE + "\n\n## 9. Traces"));
-    const r175d = jouer175("s175-decision-absente.md", verte + "\nRéponse recommandée : A3\n");
-    const r175e = jouer175("s175-action-inconnue.md", verte + "\nRéponse recommandée : 1a, A3, A9\n");
-    const r175f = jouer175("s175-sans-objet.md", verte.replace(/## 3\. Décisions attendues[\s\S]*?## 4\./, "## 3. Décisions attendues\nRien n'attend de décision.\n\n## 4.")
+    const verte175 = verte.replace("dependance_bloc_3 — attend la décision de publication ci-dessus.", "hors_mandat — la réponse du porteur la lance : rien ne l'attend.");   // TF-2977 : l'A-3 de la verte attendait une décision (dependance_bloc_3), elle n'est donc plus à recommander ; ici, elle se lance par la réponse
+    const r175a = jouer175("s175-sans-ligne.md", verte175);
+    const r175b = jouer175("s175-ligne-finale.md", verte175 + "\n" + LIGNE + "\n");
+    const r175c = jouer175("s175-ligne-pas-finale.md", verte175.replace("## 9. Traces", LIGNE + "\n\n## 9. Traces"));
+    const r175d = jouer175("s175-decision-absente.md", verte175 + "\nRéponse recommandée : A3\n");
+    const r175e = jouer175("s175-action-inconnue.md", verte175 + "\nRéponse recommandée : 1a, A3, A9\n");
+    const r175f = jouer175("s175-sans-objet.md", verte175.replace(/## 3\. Décisions attendues[\s\S]*?## 4\./, "## 3. Décisions attendues\nRien n'attend de décision.\n\n## 4.")
       .replace("TF-0222 (auto_ia)", "TF-0222 (manuelle_dev)"));
-    const r175g = jouer175("s175-trop-long.md", verte + "\nRéponse recommandée : 1a, A1, A2, A3, A1, A2, A3, A1, A2, A3, A1, A2, A3\n");
+    const r175g = jouer175("s175-trop-long.md", verte175 + "\nRéponse recommandée : 1a, A1, A2, A3, A1, A2, A3, A1, A2, A3, A1, A2, A3\n");
+    // TF-2977 (01/12/2026) — (h) la décision reste posée, l'action `auto_ia` en `dependance_externe` n'est pas lançable : la ligne attendue est « 1a » seule, sans A3. (i) sans décision, l'action
+    // en `dependance_externe`, `dependance_bloc_3`, `garde_fou` ou `gate_gouvernance` : SANS_OBJET. (j) l'action `programmée` : SANS_OBJET. (k) le contrôle : la même action `auto_ia` sans motif d'obstacle
+    // reste à recommander (AVERT, A3 dans la ligne attendue). Le rouge d'avant : (h) exigeait « 1a, A3 », (i) et (j) rendaient AVERT.
+    const sansDecision175 = (v) => v.replace(/## 3\. Décisions attendues[\s\S]*?## 4\./, "## 3. Décisions attendues\nRien n'attend de décision.\n\n## 4.");
+    const avecMotif175 = (v, motif) => v.replace("TF-0222 (auto_ia) — regrouper", `TF-0222 (auto_ia) — motif ${motif} : le fournisseur n'a pas répondu — regrouper`);
+    const r175h = jouer175("s175-dependance-avec-decision.md", avecMotif175(verte175, "dependance_externe"));
+    const r175k = jouer175("s175-auto-ia-sans-motif.md", sansDecision175(verte175));
+    const rMotifs175 = ["dependance_externe", "dependance_bloc_3", "garde_fou", "gate_gouvernance"].map((m) => [m, jouer175(`s175-motif-${m}.md`, sansDecision175(avecMotif175(verte175, m)))]);
+    const rProgrammee175 = jouer175("s175-programmee.md", sansDecision175(verte175.replace("TF-0222 (auto_ia) — regrouper", "TF-0222 (auto_ia), programmée, départ : fin de la recette — regrouper")));
+    if (constat175(r175h, "S175").statut !== "AVERT" || !/« Réponse recommandée : 1a »/.test(constat175(r175h, "S175").message || "") || /A3/.test(constat175(r175h, "S175").message || ""))
+      casse.push("S175 (TF-2977) : décision posée + action `auto_ia` en `dependance_externe` → attendu AVERT dont la ligne attendue est « 1a » sans A3 : " + String(constat175(r175h, "S175").message || "").slice(0, 240));
+    if (constat175(r175k, "S175").statut !== "AVERT" || !/« Réponse recommandée : A3 »/.test(constat175(r175k, "S175").message || ""))
+      casse.push("S175 (TF-2977) : l'action `auto_ia` sans motif d'obstacle reste à recommander → attendu AVERT avec « A3 » : " + String(constat175(r175k, "S175").message || "").slice(0, 240));
+    for (const [m, r] of rMotifs175) if (constat175(r, "S175").statut !== "SANS_OBJET")
+      casse.push(`S175 (TF-2977) : une action \`auto_ia\` en \`${m}\` n'est pas lançable par la réponse du porteur → attendu SANS_OBJET : ` + String(constat175(r, "S175").statut + " " + (constat175(r, "S175").message || "")).slice(0, 220));
+    if (constat175(rProgrammee175, "S175").statut !== "SANS_OBJET")
+      casse.push("S175 (TF-2977) : une action programmée n'est pas lançable par la réponse → attendu SANS_OBJET : " + String(constat175(rProgrammee175, "S175").statut + " " + (constat175(rProgrammee175, "S175").message || "")).slice(0, 220));
     if (!verte.includes("## 9. Traces") || !/TF-0222 \(auto_ia\)/.test(verte)) casse.push("S175 : la verte n'a plus son bloc 9 ou son action `auto_ia` A-3 — le cas ne prouve plus rien");
     for (const [r, statut, quoi] of [
       [r175a, "AVERT", "une restitution qui pose une décision et une action `auto_ia` sans la ligne n'est pas signalée"],
@@ -8010,6 +8100,62 @@ Aucun écart : la demande a été suivie à la lettre.
     if (!/Réponse recommandée : 1a, A3/.test(constat175(r175a, "S175").message || ""))
       casse.push("S175 : le constat doit donner la ligne à écrire, « Réponse recommandée : 1a, A3 » : " + String(constat175(r175a, "S175").message || "").slice(0, 200));
     if (!/D-1\b/.test(constat175(r175d, "S175").message || "")) casse.push("S175 : le constat doit nommer la décision absente de la ligne (D-1) : " + String(constat175(r175d, "S175").message || "").slice(0, 200));
+  }
+  // 01/12 — S177, UNE ACTION QUI FAIT CRÉER UN IDENTIFIANT DIT QUOI CRÉER, COMMENT, ET OÙ REMETTRE LA VALEUR (TF-2963, canal D-260 (a)), DANS SES SENS. Le rouge est le cas du 01/12 : « Créer un jeton … puis me
+  // le coller », une seule adresse. (a) Rouge : AVERT, le constat nomme les quatre manques et la ligne vide `NOM=`. (b) Vert : type, réglages, étapes et canal D-260 (a) (ligne vide `GITHUB_TOKEN=` du fichier de
+  // secrets, « fait ») : PASS. (c) Rouge : les quatre éléments, mais la valeur à coller dans la conversation : AVERT. (d) Rouge : la valeur par le presse-papiers : AVERT. (e) Une action humaine sans création
+  // d'identifiant : SANS_OBJET. (f) Une action `auto_ia` qui crée un jeton : SANS_OBJET. Jamais FAIL : la règle est avertissante (verdict PASS, exit 0).
+  if (veut(177, 2963)) {
+    const constat177 = (r) => { try { return (JSON.parse(r.stdout).findings || []).find((f) => f.regle === "S177") || {}; } catch { return {}; } };
+    const action177 = (acteur, texte, raison = "acces — seul le porteur détient le compte du fournisseur") => verte.replace(/- \*\*A-3\*\* — enfin TF-0222 \(auto_ia\)[\s\S]*$/,
+      `- **A-3** — enfin TF-0222 (\`${acteur}\`) — ${texte}\n  - raison d'impossibilité IA : ${raison}.\n  - si rien n'est fait : le déploiement reste bloqué.\n`);
+    const jouer177 = (nom, contenu) => { const f = join(dir, nom); writeFileSync(f, contenu, "utf8"); return spawnSync(process.execPath, [moi, f], { encoding: "utf8" }); };
+    const COMPLET177 = "créer un jeton d'accès personnel à granularité fine : 1. ouvrir https://github.com/settings/personal-access-tokens, puis cliquer « Generate new token » ; 2. nommer le jeton « poc », durée 30 jours, "
+      + "portée « Contents » en lecture seule ; 3. coller la valeur dans la ligne vide `GITHUB_TOKEN=` du fichier de secrets `forge\\.env.local` (lien : forge\\.env.local), puis répondre « fait ».";
+    const rouge177 = jouer177("s177-jeton-une-adresse.md", action177("manuelle_utilisateur", "créer un jeton sur https://github.com/settings/tokens puis me le coller."));
+    const vert177 = jouer177("s177-jeton-complet.md", action177("manuelle_utilisateur", COMPLET177));
+    const conv177 = jouer177("s177-jeton-dans-la-conversation.md", action177("manuelle_utilisateur", COMPLET177.replace("puis répondre « fait ».", "puis colle-le dans la conversation.")));
+    const presse177 = jouer177("s177-jeton-presse-papiers.md", action177("manuelle_utilisateur", COMPLET177.replace("puis répondre « fait ».", "ou copie-le dans le presse-papiers.")));
+    const sans177 = jouer177("s177-sans-identifiant.md", verte);
+    const auto177 = jouer177("s177-auto-ia.md", action177("auto_ia", "créer un jeton d'accès de service pour la recette", "acces — hors mandat"));
+    if (constat177(rouge177).statut !== "AVERT" || !/type de l'identifiant/.test(constat177(rouge177).message || "") || !/réglages/.test(constat177(rouge177).message || "")
+      || !/étapes de l'écran/.test(constat177(rouge177).message || "") || !/canal de transmission hors de la conversation/.test(constat177(rouge177).message || "") || !/`NOM=`/.test(constat177(rouge177).message || "") || !/D-260 \(a\)/.test(constat177(rouge177).message || ""))
+      casse.push("S177 (TF-2963) : « Créer un jeton … puis me le coller » avec une seule adresse → attendu AVERT dont le constat nomme type, réglages, étapes, canal hors conversation, `NOM=` et D-260 (a) : " + String(constat177(rouge177).statut + " " + (constat177(rouge177).message || "")).slice(0, 300));
+    if (constat177(vert177).statut !== "PASS") casse.push("S177 (TF-2963) : l'action complète (type, réglages, étapes, ligne vide `NOM=` du fichier de secrets, « fait ») est accusée : " + String(constat177(vert177).statut + " " + (constat177(vert177).message || "")).slice(0, 300));
+    if (constat177(conv177).statut !== "AVERT" || !/dans la conversation ou par le presse-papiers/.test(constat177(conv177).message || ""))
+      casse.push("S177 (TF-2963) : la valeur à coller dans la conversation passe, malgré D-260 (a) : " + String(constat177(conv177).statut + " " + (constat177(conv177).message || "")).slice(0, 300));
+    if (constat177(presse177).statut !== "AVERT" || !/presse-papiers/.test(constat177(presse177).message || "")) casse.push("S177 (TF-2963) : le presse-papiers n'est plus un canal proposé (D-260 (a)) et passe : " + String(constat177(presse177).statut).slice(0, 80));
+    if (constat177(sans177).statut !== "SANS_OBJET") casse.push("S177 (TF-2963) : une action humaine qui ne crée aucun identifiant est jugée : " + String(constat177(sans177).statut).slice(0, 80));
+    if (constat177(auto177).statut !== "SANS_OBJET") casse.push("S177 (TF-2963) : une action `auto_ia` n'est pas une action laissée à l'humain, la règle ne la juge pas : " + String(constat177(auto177).statut).slice(0, 80));
+  }
+  // 01/12 — S176, « REMONTÉE AU PROJET COMMUN » ADMISE, JUGÉE AU PLUS EN AVERTISSEMENT (TF-2950), DANS SES SENS. Les fixtures vivent sous un faux parc (FORGE_ROOT) : un client `_ClientFictif` qui porte
+  // CONVENTIONS-CLIENT.md, un produit dessous, un produit sous un client sans projet commun. (a) Produit à projet commun, ligne « rien à remonter » : PASS. (b) Ligne qui nomme un fichier remis : PASS. (c) Ligne qui ne
+  // tranche pas : AVERT. (d) Pas de ligne : SANS_OBJET, la ligne n'est pas exigée. (e) Produit sans projet commun : SANS_OBJET. (f) Hors produit : SANS_OBJET. Jamais FAIL, jamais un refus.
+  if (veut(176, 2950)) {
+    const parc176 = join(dir, "parc176");
+    mkdirSync(join(parc176, "_ClientFictif", "produit", "forge", "retours"), { recursive: true });
+    mkdirSync(join(parc176, "_ClientSeul", "produit", "forge", "retours"), { recursive: true });
+    writeFileSync(join(parc176, "_ClientFictif", "CONVENTIONS-CLIENT.md"), "# Conventions du client fictif\n\n- 2026-12-01 : un livrable se range sous output.\n", "utf8");
+    const constat176 = (r) => { try { return (JSON.parse(r.stdout).findings || []).find((f) => f.regle === "S176") || {}; } catch { return {}; } };
+    const jouer176 = (client, nom, ajout) => { const f = join(parc176, client, "produit", nom); writeFileSync(f, verte + ajout, "utf8"); return spawnSync(process.execPath, [moi, f], { encoding: "utf8", env: { ...process.env, FORGE_ROOT: parc176 } }); };
+    const FACTORY = "\n- Remontée à la factory : rien à remonter.\n";
+    const a176 = jouer176("_ClientFictif", "s176-rien.md", FACTORY + "- Remontée au projet commun : rien à remonter.\n");
+    const b176 = jouer176("_ClientFictif", "s176-fichier.md", FACTORY + "- Remontée au projet commun : fichier `forge\\retours\\Client - RETOURS - 20261201a.md` remis dans `_ClientFictif`.\n");
+    const c176 = jouer176("_ClientFictif", "s176-flou.md", FACTORY + "- Remontée au projet commun : à voir.\n");
+    const d176 = jouer176("_ClientFictif", "s176-absente.md", FACTORY);
+    const e176 = jouer176("_ClientSeul", "s176-sans-commun.md", FACTORY);
+    const f176 = spawnSync(process.execPath, [moi, join(dir, "verte.md")], { encoding: "utf8", env: { ...process.env, FORGE_ROOT: parc176 } });
+    for (const [r, statut, quoi] of [
+      [a176, "PASS", "« Remontée au projet commun : rien à remonter » chez un produit à projet commun est accusée"],
+      [b176, "PASS", "la ligne qui nomme le fichier remis est accusée"],
+      [c176, "AVERT", "la ligne qui ne tranche pas (« à voir ») passe"],
+      [d176, "SANS_OBJET", "l'absence de la ligne est jugée : elle est admise, jamais exigée (301 restitutions sur 305 ne la portent pas)"],
+      [e176, "SANS_OBJET", "chez un client qui ne déclare aucun projet commun, la règle devrait être sans objet"],
+      [f176, "SANS_OBJET", "hors d'un produit, la règle devrait être sans objet"],
+    ]) if (constat176(r).statut !== statut) casse.push(`S176 (TF-2950) : ${quoi} — attendu ${statut} : ` + String(constat176(r).statut + " " + (constat176(r).message || "sortie illisible")).slice(0, 220));
+    if (c176.status !== 0) casse.push("S176 : la ligne qui ne tranche pas ne doit jamais faire échouer l'oracle (statut AVERT) : exit " + c176.status);
+    if (a176.status !== 0 || b176.status !== 0) casse.push(`S176 (TF-2950) : la ligne « Remontée au projet commun » ajoutée à une restitution conforme chez un produit à projet commun la fait refuser (le préjugement doit l'admettre) : exit ${a176.status}/${b176.status}`);
+    if (!/projet commun/.test(constat176(d176).message || "") || !/non exigée/.test(constat176(d176).message || "")) casse.push("S176 : le constat sans ligne doit dire que le client déclare un projet commun et que la ligne n'est pas exigée : " + String(constat176(d176).message || "").slice(0, 200));
   }
   // 29/10 — S88, « DE QUOI S'AGIT-IL » DIT CE QU'EST L'OBJET AVANT SON NOM INTERNE (TF-1979), DANS SES SENS. Le champ de FORMAT_B est la forme de référence : S88 PASS. (a) Rouge :
   // le champ s'ouvre par `forge_tests@1.12.0`, sans glose — le nom avant la raison d'être. (b) Vert : le MÊME nom suivi de sa glose (« , la version … qui corrige … »). (c) Vert : la raison
