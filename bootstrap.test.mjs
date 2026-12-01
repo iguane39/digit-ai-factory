@@ -113,6 +113,24 @@ try {
     // Le journal local est enregistré pour que la suite de la recette retrouve un dépôt propre.
     git(clone, "checkout", "--", "todo/HERITAGE-RELEVES.jsonl");
 
+    // 2 bis bis. TF-2953 (01/12/2026) — LE FETCH ET LE PULL N'OUVRENT AUCUNE FENÊTRE D'IDENTIFIANTS. Le hook d'ouverture joue `--pull` sans humain
+    // devant : GIT_TERMINAL_PROMPT=0 ne ferme que l'invite du terminal, GCM_INTERACTIVE=never ferme celle du gestionnaire d'identifiants de Git pour Windows.
+    // Banc : l'origine du clone est un transport `ext::` qui écrit l'environnement que git lui donne, puis échoue.
+    {
+      const trace = join(base, "env-du-fetch.json"), sonde = join(base, "sonde-env.mjs");
+      writeFileSync(sonde, `import { writeFileSync } from "node:fs";\nwriteFileSync(${JSON.stringify(trace.replace(/\\/g, "/"))}, JSON.stringify({ gcm: process.env.GCM_INTERACTIVE ?? null, terminal: process.env.GIT_TERMINAL_PROMPT ?? null }));\nprocess.exit(1);\n`);
+      const urlAvant = git(clone, "remote", "get-url", "origin").trim();
+      git(clone, "config", "protocol.ext.allow", "always");
+      git(clone, "remote", "set-url", "origin", `ext::node ${sonde.replace(/\\/g, "/")}`);
+      lancer("--pull");
+      git(clone, "remote", "set-url", "origin", urlAvant);
+      git(clone, "config", "--unset", "protocol.ext.allow");
+      joues += 1;
+      const vu = existsSync(trace) ? JSON.parse((await import("node:fs")).readFileSync(trace, "utf8")) : null;
+      if (!vu) echecs.push("TF-2953 : le fetch de bootstrap n'a pas atteint la sonde (le transport ext:: n'a pas été lancé)");
+      else if (vu.terminal !== "0" || vu.gcm !== "never") echecs.push(`TF-2953 rouge : le fetch de bootstrap reçoit GIT_TERMINAL_PROMPT « ${vu.terminal} » et GCM_INTERACTIVE « ${vu.gcm} » — attendu « 0 » et « never » : le gestionnaire d'identifiants ouvrirait sa fenêtre`);
+    }
+
     // 2 ter. TF-1200 — LE RELEVÉ DATE CE QUI N'EST PAS ENREGISTRÉ. Un fichier modifié il y a 5 jours est
     // dit « 5 j » ; un README généré est compté à part, jamais daté ; un dépôt propre ne dit rien.
     const vieux = join(clone, "NOUVEAU.md");

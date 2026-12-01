@@ -79,6 +79,8 @@ const depot = R.depot;
 // long y échoue exactement comme au checkout d'un clone frais (TF-1015, 10/09/2026 : 22 fichiers
 // refusés, dépôt sans arbre de travail). L'option est donc portée par TOUS les appels git d'ici.
 const git = (...a) => spawnSync("git", ["-c", "core.longpaths=true", ...a], { cwd: depot, encoding: "utf8" });
+// TF-2953 (01/12/2026) : le fetch ne doit ouvrir aucune fenêtre d'identifiants — GIT_TERMINAL_PROMPT=0 pour l'invite du terminal, GCM_INTERACTIVE=never pour celle du gestionnaire d'identifiants de Git pour Windows.
+const gitReseau = (...a) => spawnSync("git", ["-c", "core.longpaths=true", ...a], { cwd: depot, encoding: "utf8", env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never" } });
 const ok = (r) => r.status === 0;
 if (!existsSync(join(depot, ".git"))) sortir(2, `${depot} n'est pas un dépôt git`);
 if (!ok(git("remote", "get-url", "origin"))) sortir(2, "aucun remote `origin` — rien à rebâtir dessus");
@@ -96,7 +98,7 @@ const ancienOrigin = (git("rev-parse", "--verify", "-q", "origin/main").stdout |
 // l'essai consommerait la connaissance de l'ancien distant et le vrai passage rejouerait les commits
 // réécrits (première recette, 07/09). Le vrai passage fetche normalement, étiquettes comprises.
 const DISTANT = ESSAI ? "refs/rebatir/distant" : "origin/main";
-const f = ESSAI ? git("fetch", "origin", "+refs/heads/main:refs/rebatir/distant") : git("fetch", "origin", "--tags", "--force", "--prune", "--prune-tags");
+const f = ESSAI ? gitReseau("fetch", "origin", "+refs/heads/main:refs/rebatir/distant") : gitReseau("fetch", "origin", "--tags", "--force", "--prune", "--prune-tags");
 if (!ok(f)) sortir(2, `git fetch a échoué : ${(f.stderr || "").trim().slice(0, 200)}`);
 const finirEssai = () => { git("update-ref", "-d", "refs/rebatir/distant"); };
 

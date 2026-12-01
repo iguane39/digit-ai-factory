@@ -91,12 +91,16 @@ const racine = resolve(iRacine >= 0 ? args[iRacine + 1] : (racineHeriteeRefusee 
 // où il a regardé ne se conteste pas.
 const { chemin: SKILLS_INSTALLES, decide_par: SKILLS_DECIDE_PAR } = skillsInstalles();
 
-const run = (cmd, argv, cwd) => {
-  const r = spawnSync(cmd, argv, { cwd, encoding: "utf-8", windowsHide: true });
+const run = (cmd, argv, cwd, env) => {
+  const r = spawnSync(cmd, argv, { cwd, encoding: "utf-8", windowsHide: true, ...(env ? { env } : {}) });
   if (r.error) return { status: 127, stdout: "", stderr: String(r.error.message || r.error) };
   return { status: r.status ?? 1, stdout: r.stdout || "", stderr: r.stderr || "" };
 };
 const git = (cwd, ...argv) => run("git", argv, cwd);
+// TF-2953 (01/12/2026) : un fetch ou un pull ne doit ouvrir aucune fenêtre d'identifiants (le hook d'ouverture joue `--pull` sans humain devant) ;
+// GIT_TERMINAL_PROMPT=0 ferme l'invite du terminal, GCM_INTERACTIVE=never celle du gestionnaire d'identifiants de Git pour Windows.
+// Les `clone` n'en héritent pas : le canal privé peut demander une première connexion à un humain.
+const gitReseau = (cwd, ...argv) => run("git", argv, cwd, { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never" });
 const sortie = (r) => (r.stdout || "").trim();
 
 const defauts = [];
@@ -180,7 +184,7 @@ function etatDepot(dest) {
   e.version = sortie(git(dest, "describe", "--tags", "--always")) || e.sha;
   e.date = sortie(git(dest, "log", "-1", "--format=%cs"));
   e.propre = sortie(git(dest, "status", "--porcelain")) === "";
-  const f = git(dest, "fetch", "--quiet", "origin");
+  const f = gitReseau(dest, "fetch", "--quiet", "origin");
   e.fetch = f.status === 0;
   if (e.fetch && git(dest, "rev-parse", "--verify", "--quiet", `origin/${e.branche}`).status === 0) {
     e.retard = Number(sortie(git(dest, "rev-list", "--count", `HEAD..origin/${e.branche}`)));
@@ -217,7 +221,7 @@ const fichiersBloquants = (stderr) => {
   return out;
 };
 function pullAvecJournaux(dest) {
-  let p = git(dest, "pull", "--ff-only", "--quiet");
+  let p = gitReseau(dest, "pull", "--ff-only", "--quiet");
   if (p.status === 0) return { p, bloquants: [], reconcilies: [] };
   const bloquants = fichiersBloquants(p.stderr);
   if (!bloquants.length || !bloquants.every((f) => JOURNAUX_APPEND_ONLY.includes(f))) return { p, bloquants, reconcilies: [] };
@@ -226,7 +230,7 @@ function pullAvecJournaux(dest) {
   for (const f of bloquants) {
     if (git(dest, "checkout", "--", f).status !== 0) { restaurer(); return { p, bloquants, reconcilies: [] }; }
   }
-  p = git(dest, "pull", "--ff-only", "--quiet");
+  p = gitReseau(dest, "pull", "--ff-only", "--quiet");
   if (p.status !== 0) { restaurer(); return { p, bloquants, reconcilies: [] }; }
   for (const [f, local] of locaux) {
     const publie = readFileSync(join(dest, f), "utf8");

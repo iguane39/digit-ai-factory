@@ -409,7 +409,9 @@ export function lireRegistreCommun(produit) {
  * Rend { disponible, raison?, ref, fetch, retard, max, numeros }. Sans branche amont (dépôt sans origine, branche locale) : disponible false, max 0 — le calcul reste celui d'avant.
  */
 export function numerosDeLOrigine(produit, { fetch = process.env.FORGE_SANS_FETCH !== "1", delaiMs = 20_000 } = {}) {
-  const env = { ...process.env, GIT_TERMINAL_PROMPT: "0" }; for (const k of ["GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"]) delete env[k];
+  // TF-2953 (01/12/2026) : GIT_TERMINAL_PROMPT=0 ne ferme que l'invite du terminal ; le gestionnaire d'identifiants de Git pour Windows ouvre sa propre fenêtre
+  // (« User canceled authentication », puis ETIMEDOUT le 30/11/2026) tant que GCM_INTERACTIVE n'est pas « never ».
+  const env = { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never" }; for (const k of ["GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"]) delete env[k];
   const git = (...args) => spawnSync("git", args, { encoding: "utf8", cwd: produit, env, timeout: delaiMs });
   const vide = (raison) => ({ disponible: false, raison, ref: null, fetch: null, retard: null, max: 0, numeros: new Set() });
   const amont = git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}");

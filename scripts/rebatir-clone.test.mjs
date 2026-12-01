@@ -165,6 +165,23 @@ test("TF-1015 — tout appel git du script porte `-c core.longpaths=true` (l'arb
     "un `git clone` est apparu dans le script : vérifier qu'il porte lui aussi -c core.longpaths=true (TF-1015)");
 });
 
+test("TF-2953 — le fetch ne reçoit aucune invite : GIT_TERMINAL_PROMPT=0 et GCM_INTERACTIVE=never (le gestionnaire d'identifiants de Git pour Windows ouvre sinon sa fenêtre)", () => {
+  const { base, poste } = parc();
+  const trace = join(base, "trace.json").replace(/\\/g, "/"), sonde = join(base, "sonde.mjs").replace(/\\/g, "/");
+  writeFileSync(sonde, `import { writeFileSync } from "node:fs";\nwriteFileSync(${JSON.stringify(trace)}, JSON.stringify({ gcm: process.env.GCM_INTERACTIVE ?? null, terminal: process.env.GIT_TERMINAL_PROMPT ?? null }));\nprocess.exit(1);\n`);
+  g(poste, "config", "protocol.ext.allow", "always");
+  g(poste, "remote", "set-url", "origin", `ext::node ${sonde}`);
+  const r = lancer(poste);
+  assert.equal(r.code, 2, `le fetch de la sonde doit échouer (exit 2) — ${r.brut}`);
+  assert.ok(existsSync(trace), `le fetch n'a pas atteint la sonde — ${r.brut}`);
+  const vu = JSON.parse(readFileSync(trace, "utf8"));
+  assert.equal(vu.terminal, "0", `GIT_TERMINAL_PROMPT lu « ${vu.terminal} »`);
+  assert.equal(vu.gcm, "never", `GCM_INTERACTIVE lu « ${vu.gcm} » — le fetch peut ouvrir la fenêtre du gestionnaire d'identifiants`);
+  const essai = lancer(poste, "--essai");
+  assert.equal(essai.code, 2, `--essai : le fetch de la sonde doit échouer — ${essai.brut}`);
+  rmSync(base, { recursive: true, force: true });
+});
+
 let pass = 0, fail = 0;
 for (const [nom, fn] of CAS) {
   try { fn(); console.log(`  [PASS] ${nom}`); pass++; }

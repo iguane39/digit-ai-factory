@@ -12,7 +12,8 @@
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { decisionsSansReponse, decisionsRetirees, DECISION_RETIREE, decisionsPiloteSansReponse, consignerReponse, lettresDeReponse, reponsesDuRegistre, lireRegistrePilot, numerosDuLedger } from "./lib-decisions.mjs";
+import { spawnSync } from "node:child_process";
+import { decisionsSansReponse, decisionsRetirees, DECISION_RETIREE, decisionsPiloteSansReponse, consignerReponse, lettresDeReponse, reponsesDuRegistre, lireRegistrePilot, numerosDuLedger, numerosDeLOrigine } from "./lib-decisions.mjs";
 
 const casse = [];
 let n = 0;
@@ -105,6 +106,31 @@ veut(lettresDeReponse("oui, fais-le", 48).length === 0 && lettresDeReponse("il y
   veut(faux.max === 12 && faux.numeros.size === 1, `E2 rouge : une empreinte de commit, une couleur ou un identifiant ne donnent aucun numéro (le motif \\d{1,5} en inventait dans 9 ledgers du poste sur 83) ; lu ${[...faux.numeros].join(",")}`);
   ecrire([pose({ "D-12": "Question douze ?" }), { type: "note", texte: "voir d 12 et D 7" }]);
   veut(numerosDuLedger(dossier).numeros.size === 2, "E3 vert : les formes courtes d'avant (« d 12 », « D 7 ») restent lues");
+}
+
+// ── F. TF-2953 (01/12/2026) : le `git fetch` de l'origine ne doit ouvrir aucune fenêtre d'identifiants ──────────────────────────────
+// Le fait : le 30/11/2026, `numerosDeLOrigine` posait GIT_TERMINAL_PROMPT=0 sans GCM_INTERACTIVE=never ; le gestionnaire d'identifiants de Git pour Windows
+// a ouvert sa propre fenêtre (« User canceled authentication »), puis le fetch a fini en ETIMEDOUT. Le banc : un dépôt dont l'origine est un transport `ext::`
+// qui écrit l'environnement que git lui donne, puis échoue ; il prouve ce que le fetch reçoit, sans réseau ni fenêtre.
+{
+  const banc = join(T, "env-du-fetch");
+  mkdirSync(banc, { recursive: true });
+  const trace = join(banc, "trace.json").replace(/\\/g, "/");
+  const sonde = join(banc, "sonde.mjs").replace(/\\/g, "/");
+  writeFileSync(sonde, `import { writeFileSync } from "node:fs";\nwriteFileSync(${JSON.stringify(trace)}, JSON.stringify({ gcm: process.env.GCM_INTERACTIVE ?? null, terminal: process.env.GIT_TERMINAL_PROMPT ?? null }));\nprocess.exit(1);\n`, "utf8");
+  const depot = join(banc, "produit");
+  mkdirSync(depot, { recursive: true });
+  const g = (...a) => spawnSync("git", a, { cwd: depot, encoding: "utf8" });
+  g("init", "-q", "-b", "main"); g("config", "user.email", "t@example.org"); g("config", "user.name", "T"); g("config", "commit.gpgsign", "false");
+  writeFileSync(join(depot, "a.txt"), "x\n", "utf8"); g("add", "-A"); g("commit", "-q", "-m", "v0");
+  g("config", "protocol.ext.allow", "always");
+  g("remote", "add", "origin", `ext::node ${sonde}`);
+  g("update-ref", "refs/remotes/origin/main", "HEAD"); g("config", "branch.main.remote", "origin"); g("config", "branch.main.merge", "refs/heads/main");
+  const o = numerosDeLOrigine(depot, { fetch: true, delaiMs: 30_000 });
+  const vu = existsSync(trace) ? JSON.parse(readFileSync(trace, "utf8")) : null;
+  veut(vu !== null, `F0 banc : le fetch n'a pas atteint la sonde (le transport ext:: n'a pas été lancé) ; fetch dit « ${o.fetch} »`);
+  veut(vu?.terminal === "0", `F1 : le fetch de l'origine reçoit GIT_TERMINAL_PROMPT=0 (lu « ${vu?.terminal} »)`);
+  veut(vu?.gcm === "never", `F2 rouge : le fetch de l'origine reçoit GCM_INTERACTIVE=never — sans lui le gestionnaire d'identifiants ouvre sa fenêtre (lu « ${vu?.gcm} »)`);
 }
 
 rmSync(T, { recursive: true, force: true });
