@@ -20,11 +20,15 @@
  * LES ÉCRITURES D'UN AUTRE PROCESSUS (TF-1878, 19/10/2026). Une session vivante sur le même dépôt écrit
  * pendant un passage de 18 à 20 minutes : l'écart lui était imputé à tort. Une recette qui laisse un écart
  * est donc REJOUÉE aussitôt, seule ; les chemins qu'elle réécrit lui sont imputés (`ecritures`, bloquant),
- * les autres sont rendus à part (`concurrentes`, nommés, non bloquants).
+ * les autres sont rendus à part (`concurrentes`, nommés, non bloquants). Depuis TF-2946 (01/12/2026), un chemin
+ * confirmé par ce rejeu passe 2 épreuves de plus avant d'être imputé : une fenêtre témoin de la durée du rejeu, où
+ * rien ne joue (un chemin écrit pendant elle l'est par un autre processus), puis un second rejeu qui doit le
+ * réécrire encore. Une session voisine qui réécrit le même fichier pendant une recette et pendant son rejeu ne la
+ * fait plus accuser.
  *
- * CE QU'ELLE NE JUGE PAS, et c'est dit : une écriture faite par un AUTRE processus pendant la recette
- * ET pendant son rejeu lui reste imputée (une session qui réécrit le même fichier deux fois de suite) ; une
- * recette qui n'écrit qu'au premier passage (elle génère « si absent ») est classée concurrente, nommée mais
+ * CE QU'ELLE NE JUGE PAS, et c'est dit : une écriture faite par un AUTRE processus pendant la recette, pendant
+ * ses deux rejeux et jamais pendant la fenêtre témoin lui reste imputée ; une
+ * recette qui n'écrit qu'à ses premiers passages (elle génère « si absent ») est classée concurrente, nommée mais
  * non bloquante ; une écriture hors des fichiers suivis (fichier non suivi, dossier temporaire) ;
  * un dépôt sans git, où la garde se déclare non jouée plutôt que verte.
  */
@@ -66,6 +70,11 @@ export function releverSuivis(racine) {
   return { statut, empreinte };
 }
 
+/** Attente synchrone, sans occuper le processeur : la garde joue des recettes synchrones. */
+export function attendreSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Math.max(0, ms));
+}
+
 /** Les chemins suivis écrits entre deux relevés, triés. */
 export function ecritsEntre(avant, apres) {
   const chemins = new Set([...avant.empreinte.keys(), ...apres.empreinte.keys(), ...avant.statut.keys(), ...apres.statut.keys()]);
@@ -103,9 +112,32 @@ export function creerGarde(racine) {
             // harnais les affiche, sans faire échouer) : ni imputés à tort, ni tus. Si la contre-épreuve
             // échoue (recette qui lève au second passage), l'imputation reste entière — la garde ne devient
             // pas plus permissive faute de pouvoir trancher.
-            let rejouees = null;
-            try { fn(); const apres2 = releverSuivis(racine); if (apres2) { rejouees = new Set(ecritsEntre(apres, apres2)); releve = apres2; } }
+            let rejouees = null, dureeRejeu = 0;
+            try { const t0 = Date.now(); fn(); dureeRejeu = Date.now() - t0; const apres2 = releverSuivis(racine); if (apres2) { rejouees = new Set(ecritsEntre(apres, apres2)); releve = apres2; } }
             catch { /* contre-épreuve impossible : imputation entière */ }
+            // TF-2946 (01/12/2026) — UNE FENÊTRE TÉMOIN, SANS RECETTE. La recette entière de 10:37 a accusé 4 recettes courtes
+            // d'écrire todo\TODO.jsonl, qu'aucune n'écrit jouée seule : une autre session ingérait 9 lots pendant le passage et
+            // réécrivait le registre plus vite que chaque recette ne se rejouait. Après le rejeu, la garde observe donc l'arbre
+            // pendant une fenêtre de la durée du rejeu (entre 1 et 60 secondes) sans rien jouer : un chemin écrit pendant cette
+            // fenêtre l'est par un autre processus, et il rejoint les concurrentes.
+            if (rejouees && chemins.some((c) => rejouees.has(c))) {
+              const temoinDebut = releve;
+              attendreSync(Math.min(60000, Math.max(1000, dureeRejeu)));
+              const temoinFin = releverSuivis(racine);
+              if (temoinFin) { for (const c of ecritsEntre(temoinDebut, temoinFin)) rejouees.delete(c); releve = temoinFin; }
+            }
+            // TF-2946 (01/12/2026) — UN SECOND REJEU AVANT D'IMPUTER. Le 01/12/2026, la recette d'oracle-synthese, longue de
+            // plusieurs minutes, a été accusée d'écrire une note d'output\03-etudes\ qu'une autre session réécrivait PENDANT
+            // son passage ET pendant son rejeu (la note portait 08:46:02, commitée par l'autre session à 08:46:43), alors que
+            // rejouée seule à 10:15 elle ne touchait à rien. Un chemin confirmé par le premier rejeu ne reste imputé que si
+            // un second rejeu le réécrit aussi ; sinon il rejoint les concurrentes. Le second rejeu ne coûte qu'aux recettes
+            // déjà suspectes ; une recette fautive réécrit son fichier à chaque passage et reste imputée.
+            if (rejouees && chemins.some((c) => rejouees.has(c))) {
+              try {
+                const avant3 = releve; fn(); const apres3 = releverSuivis(racine);
+                if (apres3) { const encore = new Set(ecritsEntre(avant3, apres3)); for (const c of [...rejouees]) if (!encore.has(c)) rejouees.delete(c); releve = apres3; }
+              } catch { /* second rejeu impossible : le premier tranche seul */ }
+            }
             const siennes = rejouees ? chemins.filter((c) => rejouees.has(c)) : chemins;
             const tiers = rejouees ? chemins.filter((c) => !rejouees.has(c)) : [];
             if (siennes.length) ecritures.push({ nom, chemins: siennes });
