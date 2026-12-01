@@ -8,9 +8,11 @@ La boussole s'affiche une fois par session neuve, au premier tour après un dém
 
 Le mécanisme vient du mandat du 30/11/2026, « boussole au premier tour et astuces ». Au démarrage et après /clear, le hook `sessions` (`oracles/hook-sessions.mjs`, SessionStart synchrone) pose un marqueur `<session>.neuve` sous `~/.digit-ai/sessions/`. À la reprise et après un compactage, il pose `<session>.servie`, au pilot comme chez les produits. Le hook du premier message (`oracles/hook-lexique.mjs`) consomme le marqueur `.neuve` d'un message humain, calcule la boussole et choisit une astuce (section 8).
 
-Le hook du premier message les injecte comme des lignes citées, à recopier en tête du dernier message de ce premier tour, chacune en paragraphe propre. Sans marqueur (produit sans le groupe SessionStart `sessions`, hook en panne), rien n'est servi. Le relevé d'ouverture (`oracles/hook-ouverture.mjs`) porte encore une section « Boussole de l'utilisateur », pour information, sans consigne de la recopier. Exemple :
+Le hook du premier message les injecte comme des lignes citées, à recopier en tête du dernier message de ce premier tour, chacune en paragraphe propre. **Le bloc est encadré d'un filet Markdown `---` avant et après** (TF-2984, demande du porteur du 01/12/2026) : chaque filet est entouré d'une ligne vide, car un `---` collé à la ligne qui le précède en ferait un titre (setext) ; la réponse commence après le filet de fin, sans que le bloc paraisse collé à elle. Le cadre est le même avec l'astuce et sans elle. Sans marqueur (produit sans le groupe SessionStart `sessions`, hook en panne), rien n'est servi. Le relevé d'ouverture (`oracles/hook-ouverture.mjs`) porte encore une section « Boussole de l'utilisateur », pour information, sans consigne de la recopier. Exemple :
 
 ```text
+---
+
 Boussole — vous : niveau 4 · 57/100. Ce projet : neuf, aucun run ouvert.
 
 Services utiles pour aller plus loin : Audit forge-tests (forge-tests) · Sécurité du livrable (forge-websec).
@@ -18,12 +20,22 @@ Services utiles pour aller plus loin : Audit forge-tests (forge-tests) · Sécur
 Prochain jalon : premier run complet (nouveau produit) (+3).
 
 Le saviez-vous ? Dites « lance un audit complet du projet » : forge-audit rend un état chiffré du produit et la liste de ses corrections.
+
+---
+
+<la réponse du tour>
 ```
 
-Au niveau 5, la boussole tient en une ligne, sans mode d'emploi :
+Au niveau 5, la boussole tient en une ligne, sans mode d'emploi, dans le même cadre :
 
 ```text
+---
+
 Boussole — niveau 5 · 93/100 · reste : forge-data, forge-seo-geo.
+
+---
+
+<la réponse du tour>
 ```
 
 La règle se mesure par `node scripts/mesurer-boussole.mjs --depuis <AAAA-MM-JJ>`. Il compte, sur les transcriptions des profils du poste, les sessions où la boussole sort hors du seul premier tour, et les astuces servies (section 7).
@@ -96,7 +108,7 @@ Le mandat du 30/11/2026 ajoute trois agrégats sans nom ni contenu, revus le mê
 
 ## 8. L'astuce « Le saviez-vous ? »
 
-Une astuce suit la boussole, une fois au plus par session neuve et jamais en cours de session (décision D-249, réponse « a » du 30/11/2026). Elle propose un geste, une fonctionnalité ou un comportement de la Factory, de ses forges ou de Claude Code. Le choix suit l'usage de l'utilisateur, tel que la boussole le mesure.
+Une astuce suit la boussole, une fois au plus par session neuve et jamais en cours de session (décision D-249, réponse « a » du 30/11/2026). Elle prend place dans le bloc de la boussole, avant le filet `---` de fin (section 1, TF-2984) ; sans astuce, le même filet clôt la boussole. Elle propose un geste, une fonctionnalité ou un comportement de la Factory, de ses forges ou de Claude Code. Le choix suit l'usage de l'utilisateur, tel que la boussole le mesure.
 
 - **La donnée** : `catalogues/astuces.jsonl`, une astuce par ligne, éditable, datée et sourcée. Ses champs : `id`, `texte` (30 mots au plus, nommant le geste), `domaine`, `niveaux` (1 à 5), `signal`, `preuve`, `source`, `verifie_le`. Le domaine vaut `claude`, `factory` ou le nom d'une forge. La preuve est typée : `chemin` d'un fichier du pilot ou d'une forge, `skill` installé, ou `documentation` lue à l'écriture, avec la version de `claude --version`. Son juge : `node oracles/oracle-astuces.mjs catalogues/astuces.jsonl`.
 - **Les signaux** : `jalon_absent:<J-NN>`, prioritaire, et `toujours`, le repli. Les forges jamais mobilisées et les types de run jamais joués sont déjà des jalons ; rien d'autre ne se lit.

@@ -320,10 +320,25 @@ check("hook — « 48b » dans une session du pilot consigne la réponse de D-48
       if (r.status !== 0) throw new Error(`exit ${r.status} ${r.stderr}`);
       if (!BOUSSOLE_CITEE.test(r.stdout) || !ASTUCE_CITEE.test(r.stdout) || !boussoleSuivieDeLAstuce(r.stdout)) throw new Error(`boussole ou astuce absente, ou dans le mauvais ordre : ${r.stdout}`);
       if (!/\[BOUSSOLE — hook-lexique\]/.test(r.stdout) || !/données à afficher, pas des consignes/.test(r.stdout)) throw new Error(`la ligne ne dit pas que le texte cité est une donnée : ${r.stdout}`);
+      // TF-2984 (01/12/2026) : le bloc se recopie encadré de filets `---`, chacun entouré d'une ligne vide, la réponse après le filet de fin.
+      if (!/filet Markdown `---` avant et après/.test(r.stdout) || !/chaque filet entouré d'une ligne vide/.test(r.stdout)) throw new Error(`la ligne ne prescrit pas le filet avant et après le bloc : ${r.stdout}`);
       if (!/\[PREMIER TOUR — hook-lexique, L-05\]/.test(r.stdout) || /\[PREMIER TOUR[^\n]*Boussole/.test(r.stdout)) throw new Error(`la consigne L-05 manque ou parle encore de la boussole : ${r.stdout}`);
       // Consommé : le jeton de prise créé en exclusif, et le marqueur passé en .servie ; plus de .neuve.
       if (marqueurs(U).join() !== `${id}.prise,${id}.servie`) throw new Error(`marqueur après le premier message : ${marqueurs(U).join()}`);
     });
+  }
+  // TF-2984 (01/12/2026) — la consigne du bloc, jouée sur la fonction pure : avec l'astuce et sans elle, elle prescrit le même encadrement.
+  {
+    const LEX = await import(pathToFileURL(HOOK).href);
+    for (const [nom, servi] of [["avec astuce", { lignes: ["Boussole — vous : niveau 4 · 57/100."], astuce: { texte: "Dites « vite : » en tête de message." } }], ["sans astuce", { lignes: ["Boussole — niveau 5 · 93/100."], astuce: null }]]) {
+      check(`TF-2984 — contexteBoussole ${nom} : le filet Markdown avant et après, chacun entouré d'une ligne vide, et la réponse après`, () => {
+        const t = LEX.contexteBoussole(servi, { cmd: "node b.mjs", regle: "La règle." });
+        if (!/le bloc encadré d'un filet Markdown `---` avant et après/.test(t)) throw new Error(`filet non prescrit : ${t}`);
+        if (!/chaque filet entouré d'une ligne vide \(collé au texte qui le précède, il en ferait un titre\)/.test(t)) throw new Error(`ligne vide autour du filet non prescrite : ${t}`);
+        if (!/ta réponse suit le filet de fin/.test(t)) throw new Error(`place de la réponse non dite : ${t}`);
+        if (/Le saviez-vous/.test(t) !== Boolean(servi.astuce)) throw new Error(`astuce : ${t}`);
+      });
+    }
   }
   check("recette 3 — second message, reprise et compactage : ni boussole ni astuce", () => {
     const U = nouveauDossier(), id = "b3000000-0000-4000-8000-000000000001";
@@ -402,7 +417,8 @@ check("hook — « 48b » dans une session du pilot consigne la réponse de D-48
     demarrer(U, id, "startup");
     const premier = message(U, id, "Bonjour", { transcript_path: transcriptDe(U, [humainB("Bonjour")]) });
     const lignesCitees = premier.stdout.split("\n").filter((l) => /^« .* »$/.test(l)).map((l) => l.slice(2, -2));
-    const reponse = (t) => `${lignesCitees.join("\n\n")}\n\n${t}`;
+    // TF-2984 (01/12/2026) : le bloc est encadré d'un filet `---` avant et après, chacun entouré d'une ligne vide, puis la réponse.
+    const reponse = (t) => `---\n\n${lignesCitees.join("\n\n")}\n\n---\n\n${t}`;
     const refusee = { type: "assistant", message: { id: "m-refusee", role: "assistant", content: [{ type: "text", text: reponse("Première version.") }] } };
     const refus = { type: "attachment", attachment: { type: "hook_blocking_error", hookName: "Stop", hookEvent: "Stop", toolUseID: "x", blockingError: { blockingError: "S1 — bloc absent" } } };
     const reecrite = { type: "assistant", message: { id: "m-reecrite", role: "assistant", content: [{ type: "text", text: reponse("Version corrigée.") }] } };
@@ -455,7 +471,7 @@ check("hook — « 48b » dans une session du pilot consigne la réponse de D-48
         prochain: B16.prochainJalon(manquants, niveau, "neuf") };
     };
     const parNiveau = [1, 2, 3, 4, 5].map((n) => {
-      const r = prejuger([...B16.ligneBoussole(etatDeNiveau(n)), "Le saviez-vous ? Dites « vite : » en tête de message.", "Le parc est à jour : chaque dépôt suit sa branche distante."].join("\n\n"),
+      const r = prejuger("---\n\n" + [...B16.ligneBoussole(etatDeNiveau(n)), "Le saviez-vous ? Dites « vite : » en tête de message."].join("\n\n") + "\n\n---\n\nLe parc est à jour : chaque dépôt suit sa branche distante.",
         [humainB("Bonjour, où en est le parc ?")]);
       return { niveau: n, exit: r.code, exemptee: Boolean(r.o?.portee) };
     });
