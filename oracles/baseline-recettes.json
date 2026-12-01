@@ -106,6 +106,11 @@
   "cas": 18,
   "vu_le": "2026-12-01"
  },
+ "oracle-astuces.mjs (parc réel)": {
+  "non_lu": true,
+  "motif": "entrée d'ÉTAT (I4) : jouée sur le PARC RÉEL, elle rend un verdict — « PASS sur le parc » — et non un compte de cas. Il n'y a rien à compter, et compter à zéro ferait échouer le cliquet sur une absence normale. Sa recette à double sens, quand elle existe, est comptée sous son autre entrée : l'exemption ne laisse donc aucun trou.",
+  "vu_le": "2026-12-01"
+ },
  "oracle-banc-double-sens.mjs": {
   "cas": 15,
   "vu_le": "2026-09-22"
