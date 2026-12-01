@@ -83,8 +83,8 @@
   "vu_le": "2026-09-16"
  },
  "hook-lexique.mjs": {
-  "cas": 104,
-  "vu_le": "2026-11-26"
+  "cas": 106,
+  "vu_le": "2026-12-01"
  },
  "hook-page-html.mjs": {
   "cas": 17,
@@ -101,6 +101,10 @@
  "oracle-amorcage-poste.mjs": {
   "cas": 23,
   "vu_le": "2026-09-22"
+ },
+ "oracle-astuces.mjs": {
+  "cas": 18,
+  "vu_le": "2026-12-01"
  },
  "oracle-banc-double-sens.mjs": {
   "cas": 15,
@@ -248,6 +252,10 @@
  "oracle-invariants-traduction.mjs": {
   "cas": 8,
   "vu_le": "2026-09-22"
+ },
+ "oracle-liens-output.mjs": {
+  "cas": 11,
+  "vu_le": "2026-12-01"
  },
  "oracle-livrable-conseil.mjs": {
   "cas": 8,
@@ -463,8 +471,8 @@
   "vu_le": "2026-11-15"
  },
  "oracles/hook-lexique.test.mjs": {
-  "cas": 40,
-  "vu_le": "2026-11-30"
+  "cas": 41,
+  "vu_le": "2026-12-01"
  },
  "oracles/hook-mutation-en-cours.test.mjs": {
   "cas": 37,
@@ -577,6 +585,10 @@
  "oracles/lib-recettes-dediees.test.mjs": {
   "cas": 3,
   "vu_le": "2026-11-15"
+ },
+ "oracles/lib-selecteurs-actions.test.mjs": {
+  "cas": 9,
+  "vu_le": "2026-12-01"
  },
  "oracles/lib-sens-rouge.test.mjs": {
   "cas": 23,
