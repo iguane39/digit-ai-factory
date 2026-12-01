@@ -173,23 +173,44 @@ const DU_RADICAL = (nom, prefixe, extension) => nom.startsWith(prefixe) && nom.e
  */
 export function nomsReserves(etat, relatifDossier, { prefixe = "", extension = ".html", jour = null, session = null, dossier = null } = {}) {
   const noms = [];
-  let propre = null;
+  const propres = [];
   for (const s of etat.vivantes) for (const r of s.tient.values()) {
     const c = String(r.chemin), i = c.lastIndexOf("/");
     if (cleDeChemin(i >= 0 ? c.slice(0, i) : "") !== cleDeChemin(relatifDossier)) continue;
     const nom = i >= 0 ? c.slice(i + 1) : c;
     if (s.session === session && DU_RADICAL(nom, prefixe, extension) && (!jour || nom.slice(prefixe.length, prefixe.length + 8) === String(jour))) {
-      if (!propre && dossier && !existsSync(join(dossier, nom))) propre = nom.slice(prefixe.length + 8, nom.length - extension.length);
+      if (dossier && !existsSync(join(dossier, nom))) propres.push(nom.slice(prefixe.length + 8, nom.length - extension.length));
       continue;
     }
     noms.push(nom);
   }
-  return { noms, propre };
+  // `propre` : la première des réservations propres dont le fichier manque au dossier (le choix final est fait par `propreRepris`, qui lit aussi les autres dossiers).
+  return { noms, propre: propres[0] ?? null, propres };
 }
 
-/** La lettre : la réservation propre du radical si elle tient, sauf quand l'identité de contenu désigne un fichier déjà écrit. */
-function lettreAvecReservations(options, { noms, propre }) {
-  const calcul = allouerIndice({ ...options, reserves: noms });
+const ECHAPPE = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * TF-2952 et TF-2983 (01/12/2026) : parmi les réservations propres de la session pour ce radical, celle qu'on peut encore reprendre. Une réservation
+ * propre n'est reprise que si aucun fichier du dossier ni des autres dossiers (`--aussi`) ne porte ce jour et cette lettre, toutes extensions
+ * confondues (portée « dossier » : tous radicaux, comme R-4 ; portée « prefixe » : ce radical), ni une lettre plus récente du même radical.
+ * Le fait : une réservation dont le fichier était passé sous `old/` faisait rendre « a » alors que a et b y étaient ; une réservation sur b.pptx
+ * faisait rendre « b » alors que b.pdf et c.pptx étaient au dossier.
+ */
+function propreRepris(propres, { dossier, prefixe, jour, porte }, nomsAussi) {
+  if (!propres.length) return null;
+  const presents = [...(existsSync(dossier) ? readdirSync(dossier) : []), ...nomsAussi];
+  const duRadical = new RegExp(`^${ECHAPPE(prefixe)}${jour}(${INDICE})\\.[\\w.]+$`);
+  const duJour = porte === "dossier" ? new RegExp(` - ${jour}(${INDICE})\\.[\\w.]+$`) : duRadical;
+  const prises = new Set(presents.map((f) => f.match(duJour)).filter(Boolean).map((m) => m[1]));
+  const recentes = presents.map((f) => f.match(duRadical)).filter(Boolean).map((m) => m[1]);
+  return propres.find((l) => !prises.has(l) && !recentes.some((r) => r > l)) ?? null;
+}
+
+/** La lettre : la réservation propre du radical si elle tient (voir `propreRepris`), sauf quand l'identité de contenu désigne un fichier déjà écrit. */
+function lettreAvecReservations(options, { noms, propres = [] }, nomsAussi = []) {
+  const calcul = allouerIndice({ ...options, reserves: [...noms, ...nomsAussi] });
+  const propre = propreRepris(propres, options, nomsAussi);
   return propre && !existsSync(join(options.dossier, `${options.prefixe}${options.jour}${calcul}${options.extension}`)) ? propre : calcul;
 }
 
@@ -218,7 +239,7 @@ export function allouerIndiceVuDuRegistre({ dossier, prefixe = "", jour, contenu
     try { reservations = nomsReserves(etatDesSessions(lireRegistre(p.reg.racines).lignes), p.relatif, { prefixe, extension, jour, session, dossier: p.dossier }); }
     catch (e) { avertir(`registre des sessions illisible, réservations des autres sessions non lues : ${e.message}`); }
   }
-  return lettreAvecReservations({ dossier, prefixe, jour, contenu, extension, porte }, { ...reservations, noms: [...reservations.noms, ...nomsDesDossiers(aussi)] });
+  return lettreAvecReservations({ dossier, prefixe, jour, contenu, extension, porte }, reservations, nomsDesDossiers(aussi));
 }
 
 /**
@@ -236,8 +257,7 @@ export function reserverIndice({ dossier, prefixe = "", jour, contenu, extension
   sousVerrouDuRegistre(p.reg, (lu) => {
     const etat = etatDesSessions(lu.lignes, { maintenant });
     const reservees = nomsReserves(etat, p.relatif, { prefixe, extension, jour, session: session.id, dossier: p.dossier });
-    const lettre = lettreAvecReservations({ dossier: p.dossier, prefixe, jour, contenu, extension, porte },
-      { ...reservees, noms: [...reservees.noms, ...nomsDesDossiers(aussi)] });
+    const lettre = lettreAvecReservations({ dossier: p.dossier, prefixe, jour, contenu, extension, porte }, reservees, nomsDesDossiers(aussi));
     const nom = `${prefixe}${jour}${lettre}${extension}`;
     const chemin = p.relatif ? `${p.relatif}/${nom}` : nom;
     r = { lettre, nom, chemin, deja: tientDeja(etat, chemin, session.id) };
@@ -267,23 +287,39 @@ export function reserverIndice({ dossier, prefixe = "", jour, contenu, extension
  * session courante (D-218 (b)). Sortie 0 = indice imprimé ; 1 = dossier plein ou jour mal formé ;
  * 2 = usage erroné, ou `--reserver` hors d'un produit ou sans session identifiée.
  */
+export const USAGE = `Usage :
+  node scripts/allouer-indice.mjs [dossier] [prefixe] [jour]
+  node scripts/allouer-indice.mjs --dossier <d> --prefixe <p> --jour AAAAMMJJ [--extension .md]
+                                  [--contenu-fichier <f>] [--porte dossier|prefixe] [--reserver] [--aussi <dossier>]...
+  node scripts/allouer-indice.mjs --help | -h
+
+Imprime l'indice (une lettre) à employer pour « <prefixe><jour><indice><extension> » dans le dossier.
+  --aussi <dossier>   (répétable) les noms de cet autre dossier comptent comme pris ; un dossier introuvable est refusé.
+  --reserver          inscrit la lettre rendue au registre des sessions du produit (forge/sessions.jsonl).
+  --porte             dossier (défaut, comme R-4 : tous radicaux) ou prefixe (ce radical seul).
+Défauts : dossier = répertoire courant, prefixe vide, jour = aujourd'hui, extension .html.
+Sortie : 0 indice imprimé (ou aide) ; 1 dossier plein ou jour mal formé ; 2 usage erroné, ou --reserver hors produit / sans session.
+`;
+
 export function executerCli(argv, { sortie = (t) => process.stdout.write(t), erreur = (t) => process.stderr.write(t) } = {}) {
   const valeurs = {};
   const positions = [];
   const AVEC_VALEUR = new Set(["dossier", "prefixe", "jour", "extension", "contenu-fichier", "porte", "aussi"]);
   let reserver = false;
   const aussi = [];
+  // TF-2948 : l'aide se lit avant tout le reste, où qu'elle soit dans la ligne, sans rien allouer.
+  if (argv.includes("--help") || argv.includes("-h")) { sortie(USAGE); return 0; }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--reserver") { reserver = true; continue; }
     if (a.startsWith("--")) {
       const cle = a.slice(2);
-      if (!AVEC_VALEUR.has(cle) || i + 1 >= argv.length) { erreur(`option inconnue ou sans valeur : ${a}\n`); return 2; }
+      if (!AVEC_VALEUR.has(cle) || i + 1 >= argv.length) { erreur(`option inconnue ou sans valeur : ${a}\n${USAGE}`); return 2; }
       if (cle === "aussi") { aussi.push(argv[++i]); continue; }
       valeurs[cle] = argv[++i];
     } else positions.push(a);
   }
-  if (positions.length > 3) { erreur("trop d'arguments : [dossier] [prefixe] [jour]\n"); return 2; }
+  if (positions.length > 3) { erreur(`trop d'arguments : [dossier] [prefixe] [jour]\n${USAGE}`); return 2; }
   const [pDossier, pPrefixe, pJour] = positions;
   const dossier = valeurs.dossier ?? pDossier ?? process.cwd();
   const prefixe = valeurs.prefixe ?? pPrefixe ?? "";

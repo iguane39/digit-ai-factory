@@ -443,6 +443,67 @@ try {
       "le livrable « Produit - Rapport - <jour>a.md » n'est pas vu par le préfixe « Produit - Rapport »");
   });
 
+  // ---- TF-2948 (01/12/2026) : `--help` rendait « option inconnue ou sans valeur : --help » (exit 2), l'usage n'existant qu'en commentaire.
+  check("TF-2948 rouge/vert — `--help` et `-h` impriment l'usage sur la sortie standard et sortent en 0, sans rien allouer", () => {
+    for (const option of ["--help", "-h"]) {
+      const r = lancer([option]);
+      att(r.status === 0 && /Usage/.test(r.stdout) && /--reserver/.test(r.stdout) && /--aussi/.test(r.stdout) && r.stderr === "",
+        `${option} : exit ${r.status}, stdout « ${r.stdout.slice(0, 80)} », stderr « ${r.stderr.trim()} »`);
+    }
+    const apres = lancer(["--dossier", T, "--help"]);
+    att(apres.status === 0 && /Usage/.test(apres.stdout), `--help après une option : exit ${apres.status}, stdout « ${apres.stdout.slice(0, 80)} »`);
+  });
+  check("TF-2948 vert — une option inconnue garde son message et rappelle l'usage sur la sortie d'erreur (exit 2), sans rien sur la sortie standard", () => {
+    const r = lancer(["--hasard", "x"]);
+    att(r.status === 2 && r.stdout === "" && /option inconnue/.test(r.stderr) && /Usage/.test(r.stderr), `exit ${r.status}, stdout « ${r.stdout} », stderr « ${r.stderr.trim()} »`);
+    const trop = lancer(["a", "b", "c", "d"]);
+    att(trop.status === 2 && /trop d'arguments/.test(trop.stderr) && /Usage/.test(trop.stderr), `exit ${trop.status}, stderr « ${trop.stderr.trim()} »`);
+  });
+
+  // ---- TF-2952 et TF-2983 (01/12/2026) : la réservation propre de la session ne se reprend que si le jour et la lettre ne figurent dans AUCUN fichier de
+  // `--dossier` ni de `--aussi`, toutes extensions confondues, ni une lettre plus récente du même radical ; sinon, la lettre qui suit la dernière prise.
+  const SYNTHESES = (nom, { reservation, dossier = [], ancien = [] }) => {
+    const p = join(T, nom), d = join(p, "output", "03-Syntheses"), v = join(p, "output", "old", "03-Syntheses");
+    mkdirSync(join(p, "forge"), { recursive: true }); mkdirSync(d, { recursive: true }); mkdirSync(v, { recursive: true });
+    writeFileSync(join(p, "forge", "sessions.jsonl"), JSON.stringify({ schema: "pilot/sessions@1", ev: "revendique", session: "session-A", ts: new Date().toISOString(),
+      chemin: `output/03-Syntheses/${reservation}`, origine: "allouer-indice --reserver" }) + "\n", "utf8");
+    for (const f of dossier) writeFileSync(join(d, f), "x", "utf8");
+    for (const f of ancien) writeFileSync(join(v, f), "x", "utf8");
+    return { d, v, registre: join(p, "forge", "sessions.jsonl") };
+  };
+  const radicalX = (...plus) => spawnSync(process.execPath, [SCRIPT, "--prefixe", "X - ", "--jour", JOUR, "--extension", ".pptx", ...plus], { encoding: "utf8", env: envDe("session-A") });
+  const reserveesDe = (registre) => readFileSync(registre, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).map((l) => l.chemin.split("/").pop());
+
+  check("TF-2952 rouge/vert — réservation propre dont le fichier est passé sous old/ (a et b là, c ici) : « d », pas « a » déjà pris sous --aussi", () => {
+    const { d, v } = SYNTHESES("t2952-ancien", { reservation: `X - ${JOUR}a.pptx`, dossier: [`X - ${JOUR}c.pptx`], ancien: [`X - ${JOUR}a.pptx`, `X - ${JOUR}b.pptx`] });
+    const r = radicalX("--dossier", d, "--aussi", v);
+    att(r.status === 0 && r.stdout.trim() === "d", `exit ${r.status}, sortie « ${r.stdout.trim()} » — attendu d (a et b sous old/, c sous 03-Syntheses) ${r.stderr}`);
+  });
+  check("TF-2952 rouge/vert — le même cas avec --reserver : « d » réservé, la réservation de « a » ne revient pas", () => {
+    const { d, v, registre } = SYNTHESES("t2952-ancien-reserver", { reservation: `X - ${JOUR}a.pptx`, dossier: [`X - ${JOUR}c.pptx`], ancien: [`X - ${JOUR}a.pptx`, `X - ${JOUR}b.pptx`] });
+    const r = radicalX("--dossier", d, "--aussi", v, "--reserver");
+    att(r.status === 0 && r.stdout.trim() === "d" && reserveesDe(registre).includes(`X - ${JOUR}d.pptx`), `exit ${r.status}, sortie « ${r.stdout.trim()} », réservations ${reserveesDe(registre)} ${r.stderr}`);
+  });
+  check("TF-2983 rouge/vert — --reserver : le PDF b et un c du même radical sont au dossier, la réservation propre est sur b.pptx : « d », la réservation propre ne prime pas sur le disque", () => {
+    const { d, registre } = SYNTHESES("t2983-disque", { reservation: `X - ${JOUR}b.pptx`, dossier: [`X - ${JOUR}b.pdf`, `X - ${JOUR}c.pptx`] });
+    const r = radicalX("--dossier", d, "--reserver");
+    att(r.status === 0 && r.stdout.trim() === "d" && reserveesDe(registre).includes(`X - ${JOUR}d.pptx`), `exit ${r.status}, sortie « ${r.stdout.trim()} », réservations ${reserveesDe(registre)} ${r.stderr}`);
+    const sans = radicalX("--dossier", d);
+    att(sans.status === 0 && sans.stdout.trim() === "d", `sans --reserver, la session retrouve la lettre qu'elle vient de réserver : « ${sans.stdout.trim()} » ${sans.stderr}`);
+  });
+  check("TF-2983 rouge/vert — une lettre plus récente du même radical, d'une autre extension, suffit à écarter la réservation propre (b réservé, c.docx présent, b libre sur disque)", () => {
+    const { d } = SYNTHESES("t2983-plus-recente", { reservation: `X - ${JOUR}b.pptx`, dossier: [`X - ${JOUR}c.docx`] });
+    const r = radicalX("--dossier", d, "--reserver");
+    att(r.status === 0 && r.stdout.trim() === "d", `exit ${r.status}, sortie « ${r.stdout.trim()} » — attendu d ${r.stderr}`);
+  });
+  check("TF-2952 vert — la réservation propre dont rien n'est écrit reste reprise (a), même quand un AUTRE radical porte une lettre plus récente sous --aussi", () => {
+    const { d, v } = SYNTHESES("t2952-reprise", { reservation: `X - ${JOUR}a.pptx`, ancien: [`Y - ${JOUR}b.pptx`] });
+    const r = radicalX("--dossier", d, "--aussi", v);
+    att(r.status === 0 && r.stdout.trim() === "a", `exit ${r.status}, sortie « ${r.stdout.trim()} » — la reprise de sa propre lettre doit survivre ${r.stderr}`);
+    const rr = radicalX("--dossier", d, "--aussi", v, "--reserver");
+    att(rr.status === 0 && rr.stdout.trim() === "a" && /déjà réservé/.test(rr.stderr), `--reserver : « ${rr.stdout.trim()} » ${rr.stderr}`);
+  });
+
   check("un jour hors format AAAAMMJJ est REFUSÉ — il fabriquerait un motif faux en silence", () => {
     let leve = false;
     try { allouerIndice({ dossier: T, prefixe: PREFIXE, jour: "31/08/2026", contenu: "x" }); }
