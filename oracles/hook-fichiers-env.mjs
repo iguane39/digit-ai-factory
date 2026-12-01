@@ -68,6 +68,14 @@ const NOM_ENV = /^\.env(?:\.[\w.\-*?[\]]*|[*?][\w.\-*?[\]]*)?$/i;
 const NOM_MODELE = /\.(?:example|sample|template)$/i;
 /** Le même nom retrouvé DANS un texte libre (code en ligne, glob à accolades). */
 const NOM_ENV_DANS_TEXTE = /(?<![\w.\-])\.env(?:\.[\w.\-*?]*[\w*?])?(?![\w\-\/\\])/gi;
+/**
+ * Les fichiers de configuration qui portent des secrets hors `.env` (TF-2971, R-58 du 01/12/2026) : le 30/11/2026,
+ * des agents en lecture seule sur le code d'une cible ont affiché les clés de chiffrement d'un `local.settings.json`
+ * par une recherche. Familles : `local.settings*.json`, `appsettings*.json`, `web.config` et `web.<env>.config`,
+ * `*.publishsettings`. Un modèle (`.example`, `.sample`, `.template` en dernier composant) reste exempt.
+ */
+const NOM_CONFIG = /^(?:local\.settings[\w.\-*?]*\.json|appsettings[\w.\-*?]*\.json|web(?:\.[\w\-*?]+)?\.config|[\w.\-*?]+\.publishsettings)(?:\.(?:example|sample|template))?$/i;
+const NOM_CONFIG_DANS_TEXTE = /(?<![\w.\-])(?:local\.settings[\w.\-*?]*\.json|appsettings[\w.\-*?]*\.json|web(?:\.[\w\-*?]+)?\.config|[\w\-*?][\w.\-*?]*\.publishsettings)(?:\.(?:example|sample|template))?(?![\w\-])/gi;
 
 /**
  * Le nom `.env` que désigne un mot de commande, ou null. Rend { nom, exempt }. Un mot peut porter une
@@ -81,7 +89,7 @@ export function nomEnv(mot) {
     if (/^\\\./.test(m)) continue;                                  // `\.env` : échappement d'expression régulière
     m = m.replace(/^[A-Za-z0-9_.\-\/^~@]+:(?![\\/])/, "");         // `HEAD:.env` (mais pas `C:\…`)
     const base = m.split(/[\\/]/).pop();
-    if (NOM_ENV.test(base)) return { nom: base, exempt: NOM_MODELE.test(base) };
+    if (NOM_ENV.test(base) || NOM_CONFIG.test(base)) return { nom: base, exempt: NOM_MODELE.test(base) };
   }
   return null;
 }
@@ -92,6 +100,7 @@ const premierEnv = (mots) => mots.map(nomEnv).find((n) => n && !n.exempt) || nul
 function nomsDansTexte(texte) {
   const trouves = [];
   for (const m of String(texte || "").matchAll(NOM_ENV_DANS_TEXTE)) if (!NOM_MODELE.test(m[0])) trouves.push(m[0]);
+  for (const m of String(texte || "").matchAll(NOM_CONFIG_DANS_TEXTE)) if (!NOM_MODELE.test(m[0])) trouves.push(m[0]);
   return trouves;
 }
 
@@ -231,8 +240,9 @@ export function fautesCommande(commande, profondeur = 0) {
   const fautes = [];
   if (profondeur > 3) return fautes;
   const texte = String(commande || "");
-  // Un `.env` doit apparaître quelque part ; sinon rien à juger (chemin rapide).
-  if (!/\.env/i.test(texte)) return fautes;
+  // Un `.env` ou un fichier de configuration à secrets (TF-2971) doit apparaître quelque part ; sinon rien à juger
+  // (chemin rapide).
+  if (!/\.env|local\.settings|appsettings|\.config\b|\.publishsettings/i.test(texte)) return fautes;
 
   // Les sous-commandes `$( … )` et les accents graves, y compris dans des guillemets doubles.
   for (const m of texte.matchAll(/\$\(([^()]*)\)/g)) fautes.push(...fautesCommande(m[1], profondeur + 1));
@@ -355,7 +365,9 @@ export function juger(entree) {
     motif: `LECTURE DE .env REFUSÉE (D-106 (b)) — ${fautes.join(" ; ")}. Les .env ne transitent jamais : le 21/10/2026, une clé d'un `
       + "`.env` a été affichée en clair dans une session, et tout ce qu'un outil affiche entre dans la transcription. "
       + `Voie permise : \`node ${SCRIPT_MASQUE} <fichier>\` (chaque valeur remplacée par ********) ou \`node ${SCRIPT_MASQUE} <fichier> --cles\` `
-      + "(la liste des seules clés). Les modèles `.env.example`, `.env.sample` et `.env.template` se lisent librement.",
+      + "(la liste des seules clés). Les modèles `.env.example`, `.env.sample` et `.env.template` se lisent librement. "
+      + "Les fichiers de configuration à secrets (`local.settings*.json`, `appsettings*.json`, `web.config`, `*.publishsettings`) "
+      + "sont gardés de même (TF-2971) : le même script masque leurs valeurs JSON et XML.",
   };
 }
 

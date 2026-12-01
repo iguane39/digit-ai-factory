@@ -41,6 +41,15 @@ const ROUGES_OUTILS = [
   ["Grep", { pattern: "KEY", glob: ".env*" }, "Grep au filtre .env*"],
   ["Grep", { pattern: "KEY", path: ".", glob: "**/.env*" }, "Grep au filtre **/.env*"],
   ["Grep", { pattern: "KEY", glob: "{.env,.env.local}" }, "Grep au filtre à accolades"],
+  // TF-2971 (R-58 du 01/12/2026) : les fichiers de configuration qui portent des secrets hors .env
+  ["Read", { file_path: "C:\\dev\\cible\\api\\local.settings.json" }, "TF-2971 Read de local.settings.json"],
+  ["Read", { file_path: "./src/appsettings.Production.json" }, "TF-2971 Read d'appsettings.Production.json"],
+  ["Read", { file_path: "C:\\dev\\cible\\Web.config" }, "TF-2971 Read de Web.config (casse)"],
+  ["Read", { file_path: "C:\\dev\\cible\\web.Release.config" }, "TF-2971 Read de web.Release.config"],
+  ["Read", { file_path: "C:\\dev\\cible\\Profil-Prod.publishsettings" }, "TF-2971 Read d'un .publishsettings"],
+  ["Grep", { pattern: "Key", path: "C:\\dev\\cible\\local.settings.json" }, "TF-2971 Grep dont le path est local.settings.json"],
+  ["Grep", { pattern: "Key", path: ".", glob: "**/appsettings*.json" }, "TF-2971 Grep au filtre **/appsettings*.json"],
+  ["Grep", { pattern: "Key", glob: "{web.config,*.publishsettings}" }, "TF-2971 Grep au filtre à accolades de config"],
 ];
 for (const [outil, entree, nom] of ROUGES_OUTILS) {
   check(`rouge — ${nom} : refusé (exit 2, D-106 (b) nommé)`, () => {
@@ -140,6 +149,12 @@ const ROUGES_COMMANDES = [
   ["PowerShell", "cmd /c type .env", "cmd /c type"],
   ["PowerShell", "Copy-Item .env -Destination CON", "Copy-Item vers CON"],
   ["PowerShell", "Get-Content $env:USERPROFILE\\produit\\.env", "Get-Content d'un chemin à variable"],
+  // TF-2971 : les mêmes fichiers lus par une commande
+  ["Bash", "cat api/local.settings.json", "TF-2971 cat local.settings.json"],
+  ["Bash", "grep -n Key src/appsettings.json", "TF-2971 grep dans appsettings.json"],
+  ["Bash", "head -40 ./Web.config", "TF-2971 head de Web.config"],
+  ["PowerShell", "Get-Content .\\Profil.publishsettings", "TF-2971 Get-Content d'un .publishsettings"],
+  ["PowerShell", "Select-String -Path appsettings.Development.json -Pattern Secret", "TF-2971 Select-String sur appsettings.Development.json"],
 ];
 for (const [outil, c, nom] of ROUGES_COMMANDES) {
   check(`rouge — ${nom} (${outil}) : refusé (exit 2, D-106 (b) nommé)`, () => {
@@ -186,6 +201,13 @@ const VERTS_OUTILS = [
   ["Grep", { pattern: "KEY", path: ".env/lib" }, "Grep dans le dossier .env d'un environnement virtuel"],
   ["Write", { file_path: ".env", content: "CLE=fictive" }, "outil Write (hors périmètre : exige une lecture préalable)"],
   ["Glob", { pattern: "**/.env*" }, "outil Glob (ne rend que des noms)"],
+  // TF-2971 : modèles et faux positifs voisins
+  ["Read", { file_path: "./api/local.settings.json.example" }, "TF-2971 modèle local.settings.json.example"],
+  ["Read", { file_path: "./src/appsettings.json.template" }, "TF-2971 modèle appsettings.json.template"],
+  ["Read", { file_path: "./webpack.config.js" }, "TF-2971 webpack.config.js n'est pas un web.config"],
+  ["Read", { file_path: "./.vscode/settings.json" }, "TF-2971 .vscode/settings.json n'est pas un local.settings"],
+  ["Read", { file_path: "./src/lecteur-appsettings.ts" }, "TF-2971 code qui lit appsettings, pas le fichier"],
+  ["Read", { file_path: "./tsconfig.json" }, "TF-2971 tsconfig.json"],
 ];
 for (const [outil, entree, nom] of VERTS_OUTILS) {
   check(`vert — ${nom} : laisse passer`, () => {
@@ -268,6 +290,8 @@ const REMEDES = [
   ["PowerShell", `node "${SCRIPT}" .env`, "script de masquage sous PowerShell"],
   ["PowerShell", `node "${SCRIPT}" C:\\dev\\produit\\.env --cles`, "script de masquage --cles sous PowerShell"],
   ["Bash", "node scripts/env-masque.mjs .env", "script de masquage par chemin relatif"],
+  ["Bash", `node "${SCRIPT}" api/local.settings.json`, "TF-2971 script de masquage sur local.settings.json"],
+  ["PowerShell", `node "${SCRIPT}" C:\\dev\\cible\\Web.config --cles`, "TF-2971 script de masquage --cles sur Web.config"],
 ];
 for (const [outil, c, nom] of REMEDES) {
   check(`vert — remède joué : ${nom} (${outil}) : laisse passer`, () => {

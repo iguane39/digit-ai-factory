@@ -99,6 +99,45 @@ try {
       if (r.code !== 1 || !/usage/.test(r.err) || r.out !== "") throw new Error(`${args.join(" ")} : exit ${r.code} ${r.err}`);
     }
   });
+  // TF-2971 (R-58 du 01/12/2026) : local.settings*.json, appsettings*.json, web.config, *.publishsettings
+  const SECRETS_CONFIG = ["cle-chiffrement-fictive-9876", "iv-fictif-5432", "client-secret-fictif-xyz", "mdp-publication-fictif", "texte-noeud-fictif"];
+  const fJson = join(dossier, "local.settings.json");
+  writeFileSync(fJson, JSON.stringify({ IsEncrypted: false, Values: { CleChiffrement: SECRETS_CONFIG[0], VecteurInit: SECRETS_CONFIG[1], Vide: "", Port: 7071 }, Liste: [SECRETS_CONFIG[2]] }, null, 2));
+  const fXml = join(dossier, "Web.config");
+  writeFileSync(fXml, `<?xml version="1.0" encoding="utf-8"?>\n<configuration>\n  <!-- ancien secret : ${SECRETS_CONFIG[3]} -->\n  <appSettings>\n    <add key="ClientSecret" value="${SECRETS_CONFIG[2]}" />\n    <add key="Vide" value="" />\n  </appSettings>\n  <motDePasse>${SECRETS_CONFIG[4]}</motDePasse>\n</configuration>\n`);
+  const fPub = join(dossier, "Profil.publishsettings");
+  writeFileSync(fPub, `<publishData><publishProfile userName="compte" userPWD="${SECRETS_CONFIG[3]}" /></publishData>\n`);
+  const fCasse = join(dossier, "appsettings.Development.json");
+  writeFileSync(fCasse, "{ // commentaire\n \"Cle\": \"" + SECRETS_CONFIG[0] + "\", }\n");
+  check("vert — TF-2971 JSON : la structure se lit, chaque feuille devient \"********\", une chaîne vide \"<vide>\"", () => {
+    const r = jouer(fJson);
+    const j = JSON.parse(r.out);
+    if (r.code !== 0 || j.Values.CleChiffrement !== "********" || j.Values.Vide !== "<vide>" || j.Liste[0] !== "********") throw new Error(r.out.slice(0, 200));
+  });
+  check("vert — TF-2971 JSON --cles : les chemins pointés des feuilles", () => {
+    const r = jouer(fJson, "--cles");
+    if (!/^Values\.CleChiffrement$/m.test(r.out) || !/^Liste\[0\]$/m.test(r.out)) throw new Error(r.out);
+  });
+  check("vert — TF-2971 XML : les attributs et les textes masqués, le commentaire rendu « <!-- … --> »", () => {
+    const r = jouer(fXml);
+    if (r.code !== 0 || !/key="\*{8}" value="\*{8}"/.test(r.out) || !/value="\(vide\)"/.test(r.out) || !/<motDePasse>\*{8}<\/motDePasse>/.test(r.out) || !/<!-- … -->/.test(r.out)) throw new Error(r.out);
+  });
+  check("vert — TF-2971 XML --cles : element@attribut et éléments à texte", () => {
+    const r = jouer(fXml, "--cles");
+    if (!/^add@value$/m.test(r.out) || !/^motDePasse$/m.test(r.out)) throw new Error(r.out);
+  });
+  check("rouge — TF-2971 JSON illisible (commentaire, virgule finale) : rien n'est rendu", () => {
+    const r = jouer(fCasse);
+    if (!/JSON illisible/.test(r.out) || r.out.includes(SECRETS_CONFIG[0])) throw new Error(r.out);
+  });
+  for (const valeur of SECRETS_CONFIG) {
+    check(`rouge — TF-2971 la valeur fictive « ${valeur} » ne sort d'aucun fichier de configuration, avec ou sans --cles`, () => {
+      for (const f of [fJson, fXml, fPub, fCasse]) for (const args of [[f], [f, "--cles"]]) {
+        const r = jouer(...args);
+        if ((r.out + r.err).includes(valeur)) throw new Error(`fuite par ${args.join(" ")}`);
+      }
+    });
+  }
 } finally { rmSync(dossier, { recursive: true, force: true }); }
 
 console.log(`\nenv-masque : ${pass} PASS, ${fail} FAIL`);

@@ -17,6 +17,8 @@
  *   · tout autre commentaire → `# …` : un commentaire libre peut porter une valeur, son texte n'est pas rendu ;
  *   · ligne vide → ligne vide ; ligne qui n'est pas une affectation → `<ligne non reconnue>`.
  * Avec `--cles` : les clés des affectations actives, sans les clés commentées.
+ * Un fichier `.json`, `.config` ou `.publishsettings` se masque selon son format (TF-2971) : voir masquerJson et
+ * masquerXml plus bas.
  *
  * Jamais une valeur sur la sortie standard ni sur la sortie d'erreur : les messages d'erreur ne citent que le
  * chemin donné. Exit 0 rendu · 1 usage ou fichier illisible.
@@ -49,6 +51,54 @@ export function masquer(contenu, { cles = false } = {}) {
   return sortie.join("\n") + (sortie.length ? "\n" : "");
 }
 
+/**
+ * Les fichiers de configuration à secrets hors `.env` (TF-2971, R-58 du 01/12/2026) : `local.settings*.json` et
+ * `appsettings*.json` (JSON), `web.config` et `*.publishsettings` (XML). Même contrat : la structure se lit, jamais
+ * une valeur.
+ *   · JSON : chaque valeur feuille (chaîne, nombre, booléen) devient `"********"`, une chaîne vide `"<vide>"`, `null`
+ *     reste `null` ; avec `cles`, les chemins pointés des feuilles (`Values.Cle`), un par ligne. Un JSON illisible
+ *     (commentaires, virgule finale) rend `<JSON illisible : rien n'est rendu>` sans citer une ligne.
+ *   · XML : chaque valeur d'attribut devient `********` (vide : `(vide)`, sans chevrons qui casseraient le
+ *     balisage rendu), chaque texte d'élément non blanc `********`,
+ *     chaque commentaire et chaque section CDATA `<!-- … -->` ; avec `cles`, `element@attribut` et les éléments à
+ *     texte, une ligne par nom distinct.
+ */
+export const genreDe = (chemin) => /\.json(?:\.(?:example|sample|template))?$/i.test(chemin) ? "json"
+  : /\.(?:config|publishsettings)(?:\.(?:example|sample|template))?$/i.test(chemin) ? "xml" : "env";
+
+export function masquerJson(contenu, { cles = false } = {}) {
+  let donnee;
+  try { donnee = JSON.parse(String(contenu).replace(/^﻿/, "")); } catch { return "<JSON illisible : rien n'est rendu>\n"; }
+  const chemins = [];
+  const masque = (v, chemin) => {
+    if (Array.isArray(v)) return v.map((x, i) => masque(x, `${chemin}[${i}]`));
+    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, masque(x, chemin ? `${chemin}.${k}` : k)]));
+    chemins.push(chemin);
+    if (v === null) return null;
+    return v === "" ? "<vide>" : "********";
+  };
+  const sortie = masque(donnee, "");
+  return cles ? chemins.join("\n") + (chemins.length ? "\n" : "") : JSON.stringify(sortie, null, 2) + "\n";
+}
+
+export function masquerXml(contenu, { cles = false } = {}) {
+  let t = String(contenu).replace(/^﻿/, "");
+  t = t.replace(/<!--[\s\S]*?-->/g, "<!-- … -->").replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "<!-- … -->");
+  if (cles) {
+    const noms = new Set();
+    for (const m of t.matchAll(/<([A-Za-z_][\w.:\-]*)((?:\s+[\w.:\-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*\/?>/g)) {
+      for (const a of m[2].matchAll(/([\w.:\-]+)\s*=/g)) noms.add(`${m[1]}@${a[1]}`);
+    }
+    for (const m of t.matchAll(/<([A-Za-z_][\w.:\-]*)[^>]*>([^<]*[^<\s][^<]*)<\/\1>/g)) noms.add(m[1]);
+    return [...noms].join("\n") + (noms.size ? "\n" : "");
+  }
+  t = t.replace(/(<[A-Za-z_?][^>]*?>)/g, (balise) => balise.startsWith("<?")
+    ? balise
+    : balise.replace(/([\w.:\-]+\s*=\s*)("([^"]*)"|'([^']*)')/g, (_, a, q, d, s) => `${a}"${(d ?? s) === "" ? "(vide)" : "********"}"`));
+  t = t.replace(/>([^<]*[^<\s][^<]*)</g, ">********<");
+  return t.endsWith("\n") ? t : t + "\n";
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const args = process.argv.slice(2);
   const cles = args.includes("--cles");
@@ -62,5 +112,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     process.stderr.write(`env-masque : fichier illisible : ${fichiers[0]}\n`);
     process.exit(1);
   }
-  process.stdout.write(masquer(contenu, { cles }));
+  const genre = genreDe(fichiers[0]);
+  process.stdout.write(genre === "json" ? masquerJson(contenu, { cles }) : genre === "xml" ? masquerXml(contenu, { cles }) : masquer(contenu, { cles }));
 }
