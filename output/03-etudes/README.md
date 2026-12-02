@@ -82,6 +82,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Étude - Cout et qualite de la boucle L99 - 20261106b.md` | fichier | 24,3 Ko | Coût et qualité de la boucle L99 : pourquoi elle ne s'arrête jamais où elle le dit, et ce  |
 | `Digit-AI - Étude - Defauts crees par les corrections des agents - 20261114a.md` | fichier | 31,3 Ko | Défauts créés par les corrections des agents : où ils naissent et ce qui les préviendrait |
 | `Digit-AI - Étude - Étape de revue de code par un seul agent - 20261103k.md` | fichier | 13,0 Ko | Étude d'opportunité — Étape de revue de code par un seul agent — 20261103k |
+| `Digit-AI - Étude - Familles de tests du front - 20261202b.md` | fichier | 8,0 Ko | Familles de tests du front : ce que la Factory exerce, ce qu'elle a gagné le 02/12/2026, c |
 | `Digit-AI - Étude - Fiche d entreprise dans ChatGPT pour la Factory - 20261130i.md` | fichier | 23,3 Ko | Étude d'opportunité — fiche d'entreprise dans ChatGPT pour digit-ai-forge-seo-geo — 202611 |
 | `Digit-AI - Étude - Huit outils de motion design pour la Factory - 20261102t.md` | fichier | 25,3 Ko | Étude d'opportunité — huit outils de motion design pour la Factory — 20261102t |
 | `Digit-AI - Étude - Intégration des compétences de clip vidéo dans la Factory - 20261110c.md` | fichier | 12,7 Ko | Étude d'opportunité — Intégration des compétences de clip vidéo dans la Factory — 20261110 |
@@ -170,4 +171,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md` | fichier | 20,0 Ko | Revue — prompt de tri des sujets TikTok et de skill, passé au crible L99 — 02/11/2026 |
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` | fichier | 9,2 Ko | JSON |
 
-_150 fichier(s), 3 sous-dossier(s)_
+_151 fichier(s), 3 sous-dossier(s)_
