@@ -1,0 +1,129 @@
+{
+  "schema": "l99-boucle@1",
+  "prompt": "Tests du front manquants remontés par Produit-82",
+  "arbitre": {
+    "rubrique": "couches.md Ch1, 6 dimensions /100, plafond 40 pour tout bloquant",
+    "arret": "0 bloquant et 0 majeur",
+    "seuil_score": null,
+    "gain_min": 3,
+    "borne": 3,
+    "garde_longueur": 0.15,
+    "retenue": "union_recomptee",
+    "verification_cloture": true,
+    "rejet_regression": true,
+    "recompte_notes": true,
+    "reprise_unique": true,
+    "score_de_passe": "moyenne",
+    "bruit_tolere": "mesure",
+    "arret_atteignable": true,
+    "garde_cumulee": 0.30,
+    "jugement_apparie": true,
+    "fiche_premisses": true,
+    "type_relecteur": "relecteur"
+  },
+  "fiche_premisses": [
+    { "commande": "ls input/00-retours/_arrivee | grep <nom réel>", "sortie": "20 lots du produit au sas, de 20261201c à 20261202d, chacun avec son sidecar .tf.jsonl", "heure": "2026-12-02T19:59:00+01:00" },
+    { "commande": "grep -n \"RT-11[89]|RT-12[01]\" todo/TODO.jsonl", "sortie": "TF-1593 à TF-1596 portent RT-118 à RT-121 d'un autre lot (Produit-02 - RETOURS - 20261003b)", "heure": "2026-12-02T19:59:00+01:00" },
+    { "commande": "ls todo/accueillir-lot.mjs todo/ingerer-lot.mjs scripts/allouer-indice.mjs gabarits/AGENT-CAMPAGNE.md todo/CLASSES.json", "sortie": "tous présents", "heure": "2026-12-02T19:59:00+01:00" },
+    { "commande": "sed -n 92p README.md (forge-tests)", "sortie": "option --pans : 21 pans, de front à reglages-plateforme", "heure": "2026-12-02T20:00:00+01:00" },
+    { "commande": "git log -1 --format=\"%h %ci\" -- docs/cartographie-familles-de-tests.md (forge-tests)", "sortie": "5bf5be0 2026-08-02 19:17:33 +0200", "heure": "2026-12-02T20:00:00+01:00" },
+    { "commande": "find digit-ai-forge-* -name oracle-filtres-tableau* -o -name run-oracles-design* -o -name find-in-page.js -o -name check_markdown.py", "sortie": "les 4 fichiers présents (quality-oracles et digit-ai-page-html dans forge-agents, oracles/ de forge-design)", "heure": "2026-12-02T19:59:00+01:00" },
+    { "commande": "ls <dossier du produit>/<sous-dossier applicatif>/tests", "sortie": "e2e_navigateur.py, e2e_tableaux.py, e2e_vues_tco.py et variantes _local, une trentaine de test_*.py", "heure": "2026-12-02T19:58:00+01:00" },
+    { "commande": "grep -o '\"[ÉE]tude\"\\|\"Revue\"' registre-types.json (forge-organization)", "sortie": "\"Etude\", \"Revue\"", "heure": "2026-12-02T20:01:00+01:00" }
+  ],
+  "passes": [
+    {
+      "n": 1, "fichier": "prompt-p1.md", "mots": 1059,
+      "relecteur": { "agent": "relecteur-p1-a et relecteur-p1-b", "type": "relecteur", "aveugle": true, "interdits": ["analyse", "journal", "autres fichiers du dossier de travail"], "fiche_remise": true, "appels_outil": 47 },
+      "scores_relecteurs": [69, 72],
+      "score_mesure": 70.5,
+      "defauts": [
+        { "severite": "majeur", "citation": "`node todo/accueillir-lot.mjs`, puis `node todo/ingerer-lot.mjs <sidecar>` pour chacun", "recompte": { "commande": "sed -n 54p todo/accueillir-lot.mjs", "resultat": "Usage : node todo/accueillir-lot.mjs [--essai] : aucune cible, tout le sas est accueilli" }, "statut": "retenu" },
+        { "severite": "majeur", "citation": "retrouver leurs TF dans `todo/TODO.jsonl` par le nom du lot", "recompte": { "commande": "grep -c -i <nom réel> todo/TODO.jsonl", "resultat": "0" }, "statut": "retenu" },
+        { "severite": "majeur", "citation": "Le produit <nom réel> a remis le 02/12/2026 deux lots", "recompte": { "commande": "grep PRODUITS_DE_L_ECOSYSTEME scripts/lib-parc.mjs ; grep <nom réel> _confidentiel/tables/produits-pseudonymes.json", "resultat": "le produit est absent de l'écosystème ; pseudonyme Produit-82" }, "statut": "retenu" },
+        { "severite": "majeur", "citation": "Joue forge-tests sur <produit> en lecture, sortie dans le dossier de la forge", "recompte": { "commande": "sed -n 97p ; sed -n 1283p README.md (forge-tests)", "resultat": "sans --sans-dashboard le tableau de bord s'écrit dans <projet>/output/ ; la suite du produit est jouée en place" }, "statut": "retenu" },
+        { "severite": "majeur", "citation": "Ce qui doit changer chez <produit> lui parvient par l'héritage", "recompte": { "commande": "lecture de prompt-p1.md, sections Livrables et Contrat", "resultat": "aucun livrable ne remet au produit la liste de ses contrôles non exercés" }, "statut": "retenu" },
+        { "severite": "majeur", "citation": "un dépôt par agent, commits locaux", "recompte": { "commande": "grep -c \"push\" prompt-p1.md", "resultat": "1 occurrence, dans « mandat permanent d'écriture et de push », aucune consigne de publication" }, "statut": "retenu" },
+        { "severite": "majeur", "citation": "Chaque famille « absente » a soit un contrôle livré, soit un TF au registre", "recompte": { "commande": "lecture du contrat de sortie de prompt-p1.md", "resultat": "aucun commit exigé ; un TF de report suffit" }, "statut": "retenu" },
+        { "severite": "majeur", "citation": "établis par lecture du code de forge-tests, des oracles de forge-design (`oracles/`) et du socle `digit-ai-page-html`", "recompte": { "commande": "find digit-ai-forge-agents -name oracle-filtres-tableau.mjs ; grep oracle-filtres-tableau lot 20261202c", "resultat": "présent dans quality-oracles, cité par RT-118, absent des sources du prompt" }, "statut": "retenu" },
+        { "severite": "majeur", "citation": "au moins les 8 familles a à h", "recompte": { "commande": "sed -n 92p README.md (forge-tests)", "resultat": "pans accessibilite, clavier, contraste, visuel, i18n, plancher existent ; aucune famille de qualité dans a à h" }, "statut": "retenu" },
+        { "severite": "majeur", "citation": "dans l'ordre que recommandent les lots : RT-119 d'abord […] puis RT-118, RT-121 et RT-120", "recompte": { "commande": "sed -n 53p lot 20261202c ; sed -n 44p lot 20261202d", "resultat": "« RT-119 d'abord, RT-118 ensuite, RT-120 enfin » ; « RT-121 seul, à traiter avec RT-119 »" }, "statut": "retenu" },
+        { "severite": "majeur", "citation": "l'indice rendu par `node scripts/allouer-indice.mjs`", "recompte": { "commande": "node scripts/allouer-indice.mjs --help", "resultat": "usage --dossier <d> --prefixe <p> --jour AAAAMMJJ" }, "statut": "retenu" }
+      ],
+      "majeurs_clos": 0, "rejetee": false, "decision": "continuer"
+    },
+    {
+      "n": 2, "fichier": "prompt-p2.md", "mots": 1508,
+      "motif_depassement": "les ajouts portent la protection du nom réel, l'accueil du sas entier, le clone jetable et l'annexe remise au produit, que 11 majeurs exigeaient",
+      "relecteur": { "agent": "relecteur-p2-a et relecteur-p2-b", "type": "relecteur", "aveugle": true, "interdits": ["analyse", "journal", "fichiers de l'autre relecteur"], "fiche_remise": true, "appels_outil": 30 },
+      "verification_cloture": { "agent": "verificateur-p2", "note": false, "clotures": 11, "defauts_crees": 5,
+        "detail_clotures": [ { "defaut": "accueil sans cible", "citation": "`node todo/accueillir-lot.mjs` n'accepte aucune cible : il accueille tout le sas" }, { "defaut": "nom réel", "citation": "ni l'un ni l'autre ne s'écrit dans un fichier du pilot ni d'une forge" } ] },
+      "notes_reprises": [
+        { "note": "21 pans et non 22", "recompte": { "commande": "sed -n 92p README.md (forge-tests), décompte des noms", "resultat": "21 noms" } },
+        { "note": "la table des pseudonymes porte le nom, pas le dossier", "recompte": { "commande": "grep -l '\"<nom réel>\": \"Produit-82\"' _confidentiel/tables/*", "resultat": "produits-pseudonymes.json, clé produits, sans chemin" } },
+        { "note": "le clone ne porte que l'état commité", "recompte": { "commande": "git -C <dossier du produit> status --porcelain | head -3", "resultat": "modifications non commitées présentes" } },
+        { "note": "la commande forge-tests se joue depuis la racine de la forge", "recompte": { "commande": "ls c:/dev/digit-ai-forge-tests/pyproject.toml", "resultat": "présent" } },
+        { "note": "l'ingestion de chaque lot accueilli englobe les autres produits", "recompte": { "commande": "ls input/00-retours/_arrivee | grep -c '\\.md$'", "resultat": "33 lots, dont ceux d'autres produits" } }
+      ],
+      "jugement_apparie": { "presentation": "sans_etiquette", "relecteurs": [
+        { "agent": "relecteur-p2-a", "ordre": "gardee_en_premier", "prefere": "corrigee", "note_gardee": 34, "note_corrigee": 83 },
+        { "agent": "relecteur-p2-b", "ordre": "corrigee_en_premier", "prefere": "corrigee", "note_gardee": 34, "note_corrigee": 79 } ], "verdict": "corrigee" },
+      "scores_relecteurs": [83, 79],
+      "score_mesure": 81,
+      "defauts": [
+        { "severite": "majeur", "citation": "publie chaque forge touchée (`git push`, sortie dans un fichier)", "recompte": { "commande": "ls scripts/verifier-avance-publication.mjs dans forge-tests, forge-design, forge-agents ; sed -n 93-110p .git/hooks/pre-push (forge-tests)", "resultat": "absent des 3 forges ; la borne FORGE_PUSH_GO ne joue que là où ce script existe" }, "statut": "ecarte", "dementi": true, "origine": "correction" },
+        { "severite": "majeur", "citation": "pour CHAQUE lot accueilli, ceux des autres produits compris", "recompte": { "commande": "lecture de l'ÉTAPE 0 de prompt-p2.md", "resultat": "« s'arrêter et le dire si l'un échoue » s'applique aussi au refus d'un lot étranger" }, "statut": "retenu", "origine": "correction" },
+        { "severite": "majeur", "citation": "--sortie <dossier de la forge>\\…", "recompte": { "commande": "sed -n 94p README.md (forge-tests) ; ls <dossier du produit>", "resultat": "--sortie persiste le rapport ; le sous-dossier applicatif porte le nom réel" }, "statut": "retenu", "origine": "correction" },
+        { "severite": "majeur", "citation": "L'annexe des contrôles de Produit-82 non exercés vient de la sortie de l'étape 4", "recompte": { "commande": "grep -n \"forge-tests\\|forge-design\\|quality-oracles\" prompt-p2.md", "resultat": "aucune forge fixée pour le contrôle de RT-119" }, "statut": "retenu", "origine": "correction" },
+        { "severite": "majeur", "citation": "les deux sorties doivent être identiques", "recompte": { "commande": "git -C <dossier du produit> status --porcelain | wc -l", "resultat": "146 lignes, le produit a ses propres sessions" }, "statut": "retenu", "origine": "correction" }
+      ],
+      "majeurs_clos": 11, "rejetee": false, "decision": "continuer"
+    },
+    {
+      "n": 3, "fichier": "prompt-p3.md", "mots": 1753,
+      "motif_depassement": "les ajouts fixent la forge de chaque contrôle, les volets à jouer et le rapport hors dépôt, que 4 majeurs exigeaient",
+      "relecteur": { "agent": "relecteur-p3-c et relecteur-p3-d", "type": "relecteur", "aveugle": true, "interdits": ["analyse", "journal", "fichiers des autres relecteurs"], "fiche_remise": true, "appels_outil": 48 },
+      "verification_cloture": { "agent": "verificateur-p3", "note": false, "clotures": 4, "defauts_crees": 3,
+        "detail_clotures": [ { "defaut": "refus d'un lot étranger", "citation": "un refus sur un autre lot se consigne, se traite par sa voie ordinaire et ne bloque rien ici" } ] },
+      "notes_reprises": [
+        { "note": "--pans accepte un nom inconnu sans erreur", "recompte": { "commande": "grep -n \"PANS_ATTENDUS *=\" forge_tests/adaptateurs/__init__.py", "resultat": "ligne 67, liste déclarée" } },
+        { "note": "22 lots du produit au sas, et non 2", "recompte": { "commande": "ls input/00-retours/_arrivee | grep -c \"<nom réel>.*\\.md$\"", "resultat": "20 (et non 22) ; la note est corrigée à 20 implicitement : le prompt dit « ses autres lots »" } }
+      ],
+      "jugement_apparie": { "presentation": "sans_etiquette", "relecteurs": [
+        { "agent": "relecteur-p3-c", "ordre": "gardee_en_premier", "prefere": "corrigee", "note_gardee": 58, "note_corrigee": 75 },
+        { "agent": "relecteur-p3-d", "ordre": "corrigee_en_premier", "prefere": "corrigee", "note_gardee": 40, "note_corrigee": 76 } ], "verdict": "corrigee" },
+      "scores_relecteurs": [75, 76],
+      "score_mesure": 75.5,
+      "defauts": [
+        { "severite": "majeur", "citation": "joue sur ce clone `uv run python -m forge_tests <dossier jetable> --pans front interface", "recompte": { "commande": "sed -n 817,882p README.md (forge-tests) ; grep -n CHAMPS_REQUIS forge_tests/adaptateurs/front.py", "resultat": "les pans du front exigent une instance servie (FORGE_TESTS_BASE_URL, QUALIF_URL)" }, "statut": "retenu", "origine": "correction" },
+        { "severite": "majeur", "citation": "sur chaque page `.html` du clone", "recompte": { "commande": "find <sous-dossier applicatif> -name \"*.html\" | wc -l", "resultat": "0" }, "statut": "retenu", "origine": "correction" },
+        { "severite": "majeur", "citation": "La liste des contrôles non exercés doit nommer ceux qu'avaient manqués les tests du 01/12/2026", "recompte": { "commande": "git -C <dossier du produit> log --before=\"2026-12-02 00:00\" -1 ; git show --stat 6ba02e6", "resultat": "83a8c7d du 01/12 ; les corrections sont au 02/12, présentes dans l'état courant" }, "statut": "retenu", "origine": "anterieur" },
+        { "severite": "majeur", "citation": "Chaque contrôle a sa forge, celle que nomme son lot", "recompte": { "commande": "sed -n 18,23p lot 20261202c", "resultat": "RT-119 et RT-120 sous « digit-ai-factory et digit-ai-forge-tests », règles de méthode sans destinataire dans le prompt" }, "statut": "retenu", "origine": "correction" },
+        { "severite": "majeur", "citation": "RT-119, RT-121 et RT-118 sont livrés en commit", "recompte": { "commande": "grep -n \"livrés en commit\" prompt-p3.md", "resultat": "RT-120 absent du critère" }, "statut": "retenu", "origine": "anterieur" }
+      ],
+      "majeurs_clos": 4, "rejetee": false, "decision": "arreter"
+    }
+  ],
+  "hors_boucle": {
+    "motif": "La passe 3, préférée 2 voix sur 2 au jugement apparié, est notée 75,5 contre 81 par un autre jury : la règle d'arrêt sur gain et celle d'extension lisent la note absolue, donc la boucle s'arrête à la passe 3. Ses 5 majeurs rendaient l'étape 4 inexécutable (application non servie) : une passe 4 a été jouée au même protocole et se rapporte ici, hors du jugement de l'oracle.",
+    "passe": {
+      "n": 4, "fichier": "prompt-p4-verifie.md", "mots": 2250,
+      "verification_cloture": { "agent": "verificateur-p4", "note": false, "clotures": 5, "defauts_crees": 5, "dont_bloquant": "make down d'un clone sans PILE_PROJET aurait effacé les volumes de la pile du produit en marche (docker ps ; docker-compose.yml ligne 6), corrigé avant relecture" },
+      "jugement_apparie": { "presentation": "sans_etiquette", "relecteurs": [
+        { "agent": "relecteur-p4-e", "ordre": "gardee_en_premier", "prefere": "corrigee", "note_gardee": 38, "note_corrigee": 79 },
+        { "agent": "relecteur-p4-f", "ordre": "corrigee_en_premier", "prefere": "corrigee", "note_gardee": 38, "note_corrigee": 82 } ], "verdict": "corrigee" },
+      "scores_relecteurs": [79, 82],
+      "score_mesure": 80.5,
+      "defauts": [
+        { "severite": "majeur", "citation": "pose dans l'environnement de la commande un `PILE_PROJET` propre au clone", "recompte": { "commande": "git -C <dossier du produit> show 83a8c7d:<sous-dossier>/docker-compose.yml | grep -n PILE_PROJET ; git log -S PILE_PROJET", "resultat": "ligne 6 présente au commit 83a8c7d ; introduite par 3d5985a du 01/12/2026 22:43, avant 83a8c7d" }, "statut": "ecarte", "dementi": true },
+        { "severite": "majeur", "citation": "le compte de démonstration (`FORGE_TESTS_QUALIF_LOGIN`, `FORGE_TESTS_QUALIF_PASSWORD`, pris au `.env` du clone)", "recompte": { "commande": "sed -n 46p <sous-dossier>/README.md", "resultat": "opérateur : identité demo, mot de passe OPERATEUR_DEMO du .env" }, "statut": "retenu", "correction_post_mesure": true },
+        { "severite": "majeur", "citation": "doit nommer la recherche qui ne filtre pas et le rôle qui ne se change pas dans les deux sens", "recompte": { "commande": "sed -n 3p lot 20261202c ; sed -n 16p lot 20261202d", "resultat": "le rôle ne se changeait pas depuis la ligne ; seul « Accorder Opérateur » existait" }, "statut": "retenu", "correction_post_mesure": true },
+        { "severite": "majeur", "citation": "Chaque autre famille « absente » a soit un contrôle livré", "recompte": { "commande": "grep -n \"rendu seulement\" prompt-p4-verifie.md", "resultat": "l'étape 2 vise « rendu seulement » ou « absente », le contrat seulement « absente »" }, "statut": "retenu", "correction_post_mesure": true }
+      ],
+      "suite": "les 3 majeurs retenus sont corrigés dans prompt-final.md (2 297 mots), recomptés à la source, non relus à l'aveugle"
+    },
+    "ecart_du_skill": "sous jugement_apparie, B5 (gain_insuffisant) et B6 (extension) comparent la note absolue de jurys différents, que la règle TF-2240 écarte pour la décision de garder"
+  },
+  "arret": { "passe": 3, "raison": "gain_insuffisant", "majeurs_restants": 5, "liste_au_ch8": true },
+  "score_affiche": { "valeur": 75.5, "nature": "mesure" }
+}

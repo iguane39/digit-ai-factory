@@ -164,8 +164,10 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt suivi d avancement des agents passe au crible L99 - 20261112a.md.boucle.json` | fichier | 11,8 Ko | JSON |
 | `Digit-AI - Revue - Prompt suivi des temps et couts des produits passe au crible L99 - 20261104c.md` | fichier | 35,7 Ko | Revue L99 — « Tracer temps, délais, charges, jetons et coûts de chaque produit » |
 | `Digit-AI - Revue - Prompt suivi des temps et couts des produits passe au crible L99 - 20261104c.md.boucle.json` | fichier | 12,8 Ko | JSON |
+| `Digit-AI - Revue - Prompt tests du front passé au crible L99 - 20261202a.md` | fichier | 32,9 Ko | Revue L99 — prompt « tests du front manquants, remontés par un produit » |
+| `Digit-AI - Revue - Prompt tests du front passé au crible L99 - 20261202a.md.boucle.json` | fichier | 16,8 Ko | JSON |
 | `Digit-AI - Revue - Prompt textes du clip ingénierie logicielle passé au crible L99 - 20261110b.md` | fichier | 25,7 Ko | Revue L99 du prompt « textes du clip ingénierie logicielle » |
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md` | fichier | 20,0 Ko | Revue — prompt de tri des sujets TikTok et de skill, passé au crible L99 — 02/11/2026 |
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` | fichier | 9,2 Ko | JSON |
 
-_148 fichier(s), 3 sous-dossier(s)_
+_150 fichier(s), 3 sous-dossier(s)_
