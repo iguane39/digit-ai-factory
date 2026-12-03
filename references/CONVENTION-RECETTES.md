@@ -57,7 +57,7 @@ recette qui nomme un état borné sans l'une de ces 2 lignes (RJ1) et une ligne 
 `--self-test`, 18 cas : la recette fautive rend FAIL avec les 2 remèdes, chaque remède joué rend PASS. Il lit, il ne
 joue rien. Appelant du pilot (TF-2466, 13/11/2026) : l'étape 5 de `references\ETAPES-RUN.md` prescrit la commande sur la
 racine du produit, et 5 cas du `--self-test` la lisent dans ce document puis la jouent telle qu'écrite (exit 1, 0 et 2).
-Appelant de forge-tests : l'audit de recette d'un produit, toujours ouvert au registre (TF-2438).
+Appelant de forge-tests : le pan `rejeu` (`forge_tests/adaptateurs/rejeu.py`, forge-tests cbe4915 du 03/12/2026) lit la ligne « Rejeu : » d'un produit et, si le produit déclare sa commande par `FORGE_TESTS_REJEU_COMMANDE`, la joue deux fois sur la même base : un second passage rouge sans déclaration rend FAIL (TF-2438).
 
 **Non jugé.** Que la déclaration soit vraie : « état créé à chaque passage » se prouve par un second passage sur la
 même base, que seule la recette de forge-tests peut jouer. Une recette qui consomme un état borné sans le vocabulaire
