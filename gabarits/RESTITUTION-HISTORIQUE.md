@@ -4,7 +4,7 @@ Ce fichier n'est pas chargé : aucune session ne le lit à l'ouverture, aucun ho
 
 ## Les versions, de la plus récente à la plus ancienne
 
-Référentiel versionné (loi n° 4, daté-éditable) — **version 2.75.0, 03/12/2026** : TF-1947 (T2 de l'œil critique), part restante. Le gabarit `gabarits\RESTITUTION.md` passe de 234017 à 129755 octets : l'historique des versions 2.54.0 à 2.74.0 (ci-dessous), les justifications, les faits datés, les mesures d'entrée et les incidents sont sortis du gabarit et recopiés mot pour mot dans la section « Justifications, faits datés et mesures d'entrée sortis du gabarit », plus bas. Aucune règle ne change.
+Référentiel versionné (loi n° 4, daté-éditable) — **version 2.75.0, 03/12/2026** : TF-1947 (T2 de l'œil critique), part restante. Le gabarit `gabarits\RESTITUTION.md` passe de 234017 à 129945 octets : l'historique des versions 2.54.0 à 2.74.0 (ci-dessous), les justifications, les faits datés, les mesures d'entrée et les incidents sont sortis du gabarit et recopiés mot pour mot dans la section « Justifications, faits datés et mesures d'entrée sortis du gabarit », plus bas. Aucune règle ne change.
 
 Référentiel versionné (loi n° 4, daté-éditable) — **version 2.74.0, 01/12/2026** : trois règles neuves, avertissantes (jamais bloquantes), et une correction, toutes du tri « A2 » du porteur (R-58). **S177** (TF-2963) : une action laissée à l'humain qui fait créer un jeton, une clé, un mot de passe ou un secret porte son type, ses réglages, les étapes de l'écran et un canal de transmission hors de la conversation, par défaut la ligne vide `NOM=` du fichier de secrets du produit (D-260 (a) du 01/12/2026) ; voir bloc 8. **S176** (TF-2950) : chez un produit dont le client déclare un projet commun, la ligne « Remontée au projet commun » est prévue au bloc 9 par S48, admise et jamais exigée ; voir « Chez un produit, le tour DIT ce qu'il remonte ». **S175** corrigée (TF-2977) : une action `auto_ia` en `dependance_externe`, `dependance_bloc_3`, `garde_fou` ou `gate_gouvernance` n'est plus à recommander dans la ligne « Réponse recommandée ». Le hook de fin de tour ne classe plus une commande par un mot de ses chemins (TF-2960), ne retient plus comme synthèse déposée qu'un fichier rangé sous `output\` ou `forge\` qui porte les blocs 0 et 3 ou 8 (TF-2959, TF-2962), et la consigne de la boussole du premier tour prescrit un filet `---` avant et après le bloc (TF-2984). Aucune autre règle ne change.
 
@@ -79,6 +79,14 @@ Le marquage a été vérifié toléré par `oracle-synthese` (S1-S8 à l'époque
 
 *Le retour qui a fait naître ce bloc est la mesure elle-même* : le destinataire unique des restitutions a dit qu'une partie ne lui parvenait pas, et une information remontée et non comprise a le même effet qu'une information tue, avec le coût de lecture en plus.
 
+### Bloc 0 — effort jamais en jours (TF-0408)
+
+(TF-0408, retour humain du 20/08 : « je croyais qu'on ne parlait plus de jours »)
+
+### Bloc 0 — exemples de la ligne « Livré : » (S87)
+
+, par exemple `Livré : [Produit - Guide - Lot 0](output/04-cadrages/Produit%20-%20Guide%20-%20Lot%200%20-%2020261029b.md)`
+
 ### Bloc 0 — chemin complet après chaque lien « Livré » (S87, TF-2782)
 
 , consigne du porteur du 17/11/2026, mot pour mot : « Lorsque tu affiches les fichiers dans le chapitre 0, ajoute le chemin complet entre parenthèses juste après, tout le temps. »
@@ -96,6 +104,24 @@ Le chat de VS Code n'affiche que le nom lisible d'un lien, le chemin restait inv
 ### Bloc 3 — décision posée sans réponse (S93, TF-2214)
 
 *Le fait* : D-48 (supprimer un réseau vide facturé en Europe du Nord), posée le 03/11/2026 à 21:24, n'a reçu ni réponse ni rappel ; les ressources qu'elle visait sont restées facturées deux jours.
+
+### Renvois aux recettes (pointeurs d'essai, sans effet sur la règle)
+
+Recette : `oracles\oracle-synthese.mjs --self-test` (six cas) et `oracles\hook-ouverture.test.mjs`.
+
+Recette : `oracles\oracle-synthese.mjs --self-test` (cinq cas) et le cas 68 de `oracles\hook-restitution.test.mjs` (sceau posé au PASS, refus à la réécriture, remède).
+
+Recette : `oracles\oracle-synthese.mjs --self-test` (sept cas).
+
+Recette : `node oracles\oracle-synthese.mjs --self-test` (cas S145).
+
+*Recette* : `scripts\reserver-decision.test.mjs`, section 9 (la fixture rouge : D-7 réservée dans un arbre, la réservation dans l'autre rend D-8).
+
+Mesure d'entrée et bancs : `oracles\oracle-synthese.mjs --self-test`, quatre cas S78.
+
+Recette : `node oracles\lib-selecteurs-actions.test.mjs`, et le cas 87 de `oracles\hook-restitution.test.mjs`.
+
+Recette : `node oracles\oracle-synthese.mjs --self-test` (cas S175, sept sens).
 
 ### Bloc 0 — livrable lié puis réécrit (S94, TF-2191)
 
@@ -116,6 +142,14 @@ Mesure d'entrée du 12/11/2026 : 167 sessions de 26 produits, 7 047 messages d'a
 ### Bloc 0 — un rôle, pas une personne (S145, TF-2410)
 
 *Le fait* : le 09/11/2026, une réponse citait par leur nom des personnes relevées dans les attributions de rôle Azure d'un abonnement ; le porteur l'a corrigée (« un rôle, pas un nom ») et l'a consigné en préférence. Aucune règle écrite ne l'interdisait : TF-1676 autorise les noms réels dans le dépôt privé, et rien ne couvrait ce qui s'affiche à l'écran. *Mesure d'entrée du 14/11/2026* (455 synthèses d'`output\04-plans`, hors blocs de code) : le relevé brut de l'accueil rend 11 formes distinctes dans 11 fichiers (2,4 %), dont 10 emphases (« Rendre GESTE », « Statut ASSUMED », « Contrôle CRITIQUE ») et une boîte de service ; le prénom connu les écarte toutes, sauf la boîte, écartée par la liste des adresses de service. Reste 0 fichier sur 455 : ce que la règle voit se prouve par ses fixtures, pas par cette mesure.
+
+### Renvois aux recettes du hook de fin de tour (pointeurs d'essai)
+
+, recette `oracles\hook-restitution.test.mjs`, cas 65 à 68
+
+— les deux sens sont au banc (`oracles\hook-restitution.test.mjs`)
+
+(`oracles\hook-restitution.test.mjs`, cas 47)
 
 ### Trois corrections du hook de fin de tour, 06/11/2026 (TF-2182, TF-2193, TF-2203)
 
@@ -154,6 +188,26 @@ Mesurée avant mise en service, la règle ne se déclenche sur aucune synthèse 
 *Le fait* : le 12/10/2026, le banc de mutation a vidé le bloc 7 d'une restitution conforme sous son titre, et S1 l'a laissé passer.
 
 ; mesurée à la mise en service : 0 accusation sur les 239 documents d'`output\04-plans\` et sur 590 restitutions des produits du poste
+
+### Exemples de format (blocs de code d'illustration)
+
+Une étape :
+
+```
+1. Activer l'API dans la console.
+   - Ouvrez la console, onglet « API et services ».
+   - Cherchez « Analytics Data API ».
+   - Cliquez sur « Activer ».
+   - Résultat attendu : l'API apparaît dans la liste des API activées.
+```
+
+```
+Comment faire (b) :
+
+1. Ouvrir un terminal.
+2. Coller `python forge\etapes\data\sonde.py --login`.
+3. Saisir le code affiché dans l'écran « Connexion » du navigateur.
+```
 
 ### Une énumération est une liste (S80, S81, TF-1847)
 
@@ -209,6 +263,10 @@ Le fait : le 28/09/2026, une propale a désigné son client par « le client » 
 
 Le fait : le 01/10/2026, chez un produit, 7 retours humains en 4 heures, parce qu'une étape absente du processus avait été ajoutée 2 fois.
 
+### Bloc 3 — inventaire des bloquants, citation du retour (TF-1127)
+
+, retour humain du 13/09/2026, mot pour mot : « S'il y a des bloquants pour avancer, il faut les afficher pour que l'utilisateur puisse les traiter, et cela sans avoir à fouiller dans un fichier quelque part »
+
 ### Bloc 3 — quand un traitement est arrêté, l'inventaire des bloquants (TF-1127, S18, S45)
 
 *Le défaut était de GABARIT, pas de rédaction* : un bloquant est simultanément un non-traité (bloc 5), une décision (bloc 3), une action à débloquer (bloc 8) et un risque s'il dure (bloc 7) — le gabarit GARANTISSAIT donc qu'il soit écrit quatre fois et jamais en entier. Mesuré sur une restitution jugée PASS : la production était arrêtée, les éléments qui la bloquaient étaient répartis entre trois blocs, et les trois valeurs réellement attendues n'apparaissaient nulle part en clair et rassemblées.
@@ -248,6 +306,10 @@ La première restitution qui a ouvert un inventaire l'a écrit en tableau et s'e
 *Le fait* : le 18/10/2026, deux sessions du pilot sur le même arbre ont posé D-24, D-25 et D-26 pour des questions différentes (synthèses 20261018j, k et l), puis D-27 une quatrième fois (20261018n) ; une réponse « 24a » ne dit plus à quelle question elle répond.
 
 *Mesure à la mise en service* (source : rejeu calculé le 18/10/2026 par `controlerReservationPilot`, en lecture seule ; population : les 218 messages finaux des sessions du pilot conservées à ce poste, du 03/09 au 18/10/2026) : 75 posent une D-N nouvelle, et 63 (84 %) seraient refusées avec le registre tel qu'amorcé aujourd'hui, parce qu'aucune n'a pu réserver avant l'existence de la règle. Rejeu à part, dans l'ordre où elles ont été écrites, des 14 restitutions du 17 et du 18/10 qui posent une D-N nouvelle, en supposant que chaque auteur réserve : 4 sont refusées, trois pour un numéro déjà pris pour une autre question (D-24, D-25, D-26 et D-27 : les quatre collisions réelles du 18/10, aucun mot de sens en commun) et une pour la reformulation de D-1, D-2, D-3 et D-11 au format B du 17/10 (même décision, libellé réécrit, ressemblance 0,25 : refusée, levée par `--reformuler`). Un blocage immédiat refuserait donc la plupart des restitutions du pilot qui posent une décision, à des sessions ouvertes avant la règle et qui ne la connaissent pas : le contrôle est AVERTISSANT jusqu'au **25/10/2026**, puis BLOQUANT. *L'échéance du pilot*, choisie sur mesure : 7 jours ; la session la plus longue du pilot mesurée dure 107 h, le 90e centile 31 h et la médiane 2 h : au 25/10 toute session ouverte avant la règle a été rouverte, donc l'a lue (`FORGE_RESERVATION_PILOT_BLOQUANTE_DES` la déplace sans toucher au hook). L'échéance des produits reste le 01/11/2026.
+
+### Bloc 3 — « Mesuré sur » : citation de la décision D-29 (a)
+
+, mot pour mot : « Dire "mesuré sur" pas "mesuré contre" »
 
 ### Bloc 3 — une affirmation d'exhaustivité porte sa ligne « Mesuré sur » (S82, TF-1866)
 
@@ -497,6 +559,10 @@ Avertissante à son entrée ; taux d'accusation mesuré à la mise en service : 
 
 Sur les restitutions du pilot, la moitié des lignes qui nomment une plateforme n'en visent aucune interface — une décision dont le motif dit « publier sur GitHub vous revient », une commande git : nommer ne suffit pas.
 
+### Bloc 8 — plateforme tierce : ce qui se demande avant le dépôt (TF-1363, TF-1361)
+
+— « il suppose une session ouverte dans le compte » a été lu « fermez la page »
+
 ### Bloc 9 — traces, critique d'implémentation (S36, TF-0775, TF-1653, TF-1981)
 
 (TF-1653, 14/10/2026 : le 13/10, un prompt recopié au bloc 4 a été déplacé hors du bloc pour passer la règle)
@@ -532,6 +598,10 @@ Sur les restitutions du pilot, la moitié des lignes qui nomment une plateforme 
 ### Bloc 9 — une correction d'infrastructure est une correction (S48, TF-1987)
 
 *Le fait* : le 24/10/2026, un tour qui recréait un conteneur avec un volume (612 photos perdues à 7 % après 3 h lors d'un redémarrage de Docker) s'est clos sur « rien à remonter ».
+
+### Bloc 9 — S48 jugée au hook : pourquoi elle rendait sans objet (TF-1644)
+
+Le hook de fin de tour écrit le message dans un fichier temporaire avant de le juger : S48, qui reconnaît un produit en remontant depuis ce fichier, y rendait sans objet à chaque tour de chaque produit.
 
 ### Bloc 9 — S48 bloquante depuis le 14/10/2026, avertissante depuis le 26/10/2026 (TF-1644)
 
@@ -570,6 +640,10 @@ Deux corollaires font la valeur de la forme : la longueur détecte une clé tron
 ### Règles de forme transverses — 6. un mot d'exclusivité (S44, TF-0988, TF-1489)
 
 *Le fait* : « crée un nouveau fichier uniquement avec ces 66 colonnes en cible » a produit une page portant bien 66 lignes de champs, mais CONSERVANT un tableau de 276 colonnes écartées, une carte de chiffres et une légende — 342 colonnes affichées, soit exactement ce que la demande excluait ; le bloc 6 déclarait trois écarts et pas celui-là, et l'oracle rendait PASS sur 41 règles.
+
+### Règles de forme transverses — 6. le mot d'exclusivité se cherche dans la demande citée (TF-1489)
+
+: le 28/09, deux restitutions ont été refusées pour ce seul mot
 
 ### Règles de forme transverses — 7. un refus prouve qu'une porte est fermée (S25, TF-1189)
 
@@ -657,6 +731,14 @@ Cette page a dit jusqu'au 01/09 que les pièces étaient « contrôlées par R-4
 
 **Ce que cette correction a coûté avant d'être écrite, et il vaut d'être su (01/09)** : la phrase périmée a été LUE et reprise pour argent comptant dans une restitution, qui a posé au destinataire une décision entière — « comment le texte à jour arrive-t-il chez les produits ? » — sur un mécanisme livré depuis deux jours. Trois produits relevés en version 2.10.0 le même jour ne prouvaient pas l'absence de mécanisme : ils prouvaient qu'aucune session n'y avait été ouverte depuis. *Une page de doctrine qui décrit un mécanisme remplacé fait poser des questions déjà répondues* — c'est le même défaut que le RAPPEL périmé du hook, à un jour d'intervalle, et la même parade : le texte, son juge et ce que l'agent lit se mettent à jour ensemble.
 
+### Portée — comment elle arrive (TF-0571, 24/08/2026)
+
+Le texte y est entré le 24/08 — il n'y était pas, c'est pourquoi il ne voyageait pas.
+
+### Portée — un dépôt sans forge est hors doctrine
+
+, pas après onze décisions
+
 ### Quels messages sont jugés, et les exemptions (TF-0904, TF-0978, TF-0990, TF-1182, TF-1649)
 
 Cette page régit « tout message de fin de traitement ». Le hook, lui, ne jugeait qu'un sous-ensemble défini par le nombre d'outils appelés — **au moins une écriture, ou au moins quatre commandes**. *Le nombre d'outils mesure l'EFFORT, jamais la NATURE de ce qui est rendu*, et c'est la nature qui décide si un lecteur va agir sur le message. Le 07/09, un verdict de 450 mots rendu après UNE commande et ZÉRO écriture est donc sorti sans bloc 0, sans preuve, sans fichier — et sans qu'aucun mécanisme le refuse. Retour humain : « pourquoi le prompt ne suit pas la norme ? ».
@@ -682,6 +764,10 @@ Un hook `Stop` juge APRÈS l'affichage : tout refus laisse la version rejetée �
 . S19 refusait un tableau dont la dernière colonne s'appelait pourtant « si elle n'est pas faite » : 5 actions sur 5, et elle exigeait de recopier la locution dans chacune des cinq cellules. **Deux règles du même jour se contredisaient** — S18 prescrit le tableau, S19 le rendait impossible à satisfaire proprement. Une règle qui force à recopier cinq fois la même locution pousse au bruit, pas à la clarté
 
 Elle balayait le document entier et mordait sur deux formes que ce gabarit PRESCRIT ailleurs : le bloc 6, dont la forme « vous avez demandé → j'ai fait → pourquoi » est littéralement imposée et dont la preuve est le POURQUOI, jamais un verdict d'oracle ; et le bloc 7, où « un travail fait deux fois » n'affirme rien. Les blocs 5, 6 et 7 parlent PAR CONSTRUCTION de ce qui n'a pas été fait, de ce qui a divergé et de ce qui pourrait casser : y chercher un ✓ sans preuve est une erreur de domaine.
+
+### Contrôle — description du banc de l'oracle (TF-0681)
+
+(compte tenu sur le disque du banc, pas recopié à la main — TF-0681 ; la fixture rouge échoue sur plusieurs dizaines de règles distinctes, et les règles nées après S29 portent chacune en plus leur propre paire, rouge ET verte)
 
 ### Contrôle — calibration mesurée d'une règle neuve (08/09/2026)
 

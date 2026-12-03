@@ -15,7 +15,7 @@
         "regle": "Un contenu visible que la demande ne nomme pas (une source, une mention, une section, une colonne, un avertissement) ne s'ajoute pas au livrable : l'ajout « pour information » d'un complément hors périmètre est un écart même utile, et il se pose à l'humain à part, avec « ne pas l'ajouter » par défaut.",
         "source": {
           "fichier": "gabarits/RESTITUTION.md",
-          "ligne": 465,
+          "ligne": 462,
           "ancre": "l'**enrichissement non demandé**"
         },
         "fait": "TF-1391, 26/09/2026 : l'analyse d'une reprise de présentation a ajouté sous un chapitre la source « Déclaration du commanditaire de l'audit, 26/09/2026. Hors du périmètre de l'audit. », validée avec 16 autres écarts par un « exécute le prompt » ; l'humain a écrit : « Jamais demandé d'écrire ça, pourquoi ça a été fait ? »."
@@ -45,7 +45,7 @@
         "regle": "Un message humain qui corrige la forme d'un livrable est une règle générale : elle s'applique au livrable visé, à la restitution du même tour, puis à chaque autre livrable remis dans le tour.",
         "source": {
           "fichier": "gabarits/RESTITUTION.md",
-          "ligne": 257,
+          "ligne": 254,
           "ancre": "**Une consigne du commanditaire vaut pour tous les livrables du tour"
         },
         "fait": "TF-1605, 01/10/2026 : le commanditaire refuse un message qui renvoyait à « la relance demandée à 16h38 » ; la session corrige le message, mais la restitution du même tour renvoie encore à un message par son heure ; il demande : « Pourquoi ça n'a pas été appliqué ? »."
@@ -139,7 +139,7 @@
         "regle": "Quand la demande citée porte « uniquement », « seulement », « exclusivement » ou « rien que », la restitution déclare ce que le livrable contient en plus du périmètre nommé, ou qu'il ne contient rien d'autre.",
         "source": {
           "fichier": "gabarits/RESTITUTION.md",
-          "ligne": 460,
+          "ligne": 457,
           "ancre": "UN MOT D'EXCLUSIVITÉ RESTREINT"
         },
         "fait": "TF-0988 : « uniquement avec ces 66 colonnes en cible » a produit une page qui gardait en plus un tableau de 276 colonnes écartées, une carte de chiffres et une légende : 342 colonnes affichées."
@@ -149,7 +149,7 @@
         "regle": "Une énumération est une liste, jamais une ligne : une ligne par élément, en puces et sous-puces, numérotée quand l'ordre compte.",
         "source": {
           "fichier": "gabarits/RESTITUTION.md",
-          "ligne": 47,
+          "ligne": 60,
           "ancre": "**Une énumération est une liste, jamais une ligne**"
         },
         "fait": "TF-1847, 17/10/2026 : « J'ai déjà dit que lorsqu'il y avait des listes, il devait y avoir des puces et sous-puces affichées, ce qui n'est pas le cas ici. »"
@@ -159,7 +159,7 @@
         "regle": "Quand le dernier message humain demande le détail d'une décision (« 51 détaille »), la restitution la repose en entier, avec sa question, ses options et sa recommandation, au lieu d'un rappel d'une ligne.",
         "source": {
           "fichier": "gabarits/RESTITUTION.md",
-          "ligne": 130,
+          "ligne": 135,
           "ancre": "**Sauf si l'humain en demande le détail**"
         },
         "fait": "TF-1851, 16/10/2026 : « 51 détaille » a reçu un rappel de D-51 en une ligne ; l'humain : « je demande de détailler 51 et ce n'est pas fait, pourquoi ? »."
@@ -169,7 +169,7 @@
         "regle": "Un chiffre rapporté par un agent se recompte à la source avant d'être restitué ; à défaut, la restitution écrit « non recompté ».",
         "source": {
           "fichier": "gabarits/RESTITUTION.md",
-          "ligne": 232,
+          "ligne": 229,
           "ancre": "**Un chiffre rapporté par un agent se recompte à la source avant d'être restitué**"
         },
         "fait": "TF-1802, 15/10/2026 : un peuplement annoncé à 13 087 établissements d'après le rapport de l'agent en comptait 9 872 recomptés en base."
@@ -179,7 +179,7 @@
         "regle": "Quand une demande a été reformulée, la restitution déclare au bloc 6 chaque endroit où la réalisation s'écarte du texte reçu : « vous avez demandé → j'ai fait → pourquoi ».",
         "source": {
           "fichier": "gabarits/RESTITUTION.md",
-          "ligne": 255,
+          "ligne": 252,
           "ancre": "chaque endroit où la réalisation s'écarte du texte reçu"
         },
         "fait": "TF-0176, 13/08/2026 : un seuil ajouté en silence (« pour chaque liste » devenu « dès 8 lignes ») a traversé une validation humaine, et le livrable a été refusé."
