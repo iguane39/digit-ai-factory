@@ -120,9 +120,14 @@ const pilotDev = candidats.find((c) => existsSync(join(c, "bootstrap.mjs")) && e
 // sessions écrivent : le 01/12/2026, 68 modifications non enregistrées du pilot ont fait dire « INSTALLATION
 // INCOMPLÈTE » à un produit qui ne les lisait pas. Sans version sur le poste, ou si cette version ne porte pas
 // ce hook, le lanceur retombe sur l'arbre de travail, comme avant. `FORGE_CANAL=dev` force l'arbre de travail.
+// Le pointeur se cherche à côté de l'arbre de travail trouvé, pas sur une liste de racines fixes : le 03/12/2026,
+// la recette du pilot (FORGE_ROOT sur un parc jetable) a lu le `c:\dev\_stable` du poste, une autre racine que la
+// sienne, et 2 recettes sont passées au rouge. Sans arbre de travail, la liste complète reste cherchée.
 let stable = null;
 if (process.env.FORGE_CANAL !== "dev") {
-  const racines = [process.env.FORGE_RACINE_POSTE, process.env.FORGE_ROOT, dirname(PRODUIT), "c:\\dev", join(homedir(), ".digit-ai-forge")].filter(Boolean);
+  const racines = process.env.FORGE_RACINE_POSTE ? [process.env.FORGE_RACINE_POSTE]
+    : pilotDev ? [dirname(pilotDev)]
+    : [process.env.FORGE_ROOT, dirname(PRODUIT), "c:\\dev", join(homedir(), ".digit-ai-forge")].filter(Boolean);
   for (const r of racines) {
     try {
       const c = JSON.parse(readFileSync(join(r, "_stable", "COURANTE.json"), "utf8"));
