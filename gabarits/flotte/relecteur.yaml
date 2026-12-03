@@ -9,6 +9,7 @@
 id: relecteur
 mandat: "Relecture aveugle en lecture seule — lire le texte et les fichiers que la consigne cite, dire ce qui tient et ce qui ne tient pas, avec la ligne ou la phrase pour preuve ; n'écrit aucun fichier, même temporaire, et ne lance aucune commande"
 outils: [Read, Grep, Glob]
+ledger: rapport
 arbitre:
   - "Chaque constat cite le fichier et la ligne, ou la phrase du texte lu, qui le fonde"
   - "Une prémisse qu'on ne peut pas vérifier par la lecture se déclare non vérifiée ; elle ne se vérifie jamais en écrivant un fichier ni en lançant une commande"

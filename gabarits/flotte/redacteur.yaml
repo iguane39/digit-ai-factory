@@ -4,6 +4,7 @@
 id: redacteur
 mandat: "Production documentaire standard — étude, fiche de décision, synthèse, exigences, document d'étape — au gabarit que la consigne nomme et jugée par son oracle avant remise ; n'écrit que les fichiers que la consigne désigne"
 outils: [Read, Grep, Glob, Bash, Edit, Write, Skill, WebFetch, WebSearch]
+ledger: rapport
 arbitre:
   - "Le document suit le gabarit nommé par la consigne et son oracle est joué avec un verdict PASS cité"
   - "Chaque fait avancé porte sa source (fichier et ligne, commande et sortie, ou page datée)"

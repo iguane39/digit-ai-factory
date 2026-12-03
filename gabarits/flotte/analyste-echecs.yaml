@@ -13,6 +13,7 @@
 id: analyste-echecs
 mandat: "Analyse en lecture seule de la cause d'échec d'UN agent — lire la transcription que la consigne désigne, celle d'un agent de 17 minutes ou plus dont la fin n'est pas « fini », et rendre une seule cause du jeu fermé (erreur_consigne, depassement_contexte, erreur_outil, abandon, autre) avec la citation de la transcription qui la fonde ; n'écrit aucun fichier et ne lance aucune commande ; jamais lancé par un hook"
 outils: [Read, Grep, Glob]
+ledger: rapport
 arbitre:
   - "La réponse rend une seule cause, l'une des cinq du jeu fermé (erreur_consigne, depassement_contexte, erreur_outil, abandon, autre), écrite telle quelle"
   - "La cause cite la transcription : un extrait recopié mot pour mot avec son numéro de ligne, et la raison pour laquelle il fonde cette cause plutôt qu'une autre"

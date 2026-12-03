@@ -264,11 +264,12 @@ for (const y of a.filter((x) => x.endsWith(".yaml"))) writeFileSync(join(out, ba
   });
   const RACINE_L = join(ICI, "..");
   const lireL = (...p) => readFileSync(join(RACINE_L, ...p), "utf8").replace(/\r\n/g, "\n");
-  check("TF-2620 vert — constructeur : sa source déclare « ledger-par-rapport », et l'agent installé ne porte plus aucune consigne d'écriture au ledger", () => {
-    vrai(lireLedgerParRapport(lireL("gabarits", "flotte", "constructeur.yaml")) !== null, "la source du constructeur ne déclare pas « ledger-par-rapport »");
+  check("TF-2620 vert — constructeur : sa source déclare « ledger: rapport » (compilateur de forge-agents 92db511) ou, à défaut, « ledger-par-rapport », et l'agent installé ne porte plus aucune consigne d'écriture au ledger", () => {
+    const source = lireL("gabarits", "flotte", "constructeur.yaml");
+    vrai(/^ledger:\s*rapport\s*$/m.test(source) || lireLedgerParRapport(source) !== null, "la source du constructeur ne déclare ni « ledger: rapport » ni « ledger-par-rapport »");
     const inst = lireL(".claude", "agents", "constructeur.md");
     vrai(!inst.includes(PHRASE_LEDGER_GABARIT), "constructeur.md demande encore de consigner chaque étape au ledger : recompiler (node scripts\\compiler-flotte.mjs)");
-    vrai(inst.includes(PHRASE_LEDGER_RAPPORT), "constructeur.md ne renvoie pas au rapport comme sortie des entrées de ledger");
+    vrai(inst.includes(PHRASE_LEDGER_RAPPORT) || /entrée de ledger dans le rapport final : la session[^.\n]*jamais l'agent/.test(inst), "constructeur.md ne renvoie pas au rapport comme sortie des entrées de ledger");
     vrai(!/au ledger du run/.test(inst.split("\n").filter((l) => /Consigner|Écrire|écrire/.test(l)).join("\n")), "une consigne d'écriture au ledger subsiste");
   });
 }

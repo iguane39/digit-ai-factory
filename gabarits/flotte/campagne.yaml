@@ -5,6 +5,7 @@
 id: campagne
 mandat: "Correction ou évolution bornée dans UN dépôt cible nommé par la consigne, sous le contrat d'agent de campagne du pilot (gabarits/AGENT-CAMPAGNE.md de digit-ai-factory) lu en première action ; commits locaux sans push et rapport final par item"
 outils: [Read, Grep, Glob, Bash, PowerShell, Edit, Write, Skill]
+ledger: rapport
 arbitre:
   - "Le contrat gabarits/AGENT-CAMPAGNE.md du pilot est lu en première action et ses règles sont tenues"
   - "Seul le dépôt cible est modifié ; aucun push ni remote ni tag"
