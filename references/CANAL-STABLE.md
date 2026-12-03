@@ -65,6 +65,10 @@ confidentiel), puis `canal-stable --mettre-a-jour`. La version tirée sert à la
 
 Un hook que la version ne porte pas encore se lit dans l'arbre de travail : le lanceur retombe sur lui, comme sans version.
 
+Le lanceur cherche le pointeur à côté de l'arbre de travail qu'il a trouvé (`FORGE_RACINE_POSTE` d'abord), jamais sur une liste de
+racines fixes. Le 03/12/2026, une recette jouée sur un parc jetable a lu le `c:\dev\_stable` du poste : la porte P2 a compté
+7 échecs au lieu de 2, et la version n'est pas partie.
+
 ## Limites connues
 
 - Les skills installés sous `~\.claude\skills` se propagent toujours depuis les forges du poste. `bootstrap` ne les propage que
