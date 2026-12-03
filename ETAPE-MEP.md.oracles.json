@@ -1,7 +1,7 @@
 {
   "cible": "ETAPE-MEP.md",
-  "date_iso": "2026-11-16T16:48:32.938Z",
-  "registre_version": "2.64.0",
+  "date_iso": "2026-12-03T15:02:48.086Z",
+  "registre_version": "2.72.0",
   "profil": "digit-ai",
   "niveau": "diffuse",
   "verdict": "FAIL",
@@ -28,7 +28,7 @@
       "domaine": "Lisibilité d'un document (Markdown)",
       "file": "ETAPE-MEP.md",
       "verdict": "FAIL",
-      "detail": "1 constat(s) · M18 identifiant muet : « RA-77 » employé sans son sens (ligne 753) — première occurrence dans le document. Hors HTML il n'y a ni infobulle ni ancre : la glose est EN LIGNE, entre parenthèses, après un tiret, ou après deux-points. Retour client du 22/08 : « je ne sais pas ce qu'est E2 »."
+      "detail": "1 constat(s) · M18 identifiant muet : « RA-77 » employé sans son sens (ligne 789) — première occurrence dans le document. Hors HTML il n'y a ni infobulle ni ancre : la glose est EN LIGNE, entre parenthèses, après un tiret, ou après deux-points. Retour client du 22/08 : « je ne sais pas ce qu'est E2 »."
     },
     {
       "domaine": "Format / livraison / versioning",
@@ -52,7 +52,7 @@
       "domaine": "Traçabilité des affirmations chiffrées",
       "file": "ETAPE-MEP.md",
       "verdict": "PASS",
-      "detail": "9 constat(s) · 8 affirmation(s) chiffrée(s) contrôlée(s) — toutes sourcées/cohérentes (8 avertissement(s)) ; date d'engagement non sourcée : « **Le fait, du 29/09/2026 chez Produit-03.** La première livraison de production  »"
+      "detail": "10 constat(s) · 9 affirmation(s) chiffrée(s) contrôlée(s) — toutes sourcées/cohérentes (9 avertissement(s)) ; date d'engagement non sourcée : « **Le fait, du 29/09/2026 chez Produit-03.** La première livraison de production  »"
     },
     {
       "domaine": "Nommage / convention de livraison",
@@ -77,9 +77,9 @@
   "empreinte": {
     "format": "forge-ops/empreinte@1",
     "release": "ETAPE-MEP.md",
-    "ts": "2026-11-16T16:48:32.938Z",
+    "ts": "2026-12-03T15:02:48.085Z",
     "fichiers": {
-      "ETAPE-MEP.md": "5c4184f2e5142e074914d52adefb811342260717e5022be0164e3cc84ee695d4"
+      "ETAPE-MEP.md": "6206f9223c0a6602d113fdc757315a4b02c05dc7c2648e98d8830458f9316728"
     }
   },
   "empreinte_motif": null,

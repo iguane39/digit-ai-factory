@@ -87,6 +87,15 @@
  *        déployée (`verifier-fiche-securite.mjs <fiche.html> --etiquette-deployee <x.y.z>` ; M-24, TF-2419, TF-2536).
  *        Aucune fiche citée : SANS_OBJET. Verdict absent, SKIP ou FAIL : AVERTISSEMENT (règle neuve, jamais un refus) ;
  *        FS12 PASS : PASS. Sans étiquette donnée, FS12 reste inerte : c'est ce silence que la règle fait dire.
+ *   TM19 une donnée client n'entre pas en production sans le dossier minimal (M-25, TF-3042, D-265 (a) du 03/12/2026, ETAPE-MEP.md § 4 quater).
+ *        Le fait : le 02/12/2026, chez Produit-82, un ordre écrit du porteur a mis un produit en production sans dossier de MEP ; la doctrine ne
+ *        disait ni si l'ordre valait GO, ni ce qui devait s'assembler avant la première donnée client (RT-122). La règle lit le LEDGER du produit
+ *        (`forge\ledger.jsonl`, `forge\hors-run.jsonl`, `runs\*\ledger.jsonl`), pas seulement le dossier, parce que le cas qu'elle vise n'a justement
+ *        PAS de dossier : une entrée `donnees_client: oui` déclare qu'une donnée client entre (import, ouverture aux utilisateurs) ; une entrée
+ *        `go_sans_dossier: true` porte l'ordre (`citation`, mot pour mot, `date_ordre`, `source_ordre`) et l'écart (`ecart`). Donnée client déclarée et dossier minimal
+ *        incomplet (section « Retour arrière », section « Sauvegarde et restauration » qui n'est pas « aucun actif », verdict websec) : FAIL, quel que
+ *        soit le paramètre de websec. Aucune donnée client et un ordre consigné : PASS, la production vide. Ordre incomplet : AVERTISSEMENT.
+ *        Rien de déclaré : SANS_OBJET. Évaluée AVANT le retour « aucun dossier », puisque l'absence de dossier est le cas fondateur.
  *
  * TM9 EST UN AVERTISSEMENT, ET C'EST LA DOCTRINE DE LA CAMPAGNE DU 13/10/2026 : une règle NEUVE, opposable
  * à tous les produits, entre en avertissement et jamais en blocage (précédent D-70 (b)). Le verbe rend
@@ -494,6 +503,84 @@ function confronterFicheSecurite(texte) {
       + `l'étiquette étant celle du commit servi lu à M-22 (ETAPE-MEP.md § 3 quaterdecies, M-24) ; le pas \`${PAS_FS12}\` joue FS12 et écrit son verdict au dossier (TF-2572)`);
 }
 
+/**
+ * TM19 — une donnée client n'entre pas en production sans le dossier minimal (M-25, TF-3042, D-265 (a) du 03/12/2026).
+ * Deux faits se lisent au ledger du produit, jamais au dossier seul : le cas fondateur est une production SANS dossier.
+ *   · `donnees_client: oui` (booléen ou « oui ») : une donnée client entre en production, par import ou par ouverture aux utilisateurs ;
+ *   · `go_sans_dossier: true` : l'ordre écrit du porteur, avec `citation` (ses mots) et `ecart` (ce qui n'a pas été joué).
+ * Le dossier minimal est la réunion de ce que portent les dossiers de MEP du produit : une section « Retour arrière » (ou « Rollback »)
+ * non vide, une section « Sauvegarde et restauration » non vide qui ne dit pas « aucun actif de données critique » (une donnée client en est un),
+ * et un verdict websec (oracle-exposition, oracle-sca) sans FAIL ni SKIP, ou « Websec : sans objet : <motif> ». Le paramètre `websec_bloquant`
+ * ne s'applique pas ici : avant toute donnée client le verdict websec est exigé, armé ou non.
+ */
+const TITRE_RETOUR_ARRIERE = /^(#{1,4})\s*(?:Retour arri[èe]re|Rollback)\s*$/im;
+const TITRE_SAUVEGARDE = /^(#{1,4})\s*Sauvegarde et restauration\s*$/im;
+const estOui = (v) => v === true || (typeof v === "string" && /^\s*(?:oui|true|vrai)\s*$/i.test(v));
+const texteDe = (v, min) => typeof v === "string" && v.trim().length >= min;
+function lireJournaux(racine) {
+  const fichiers = [join(racine, "forge", "ledger.jsonl"), join(racine, "forge", "hors-run.jsonl")];
+  try {
+    for (const e of readdirSync(join(racine, "runs"), { withFileTypes: true })) if (e.isDirectory()) fichiers.push(join(racine, "runs", e.name, "ledger.jsonl"));
+  } catch { /* pas de dossier runs : rien à ajouter */ }
+  const entrees = [];
+  let illisibles = 0;
+  for (const f of fichiers) {
+    if (!existsSync(f)) continue;
+    let t;
+    try { t = readFileSync(f, "utf8"); } catch { illisibles++; continue; }
+    for (const l of t.split(/\r?\n/)) {
+      if (!l.trim()) continue;
+      try { const j = JSON.parse(l); if (j && typeof j === "object") entrees.push(j); } catch { illisibles++; }   // une ligne illisible se juge ailleurs (ledger.py --verifier) ; elle se compte ici
+    }
+  }
+  return { entrees, illisibles };
+}
+function elementsDuDossierMinimal(texte) {
+  const corps = (titre) => { const s = sectionDe(texte, titre); return s === null ? null : s.trim(); };
+  const retour = corps(TITRE_RETOUR_ARRIERE);
+  const sauvegarde = corps(TITRE_SAUVEGARDE);
+  return {
+    retour: retour !== null && retour.length >= 20,
+    sauvegarde: sauvegarde !== null && sauvegarde.length >= 20 && !/aucun actif de donn[ée]es critique/i.test(sauvegarde),
+    websec: confronterWebsec(texte, { valeur: true }).statut === "PASS",
+  };
+}
+function confronterGoSansDossier(racine, dossiers) {
+  const { entrees, illisibles } = lireJournaux(racine);
+  const clients = entrees.filter((e) => estOui(e.donnees_client));
+  const ordres = entrees.filter((e) => estOui(e.go_sans_dossier));
+  const lieu = (e) => `seq ${e.seq ?? "?"}${typeof e.ts === "string" ? ` du ${e.ts.slice(0, 10)}` : ""}`;
+  const aveu = illisibles ? ` (${illisibles} ligne(s) de journal illisible(s), non lues)` : "";
+  if (!clients.length && !ordres.length) {
+    return { statut: "SANS_OBJET", message: "ni ordre écrit sans dossier (`go_sans_dossier`) ni donnée client (`donnees_client: oui`) déclarés au ledger du produit : "
+      + `TM19 n'a rien à juger${aveu}` };
+  }
+  if (!clients.length) {
+    const incomplets = ordres.filter((e) => !texteDe(e.citation, 10) || !texteDe(e.ecart, 10) || !texteDe(e.source_ordre, 3) || !(typeof e.date_ordre === "string" && DATE_LUE.test(e.date_ordre)));
+    if (incomplets.length) {
+      return { statut: "AVERTISSEMENT", message: `règle neuve du 03/12/2026, non bloquante — l'ordre écrit sans dossier (${incomplets.map(lieu).join(", ")}) ne porte pas sa \`citation\` `
+        + "(les mots du porteur), sa `date_ordre`, sa `source_ordre` ou son `ecart` (ce qui n'a pas été joué) : un GO par ordre écrit se cite mot pour mot, avec sa date et sa source, et déclare son écart au ledger (ETAPE-MEP.md § 4 quater, M-25)" + aveu };
+    }
+    return { statut: "PASS", message: `production sans donnée client, ordre écrit consigné (${ordres.map(lieu).join(", ")}) : le GO vaut pour l'infrastructure vide. `
+      + `Le dossier minimal (retour arrière, sauvegarde, websec) reste à assembler avant toute donnée client${aveu}` };
+  }
+  const dossier = { retour: false, sauvegarde: false, websec: false };
+  for (const chemin of dossiers) {
+    let texte;
+    try { texte = readFileSync(chemin, "utf8"); } catch { continue; }
+    const el = elementsDuDossierMinimal(texte);
+    for (const k of Object.keys(dossier)) dossier[k] = dossier[k] || el[k];
+  }
+  const noms = { retour: "la section « Retour arrière »", sauvegarde: "la section « Sauvegarde et restauration » (un « aucun actif de données critique » ne vaut pas : une donnée client en est un)",
+    websec: "le verdict websec (`oracle-exposition` et `oracle-sca`, sans FAIL ni SKIP, ou « Websec : sans objet : <motif> »)" };
+  const manque = Object.keys(dossier).filter((k) => !dossier[k]).map((k) => noms[k]);
+  if (manque.length) {
+    return { statut: "FAIL", message: `une donnée client est déclarée en production (${clients.map(lieu).join(", ")}) et le dossier minimal est incomplet : il manque ${manque.join(" ; ")}. `
+      + `${dossiers.length ? "" : "Aucun DOSSIER-MEP.md sous ce produit. "}À assembler dans DOSSIER-MEP.md AVANT l'import ou l'ouverture aux utilisateurs (ETAPE-MEP.md § 4 quater, M-25, D-265 (a))${aveu}` };
+  }
+  return { statut: "PASS", message: `donnée client déclarée (${clients.map(lieu).join(", ")}) et dossier minimal complet : retour arrière, sauvegarde, websec${aveu}` };
+}
+
 export function juger(racine) {
   const findings = [];
   const ok = (regle, ou, message) => findings.push({ regle, statut: "PASS", ou, message });
@@ -515,6 +602,9 @@ export function juger(racine) {
     sansObjet("TM1", racine, "aucun DOSSIER-MEP.md sous ce produit — l'étape de mise en production "
       + "n'a pas été atteinte. Ce n'est pas un défaut : c'est une absence d'événement, et juger une "
       + "absence d'événement reviendrait à accabler un projet pour ne pas être allé assez loin.");
+    // TM19 se juge AVANT ce retour : une production par ordre écrit n'a, par définition, pas de dossier (M-25, TF-3042).
+    const go0 = confronterGoSansDossier(racine, dossiers);
+    findings.push({ regle: "TM19", statut: go0.statut, ou: racine, message: go0.message });
     return findings;
   }
 
@@ -628,6 +718,9 @@ export function juger(racine) {
     const fs12 = confronterFicheSecurite(texte);
     findings.push({ regle: "TM18", statut: fs12.statut, ou: chemin, message: fs12.message });
   }
+  // TM19 — une fois par produit : le ledger dit s'il y a un ordre écrit ou une donnée client, les dossiers disent s'ils portent le dossier minimal (M-25, TF-3042).
+  const go = confronterGoSansDossier(racine, dossiers);
+  findings.push({ regle: "TM19", statut: go.statut, ou: racine, message: go.message });
   return findings;
 }
 
@@ -668,6 +761,13 @@ const NON_JUGE = [
   + "paramètre `[gates] websec_bloquant` de docs\\projet\\PARAMETRAGE.md, elle ne rejoue ni `oracle-exposition` ni `oracle-sca` ; le passage du "
   + "paramètre à `true` se consigne comme toute décision (qui, quand, sur quel constat), ce que cet oracle ne vérifie pas ; "
   + "TM17 avertit sans bloquer tant que le produit n'a pas armé le gate lui-même",
+  "l'AUTHENTICITÉ de l'ordre écrit (TM19) et la VÉRACITÉ de la déclaration « donnees_client » : une entrée de ledger est écrite par la session, la règle "
+  + "vérifie que `citation` et `ecart` y sont, jamais que les mots sont ceux du porteur ; un produit qui ne déclare pas l'entrée d'une donnée client "
+  + "n'est pas vu, et rien ici ne détecte un import fait sans déclaration (aucun hook ne garde encore le geste d'import)",
+  "l'ORDRE DANS LE TEMPS (TM19) : le dossier minimal doit exister AVANT la première donnée client ; la règle lit leur présence, pas la date des "
+  + "sections ni l'heure de l'import, faute d'horodatage fiable des sections du dossier (même limite que la fraîcheur du marqueur de mutation)",
+  "la QUALITÉ du dossier minimal (TM19) : une section « Retour arrière » ou « Sauvegarde et restauration » de 20 caractères passe ; sa justesse "
+  + "relève de M-4 (retour arrière exécuté), de M-17 (O-19 de forge-ops) et de TM17 pour le détail du verdict websec",
 ];
 
 // --- Banc a double sens ------------------------------------------------------------------------
@@ -1061,6 +1161,89 @@ function selfTest() {
     else attendre("tm18-forme-doctrine", produit("tm18-forme-doctrine", `${DOSSIER_OK}\n${m[1]}`, MARQUEUR), "TM18", "PASS");
   }
 
+  // ---- TM19 : UNE DONNÉE CLIENT N'ENTRE PAS EN PRODUCTION SANS LE DOSSIER MINIMAL (M-25, TF-3042, D-265 (a)) ----
+  // Le cas fondateur du 02/12/2026 (Produit-82, RT-122) : un ordre écrit met le produit en production, sans dossier. Le produit n'a PAS de dossier : la règle se joue sur le ledger.
+  const ecrireJournal = (racine, lignes, fichier = "ledger.jsonl") => {
+    writeFileSync(join(racine, "forge", fichier), lignes.map((l) => (typeof l === "string" ? l : JSON.stringify(l))).join("\n") + "\n", "utf8");
+    return racine;
+  };
+  const ORDRE = { seq: 655, ts: "2026-12-02T10:00:00+01:00", type: "reponse_humain", go_sans_dossier: true,
+    date_ordre: "2026-12-02", source_ordre: "ledger du produit, seq 652",
+    citation: "Déploie le même serveur sur un environnement de prod", ecart: "dossier de MEP absent, M-1 à M-24 non joués" };
+  const CLIENTS = { seq: 701, ts: "2026-12-05T09:00:00+01:00", type: "constat", donnees_client: "oui", geste: "import" };
+  const RETOUR = "## Retour arrière\n\n`ROLLBACK.md` versionné : retour à la version N-1 par la commande nommée, relue sans valeur masquée.\n";
+  const SAUVEGARDE = "## Sauvegarde et restauration\n\nDéclaration : `forge/etapes/mep/SAUVEGARDE.json`, jugée par O-19 (PASS).\n";
+  const WEBSEC = "## Verdict websec\n\noracle-exposition PASS, oracle-sca PASS le 2026-12-04.\n";
+  const MINIMAL = (...parties) => `# Dossier minimal\n\n${parties.join("\n")}`;
+  // Vert : la production vide, sans dossier, avec l'ordre consigné (le cas Produit-82).
+  const vide = ecrireJournal(produit("tm19-vide", null, null), [ORDRE]);
+  attendre("tm19-vide", vide, "TM19", "PASS");
+  // Sans objet : rien de déclaré, avec ou sans dossier.
+  attendre("tm19-sans-objet", produit("tm19-sans-objet", DOSSIER_OK, MARQUEUR), "TM19", "SANS_OBJET");
+  attendre("tm19-sans-objet-sans-dossier", produit("tm19-sans-objet-sans-dossier", null, null), "TM19", "SANS_OBJET");
+  // Avertissement : un ordre sans ses mots ou sans son écart.
+  attendre("tm19-ordre-sans-citation", ecrireJournal(produit("tm19-ordre-sans-citation", null, null), [{ ...ORDRE, citation: undefined }]), "TM19", "AVERTISSEMENT");
+  attendre("tm19-ordre-sans-date", ecrireJournal(produit("tm19-ordre-sans-date", null, null), [{ ...ORDRE, date_ordre: undefined }]), "TM19", "AVERTISSEMENT");
+  attendre("tm19-ordre-sans-source", ecrireJournal(produit("tm19-ordre-sans-source", null, null), [{ ...ORDRE, source_ordre: "" }]), "TM19", "AVERTISSEMENT");
+  attendre("tm19-ordre-sans-ecart", ecrireJournal(produit("tm19-ordre-sans-ecart", null, null), [{ ...ORDRE, ecart: "" }]), "TM19", "AVERTISSEMENT");
+  // Une donnée client explicitement absente (« non ») laisse la production vide.
+  attendre("tm19-clients-non", ecrireJournal(produit("tm19-clients-non", null, null), [ORDRE, { ...CLIENTS, donnees_client: "non" }]), "TM19", "PASS");
+  // ROUGE fondateur : une donnée client déclarée, aucun dossier (la production par ordre écrit, puis l'import).
+  const rouge = ecrireJournal(produit("tm19-clients-sans-dossier", null, null), [ORDRE, CLIENTS]);
+  attendre("tm19-clients-sans-dossier", rouge, "TM19", "FAIL");
+  // ROUGE : un dossier partiel (le retour arrière seul) ; chaque pièce manquante fait échouer.
+  attendre("tm19-clients-retour-seul", ecrireJournal(produit("tm19-clients-retour-seul", MINIMAL(RETOUR), null), [ORDRE, CLIENTS]), "TM19", "FAIL");
+  attendre("tm19-clients-sans-retour", ecrireJournal(produit("tm19-clients-sans-retour", MINIMAL(SAUVEGARDE, WEBSEC), null), [CLIENTS]), "TM19", "FAIL");
+  attendre("tm19-clients-sans-sauvegarde", ecrireJournal(produit("tm19-clients-sans-sauvegarde", MINIMAL(RETOUR, WEBSEC), null), [CLIENTS]), "TM19", "FAIL");
+  attendre("tm19-clients-sans-websec", ecrireJournal(produit("tm19-clients-sans-websec", MINIMAL(RETOUR, SAUVEGARDE), null), [CLIENTS]), "TM19", "FAIL");
+  attendre("tm19-clients-websec-fail", ecrireJournal(produit("tm19-clients-websec-fail", MINIMAL(RETOUR, SAUVEGARDE, "Websec : oracle-sca FAIL le 2026-12-04, une dépendance vulnérable.\n"), null), [CLIENTS]), "TM19", "FAIL");
+  attendre("tm19-clients-aucun-actif", ecrireJournal(produit("tm19-clients-aucun-actif", MINIMAL(RETOUR, "## Sauvegarde et restauration\n\nAucun actif de données critique : produit sans base de données.\n", WEBSEC), null), [CLIENTS]), "TM19", "FAIL");
+  attendre("tm19-clients-section-vide", ecrireJournal(produit("tm19-clients-section-vide", MINIMAL("## Retour arrière\n\nà faire\n", SAUVEGARDE, WEBSEC), null), [CLIENTS]), "TM19", "FAIL");
+  // La déclaration se lit aussi au journal hors run et aux archives de run, et sous les trois écritures de « oui ».
+  attendre("tm19-clients-hors-run", ecrireJournal(produit("tm19-clients-hors-run", null, null), [CLIENTS], "hors-run.jsonl"), "TM19", "FAIL");
+  {
+    const archive = produit("tm19-clients-archive", null, null);
+    mkdirSync(join(archive, "runs", "20261201-run"), { recursive: true });
+    writeFileSync(join(archive, "runs", "20261201-run", "ledger.jsonl"), JSON.stringify(CLIENTS) + "\n", "utf8");
+    attendre("tm19-clients-archive", archive, "TM19", "FAIL");
+  }
+  attendre("tm19-clients-booleen", ecrireJournal(produit("tm19-clients-booleen", null, null), [{ ...CLIENTS, donnees_client: true }]), "TM19", "FAIL");
+  // Une ligne de journal illisible se compte, elle ne fait pas taire la règle.
+  attendre("tm19-ligne-illisible", ecrireJournal(produit("tm19-ligne-illisible", null, null), ["{pas du json", CLIENTS]), "TM19", "FAIL");
+  // VERT : le dossier minimal complet, sous un dossier de MEP, et réuni de plusieurs dossiers.
+  const complet = ecrireJournal(produit("tm19-clients-complet", MINIMAL(RETOUR, SAUVEGARDE, WEBSEC), null), [ORDRE, CLIENTS]);
+  attendre("tm19-clients-complet", complet, "TM19", "PASS");
+  {
+    const deux = ecrireJournal(produit("tm19-clients-deux-dossiers", MINIMAL(RETOUR), null), [CLIENTS]);
+    writeFileSync(join(deux, "forge", "etapes", "mep", "DOSSIER-MEP-securite.md"), MINIMAL(SAUVEGARDE, WEBSEC), "utf8");
+    attendre("tm19-clients-deux-dossiers", deux, "TM19", "PASS");
+  }
+  attendre("tm19-clients-websec-sans-objet", ecrireJournal(produit("tm19-clients-websec-sans-objet", MINIMAL(RETOUR, SAUVEGARDE, "Websec : sans objet : produit sans surface web servie, aucun service exposé.\n"), null), [CLIENTS]), "TM19", "PASS");
+  // Le remède que la doctrine prescrit se joue : la forme écrite à ETAPE-MEP.md § 4 quater (M-25) passe TM19 avec une donnée client déclarée.
+  {
+    const etape = join(dirname(fileURLToPath(import.meta.url)), "..", "ETAPE-MEP.md");
+    const doc = existsSync(etape) ? readFileSync(etape, "utf8").replace(/\r\n/g, "\n") : "";
+    const m = /```\n(## Retour arrière\n[\s\S]*?)```/.exec(doc);
+    if (!m) casse.push("ETAPE-MEP.md ne porte pas la forme du dossier minimal (« Retour arrière », « Sauvegarde et restauration », websec) à § 4 quater (M-25)");
+    else attendre("tm19-forme-doctrine", ecrireJournal(produit("tm19-forme-doctrine", `# Dossier minimal\n\n${m[1]}`, null), [CLIENTS]), "TM19", "PASS");
+    // Et la forme du ledger écrite à la doctrine se lit : l'ordre et la déclaration qu'elle montre portent les champs que la règle lit.
+    const l = /^## 4 quater\.[\s\S]*?(?=^## 5\.)/m.exec(doc);
+    const champs = ["--go_sans_dossier true", "--citation ", "--date_ordre ", "--source_ordre ", "--ecart ", "--donnees_client oui"];
+    const absents = champs.filter((c) => !l || !l[0].includes(`python forge/ledger.py`) || !l[0].includes(c));
+    if (absents.length) casse.push(`ETAPE-MEP.md § 4 quater ne montre pas les écritures de ledger que TM19 lit : ${absents.join(", ")} absent(s)`);
+  }
+  // Le refus nomme ce qu'il manque et où la doctrine l'écrit ; un FAIL sort en 1, la production vide en 0.
+  {
+    const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), rouge], { encoding: "utf8" });
+    if (r.status !== 1) casse.push("une donnée client déclarée sans aucun dossier ne sort pas en 1 — TM19 devait refuser (D-265 (a))");
+    const f = (JSON.parse(r.stdout || "{}").findings || []).find((x) => x.regle === "TM19");
+    if (!f || !/Retour arrière/.test(f.message) || !/Sauvegarde et restauration/.test(f.message) || !/websec/.test(f.message) || !/§ 4 quater/.test(f.message)) {
+      casse.push("le refus de TM19 ne nomme pas les trois pièces du dossier minimal ni la section de la doctrine : un remède prescrit doit se lire (TF-1013)");
+    }
+    const v = spawnSync(process.execPath, [fileURLToPath(import.meta.url), vide], { encoding: "utf8" });
+    if (v.status !== 0) casse.push("la production vide avec ordre écrit consigné sort en échec — TM19 devait PASSER (D-265 (a))");
+  }
+
   // Le VERDICT d'ensemble se lit aussi : un vert doit sortir en 0, un rouge en 1.
   const rv = spawnSync(process.execPath, [fileURLToPath(import.meta.url), join(dir, "vert")], { encoding: "utf8" });
   const rr = spawnSync(process.execPath, [fileURLToPath(import.meta.url), join(dir, "muet")], { encoding: "utf8" });
@@ -1070,7 +1253,7 @@ function selfTest() {
   rmSync(dir, { recursive: true, force: true });
   console.log(casse.length
     ? `Self-test trace-mutation-MEP : ${casse.length} DÉFAUT(S)\n - ${casse.join("\n - ")}`
-    : "Self-test trace-mutation-MEP : 83/83 PASS (campagne jouée, chiffrée et adossée au marqueur PASS ; "
+    : "Self-test trace-mutation-MEP : 111/111 PASS (campagne jouée, chiffrée et adossée au marqueur PASS ; "
       + "dossier MUET FAIL — le cas fondateur ; campagne jouée SANS preuve chiffrée FAIL ; campagne jouée "
       + "SANS marqueur FAIL — la règle qu'une phrase ne peut pas satisfaire ; marqueur SANS point de "
       + "référence FAIL ; campagne PROPOSÉE puis refusée PASS avec TM2 et TM3 sans objet ; produit sans "
@@ -1106,7 +1289,12 @@ function selfTest() {
       + "TM17 dossier muet sur le verdict websec AVERTISSEMENT, paramètre absent ou à false ; TM17 verdicts PASS PASS ; TM17 FAIL ou SKIP "
       + "websec, gate non armé, AVERTISSEMENT ; TM17 « sans objet » motivé PASS ; TM17 gate ARMÉ — dossier muet, FAIL, SKIP — FAIL, "
       + "le même dossier muet n'étant qu'un AVERTISSEMENT à false ; TM17 armé, verdict PASS ou rejoué après un FAIL, PASS ; TM17 valeur "
-      + "illisible AVERTISSEMENT ; codes de sortie 1 (armé) et 0 (non armé) vérifiés)");
+      + "illisible AVERTISSEMENT ; codes de sortie 1 (armé) et 0 (non armé) vérifiés ; TM19 production vide avec ordre écrit consigné, sans dossier, PASS "
+      + "— le cas fondateur du 02/12/2026 ; TM19 rien de déclaré SANS_OBJET ×2 ; TM19 ordre sans citation, sans date, sans source ou sans écart AVERTISSEMENT ×4 ; TM19 « donnees_client: non » "
+      + "PASS ; TM19 donnée client sans dossier FAIL, dossier partiel (retour arrière seul, sans retour arrière, sans sauvegarde, sans websec, websec FAIL, « aucun "
+      + "actif », section vide) FAIL ×7 ; TM19 déclaration lue au journal hors run, aux archives de run, en booléen, après une ligne illisible FAIL ×4 ; TM19 dossier "
+      + "minimal complet, réuni de deux dossiers, websec « sans objet » motivé PASS ×3 ; la forme de la doctrine (dossier et ledger) passe TM19 ; le refus nomme les trois "
+      + "pièces et la doctrine ; codes de sortie 1 (donnée client sans dossier) et 0 (production vide) vérifiés)");
   return casse.length ? 1 : 0;
 }
 
