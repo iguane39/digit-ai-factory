@@ -92,7 +92,7 @@ Les 11 sujets « travail de la session » restants, chacun avec son motif. Mesur
 
 - TF-3041 : avant de voir que l'autre session le tenait, j'ai passé le sujet en « attente produit » et déposé un lot de travaux chez Produit-82 par l'outil prévu pour cela. Le lot a été retiré une minute après, sans commit chez le produit, et le registre rectifié.
 - La recette entière du pilot n'a pas rendu de verdict pour TF-3044 : l'agent l'a lancée 2 fois, interrompue sans résultat. Les recettes ciblées des fichiers touchés et de leurs consommateurs sont vertes, hors 4 rouges déjà présents sur le commit d'avant.
-- Le lot de Produit-90 est sorti de l'accueil sous le nom « Produit-90 » : le nom du produit restait accolé au pseudonyme du client. La porte des noms l'a arrêté au commit ; je l'ai renommé, puis j'ai consigné sa nouvelle empreinte au registre.
+- Le lot de Produit-90 est sorti de l'accueil avec un nom de fichier qui gardait le nom du produit, accolé au pseudonyme du client. La porte des noms l'a arrêté au commit ; je l'ai renommé, puis j'ai consigné sa nouvelle empreinte au registre.
 
 ## 7. Risques
 
