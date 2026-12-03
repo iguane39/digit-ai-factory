@@ -119,6 +119,23 @@ if (p2Repris) {
   const p2 = lancer(process.execPath, [join(cand, PILOT, "oracles", "self-tests.mjs")], { cwd: join(cand, PILOT), env: envCand });
   echecs = (p2.out + "\n" + p2.err).split(/\r?\n/).filter((l) => /^\s*\[ECHEC\s*\]/.test(l)).map((l) => l.trim().replace(/\s+/g, " ").slice(0, 160));
 }
+// Une recette en échec dans la recette complète se rejoue SEULE, une fois, sur le même candidat. Verte seule, elle est
+// INSTABLE (sensible à la charge du poste) : elle sort du compte du cliquet et la release la nomme. Le 03/12/2026, la
+// même version a vu la recette des sessions (budget de 300 ms) rouge 2 fois sur 3 dans la recette complète, que P2 a
+// mis jusqu'à 3 h 35 à jouer, et verte 3 fois sur 3 seule : trois portes rouges pour la charge du poste, pas pour le code.
+// Un échec « parc réel » juge l'état du poste et ne se rejoue pas ; une recette rouge seule reste un échec.
+let instables = enregistre && p2Repris ? (enregistre.p2.instables || []) : [];
+if (!p2Repris) {
+  const restants = [];
+  for (const e of echecs) {
+    const m = /\[ECHEC\s*\]\s+(\S+\.test\.mjs)\b/.exec(e);
+    if (!m || /\(parc réel\)/.test(e)) { restants.push(e); continue; }
+    const seule = lancer(process.execPath, [join(cand, PILOT, m[1])], { cwd: join(cand, PILOT), env: envCand });
+    if (seule.status === 0) { instables.push(m[1]); dire(`P2 ${m[1]} : rouge dans la recette complète, verte rejouée seule → instable, hors du cliquet`); }
+    else restants.push(e);
+  }
+  echecs = restants;
+}
 let reference = null;
 if (precedente) {
   const v = lancer("gh", ["release", "view", precedente, "-R", adresseDe(PILOT, { racine }).replace(/^https:\/\/github\.com\//, "").replace(/\.git$/, ""), "--json", "body", "-q", ".body"]);
@@ -129,7 +146,7 @@ const p2ok = reference === null ? true : echecs.length <= reference;
 dire(`P2 recette du pilot : ${echecs.length} échec(s)${reference === null ? " — référence posée par cette version" : ` pour ${reference} à la version précédente`} → ${p2ok ? "verte" : "ROUGE (régression)"}`);
 
 const rapport = {
-  version, precedente, shas, p1: { ok: p1ok, rouges: p1rouges }, p2: { ok: p2ok, echecs: echecs.length, reference, liste: echecs },
+  version, precedente, shas, p1: { ok: p1ok, rouges: p1rouges }, p2: { ok: p2ok, echecs: echecs.length, reference, liste: echecs, instables },
   duree_s: Math.round((Date.now() - t0) / 1000),
 };
 const fichierRapport = join(base, "rapport.json");
@@ -177,6 +194,7 @@ const notes = [
   ``,
   `Porte : P1 installabilité verte ; P2 recette du pilot ${echecs.length} échec(s)${reference === null ? " (référence posée)" : `, ${reference} à ${precedente}`}.`,
   ...(echecs.length ? ["", "Échecs connus de la recette du pilot (cliquet : la version suivante n'en aura pas plus) :", ...echecs.map((e) => `- ${e}`)] : []),
+  ...(instables.length ? ["", "Recettes instables, rouges dans la recette complète et vertes rejouées seules (hors du cliquet) :", ...instables.map((e) => `- ${e}`)] : []),
   ``,
   `echecs_recette_pilot: ${echecs.length}`,
 ].join("\n");

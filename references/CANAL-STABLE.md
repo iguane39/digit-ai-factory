@@ -39,6 +39,12 @@ pseudonymes ne se fige pas avec une version.
 - **P2, recette du pilot** : `oracles/self-tests.mjs` sur le candidat ; le nombre d'échecs ne dépasse pas celui de la version
   précédente, lu dans sa release (ligne `echecs_recette_pilot: N`). La première version pose la référence.
 
+Une recette en échec dans la recette complète se rejoue seule, une fois, sur le même candidat. Verte seule, elle est dite
+instable : elle sort du compte du cliquet et la release la nomme. Le 03/12/2026, trois portes de la même version ont vu rouge
+pour la charge du poste. La recette des sessions, qui tient un budget de 300 ms, a échoué 2 fois sur 3 dans la recette complète.
+Celle de l'ouverture a échoué une fois. Rejouées seules, toutes deux ont passé à chaque essai. Un échec « parc réel » juge
+l'état du poste et ne se rejoue pas.
+
 P2 est un cliquet et non un « zéro échec » : la recette hébergée du pilot a rendu `failure` sur ses 200 dernières exécutions
 (mesuré le 01/12/2026). Exiger zéro bloquerait toute version ; le cliquet interdit au moins la régression.
 
