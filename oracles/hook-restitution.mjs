@@ -2288,7 +2288,14 @@ const SEUIL_MOTS = 250;
 // accentuées ; les mots français gardent l'insensibilité, qui leur est légitime.
 const VERDICT_MOTS = /\bverdicts?\b|\bnon conformes?\b|\bconformes?\b|\bgaranti(?:r|e|es|s)?\b|\brecette (?:verte|rouge|ex[ée]cut[ée]e)\b|\bexhaustive?s?\b/i;
 const VERDICT_JETONS = /(?<![A-Za-zÀ-ÿ])(?:PASS|FAIL)(?![A-Za-zÀ-ÿ])/;
-const VERDICT = { test: (s) => VERDICT_MOTS.test(s) || VERDICT_JETONS.test(s) };
+// Le bloc de la boussole recopié en tête de la première réponse (entre deux filets `---`, TF-2984) est du contexte servi par
+// le hook UserPromptSubmit, pas un verdict de la session : le 03/12/2026, l'astuce « … vous rend son verdict PASS ou FAIL »
+// faisait juger une réponse courte de 10 mots comme « message portant un VERDICT », et la porte P2 du canal stable a vu rouge.
+export function sansBlocBoussole(s = "") {
+  const m = /^\s*---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(s);
+  return m && /Boussole —/.test(m[1]) ? s.slice(m[0].length) : s;
+}
+const VERDICT = { test: (s) => { const t = sansBlocBoussole(s); return VERDICT_MOTS.test(t) || VERDICT_JETONS.test(t); } };
 
 // Une décision `D-N` ou une action `A-N` POSÉE dans le message : ce n'est plus un accusé de
 // réception, c'est une demande de geste. Borne commune à l'exemption « rien de neuf » (TF-0990)

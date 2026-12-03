@@ -3352,6 +3352,25 @@ try {
     if (o88?.synthese_deposee !== null || (o88?.bloquants || []).some((x) => /^AFFICHAGE/.test(x)))
       echecs.push(`88 quater : --prejuger après un brouillon du dossier temporaire → attendu aucune synthèse déposée et aucun refus AFFICHAGE, obtenu ${JSON.stringify(o88).slice(0, 300)}`);
   }
+  // 89 — le bloc de la boussole recopié en tête n'est pas un verdict de la session (03/12/2026, porte P2 du canal stable) : l'astuce
+  // « … vous rend son verdict PASS ou FAIL » faisait juger une réponse courte. Hors de ce bloc, le même mot reste un verdict.
+  {
+    const bloc = "---\n\nBoussole — vous : niveau 1 · 0/100.\n\nLe saviez-vous ? … vous rend son verdict PASS ou FAIL.\n\n---\n\n";
+    const t89 = (texte) => {
+      const t = join(base, `tour-89-${Math.random().toString(36).slice(2)}.jsonl`);
+      writeFileSync(t, [
+        { type: "user", message: { role: "user", content: "où en est le parc ?" } },
+        { type: "assistant", message: { role: "assistant", content: [{ type: "text", text: texte }] } },
+      ].map((e) => JSON.stringify(e)).join("\n") + "\n", "utf8");
+      const f = join(base, `reponse-89-${Math.random().toString(36).slice(2)}.md`); writeFileSync(f, texte, "utf8");
+      const r = spawnSync(process.execPath, [HOOK, "--prejuger", f, "--transcript", t], { encoding: "utf8", env: ENV_SANS_SESSION });
+      try { return JSON.parse(r.stdout || "null"); } catch { return null; }
+    };
+    const avecBloc = t89(bloc + "Le parc est à jour : chaque dépôt suit sa branche distante.");
+    if (avecBloc?.affichable !== true) echecs.push(`89 : réponse courte derrière le bloc de la boussole jugée comme un verdict : ${JSON.stringify(avecBloc?.bloquants || avecBloc).slice(0, 300)}`);
+    const sansBloc = t89("Le parc est à jour : verdict PASS sur chaque dépôt.");
+    if (sansBloc?.affichable === true) echecs.push("89 bis : un verdict PASS écrit par la session hors du bloc de la boussole n'est plus jugé");
+  }
 } catch (e) { echecs.push(`harnais : ${String(e).slice(0, 200)}`); }
 finally { try { rmSync(base, { recursive: true, force: true }); } catch { /* toléré */ } }
 
