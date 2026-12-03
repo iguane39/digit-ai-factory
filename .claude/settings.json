@@ -135,6 +135,11 @@
             "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR}/oracles/hook-renommage-livrable.mjs\"",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/oracles/hook-connexion-cli.mjs\"",
+            "timeout": 10
           }
         ]
       },

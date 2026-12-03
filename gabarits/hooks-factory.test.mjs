@@ -311,6 +311,19 @@ try {
     rMv.status === 2 && /TF-2737/.test(rMv.stderr) && /renommer-livrable\.mjs" --de "output\/04-plans\/a\.md" --vers "output\/04-plans\/old\/"/.test(rMv.stderr) && rPs.status === 2, rMv.stdout + rMv.stderr + rPs.stderr);
   check("18 bis renommage d'un livrable : un `mv` hors output/ et le script lui-même passent par le lanceur", rHors.status === 0 && rScript.status === 0, `${rHors.stderr} ${rScript.stderr}`);
 
+  // 25 — TF-3044 (03/12/2026), la connexion d'un CLI à session globale par le lanceur : `az login` nu refusé (exit 2), la question (a) local au projet / (b) tout le poste posée ; la même
+  // commande avec la variable en chemin absolu, ou avec le marqueur `poste`, et une lecture (`az account show`) passent. Les variables de l'environnement de la recette sont retirées.
+  const envSansCli = { ...envG };
+  for (const k of ["AZURE_CONFIG_DIR", "CLOUDSDK_CONFIG", "AWS_CONFIG_FILE", "AWS_SHARED_CREDENTIALS_FILE", "KUBECONFIG", "GH_CONFIG_DIR", "FORGE_CONNEXION_PORTEE"]) delete envSansCli[k];
+  const connexion = (tool_name, command) => spawnSync(process.execPath, [lanceur, "connexion-cli"], { encoding: "utf8", cwd: P, env: envSansCli,
+    input: JSON.stringify({ tool_name, cwd: P, tool_input: { command } }) });
+  const cNu = connexion("Bash", "az login"), cLocal = connexion("Bash", "AZURE_CONFIG_DIR=C:/Users/essai/.digit-ai/az az login");
+  const cPoste = connexion("PowerShell", "$env:FORGE_CONNEXION_PORTEE = \"poste\"; az login"), cLecture = connexion("Bash", "az account show");
+  check("25 connexion de CLI : `az login` nu refusé par le lanceur, la question (a) local / (b) tout le poste posée (TF-3044)",
+    cNu.status === 2 && /TF-3044/.test(cNu.stderr) && /\(a\) locale à ce projet, ou \(b\) pour tout le poste/.test(cNu.stderr), cNu.stdout + cNu.stderr);
+  check("25 bis connexion de CLI : la variable en chemin absolu, le marqueur `poste` et une lecture passent par le lanceur",
+    cLocal.status === 0 && cPoste.status === 0 && cLecture.status === 0, `${cLocal.stderr} ${cPoste.stderr} ${cLecture.stderr}`);
+
   // 15 — TF-1913 (26/10/2026, D-82 (a)), la critique d'implémentation exigée par le lanceur : le juge est celui du pilot, il agit chez le produit
   // sans recopie. Le produit jetable vit sous le dossier temporaire, où tout fichier est un brouillon : la page écrite porte donc le chemin d'un
   // produit fictif. ROUGE : un tour qui écrit `site/x.html` sans critique → CRITIQUE nommée avec son échéance avant le 03/11, refusée à l'échéance.

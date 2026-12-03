@@ -101,7 +101,11 @@ const [nom, ...options] = process.argv.slice(2);
 // `Rename-Item` dont la source est un livrable sous output/ est refusé : un renommage sans trace casse le lien « Livré : » d'une restitution qui nomme l'ancien chemin. Le message de
 // refus nomme `scripts/renommer-livrable.mjs` du pilot avec la commande exacte ; le script renomme, trace au ledger du produit (`deplacement_effectue`) et laisse un renvoi que
 // `hook-restitution` suit. Bloque.
-const NOMS = new Set(["ouverture", "restitution", "page-html", "lexique", "ecriture", "publication-hebergee", "droits-accordes", "identite-sortante", "remisage", "reprise", "flotte", "gestes-distants", "mutation-en-cours", "lecons", "couts", "controles-produit", "suivi-agents", "fichiers-env", "sessions", "fiches", "renommage-livrable"]);
+// `connexion-cli` (03/12/2026, TF-3044, décision du porteur, HERITAGE 1.85.0) : hook PreToolUse sur Bash et PowerShell — une connexion d'un CLI à session globale (`az login`, `az account set`,
+// `gcloud auth login`, `gcloud auth application-default login`, `gcloud config set account`, `aws configure`, `aws sso login`, `kubectl config use-context`, `gh auth login`, `gh auth switch`)
+// est refusée tant que la portée n'est pas tranchée : le message dit à la session de poser à l'utilisateur la question fermée (a) local au projet, (b) tout le poste. Passent : la variable de
+// répertoire du CLI posée en chemin absolu hors du dépôt, ou le marqueur `FORGE_CONNEXION_PORTEE=poste`. Une lecture n'est jamais bloquée. Bloque.
+const NOMS = new Set(["ouverture", "restitution", "page-html", "lexique", "ecriture", "publication-hebergee", "droits-accordes", "identite-sortante", "remisage", "reprise", "flotte", "gestes-distants", "mutation-en-cours", "lecons", "couts", "controles-produit", "suivi-agents", "fichiers-env", "sessions", "fiches", "renommage-livrable", "connexion-cli"]);
 if (!NOMS.has(nom)) { console.error(`[hooks-factory] hook inconnu : ${nom} (attendu : ${[...NOMS].join(" | ")})`); process.exit(0); }
 
 const candidats = [

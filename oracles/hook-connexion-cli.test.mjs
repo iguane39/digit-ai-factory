@@ -1,0 +1,310 @@
+#!/usr/bin/env node
+/**
+ * hook-connexion-cli.test.mjs — la portée d'une connexion de CLI se demande, elle ne se subit pas (TF-3044).
+ *
+ * Sens rouge : chaque commande de connexion de la liste du porteur (`az login`, `az account set`, `gcloud auth
+ * login`, `gcloud auth application-default login`, `gcloud config set account`, `aws configure`, `aws sso
+ * login`, `kubectl config use-context`, `gh auth login`, `gh auth switch`), sous Bash et sous PowerShell,
+ * nue, composée, derrière un shell imbriqué, un chemin d'exécutable ou une option globale ; une variable
+ * relative, dans le dépôt, vide, ou seule d'une paire AWS ; une variable présente seulement au réglage local.
+ * Sens vert : la variable posée en chemin absolu hors du dépôt (environnement, préfixe Bash, `$env:` PowerShell,
+ * `export`, drapeau `--kubeconfig`), le marqueur `FORGE_CONNEXION_PORTEE=poste`, chaque commande de LECTURE
+ * (`az account show`, `gcloud config list`, `gh auth status`…), un texte qui cite une commande sans la jouer
+ * (écho, grep, message de commit, heredoc) et un outil qui n'est pas une commande.
+ * Remède joué (TF-1013) : les commandes que le refus propose, une fois ses espaces réservés remplacés, PASSENT.
+ * Parité : la table de la doctrine nomme chaque variable de la table du hook, et chaque lanceur la connaît.
+ *
+ * `CONNEXION_CLI_HOOK=<fichier>` remplace le hook jugé : la recette doit alors rendre ROUGE (preuve qu'elle
+ * juge la barrière et non une constante) — joué avec un hook qui laisse tout passer.
+ * Joué par `oracles\self-tests.mjs` (I2).
+ */
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { CLI, MARQUEUR } from "./hook-connexion-cli.mjs";
+
+const ICI = dirname(fileURLToPath(import.meta.url));
+const RACINE = resolve(ICI, "..");
+const HOOK = process.env.CONNEXION_CLI_HOOK ? resolve(process.env.CONNEXION_CLI_HOOK) : join(ICI, "hook-connexion-cli.mjs");
+const PROJET = "C:\\dev\\produit-essai";
+const ABS = "C:\\Users\\essai\\.digit-ai\\connexions\\produit-essai"; // absolu, hors du dépôt
+
+let pass = 0, fail = 0;
+const check = (nom, fn) => { try { fn(); console.log(`  [PASS] ${nom}`); pass++; } catch (e) { console.error(`  [FAIL] ${nom} — ${e.message}`); fail++; } };
+
+// L'environnement du hook : celui du poste, SANS aucune des variables jugées, pour que le poste de recette ne colore pas les cas.
+const NETTOYE = { ...process.env };
+for (const k of [MARQUEUR, ...Object.values(CLI).flatMap((c) => c.variables)]) delete NETTOYE[k];
+const jouer = (tool_name, command, extra = {}, projet = PROJET) => {
+  const r = spawnSync(process.execPath, [HOOK], {
+    encoding: "utf8", input: JSON.stringify({ tool_name, tool_input: { command } }),
+    env: { ...NETTOYE, CLAUDE_PROJECT_DIR: projet, ...extra },
+  });
+  return { code: r.status, err: r.stderr || "" };
+};
+
+// ---------------------------------------------------------------- ROUGES : la portée n'est pas tranchée
+const ROUGES = [
+  ["Bash", "az login", "az login"],
+  ["Bash", "az login --tenant 00000000-0000-0000-0000-000000000000", "la forme du 03/12/2026 : az login --tenant"],
+  ["Bash", "az account set --subscription abonnement-essai", "az account set"],
+  ["PowerShell", "az login", "az login sous PowerShell"],
+  ["Bash", "gcloud auth login", "gcloud auth login"],
+  ["Bash", "gcloud auth application-default login", "gcloud auth application-default login"],
+  ["Bash", "gcloud config set account moi@exemple.test", "gcloud config set account"],
+  ["Bash", "gcloud config set core/account moi@exemple.test", "gcloud config set core/account"],
+  ["Bash", "aws configure", "aws configure nu"],
+  ["Bash", "aws configure set region eu-west-3", "aws configure set"],
+  ["Bash", "aws configure sso", "aws configure sso"],
+  ["Bash", "aws sso login --profile dev", "aws sso login"],
+  ["Bash", "kubectl config use-context production", "kubectl config use-context"],
+  ["Bash", "gh auth login", "gh auth login"],
+  ["Bash", "gh auth switch", "gh auth switch"],
+  ["Bash", "cd /c/dev/produit && az login", "az login en fin de commande composée"],
+  ["Bash", "az account show && az login", "une lecture ne couvre pas la connexion qui la suit"],
+  ["Bash", "bash -c \"az login\"", "az login dans un shell imbriqué"],
+  ["PowerShell", "powershell -Command \"gh auth login\"", "gh auth login dans un PowerShell imbriqué"],
+  ["PowerShell", "& \"C:\\Program Files\\Microsoft SDKs\\Azure\\CLI2\\wbin\\az.cmd\" login", "az.cmd appelé par son chemin"],
+  ["Bash", "az --debug login", "az avec une option globale avant le sous-commande"],
+  ["Bash", "gcloud --quiet auth login", "gcloud avec une option globale"],
+  ["Bash", "aws --profile dev sso login", "aws avec une option à valeur avant la commande"],
+  ["Bash", "kubectl --context production config use-context staging", "kubectl avec une option à valeur"],
+  ["Bash", "AZURE_CONFIG_DIR= az login", "variable à valeur absente (Bash : `VAR= cmd` la vide)"],
+  ["Bash", "GH_CONFIG_DIR=C:\\Users\\essai\\gh gh auth status && az login", "la variable d'un AUTRE CLI ne couvre pas az"],
+  ["Bash", "az login && AZURE_CONFIG_DIR=C:\\Users\\essai\\az az account show", "la variable posée APRÈS la connexion ne la couvre pas"],
+];
+for (const [outil, cmd, nom] of ROUGES) {
+  check(`rouge — ${nom} : refusé (exit 2, TF-3044 nommé, question (a)/(b) posée)`, () => {
+    const r = jouer(outil, cmd);
+    if (r.code !== 2) throw new Error(`exit ${r.code} : ${r.err.slice(0, 160)}`);
+    if (!/CONNEXION REFUSÉE \(TF-3044\)/.test(r.err)) throw new Error(`TF-3044 non nommé : ${r.err.slice(0, 160)}`);
+    if (!/\(a\) locale à ce projet, ou \(b\) pour tout le poste/.test(r.err) || !/UNE question fermée/.test(r.err)) throw new Error(`la question fermée n'est pas posée : ${r.err.slice(0, 200)}`);
+  });
+}
+
+const ROUGES_VARIABLE = [
+  ["Bash", "AZURE_CONFIG_DIR=C az login", "RELATIF", "la forme de TF-1284 : AZURE_CONFIG_DIR=C, chemin relatif"],
+  ["Bash", "AZURE_CONFIG_DIR=.azure-produit az login", "RELATIF", "chemin relatif pointé"],
+  ["PowerShell", "$env:AZURE_CONFIG_DIR = \".azure\"; az login", "RELATIF", "chemin relatif sous PowerShell"],
+  ["Bash", "CLOUDSDK_CONFIG=config-gcloud gcloud auth login", "RELATIF", "gcloud : chemin relatif"],
+  ["Bash", "kubectl --kubeconfig kube-local.yaml config use-context x", "RELATIF", "kubectl : drapeau --kubeconfig relatif"],
+  ["Bash", `AZURE_CONFIG_DIR=${PROJET}\\.azure az login`, "DANS le dépôt", "chemin dans le dépôt (Windows)"],
+  ["Bash", "AZURE_CONFIG_DIR=/c/dev/produit-essai/.azure az login", "DANS le dépôt", "chemin dans le dépôt (Git Bash /c/…)"],
+  ["Bash", "GH_CONFIG_DIR=\"C:/dev/produit-essai\" gh auth login", "DANS le dépôt", "le dépôt lui-même"],
+  ["Bash", "AZURE_CONFIG_DIR=\"\" az login", "VIDE", "posée mais vide"],
+  ["Bash", `AWS_CONFIG_FILE=${ABS}\\config aws configure`, "AWS_SHARED_CREDENTIALS_FILE", "AWS : un seul des deux fichiers, l'autre resterait celui du poste"],
+  ["Bash", `AWS_SHARED_CREDENTIALS_FILE=${ABS}\\credentials aws sso login`, "AWS_CONFIG_FILE", "AWS : l'autre moitié de la paire"],
+];
+for (const [outil, cmd, attendu, nom] of ROUGES_VARIABLE) {
+  check(`rouge — ${nom} : refusé, la faute nommée`, () => {
+    const r = jouer(outil, cmd);
+    if (r.code !== 2) throw new Error(`exit ${r.code} : ${r.err.slice(0, 160)}`);
+    if (!r.err.includes(attendu)) throw new Error(`le motif ne nomme pas « ${attendu} » : ${r.err.slice(0, 260)}`);
+  });
+}
+
+check("rouge — un chemin relatif en ENVIRONNEMENT est refusé comme en préfixe", () => {
+  const r = jouer("Bash", "az login", { AZURE_CONFIG_DIR: "C" });
+  if (r.code !== 2 || !/RELATIF/.test(r.err)) throw new Error(`exit ${r.code} : ${r.err.slice(0, 200)}`);
+});
+
+// Une variable écrite au réglage local mais absente de l'environnement : le motif le dit, il ne redemande pas la question.
+const dossierEssai = mkdtempSync(join(tmpdir(), "hook-connexion-cli-"));
+try {
+  mkdirSync(join(dossierEssai, ".claude"), { recursive: true });
+  writeFileSync(join(dossierEssai, ".claude", "settings.local.json"), JSON.stringify({ env: { AZURE_CONFIG_DIR: ABS + "\\az" } }), "utf8");
+  check("rouge — variable au réglage local (settings.local.json) mais absente de l'environnement : refus qui le dit, sans redemander la question", () => {
+    const r = jouer("Bash", "az login", {}, dossierEssai);
+    if (r.code !== 2 || !/settings\.local\.json/.test(r.err) || !/ne la porte pas/.test(r.err)) throw new Error(`exit ${r.code} : ${r.err.slice(0, 260)}`);
+    if (/UNE question fermée/.test(r.err)) throw new Error("la question est reposée alors que (a) est consignée");
+  });
+  check("vert — le même réglage local, la commande préfixée de la variable : passe", () => {
+    const r = jouer("Bash", `AZURE_CONFIG_DIR="${ABS}\\az" az login`, {}, dossierEssai);
+    if (r.code !== 0) throw new Error(`exit ${r.code} : ${r.err.slice(0, 200)}`);
+  });
+  check("vert — le même réglage local, la variable DANS l'environnement de la session (session rouverte) : passe", () => {
+    const r = jouer("Bash", "az login", { AZURE_CONFIG_DIR: ABS + "\\az" }, dossierEssai);
+    if (r.code !== 0) throw new Error(`exit ${r.code} : ${r.err.slice(0, 200)}`);
+  });
+  check("rouge — un réglage local sur UN autre CLI ne couvre pas gcloud : la question est posée", () => {
+    const r = jouer("Bash", "gcloud auth login", {}, dossierEssai);
+    if (r.code !== 2 || !/UNE question fermée/.test(r.err)) throw new Error(`exit ${r.code} : ${r.err.slice(0, 200)}`);
+  });
+} finally {
+  rmSync(dossierEssai, { recursive: true, force: true });
+}
+
+// ---------------------------------------------------------------- VERTS : la portée est tranchée
+const VERTS_A = [
+  ["Bash", `AZURE_CONFIG_DIR="${ABS}\\az" az login`, "(a) az : préfixe Bash, chemin Windows absolu"],
+  ["Bash", "AZURE_CONFIG_DIR=/c/Users/essai/.digit-ai/connexions/produit-essai/az az login", "(a) az : préfixe Bash, chemin Git Bash absolu"],
+  ["Bash", `AZURE_CONFIG_DIR='${ABS}\\az' az account set --subscription abonnement-essai`, "(a) az account set"],
+  ["Bash", `export AZURE_CONFIG_DIR=C:/Users/essai/az && az login --tenant t`, "(a) az : export puis connexion"],
+  ["PowerShell", `$env:AZURE_CONFIG_DIR = "${ABS}\\az"; az login`, "(a) az : $env: PowerShell"],
+  ["PowerShell", `$env:AZURE_CONFIG_DIR="${ABS}\\az"; az login`, "(a) az : $env: sans espace"],
+  ["Bash", `CLOUDSDK_CONFIG=${ABS}\\gcloud gcloud auth login`, "(a) gcloud auth login"],
+  ["Bash", `CLOUDSDK_CONFIG=${ABS}\\gcloud gcloud auth application-default login`, "(a) gcloud auth application-default login"],
+  ["Bash", `CLOUDSDK_CONFIG=${ABS}\\gcloud gcloud config set account moi@exemple.test`, "(a) gcloud config set account"],
+  ["Bash", `AWS_CONFIG_FILE=${ABS}\\aws\\config AWS_SHARED_CREDENTIALS_FILE=${ABS}\\aws\\credentials aws configure`, "(a) aws : les deux fichiers"],
+  ["Bash", `AWS_CONFIG_FILE=${ABS}\\aws\\config AWS_SHARED_CREDENTIALS_FILE=${ABS}\\aws\\credentials aws sso login --profile dev`, "(a) aws sso login"],
+  ["Bash", `KUBECONFIG=${ABS}\\kube\\config kubectl config use-context production`, "(a) kubectl : KUBECONFIG"],
+  ["Bash", `kubectl --kubeconfig ${ABS}\\kube\\config config use-context production`, "(a) kubectl : drapeau --kubeconfig"],
+  ["Bash", `kubectl --kubeconfig=${ABS}\\kube\\config config use-context production`, "(a) kubectl : drapeau --kubeconfig="],
+  ["Bash", `KUBECONFIG="${ABS}\\k1;${ABS}\\k2" kubectl config use-context production`, "(a) kubectl : liste de fichiers, tous absolus"],
+  ["Bash", `GH_CONFIG_DIR=${ABS}\\gh gh auth login`, "(a) gh auth login"],
+  ["Bash", `GH_CONFIG_DIR=${ABS}\\gh gh auth switch`, "(a) gh auth switch"],
+  ["Bash", `bash -c "AZURE_CONFIG_DIR='${ABS}\\az' az login"`, "(a) variable posée DANS le shell imbriqué"],
+  ["Bash", `AZURE_CONFIG_DIR="${ABS}\\az" bash -c "az login"`, "(a) variable posée devant le shell imbriqué"],
+  ["PowerShell", "$env:AZURE_CONFIG_DIR = (Join-Path $HOME \".digit-ai\\az\"); az login", "(a) valeur calculée : posée, donc acceptée (non jugée)"],
+  ["Bash", "AZURE_CONFIG_DIR=$HOME/.digit-ai/az az login", "(a) valeur calculée Bash : posée, donc acceptée"],
+];
+for (const [outil, cmd, nom] of VERTS_A) {
+  check(`vert — ${nom} : laisse passer`, () => {
+    const r = jouer(outil, cmd);
+    if (r.code !== 0) throw new Error(`exit ${r.code} : ${r.err.slice(0, 220)}`);
+  });
+}
+
+check("vert — (a) la variable dans l'ENVIRONNEMENT du hook : passe", () => {
+  const r = jouer("Bash", "az login", { AZURE_CONFIG_DIR: ABS + "\\az" });
+  if (r.code !== 0) throw new Error(`exit ${r.code} : ${r.err.slice(0, 200)}`);
+});
+check("vert — (a) aws : les DEUX variables dans l'environnement du hook : passe", () => {
+  const r = jouer("Bash", "aws sso login", { AWS_CONFIG_FILE: ABS + "\\aws\\config", AWS_SHARED_CREDENTIALS_FILE: ABS + "\\aws\\credentials" });
+  if (r.code !== 0) throw new Error(`exit ${r.code} : ${r.err.slice(0, 200)}`);
+});
+check("vert — (a) kubectl : KUBECONFIG dans l'environnement du hook : passe", () => {
+  const r = jouer("Bash", "kubectl config use-context production", { KUBECONFIG: ABS + "\\kube\\config" });
+  if (r.code !== 0) throw new Error(`exit ${r.code} : ${r.err.slice(0, 200)}`);
+});
+
+const VERTS_B = [
+  ["Bash", "FORGE_CONNEXION_PORTEE=poste az login", "(b) marqueur en préfixe Bash"],
+  ["Bash", "FORGE_CONNEXION_PORTEE=poste gcloud auth application-default login", "(b) marqueur sur gcloud"],
+  ["Bash", "export FORGE_CONNEXION_PORTEE=poste && gh auth login", "(b) marqueur exporté"],
+  ["PowerShell", "$env:FORGE_CONNEXION_PORTEE = \"poste\"; az login", "(b) marqueur PowerShell"],
+  ["Bash", "FORGE_CONNEXION_PORTEE=POSTE aws configure", "(b) la casse de la réponse ne compte pas"],
+];
+for (const [outil, cmd, nom] of VERTS_B) {
+  check(`vert — ${nom} : laisse passer`, () => {
+    const r = jouer(outil, cmd);
+    if (r.code !== 0) throw new Error(`exit ${r.code} : ${r.err.slice(0, 220)}`);
+  });
+}
+check("vert — (b) le marqueur dans l'ENVIRONNEMENT du hook : passe", () => {
+  const r = jouer("Bash", "az login", { [MARQUEUR]: "poste" });
+  if (r.code !== 0) throw new Error(`exit ${r.code} : ${r.err.slice(0, 200)}`);
+});
+check("rouge — un marqueur d'une AUTRE valeur (`projet`) ne tranche pas pour le poste", () => {
+  const r = jouer("Bash", "FORGE_CONNEXION_PORTEE=projet az login");
+  if (r.code !== 2) throw new Error(`exit ${r.code}`);
+});
+
+// La lecture n'est JAMAIS bloquée, et un texte qui cite une commande sans la jouer non plus.
+const VERTS_LECTURE = [
+  ["Bash", "az account show", "az account show"],
+  ["Bash", "az account list --output table", "az account list"],
+  ["Bash", "az account get-access-token --query expiresOn", "az account get-access-token"],
+  ["Bash", "az group list", "az group list"],
+  ["Bash", "az --version", "az --version"],
+  ["Bash", "gcloud config list", "gcloud config list"],
+  ["Bash", "gcloud auth list", "gcloud auth list"],
+  ["Bash", "gcloud config set project projet-essai", "gcloud config set project (hors liste du porteur)"],
+  ["Bash", "aws configure list", "aws configure list"],
+  ["Bash", "aws configure get region", "aws configure get"],
+  ["Bash", "aws configure list-profiles", "aws configure list-profiles"],
+  ["Bash", "aws sts get-caller-identity", "aws sts get-caller-identity"],
+  ["Bash", "kubectl config get-contexts", "kubectl config get-contexts"],
+  ["Bash", "kubectl config current-context", "kubectl config current-context"],
+  ["Bash", "kubectl get pods -n production", "kubectl get pods"],
+  ["Bash", "gh auth status", "gh auth status"],
+  ["Bash", "gh auth token", "gh auth token"],
+  ["Bash", "gh pr list --state open", "gh pr list"],
+  ["PowerShell", "az account show; gh auth status", "lectures sous PowerShell"],
+  ["Bash", "echo \"az login\"", "écho d'une commande de connexion"],
+  ["Bash", "grep -rn \"az login\" docs/", "grep d'une commande de connexion"],
+  ["Bash", "git commit -m \"doc: az login par projet, jamais sur le poste\"", "message de commit qui cite une connexion"],
+  ["Bash", "git commit -F - <<'EOF'\nRègle de connexion\n\naz login\ngh auth login\nEOF", "corps d'un heredoc qui cite des connexions"],
+  ["Bash", "node -e \"console.log('az login')\"", "node -e qui écrit le texte"],
+  ["Bash", "git push origin main", "git push (aucun CLI de la table)"],
+  ["Bash", "ls /c/dev/gh", "un dossier nommé gh"],
+  ["Bash", "bash -c \"ls\"", "un shell imbriqué sans connexion"],
+  ["Write", "az login", "outil qui n'est pas une commande"],
+];
+for (const [outil, cmd, nom] of VERTS_LECTURE) {
+  check(`vert — ${nom} : laisse passer`, () => {
+    const r = jouer(outil, cmd);
+    if (r.code !== 0) throw new Error(`exit ${r.code} : ${r.err.slice(0, 220)}`);
+  });
+}
+
+// ---------------------------------------------------------------- Remède joué (TF-1013)
+// Les commandes que le refus propose, une fois ses espaces réservés remplacés par un chemin absolu, PASSENT.
+for (const [cmd, nom] of [["az login --tenant t", "az"], ["gcloud auth login", "gcloud"], ["aws configure", "aws"], ["kubectl config use-context x", "kubectl"], ["gh auth login", "gh"]]) {
+  check(`remède joué — ${nom} : les commandes (a) Bash, (a) PowerShell et (b) du refus PASSENT une fois les espaces réservés remplacés`, () => {
+    const refus = jouer("Bash", cmd);
+    if (refus.code !== 2) throw new Error(`le refus attendu n'a pas eu lieu (exit ${refus.code})`);
+    const remplir = (s) => s.replace(/<dossier utilisateur>/g, "C:\\Users\\essai").replace(/<produit>/g, "produit-essai").replace(/ …/g, "");
+    const extraire = (marque, fin) => {
+      const ligne = refus.err.split("\n").find((l) => l.includes(marque));
+      if (!ligne) throw new Error(`ligne « ${marque} » absente du motif : ${refus.err.slice(0, 300)}`);
+      const i = ligne.indexOf(fin.debut) + fin.debut.length;
+      const j = ligne.indexOf(fin.fin, i);
+      return remplir(ligne.slice(i, j));
+    };
+    const aBash = extraire("(a) LOCAL AU PROJET", { debut: "Bash `", fin: "` ·" });
+    const aPs = extraire("(a) LOCAL AU PROJET", { debut: "PowerShell `", fin: "`." });
+    const b = extraire("(b) TOUT LE POSTE", { debut: "Bash `", fin: "` ·" });
+    const bPs = extraire("(b) TOUT LE POSTE", { debut: "PowerShell `", fin: "`." });
+    // La commande proposée porte « <cli> <geste> » ; la recette y remet les arguments de la commande refusée.
+    for (const [forme, outil, remede] of [["(a) Bash", "Bash", aBash], ["(a) PowerShell", "PowerShell", aPs], ["(b) Bash", "Bash", b], ["(b) PowerShell", "PowerShell", bPs]]) {
+      const r = jouer(outil, remede);
+      if (r.code !== 0) throw new Error(`${forme} refusé (exit ${r.code}) : « ${remede} » → ${r.err.slice(0, 200)}`);
+    }
+  });
+}
+
+check("l'entrée illisible ne bloque rien (exit 0)", () => {
+  const r = spawnSync(process.execPath, [HOOK], { encoding: "utf8", input: "pas du json", env: NETTOYE });
+  if (r.status !== 0) throw new Error(`exit ${r.status}`);
+});
+
+// ---------------------------------------------------------------- Parité doctrine ↔ hook ↔ lanceurs
+const lire = (...p) => readFileSync(join(RACINE, ...p), "utf8");
+check("parité — la table de references/INTEGRATIONS-FOURNISSEURS.md nomme chaque CLI et chaque variable de la table du hook", () => {
+  const doc = lire("references", "INTEGRATIONS-FOURNISSEURS.md");
+  const debut = doc.indexOf("## Connexion d'un CLI à session globale");
+  if (debut < 0) throw new Error("section « Connexion d'un CLI à session globale » absente");
+  const section = doc.slice(debut, doc.indexOf("\n## ", debut + 5));
+  const manques = [];
+  for (const [nom, c] of Object.entries(CLI)) {
+    if (!new RegExp("`" + nom + "`").test(section)) manques.push(`CLI ${nom}`);
+    for (const v of c.variables) if (!section.includes("`" + v + "`")) manques.push(v);
+    if (c.drapeau && !section.includes(c.drapeau)) manques.push(c.drapeau);
+  }
+  if (!section.includes("FORGE_CONNEXION_PORTEE=poste")) manques.push("le marqueur FORGE_CONNEXION_PORTEE=poste");
+  if (manques.length) throw new Error(`absent de la doctrine : ${manques.join(", ")}`);
+});
+check("parité — la table du hook couvre les 5 CLI de la consigne du porteur, avec leurs variables", () => {
+  const attendu = { az: ["AZURE_CONFIG_DIR"], gcloud: ["CLOUDSDK_CONFIG"], aws: ["AWS_CONFIG_FILE", "AWS_SHARED_CREDENTIALS_FILE"], kubectl: ["KUBECONFIG"], gh: ["GH_CONFIG_DIR"] };
+  for (const [k, v] of Object.entries(attendu)) if (JSON.stringify(CLI[k]?.variables) !== JSON.stringify(v)) throw new Error(`${k} : ${JSON.stringify(CLI[k]?.variables)} au lieu de ${JSON.stringify(v)}`);
+  if (Object.keys(CLI).length !== 5) throw new Error(`${Object.keys(CLI).length} CLI au lieu de 5`);
+});
+check("câblage — le hook est inscrit au PreToolUse du pilot, au gabarit des produits et au lanceur", () => {
+  const regle = (f) => { const t = lire(...f); return t; };
+  const pilot = regle([".claude", "settings.json"]);
+  if (!/oracles\/hook-connexion-cli\.mjs/.test(pilot)) throw new Error(".claude/settings.json ne câble pas hook-connexion-cli.mjs");
+  const gabarit = JSON.parse(regle(["gabarits", "settings-produit.json"]));
+  const entree = (gabarit.hooks.PreToolUse || []).find((e) => /Bash/.test(e.matcher || "") && /PowerShell/.test(e.matcher || "") && (e.hooks || []).some((h) => /factory\.mjs" connexion-cli/.test(h.command || "")));
+  if (!entree) throw new Error("gabarits/settings-produit.json ne câble pas `factory.mjs connexion-cli` sur Bash|PowerShell");
+  if (!/"connexion-cli"/.test(regle(["gabarits", "hooks-factory.mjs"]))) throw new Error("gabarits/hooks-factory.mjs ne connaît pas le hook connexion-cli");
+  const heritage = JSON.parse(regle(["gabarits", "HERITAGE.json"]));
+  const exige = (heritage.artefacts || []).some((a) => (a.motif_exige || []).includes("forge/hooks/factory.mjs connexion-cli"));
+  if (!exige) throw new Error("gabarits/HERITAGE.json n'exige pas le motif `forge/hooks/factory.mjs connexion-cli`");
+});
+check("le hook jugé existe", () => { if (!existsSync(HOOK)) throw new Error(`${HOOK} absent`); });
+
+console.log(`\nhook-connexion-cli : ${pass} PASS, ${fail} FAIL`);
+process.exit(fail ? 1 : 0);

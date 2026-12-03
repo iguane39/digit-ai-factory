@@ -121,7 +121,9 @@ writeFileSync(join(verte, ".claude", "settings.json"),
         // TF-2126 (HERITAGE 1.48.0, 04/11/2026) : pas de commit ni de déploiement pendant une campagne de mutation.
         { type: "command", command: "node forge/hooks/factory.mjs mutation-en-cours" },
         // TF-2737 (HERITAGE 1.82.0, 23/11/2026) : un livrable sous output/ ne se renomme pas par mv, le script renomme et trace.
-        { type: "command", command: "node forge/hooks/factory.mjs renommage-livrable" }] },
+        { type: "command", command: "node forge/hooks/factory.mjs renommage-livrable" },
+        // TF-3044 (HERITAGE 1.85.0, 03/12/2026) : une connexion de CLI à session globale se demande, locale au projet ou pour tout le poste.
+        { type: "command", command: "node forge/hooks/factory.mjs connexion-cli" }] },
       // TF-2150 (HERITAGE 1.50.0, 04/11/2026) : la leçon rappelée au geste qui la déclenche.
       { matcher: "Bash|PowerShell|Write|Edit|MultiEdit", hooks: [{ type: "command", command: "node forge/hooks/factory.mjs lecons" }] },
       // D-19 (a) (HERITAGE 1.29.0, 18/10/2026) : la flotte d'agents rappelée à chaque délégation.

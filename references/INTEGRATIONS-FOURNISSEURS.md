@@ -1,6 +1,6 @@
 ---
 role: les faits MESURÉS sur les interfaces de fournisseurs tiers — ceux qu'aucune documentation officielle ne dit là où on les cherche, et dont l'ignorance a coûté un aller-retour au moins une fois
-sources_de_verite: [todo/TODO.jsonl (les items qui les ont mesurés, avec leur coût), gabarits/.env.example du projet concerné (les clés et leurs portées), input/00-retours/Produit-79 - RETOURS - 20261017b.md (retours RP-11 : référentiel Google, RG-1 : sources du SEO, RA-9 : connexion Google d'un produit, et garde-fou de plateforme relevé ; item TF-1848 du registre, décidé par R-58), output/03-etudes/20261018-etude-opportunite-connexion-sources-google.md (TF-1852, décision D-30 (a) : les 11 étapes, la durée, les critères de réouverture du skill), lecture seule du dépôt de Produit-02 le 2026-10-18 (TF-1871 : workflows de CI, scripts de lecture, journal), documentation de Google, README des deux serveurs MCP et spécification de MCP lus le 2026-10-18 (adresses citées ligne à ligne dans les sections Google et dans la section de connexion pas à pas), input/00-retours/Produit-84 - RETOURS - 20261016d.md (retours RT-7 et RT-8 : Microsoft 365 ; item TF-1888 du registre, décidé par R-58), documentation d'Anthropic et de Microsoft lue le 2026-10-19 (adresses citées ligne à ligne dans la section Microsoft 365), output/03-etudes/20261019-etude-opportunite-pilotage-ordinateur-a-distance.md (TF-1930, décision D-48 (a) : section Pilotage d'écran, documentation d'Anthropic et conditions des réseaux lues le 2026-10-19)]
+sources_de_verite: [todo/TODO.jsonl (les items qui les ont mesurés, avec leur coût), gabarits/.env.example du projet concerné (les clés et leurs portées), input/00-retours/Produit-79 - RETOURS - 20261017b.md (retours RP-11 : référentiel Google, RG-1 : sources du SEO, RA-9 : connexion Google d'un produit, et garde-fou de plateforme relevé ; item TF-1848 du registre, décidé par R-58), output/03-etudes/20261018-etude-opportunite-connexion-sources-google.md (TF-1852, décision D-30 (a) : les 11 étapes, la durée, les critères de réouverture du skill), lecture seule du dépôt de Produit-02 le 2026-10-18 (TF-1871 : workflows de CI, scripts de lecture, journal), documentation de Google, README des deux serveurs MCP et spécification de MCP lus le 2026-10-18 (adresses citées ligne à ligne dans les sections Google et dans la section de connexion pas à pas), input/00-retours/Produit-84 - RETOURS - 20261016d.md (retours RT-7 et RT-8 : Microsoft 365 ; item TF-1888 du registre, décidé par R-58), documentation d'Anthropic et de Microsoft lue le 2026-10-19 (adresses citées ligne à ligne dans la section Microsoft 365), output/03-etudes/20261019-etude-opportunite-pilotage-ordinateur-a-distance.md (TF-1930, décision D-48 (a) : section Pilotage d'écran, documentation d'Anthropic et conditions des réseaux lues le 2026-10-19), lot RETOURS 20261203a de Client-A (RT-1 ; item TF-3044, décision du porteur du 03/12/2026 : section « Connexion d'un CLI à session globale », documentation de Microsoft, de Google, d'AWS, de Kubernetes et de GitHub, aides d'`az`, `kubectl` et `gh` lues le 03/12/2026)]
 verifie_le: 2026-10-19
 ---
 
@@ -206,6 +206,57 @@ ledger du run qui les exécute.
 
 ---
 
+## Connexion d'un CLI à session globale — le choix de portée appartient à l'utilisateur
+
+*Constat du 03/12/2026 (lot `RETOURS - 20261203a` de Client-A, RT-1 ; item TF-3044, décision du porteur : « Remonte ce principe à la Factory, générique aux différentes connexions, type Azure, GCP.... en laissant le choix à l'utilisateur quand il demande ce type de connexion. »). Chaque nom de variable dit s'il est relu à la documentation, rejoué sur le poste, ou non vérifié.*
+
+Le 03/12/2026, `az login --tenant <tenant>` a été lancé sur la configuration par défaut du poste
+(`%USERPROFILE%\.azure`). Avant, `az account show` rendait un compte de développement ; après, un compte
+d'administration : tous les projets du poste avaient changé de compte actif. Le porteur l'a relevé, puis a
+demandé que la portée de la connexion lui soit posée à chaque demande, quel que soit le fournisseur. La
+règle antérieure (`CLOUDSDK_CONFIG` par produit, TF-1848) ne couvrait que gcloud et ne laissait aucun choix.
+
+**La règle.** Devant une demande de connexion d'un CLI de la table ci-dessous, la session pose à
+l'utilisateur UNE question fermée, avant toute commande de connexion : « (a) locale à ce projet, ou (b)
+pour tout le poste ? ». Elle ne choisit pas à sa place et ne reprend pas une réponse d'une connexion
+précédente : la question se pose à chaque demande.
+
+- **(a) Local au projet** : la variable de la table est posée en chemin ABSOLU, hors du dépôt et propre au
+  produit (par exemple `<dossier utilisateur>\.digit-ai\connexions\<produit>\<cli>`), dans
+  `.claude/settings.local.json` du produit, bloc `env`. Le chemin est absolu parce qu'un chemin relatif fait
+  naître le profil dans le répertoire courant : `AZURE_CONFIG_DIR=C` a créé et fait commiter un profil `az` à la
+  racine d'un produit (TF-1284). Il est hors du dépôt pour que les identifiants ne soient jamais à portée d'un
+  commit. Une session déjà ouverte ne reçoit pas un réglage écrit en cours de route (non vérifié autrement :
+  le réglage se lit à l'ouverture) : la commande de connexion se préfixe de la variable
+  (`AZURE_CONFIG_DIR="<chemin absolu>" az login`, ou `$env:AZURE_CONFIG_DIR = "<chemin absolu>"; az login`
+  sous PowerShell).
+- **(b) Tout le poste** : la configuration par défaut du CLI est utilisée, aucune variable. La session consigne
+  la réponse en préfixant la commande de `FORGE_CONNEXION_PORTEE=poste` (PowerShell :
+  `$env:FORGE_CONNEXION_PORTEE = "poste"; az login`). Elle n'écrit ce marqueur qu'après la réponse (b).
+
+| CLI | Variable(s) de configuration | Ce qu'elle désigne | État de la vérification |
+|---|---|---|---|
+| `az` (Azure CLI) | `AZURE_CONFIG_DIR` | un répertoire (défaut `%USERPROFILE%\.azure` sous Windows) | **Relu et rejoué le 03/12/2026** (Azure CLI 2.87.0). Documentation de Microsoft, page « Azure CLI configuration » : « `$AZURE_CONFIG_DIR/config` », défaut `%USERPROFILE%\.azure`. Rejoué : `AZURE_CONFIG_DIR=<dossier vide> az account show` rend exit 1 (« Please run 'az login' ») et crée son profil dans ce dossier, alors que `az account show` sans variable rend exit 0 |
+| `gcloud` | `CLOUDSDK_CONFIG` | un répertoire, qui doit être inscriptible | **Relu le 03/12/2026**, page « gcloud CLI configurations » de Google : « The config directory can be changed by setting the environment variable `CLOUDSDK_CONFIG` ». Rejoué le 18/10/2026 (SDK 580.0.0, ligne « Une configuration `gcloud` par produit » plus bas) ; `gcloud` est absent du poste le 03/12/2026 : non rejoué ce jour |
+| `aws` | `AWS_CONFIG_FILE` et `AWS_SHARED_CREDENTIALS_FILE`, ensemble | deux FICHIERS, pas des répertoires (défauts `~/.aws/config` et `~/.aws/credentials`) | **Relu le 03/12/2026**, page « Environment variables to configure the AWS CLI » : les deux variables y sont définies avec ces défauts. `aws` est absent du poste : non rejoué. **Non vérifié** : le cache d'`aws sso login`, que la documentation nomme `~/.aws/sso/cache` sans dire qu'il suit `AWS_CONFIG_FILE` ; la connexion SSO peut donc rester commune au poste. Une seule des deux variables laisse l'autre fichier au poste |
+| `kubectl` | `KUBECONFIG`, ou le drapeau `--kubeconfig <fichier>` | un fichier, ou une liste de fichiers fusionnés (séparateur du système, `;` sous Windows) | **Relu et rejoué le 03/12/2026** (kubectl v1.34.1). `kubectl config --help` : « If `$KUBECONFIG` environment variable is set […] » ; rejoué avec un fichier d'essai : `KUBECONFIG=<fichier>` et `--kubeconfig <fichier>` rendent tous deux son `current-context`, sans eux « current-context is not set » |
+| `gh` (GitHub CLI) | `GH_CONFIG_DIR` | un répertoire (défaut : `$XDG_CONFIG_HOME/gh`, sinon `%AppData%\GitHub CLI` sous Windows) | **Relu et rejoué le 03/12/2026** (gh 2.92.0). `gh help environment` décrit la variable ; rejoué : `GH_CONFIG_DIR=<dossier vide> gh auth status` rend exit 1 (« You are not logged into any GitHub hosts »), alors que sans variable il rend exit 0. **Non vérifié** : le jeton se range par défaut dans le magasin de crédentiels du système (aide de `gh auth login`), dont la clé ne suit peut-être pas la variable ; `gh auth login --insecure-storage` l'écrit en clair dans le répertoire |
+
+**Les commandes que la barrière arrête** (`oracles\hook-connexion-cli.mjs`, lanceur `forge/hooks/factory.mjs
+connexion-cli`, TF-3044) : `az login`, `az account set` · `gcloud auth login`, `gcloud auth
+application-default login`, `gcloud config set account` · `aws configure` (nu, `set`, `import`, `sso`,
+`sso-session`), `aws sso login` · `kubectl config use-context` · `gh auth login`, `gh auth switch`. Elle
+laisse passer une commande dont la portée est tranchée : chaque variable du CLI posée en chemin absolu hors du
+dépôt, dans l'environnement ou en préfixe ; ou le marqueur `FORGE_CONNEXION_PORTEE=poste`. Elle ne bloque
+jamais une lecture (`az account show`, `gcloud config list`, `gh auth status`, `kubectl config get-contexts`).
+Ne sont pas jugées : `az logout`, `gcloud auth activate-service-account`, `gcloud auth revoke`, `gcloud config
+configurations activate`, `kubectl config set-context --current`, `gh auth logout`, `gh auth refresh` et
+`aws sso logout`, qui touchent la même configuration globale. Un nouveau CLI à session globale s'ajoute à la
+table de cette section ET à la table `CLI` du hook : la recette `oracles\hook-connexion-cli.test.mjs` échoue
+quand une variable du hook manque ici.
+
+---
+
 ## Google — se connecter : voie OAuth « utilisateur » ou compte de service
 
 *Mesuré le 17/10/2026 par le run `Produit-79` (lot `Produit-79 - RETOURS - 20261017b`, retours RP-11 et RA-9 ; item TF-1848, décision R-58 du 18/10/2026), puis confronté à la documentation de Google lue le 18/10/2026. Chaque ligne dit si son fait est relu (page, commande ou réponse d'API rejouée le 18/10/2026) ou attribué au constat de Produit-79, non rejoué ici. La lecture de GA4 et de Search Console par un compte de service a été requalifiée le 18/10/2026 sur la lecture du dépôt de Produit-02 (TF-1871, R-58). Aucun identifiant de compte, de projet ni de propriété n'y figure.*
@@ -258,7 +309,7 @@ configuration `gcloud`.
 | **« Publier l'application » reste grisé tant que « Branding » ne porte ni page d'accueil ni page de confidentialité.** Message de la console du 17/10 (constat de Produit-79, garde-fou de plateforme relevé dans le lot). Google confirme l'exigence pour les applications externes en production : les liens sont requis, la page d'accueil est hébergée sur un domaine vérifié que l'on possède et ne se réduit pas à une page de connexion | un produit sans identité publique reste en mode Test : c'est le contournement admis, avec un utilisateur test | console Google Auth Platform, écrans « Branding » puis « Audience » ; `support.google.com/cloud/answer/15549049` (lue le 18/10/2026, aucune date de mise à jour affichée) |
 | **En mode Test, le jeton expire à 7 jours.** Pour un écran de consentement externe au statut « Testing », l'autorisation d'un utilisateur test expire 7 jours après le consentement, jeton de renouvellement compris ; 100 utilisateurs test au plus. La page ajoute qu'une vérification peut rester exigée, après publication, pour des portées sensibles ou restreintes : non éprouvé par Produit-79 | la lecture s'arrête au 8e jour ; la refaire demande un consentement humain | `developers.google.com/identity/protocols/oauth2`, section « Refresh token expiration » (page du 2026-10-16, lue le 18/10/2026) ; `support.google.com/cloud/answer/15549945` (lue le 18/10/2026, aucune date affichée) |
 | **La connexion de lecture se fait par les identifiants par défaut de l'application, avec le fichier du client** : `gcloud auth application-default login --client-id-file=<client.json> --scopes <portée métier>,https://www.googleapis.com/auth/cloud-platform`. Les README des deux serveurs MCP et le démarrage rapide de l'API Analytics passent `cloud-platform` avec la portée métier, sans dire pourquoi. Produit-79 a demandé quatre portées : `analytics.readonly`, `webmasters.readonly`, `adwords`, `cloud-platform` ; sa ligne de commande exacte ne figure pas au lot, la forme ci-contre est composée des commandes des README. Le projet qui possède le client sert de projet de facturation et de quota (aide `gcloud`) ; les API s'activent donc dans ce projet, déduction non éprouvée à part | une part de la demi-matinée de recherche, non ventilée | README `github.com/googleanalytics/google-analytics-mcp` et `github.com/googleads/google-ads-mcp` (lus le 18/10/2026) ; `developers.google.com/analytics/devguides/reporting/data/v1/quickstart-client-libraries` (page du 2026-10-13, lue le 18/10/2026) ; `gcloud auth application-default login --help` (SDK 580.0.0, 18/10/2026) |
-| **Une configuration `gcloud` par produit.** `CLOUDSDK_CONFIG` désigne un répertoire de configuration propre au produit. Relu : l'aide de la commande de connexion dit que les identifiants par défaut générés auparavant sont écrasés. Produit-79 le fait pour ne pas mêler 2 produits du même exploitant | la connexion d'un second produit remplace celle du premier, sans erreur | `CLOUDSDK_CONFIG=<répertoire du produit> gcloud info --format="value(config.paths.global_config_dir)"` rend ce répertoire (rejoué le 18/10/2026) ; `docs.cloud.google.com/sdk/docs/configurations` (page du 2026-10-13, lue le 18/10/2026) |
+| **Une configuration `gcloud` par produit, au choix de l'utilisateur** (section « Connexion d'un CLI à session globale », TF-3044 : l'utilisateur choisit entre cette configuration locale et celle du poste, la règle n'est plus imposée). `CLOUDSDK_CONFIG` désigne un répertoire de configuration propre au produit. Relu : l'aide de la commande de connexion dit que les identifiants par défaut générés auparavant sont écrasés. Produit-79 le fait pour ne pas mêler 2 produits du même exploitant | la connexion d'un second produit remplace celle du premier, sans erreur | `CLOUDSDK_CONFIG=<répertoire du produit> gcloud info --format="value(config.paths.global_config_dir)"` rend ce répertoire (rejoué le 18/10/2026) ; `docs.cloud.google.com/sdk/docs/configurations` (page du 2026-10-13, lue le 18/10/2026) |
 
 ### Serveurs MCP de lecture
 
@@ -339,7 +390,7 @@ Lecture : une étape par ligne, numérotée dans son intitulé et rangée dans l
   - Source : étude, M-8 ligne 1.
 - **Étape 2 — Créer le projet Cloud, activer les API, isoler la configuration.**
   - Qui : l'agent. Projet créé et 4 API activées à 08:02 le 17/10 (entrée 241 du journal de Produit-79, étude M-7).
-  - Geste : poser `CLOUDSDK_CONFIG=<répertoire du produit>` devant chaque commande `gcloud`, pour que la connexion d'un second produit du même exploitant n'écrase pas celle du premier.
+  - Geste : poser à l'utilisateur la question « locale à ce projet, ou pour tout le poste ? » (section « Connexion d'un CLI à session globale », TF-3044). S'il répond « locale », poser `CLOUDSDK_CONFIG=<répertoire du produit>` (chemin absolu, hors du dépôt) devant chaque commande `gcloud`, pour que la connexion d'un second produit du même exploitant n'écrase pas celle du premier.
   - Geste : `gcloud projects create <identifiant du projet>`. La commande employée par Produit-79 n'est pas au lot.
   - Geste : `gcloud services enable analyticsadmin.googleapis.com analyticsdata.googleapis.com searchconsole.googleapis.com --project=<projet>`, plus l'API Google Ads, que son README demande d'activer dans le projet (nom de service non relevé ici). Cela fait 4 API, comme chez Produit-79 ; la composition est déduite des sections GA4 et Search Console.
   - Résultat attendu : `gcloud services list --enabled --project=<projet>` nomme les API activées ; `gcloud info --format="value(config.paths.global_config_dir)"` rend le répertoire du produit (rejoué le 18/10/2026).
