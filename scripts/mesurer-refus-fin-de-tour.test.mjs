@@ -62,5 +62,21 @@ check("bornes — --depuis requis, option inconnue et date mal formée en exit 2
   if (minuitParis("2026-11-05") !== "2026-11-04T23:00:00.000Z" || minuitParis("2026-07-01") !== "2026-06-30T22:00:00.000Z") throw new Error(`minuit : ${minuitParis("2026-11-05")}, ${minuitParis("2026-07-01")}`);
 });
 
+check("taux (03/12/2026) — les fins de tour jugées de session font le dénominateur ; sous-agent, hors période et doublon n'y comptent pas", () => {
+  const Q = join(T, "projects", "c--dev-taux");
+  mkdirSync(join(Q, "s2", "subagents"), { recursive: true });
+  const fin = (uuid, ts) => JSON.stringify({ type: "system", subtype: "stop_hook_summary", uuid, timestamp: ts, hookCount: 6 });
+  writeFileSync(join(Q, "s2.jsonl"), [
+    fin("u1", "2026-11-06T10:00:01.000Z"), fin("u1", "2026-11-06T10:00:01.000Z"), fin("u2", "2026-11-06T12:00:00.000Z"),
+    fin("u3", "2026-11-07T12:00:00.000Z"), fin("u4", "2026-11-01T12:00:00.000Z"),
+    refus("k", "2026-11-06T10:00:00.000Z", "tour de travail (2 écriture(s))."),
+  ].join("\n") + "\n");
+  writeFileSync(join(Q, "s2", "subagents", "agent-1.jsonl"), fin("u5", "2026-11-06T12:00:00.000Z") + "\n");
+  const j = JSON.parse(executer(["--transcripts", Q, "--depuis", "2026-11-05", "--jusqu-au", "2026-11-12", "--json"]).sortie);
+  if (j.fins_de_tour_jugees !== 3 || j.taux_de_refus_pct !== 33.3) throw new Error(`fins ${j.fins_de_tour_jugees}, taux ${j.taux_de_refus_pct}`);
+  const vide = JSON.parse(jouer().sortie);
+  if (vide.fins_de_tour_jugees !== 0 || vide.taux_de_refus_pct !== null) throw new Error(`sans fin relevée : ${vide.fins_de_tour_jugees}, ${vide.taux_de_refus_pct}`);
+});
+
 console.log(`\nRecette mesurer-refus-fin-de-tour (TF-1947, A-1) : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

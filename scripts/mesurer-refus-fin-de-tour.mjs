@@ -70,6 +70,29 @@ export function relever(dossiers, depuisIso, jusquIso) {
   return [...refus.values()].sort((x, y) => x.ts.localeCompare(y.ts));
 }
 
+/**
+ * Les fins de tour jugées entre deux instants (fin exclue) : une ligne `system` de sous-type `stop_hook_summary` par
+ * passage des hooks Stop, refusé ou non, dans les transcriptions de SESSION (un sous-agent passe par SubagentStop, que
+ * le hook de restitution ne juge pas). Dénominateur du taux de refus (TF-1947, 03/12/2026) : un nombre de refus par
+ * semaine ne dit rien tant qu'on ignore combien de fins de tour ont été jugées.
+ */
+export function compterFinsDeTour(dossiers, depuisIso, jusquIso) {
+  const vues = new Set();
+  for (const d of dossiers) for (const { fichier, sous_agent } of transcriptions(d)) {
+    if (sous_agent) continue;
+    let texte; try { texte = readFileSync(fichier, "utf8"); } catch { continue; }
+    for (const ligne of texte.split("\n")) {
+      if (!ligne.includes('"stop_hook_summary"')) continue;
+      let r; try { r = JSON.parse(ligne); } catch { continue; }
+      if (r.subtype !== "stop_hook_summary") continue;
+      const ts = r.timestamp || "";
+      if (ts < depuisIso || ts >= jusquIso) continue;
+      vues.add(`${r.uuid || ""}|${ts}`);
+    }
+  }
+  return vues.size;
+}
+
 const compter = (liste, f) => liste.reduce((o, x) => { for (const k of [].concat(f(x))) o[k] = (o[k] || 0) + 1; return o; }, {});
 
 // Minuit, heure de Paris, d'une date AAAA-MM-JJ, en instant ISO.
@@ -105,9 +128,13 @@ export function executer(argv, env = process.env, maintenant = new Date()) {
   const dossiers = a.transcripts.length ? a.transcripts.map((d) => resolve(d)) : dossiersParDefaut(env);
   const refus = relever(dossiers, depuisIso, jusquIso);
   const parSemaine = Math.round((refus.length / jours) * 7 * 10) / 10;
+  const fins = compterFinsDeTour(dossiers, depuisIso, jusquIso);
+  const refusDeSession = refus.filter((x) => !x.sous_agent).length;
+  const taux = fins > 0 ? Math.round((refusDeSession / fins) * 1000) / 10 : null;
   const rapport = {
     outil: "mesurer-refus-fin-de-tour", depuis: depuisIso, jusqu_au: jusquIso, jours: Math.round(jours * 100) / 100,
     dossiers: dossiers.length, refus: refus.length, par_semaine: parSemaine, reference_par_semaine: a.reference,
+    fins_de_tour_jugees: fins, taux_de_refus_pct: taux,
     ecart_a_la_reference: Math.round((parSemaine - a.reference) * 10) / 10,
     par_forme: compter(refus, (x) => x.forme), par_jour: compter(refus, (x) => x.ts.slice(0, 10)),
     par_regle: compter(refus, (x) => x.regles), par_projet: compter(refus, (x) => x.projet),
@@ -118,6 +145,7 @@ export function executer(argv, env = process.env, maintenant = new Date()) {
   const lignes = [
     `Refus du hook de fin de tour du ${depuisIso} au ${jusquIso} (${rapport.jours} jours, ${dossiers.length} dossiers de projet) : ${refus.length}`,
     `Rythme : ${parSemaine} par 7 jours, contre ${a.reference} de référence (écart ${rapport.ecart_a_la_reference})`,
+    `Taux : ${taux === null ? "non mesurable (aucune fin de tour jugée relevée)" : `${taux} % des ${fins} fins de tour jugées en session (${refusDeSession} refus hors sous-agents)`}`,
     `Par forme : ${Object.entries(rapport.par_forme).map(([k, v]) => `${k} ${v}`).join(", ") || "aucun"}`,
     `Par jour (UTC) : ${Object.entries(rapport.par_jour).map(([k, v]) => `${k} ${v}`).join(", ") || "aucun"}`,
     `Dans des sous-agents : ${rapport.sous_agents}`,
