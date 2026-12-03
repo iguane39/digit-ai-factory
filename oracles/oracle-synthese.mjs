@@ -138,6 +138,10 @@
  *   S165 UNE DÉCISION DE DÉPENSE D'IA SE CHIFFRE PAR MODÈLE, PRIX SOURCÉ ET DATÉ, VOLUME MESURÉ ET SCÉNARIOS (22/11, TF-2773, RS-44 de Produit-12, gabarit 2.71.0 et suivants) : une décision dont
  *       « Pourquoi vous » porte `depense` et dont le texte parle d'IA et de coût nomme le modèle, son prix unitaire par million de tokens, la source et la date de ce prix, un volume mesuré par l'API
  *       (count_tokens) et une table de scénarios ; avertissante. Le fait : « 2 $/mois, ce n'est pas suffisant comme estimation » (prix et ratio de caractères par token faux, 3 et 15 au lieu de 2 et 10).
+ *   S178 UN CLIENT ABSENT DE LA TABLE DES NOMS INTERDITS, ÉCRIT AU LEDGER, SE POSE EN DÉCISION DANS LA RESTITUTION DU MÊME TOUR (03/12, TF-2349, récidive de la classe `anonymisation-portee-partielle`) : chez un produit,
+ *       une entrée de `forge\ledger.jsonl` posée depuis 14 jours au plus (`FORGE_CLIENT_HORS_TABLE_JOURS` la déplace pour la recette), hors types `retour`, `question_humain` et `reponse_humain`, qui dit un nom ou un client absent
+ *       de la table des pseudonymes ou des noms interdits, sans `question_humain` postérieure qui parle de pseudonyme, exige au bloc 3 une décision D-N qui propose le pseudonyme (`Client-X` ou `Produit-NN`) ;
+ *       avertissante ; SANS_OBJET hors produit, sans ledger ou sans signal. Le fait : le 28/09/2026, un client noté ainsi au ledger (seq 345) n'a été posé nulle part, et sa propale était introuvable le lendemain.
  *   S11 étendue (16/11, TF-2610, TF-2614) : « programmée, départ : <événement> » est un motif ; `hors_mandat` seul est refusé sous un mandat cité « jusqu'à épuisement » quand aucune dépendance n'est dite ;
  *   S115 UNE ACTION MANUELLE NE DONNE PAS EN COMMANDE CE QUE LA SESSION JOUE AILLEURS (09/11, TF-2304, loi n° 5, gabarit 2.65.0) : une action `manuelle_dev` ou `manuelle_utilisateur` dont la raison n'est pas un arbitrage
  *       (decision, depense, irreversible) porte une commande d'un outil de plateforme distante que la session joue (az, gh, aws, gcloud, kubectl, terraform, cmdlets Az et Graph ; pas git, node ni npm, souvent demandés pour un autre poste), la même figure ailleurs dans le texte, et aucune ligne qui la porte ne montre un code de retour d'échec ;
@@ -842,6 +846,48 @@ function retoursDuLedger(produit) {
   } catch { /* ledger absent : aucun retour lu */ }
   return seqs;
 }
+// ---- S178 (TF-2349, 03/12/2026) — LE SIGNAL D'UN CLIENT ABSENT DE LA TABLE DES NOMS INTERDITS, LU AU LEDGER DU PRODUIT --------------------------------------------------------------
+//
+// « Un nom que la table ne contient pas ne se détecte par aucun oracle » reste vrai du NOM ; il ne l'est pas de la SESSION qui le rencontre : le 28/09/2026 elle l'a écrit elle-même au ledger
+// du produit, deux fois (« nom absent de la table des pseudonymes », seq 345, puis « nom absent de la table des noms interdits », seq 433), et le signal est un FAIT DE LEDGER, pas un nom.
+// Mesuré le 03/12/2026 sur les 32 ledgers du poste (`forge/ledger.jsonl` des produits du poste, au niveau de c:\dev comme sous le dossier d'un client, 16 374 entrées, lecture seule) : le motif ci-dessous touche 5 entrées d'UN SEUL
+// produit, toutes de la même classe : les deux rencontres de l'incident (seq 345 et 433, types `retour_humain`, retenues), le retour seq 434 qui le raconte à la factory et deux retours (seq 370 et 409)
+// qui disent que la table ne connaît pas un nom d'employeur de CV (écartés par leur type : ils racontent, ils ne rencontrent pas) ; 0 entrée hors de la classe. Le motif plus large « le client » touche
+// 36 entrées et n'est pas retenu : il dit un rôle, pas une absence de la table.
+const CLIENT_HORS_TABLE_178 = uni(new RegExp([
+  String.raw`\b(?:nom|noms|client|clients)\b[^.;\n"]{0,100}?\b(?:absent|absents|absente|absentes|inconnu|inconnus|inconnue|inconnues|hors)\b[^.;\n"]{0,40}?\b(?:table|tables|canal)\b[^.;\n"]{0,40}?\b(?:pseudonymes?|noms\s+interdits?)\b`,
+  String.raw`\btables?\s+des\s+(?:pseudonymes|noms\s+interdits)\s+ne\s+(?:contient|conna[iî]t|porte)\s+pas\b`,
+].join("|"), "i"));
+// Le retour à la factory (`retour`, `rectification_retour`) RACONTE un cas : il n'est pas la rencontre. Une `question_humain` ou une `reponse_humain` est la décision elle-même, jamais le signal.
+const TYPES_HORS_SIGNAL_178 = new Set(["retour", "rectification_retour", "question_humain", "reponse_humain"]);
+function chainesDe178(v, sortie = []) {
+  if (typeof v === "string") sortie.push(v);
+  else if (Array.isArray(v)) v.forEach((x) => chainesDe178(x, sortie));
+  else if (v && typeof v === "object") Object.values(v).forEach((x) => chainesDe178(x, sortie));
+  return sortie;
+}
+/**
+ * Les entrées du ledger courant d'un produit qui disent avoir rencontré un client absent de la table des noms interdits, posées depuis `jours` jours au plus, sans qu'une `question_humain`
+ * qui parle de pseudonyme les suive (la décision est alors posée : S93 en rappelle l'attente). Ledger absent, illisible ou sans signal : liste vide.
+ */
+function clientsHorsTable(produit, { maintenant = Date.now(), jours = 14 } = {}) {
+  const f = join(produit, "forge", "ledger.jsonl");
+  if (!existsSync(f)) return { existe: false, signaux: [] };
+  const signaux = []; const posees = [];
+  try {
+    readFileSync(f, "utf8").split(/\r?\n/).forEach((l, i) => {
+      if (!l.trim()) return;
+      let e; try { e = JSON.parse(l); } catch { return; }
+      if (!e || typeof e !== "object") return;
+      if (e.type === "question_humain" && /pseudonym/i.test(JSON.stringify(e))) { posees.push(i); return; }
+      if (TYPES_HORS_SIGNAL_178.has(e.type)) return;
+      const t = Date.parse(e.ts);
+      if (!Number.isFinite(t) || maintenant - t > jours * 86400000) return;
+      if (chainesDe178(e).some((c) => CLIENT_HORS_TABLE_178.test(c))) signaux.push({ i, seq: e.seq, ts: e.ts, type: e.type });
+    });
+  } catch { return { existe: true, signaux: [] }; }
+  return { existe: true, signaux: signaux.filter((s) => !posees.some((p) => p >= s.i)) };
+}
 const CORRECTION_DU_TOUR = uni(new RegExp([
   String.raw`correction d['’](?:une|la|ma) (?:restitution|r[ée]ponse|synth[èe]se|fiche) pr[ée]c[ée]dente`,
   String.raw`\b(?:la|cette|ma|une) (?:recommandation|d[ée]cision|affirmation|conclusion|analyse)\b[^.\n|]{0,60}\b(?:est|a [ée]t[ée]|[ée]tait) (?:retir[ée]e|fausse|erron[ée]e)\b`,
@@ -1433,6 +1479,35 @@ function juger(texte, cheminJuge = null) {
         + `${manquantes93.length > 5 ? ` (+${manquantes93.length - 5})` : ""}. Rappelle chacune en une ligne au bloc 3, dans la forme que S4 lit comme un rappel, sans option ni question : « ${manquantes93[0].n} : <son sujet, trois mots au moins>, posée le ${horodate93(manquantes93[0].ts)}, inchangée » (TF-2266 : la forme « > **D-N — <la question ?>** posée le <jour>, sans réponse » était refusée par S4), ou écris qu'elle est répondue `
         + (produit93 ? "et consigne la réponse au ledger (`reponse_humain`, avec son numéro)." : "et la réponse du porteur se consigne seule au registre quand il colle sa lettre au numéro (« 223a », `hook-lexique.mjs`).")
         + " Le 03/11/2026, D-48 restée sans rappel a laissé des ressources facturées deux jours (TF-2214).");
+    }
+  }
+  // S178 (TF-2349, 03/12/2026) — UN CLIENT ABSENT DE LA TABLE DES NOMS INTERDITS, ÉCRIT AU LEDGER, SE POSE EN DÉCISION DANS LA RESTITUTION DU MÊME TOUR. LE FAIT : le 28/09/2026, la session d'une propale
+  // a écrit au ledger du produit « nom absent de la table des pseudonymes » (seq 345), puis a écrit « le client » partout ; le 29/09, la propale était introuvable par nom comme par pseudonyme (seq 433). La règle
+  // existait au gabarit depuis le 10/11 (« Un client absent de la table des noms interdits se pose en décision, avec son pseudonyme proposé ») et la clôture attendait une barrière : 23 récidives de la classe
+  // `anonymisation-portee-partielle`, et « non mécanisable » écrit le 16/11. Le signal est mécanisable par la session elle-même (voir `clientsHorsTable`). LA RÈGLE : chez un produit, une entrée du ledger posée depuis
+  // 14 jours au plus, d'un type autre que `retour`, `question_humain` ou `reponse_humain`, qui dit un nom ou un client absent (inconnu, hors) de la table des pseudonymes ou des noms interdits, sans `question_humain`
+  // postérieure qui parle de pseudonyme, exige au bloc 3 une décision D-N qui propose le pseudonyme (`Client-X` ou `Produit-NN`) ; sinon AVERT, le constat nomme l'entrée et la décision à écrire.
+  // AVERTISSANTE à son entrée (règle neuve) : le passage en blocage (`BLOQUANTES_DATEES`) est une décision de l'humain après mesure. NON JUGÉ : un nom absent de la table que la session n'a écrit nulle part au
+  // ledger (le cas où elle l'a tu reste invisible) ; que le pseudonyme proposé soit libre ou bien formé ; l'inscription au canal confidentiel après accord (bloc 8, `auto_ia`) ; une entrée plus ancienne que 14 jours.
+  {
+    const produit178 = produitDuJuge(cheminJuge);
+    if (!produit178) findings.push({ regle: "S178", statut: "SANS_OBJET", message: "hors d'un produit (aucun forge/retours/ en remontant depuis le fichier jugé ou --racine) : pas de ledger où lire un client absent de la table des noms interdits" });
+    else {
+      const jours178 = Number(process.env.FORGE_CLIENT_HORS_TABLE_JOURS) > 0 ? Number(process.env.FORGE_CLIENT_HORS_TABLE_JOURS) : 14;
+      const { existe: existe178, signaux: signaux178 } = clientsHorsTable(produit178, { jours: jours178 });
+      if (!existe178) findings.push({ regle: "S178", statut: "SANS_OBJET", message: "forge\\ledger.jsonl absent chez ce produit : aucun client absent de la table des noms interdits n'y est écrit" });
+      else if (!signaux178.length) findings.push({ regle: "S178", statut: "SANS_OBJET", message: `aucune entrée du ledger posée depuis ${jours178} jours ne dit un client absent de la table des noms interdits (ou la décision qui propose son pseudonyme est déjà posée au ledger)` });
+      else {
+        const b3_178 = bloc(texte, BLOCS[2][0]) || "";
+        const posee178 = b3_178.split(/(?=^[ \t>*#|-]*D-\d{1,4}\b)/m).filter((s) => /^[ \t>*#|-]*D-\d{1,4}\b/.test(s))
+          .some((s) => /pseudonym/i.test(s) && /(?<![\p{L}\p{N}-])(?:Client-[A-Z]{1,2}|Produit-\d{2,3})(?![\p{L}\p{N}-])/u.test(s));
+        const cite178 = signaux178.slice(0, 3).map((s) => `${s.type || "entrée"}${s.seq != null ? ` seq ${s.seq}` : ""} du ${String(s.ts).slice(0, 10)}`).join(" ; ");
+        if (posee178) ok("S178", `${signaux178.length} entrée(s) du ledger disent un client absent de la table des noms interdits (${cite178}), et le bloc 3 pose la décision qui propose son pseudonyme`);
+        else findings.push({ regle: "S178", statut: "AVERT", message: `${signaux178.length} entrée(s) du ledger du produit disent un client absent de la table des noms interdits (${cite178}${signaux178.length > 3 ? ` ; +${signaux178.length - 3}` : ""}), `
+          + "et le bloc 3 ne pose aucune décision qui propose son pseudonyme. Écris au bloc 3 une décision D-N, du format A ou B, dont la question et la recommandation portent le mot « pseudonyme » et le pseudonyme proposé (`Client-X` ou `Produit-NN`, avec la ligne à inscrire à la table) ; "
+          + "au bloc 8, l'inscription au canal confidentiel part en `auto_ia` après l'accord, et tant que l'accord manque les fichiers suivis disent « le client », jamais son nom. "
+          + "Le 28/09/2026, un client noté ainsi au ledger n'a été posé nulle part : la propale était introuvable par nom comme par pseudonyme le lendemain (TF-2349). Ce nom ne se lit dans aucun fichier : la session seule sait qu'elle l'a rencontré." });
+      }
     }
   }
   // S94 (TF-2191, 06/11/2026, gabarit 2.63.0) — UN LIVRABLE DÉJÀ LIÉ « LIVRÉ » ET RÉÉCRIT PREND L'INDICE SUIVANT. LE FAIT : l'étude 20261105b, liée « Livré » dans une restitution, a été réécrite
@@ -8128,6 +8203,84 @@ Aucun écart : la demande a été suivie à la lettre.
     if (constat177(sans177).statut !== "SANS_OBJET") casse.push("S177 (TF-2963) : une action humaine qui ne crée aucun identifiant est jugée : " + String(constat177(sans177).statut).slice(0, 80));
     if (constat177(auto177).statut !== "SANS_OBJET") casse.push("S177 (TF-2963) : une action `auto_ia` n'est pas une action laissée à l'humain, la règle ne la juge pas : " + String(constat177(auto177).statut).slice(0, 80));
   }
+  // 03/12 — S178, UN CLIENT ABSENT DE LA TABLE DES NOMS INTERDITS, ÉCRIT AU LEDGER, SE POSE EN DÉCISION DANS LA RESTITUTION DU MÊME TOUR (TF-2349), DANS SES SENS. Le rouge est le cas du 28/09 : le ledger du produit
+  // porte « nom absent de la table des pseudonymes » (un client fictif : aucun nom réel ne vit dans ce fichier public) et la restitution ne pose aucune décision de pseudonyme. (a) Rouge : AVERT, le constat nomme l'entrée,
+  // le pseudonyme et le bloc 3 ; la restitution reste au verdict PASS (avertissante). (b) Le MÊME cas, la décision D-12 qui propose `Client-X` au bloc 3 (le remède joué) : PASS, et la restitution passe en entier (exit 0).
+  // (c) La seconde formulation relevée (« nom du client absent de la table des noms interdits », seq 433) et « table des pseudonymes ne connaît pas » : AVERT. (d) La décision déjà posée au ledger (`question_humain`
+  // qui parle de pseudonyme, postérieure) : SANS_OBJET. (e) Une entrée de plus de 14 jours : SANS_OBJET. (f) Le retour à la factory qui raconte le cas (`retour`) et l'emploi du seul mot « client » : SANS_OBJET.
+  // (g) Une décision D-N au bloc 3 qui ne propose aucun pseudonyme : AVERT. (h) Hors produit : SANS_OBJET. Jamais FAIL : la règle est avertissante.
+  if (veut(178, 2349)) {
+    const base178 = mkdtempSync(join(tmpdir(), "s178-"));
+    const il178 = (jours) => new Date(Date.now() - jours * 86400000).toISOString();
+    const produit178 = (nom, entrees) => {
+      const p = join(base178, nom); mkdirSync(join(p, "forge", "retours"), { recursive: true }); mkdirSync(join(p, "output"), { recursive: true });
+      writeFileSync(join(p, "forge", "ledger.jsonl"), entrees.map((e) => JSON.stringify(e)).join(nl) + nl, "utf8"); return p;
+    };
+    const jouer178 = (p, nom, contenu) => { const f = join(dir, nom); writeFileSync(f, contenu, "utf8"); return spawnSync(process.execPath, [moi, f, ...(p ? ["--racine", p] : [])], { encoding: "utf8" }); };
+    const constat178 = (r) => { try { return (JSON.parse(r.stdout).findings || []).find((f) => f.regle === "S178") || {}; } catch { return {}; } };
+    const echecs178 = (r) => { try { return (JSON.parse(r.stdout).findings || []).filter((f) => f.statut === "FAIL").map((f) => `${f.regle} (${String(f.message || "").slice(0, 120)})`).join(" ; ") || "aucune"; } catch { return "sortie illisible : " + String(r.stdout || r.stderr || "").slice(0, 200); } };
+    const RENCONTRE178 = (jours = 1, texte = "Demande : propale pour le client du chatbot documentaire (propale archivée sous input/10-Propales/, nom absent de la table des pseudonymes) ; cadrage en 4 réponses") =>
+      ({ seq: 3, ts: il178(jours), type: "retour_humain", etape: "cadrage de la propale", message: texte });
+    const DEMARRAGE178 = { seq: 1, ts: il178(3), type: "run_open", run: "20261203-essai" };
+    const DECISION178 = [
+      "> **D-12 — Quel pseudonyme donne-t-on au client de la propale, absent de la table des noms interdits ?**",
+      ">",
+      "> - **De quoi s'agit-il** : le client du chatbot documentaire que le ledger du produit note « nom absent de la table des pseudonymes » (retour_humain seq 3) ; aucun pseudonyme ne le désigne dans les fichiers suivis.",
+      "> - **Le problème** : tant qu'il n'en a pas, les fichiers disent « le client » et la propale ne se retrouve ni par son nom ni par un pseudonyme.",
+      "> - **Pourquoi vous** : `doctrine` — la table des noms interdits est une règle de confidentialité qui vous revient.",
+      "> - **Recommandation : (a)**, le prochain pseudonyme libre. Source consultée : `tables/noms-interdits.json`, structure seule.",
+      "",
+      "| Option | Ce qui se passe | Coût | Retour arrière |",
+      "|---|---|---|---|",
+      "| (a) `Client-X` | La session inscrit la ligne `Client-X` au canal après votre accord | Faible × court | Possible, par une autre ligne |",
+      "| (b) Un autre pseudonyme | Vous le donnez, la session l'inscrit | Faible × court | Possible, par une autre ligne |",
+      "",
+      "> **Sans réponse** : (a) n'est pas inscrit, les fichiers suivis continuent de dire « le client ».",
+    ].join(nl);
+    const SANS_PSEUDONYME178 = DECISION178.replace(/pseudonymes?/g, "libellé").replace(/`Client-X`/g, "`Libellé 1`").replace(/La session inscrit la ligne `Libellé 1`/, "La session range");
+    const verte178 = verte + "- Remontée à la factory : rien à remonter." + nl;   // chez un produit, S48 exige la ligne de remontée
+    const avec178 = (decision) => verte178.replace(/## 3\. Décisions attendues[\s\S]*?(?=## 4\.)/, `## 3. Décisions attendues${nl}${nl}${decision}${nl}${nl}`);
+    const pRouge = produit178("s178-rouge", [DEMARRAGE178, RENCONTRE178()]);
+    const pSeconde = produit178("s178-seconde-formulation", [DEMARRAGE178, RENCONTRE178(1, "Question du 29/09 : où est la propale du client (nom du client absent de la table des noms interdits, jamais écrit dans un fichier suivi)")]);
+    const pConnait = produit178("s178-ne-connait-pas", [DEMARRAGE178, RENCONTRE178(1, "la table des pseudonymes ne connaît pas ce client")]);
+    const pPosee = produit178("s178-deja-posee", [DEMARRAGE178, RENCONTRE178(2), { seq: 4, ts: il178(1), type: "question_humain", decisions_posees: { "D-12": "Quel pseudonyme donne-t-on au client de la propale ?" }, reservee_par: "reserver-decision.mjs" }]);
+    const pAncienne = produit178("s178-ancienne", [DEMARRAGE178, RENCONTRE178(20)]);
+    const pRetour = produit178("s178-retour-et-client", [DEMARRAGE178,
+      { seq: 2, ts: il178(1), type: "retour", destinataire: "digit-ai-factory", texte: "Un client absent de la table des noms interdits ne devient ni décision ni action chez le producteur" },
+      { seq: 3, ts: il178(1), type: "retour_humain", message: "le client demande une version en anglais ; la table des noms interdits est à jour" }]);
+    const pAutreQuestion = produit178("s178-question-sans-pseudonyme", [DEMARRAGE178, RENCONTRE178(2), { seq: 4, ts: il178(1), type: "question_humain", decisions_posees: { "D-9": "Publie-t-on la version ?" } }]);
+    const rRouge = jouer178(pRouge, "s178-rouge.md", verte178);
+    const rRemede = jouer178(pRouge, "s178-remede.md", avec178(DECISION178));
+    const rSeconde = jouer178(pSeconde, "s178-seconde.md", verte178);
+    const rConnait = jouer178(pConnait, "s178-ne-connait-pas.md", verte178);
+    const rPosee = jouer178(pPosee, "s178-deja-posee.md", verte178);
+    const rAncienne = jouer178(pAncienne, "s178-ancienne.md", verte178);
+    const rRetour = jouer178(pRetour, "s178-retour-et-client.md", verte178);
+    const rSansPseudo = jouer178(pRouge, "s178-decision-sans-pseudonyme.md", avec178(SANS_PSEUDONYME178));
+    const rAutreQuestion = jouer178(pAutreQuestion, "s178-question-sans-pseudonyme.md", verte178);
+    const rHors = jouer178(null, "s178-hors-produit.md", verte178);
+    if (avec178(DECISION178) === verte178) casse.push("S178 (TF-2349) : l'ancre « Décisions attendues » n'a pas été trouvée — le cas ne prouve plus rien");
+    if (SANS_PSEUDONYME178 === DECISION178 || /pseudonym/i.test(SANS_PSEUDONYME178) || /Client-X/.test(SANS_PSEUDONYME178)) casse.push("S178 (TF-2349) : la décision sans pseudonyme porte encore le mot ou l'identifiant — le cas ne prouve plus rien");
+    for (const [r, statut, quoi] of [
+      [rRouge, "AVERT", "le cas du 28/09 (le ledger dit « nom absent de la table des pseudonymes », la restitution ne pose rien) passe"],
+      [rRemede, "PASS", "la décision D-12 qui propose `Client-X` au bloc 3 (le remède joué) est accusée"],
+      [rSeconde, "AVERT", "la seconde formulation relevée (« nom du client absent de la table des noms interdits », seq 433) passe"],
+      [rConnait, "AVERT", "« la table des pseudonymes ne connaît pas ce client » passe"],
+      [rPosee, "SANS_OBJET", "une décision de pseudonyme déjà posée au ledger (question_humain postérieure) est reprochée une seconde fois"],
+      [rAncienne, "SANS_OBJET", "une entrée de 20 jours, hors de la fenêtre de 14 jours, est jugée"],
+      [rRetour, "SANS_OBJET", "le retour à la factory qui raconte le cas, ou le seul mot « client », est pris pour la rencontre"],
+      [rSansPseudo, "AVERT", "une décision D-N au bloc 3 qui ne propose aucun pseudonyme tient lieu de la décision attendue"],
+      [rAutreQuestion, "AVERT", "une question_humain qui ne parle pas de pseudonyme tient lieu de la décision attendue"],
+      [rHors, "SANS_OBJET", "hors d'un produit, S178 le dit à voix haute"],
+    ]) if (constat178(r).statut !== statut)
+      casse.push(`S178 (TF-2349) : ${quoi} — attendu ${statut} : ` + String(constat178(r).statut + " " + (constat178(r).message || "sortie illisible")).slice(0, 240));
+    for (const [r, quoi] of [[rRouge, "le cas du 28/09"], [rSeconde, "la seconde formulation"]]) {
+      if (r.status !== 0) casse.push(`S178 (TF-2349) : ${quoi} est avertissant, jamais un refus (verdict PASS, exit 0) : exit ${r.status}, règles en échec : ${echecs178(r)}`);
+    }
+    if (!/retour_humain seq 3/.test(constat178(rRouge).message || "") || !/pseudonyme/.test(constat178(rRouge).message || "") || !/bloc 3/.test(constat178(rRouge).message || "") || !/Client-X/.test(constat178(rRouge).message || "") || !/TF-2349/.test(constat178(rRouge).message || ""))
+      casse.push("S178 (TF-2349) : le constat doit nommer l'entrée du ledger (retour_humain seq 3), le bloc 3, le pseudonyme et son identifiant : " + String(constat178(rRouge).message || "").slice(0, 300));
+    if (rRemede.status !== 0) casse.push("S178 (TF-2349) : la restitution qui joue le remède (la décision D-12 de pseudonyme au bloc 3) doit passer en entier (exit 0) : exit " + rRemede.status + ", règles en échec : " + echecs178(rRemede));
+  }
   // 01/12 — S176, « REMONTÉE AU PROJET COMMUN » ADMISE, JUGÉE AU PLUS EN AVERTISSEMENT (TF-2950), DANS SES SENS. Les fixtures vivent sous un faux parc (FORGE_ROOT) : un client `_ClientFictif` qui porte
   // CONVENTIONS-CLIENT.md, un produit dessous, un produit sous un client sans projet commun. (a) Produit à projet commun, ligne « rien à remonter » : PASS. (b) Ligne qui nomme un fichier remis : PASS. (c) Ligne qui ne
   // tranche pas : AVERT. (d) Pas de ligne : SANS_OBJET, la ligne n'est pas exigée. (e) Produit sans projet commun : SANS_OBJET. (f) Hors produit : SANS_OBJET. Jamais FAIL, jamais un refus.
@@ -8713,6 +8866,7 @@ console.log(JSON.stringify({
     "S84 (TF-1938) ne juge que sur les relevés que le hook lui passe : joué seul sur un fichier, il rend SANS_OBJET. Un relevé est une sortie qui MONTRE l'heure courante ; une heure relevée puis mal recopiée, ou une heure lue dans un tour antérieur et reprise, n'est pas distinguée d'une heure juste quand le tour porte au moins un relevé",
     "S85 et S86 (26/10/2026, T4, TF-1949) jugent la PRÉSENCE des livrables que la carte exige des forges mobilisées à la DERNIÈRE ligne de `forge/mobilisation.jsonl` : que cette ligne soit celle de la demande livrée, que le livrable présent soit à jour, complet ou juste, et une livraison que le bloc 0 et le verdict taisent ne sont pas jugés ; un chemin de livrable marqué `etabli: false` dans la carte est une convention posée par elle",
     "S87 (29/10/2026, TF-1973 et TF-2016) : ici seule l'EXEMPTION de la ligne « Livré : » à S9 est jouée, et elle exige un lien Markdown sur la ligne ou dans les puces dessous ; que le livrable existe, qu'il ait été écrit dans le tour et que le lien mène au fichier ne sont pas jugés. La PRÉSENCE de la ligne se juge au hook de fin de tour, qui lit les écritures du tour dans la transcription",
+    "S178 (03/12/2026, TF-2349) ne lit que ce que la session a écrit au ledger du produit : un nom absent de la table qu'elle n'a écrit nulle part (le cas où elle le tait, ou le dit autrement que « absent / inconnu / hors » de « la table des pseudonymes / des noms interdits ») reste invisible, et aucun oracle ne voit un nom que la table ne contient pas. Elle ne juge pas que le pseudonyme proposé soit libre ni bien formé, ni que l'inscription au canal confidentiel suive l'accord (bloc 8), ni une entrée plus ancienne que 14 jours, ni un retour à la factory (`retour`) qui raconte le cas",
     "S93 (06/11/2026, TF-2214) rappelle au bloc 3 les décisions posées au ledger d'un produit depuis 14 jours sans réponse nommée. Elle ne juge pas une réponse que le produit n'a pas consignée avec son numéro (elle compte comme absente), une décision plus ancienne, le pilot (son registre `decisions\\REGISTRE.jsonl` ne consigne que des réservations de numéro, jamais une réponse : vérifié le 09/11/2026 sur ses 184 lignes ; la réponse d'une D-N du pilot ne vit que dans le champ `decideur` des événements de `todo\\TODO.jsonl` — 83 des 119 décisions posées depuis le 26/10/2026 — et dans les transcriptions non versionnées des deux profils du poste — 92 sur 119, 106 par l'une ou l'autre ; relevé du 09/11/2026 par `numerosDeDecision`, sans relecture à la main : sur les 36 décisions sans réponse au registre des tâches, 23 en avaient une dans une transcription, donc un rappel lu au seul registre des tâches se tromperait 23 fois sur 36), ni que le rappel dise la bonne question",
     "S115 (09/11/2026, TF-2304) compare, dans le seul texte de la restitution, la commande d'une action manuelle (hors arbitrage) à celles que le reste du texte donne : une commande lancée dans le tour et jamais citée, un geste donné en prose sans commande, une approbation groupée posée avant l'exécution, et la vérité d'un code de retour cité ne sont pas jugés. Deux commandes qui ne diffèrent que par leur premier argument (une branche, un nom de ressource) ne sont pas la même commande",
     "S68 pour les droits (09/11/2026, TF-2302) ne voit une absence de droit que dans un paragraphe qui cite `az role assignment list` ou se dit lu sur des attributions « directes » : un relevé d'un autre outil qui ne le dit pas n'est pas jugé, et l'héritage de groupe n'est que cité, jamais vérifié. S48 pour le défaut constaté sur soi (TF-2305) ne lit que ce que le tour écrit à la première personne : un défaut que la session connaît et n'écrit pas reste invisible, comme le motif de `--prejuger` dont le lot cité (TF-2303) n'est pas vérifié",
