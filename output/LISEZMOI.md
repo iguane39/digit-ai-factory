@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 793 livrable(s) courant(s), 9 archivé(s), 7 famille(s).
+**État** : 794 livrable(s) courant(s), 9 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -792,6 +792,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Restes de campagne corriges et largeur des gabarits - 20261103b.md | 20261103b | 10.4 Ko | `04-plans/Digit-AI - Synthese Mandat - Restes de campagne corriges et largeur des gabarits - 20261103b.md` |
 | Digit-AI - Synthese Mandat - Retours et sujets du poste traites - 20261014b.md | 20261014b | 12.2 Ko | `04-plans/Digit-AI - Synthese Mandat - Retours et sujets du poste traites - 20261014b.md` |
 | Digit-AI - Synthese Mandat - Retours et TODOs du 03-12 - 20261203a.md | 20261203a | 14.1 Ko | `04-plans/Digit-AI - Synthese Mandat - Retours et TODOs du 03-12 - 20261203a.md` |
+| Digit-AI - Synthese Mandat - Retours et TODOs du 03-12 seconde passe - 20261203b.md | 20261203b | 10.4 Ko | `04-plans/Digit-AI - Synthese Mandat - Retours et TODOs du 03-12 seconde passe - 20261203b.md` |
 | Digit-AI - Synthese Mandat - Retours et TODOs du 04-11 - 20261104a.md | 20261104a | 17.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Retours et TODOs du 04-11 - 20261104a.md` |
 | Digit-AI - Synthese Mandat - Retours et TODOs du 05-11 - 20261105d.md | 20261105d | 11.3 Ko | `04-plans/Digit-AI - Synthese Mandat - Retours et TODOs du 05-11 - 20261105d.md` |
 | Digit-AI - Synthese Mandat - Retours et TODOs du 06-11 - 20261106a.md | 20261106a | 9.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Retours et TODOs du 06-11 - 20261106a.md` |
