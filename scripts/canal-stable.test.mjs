@@ -106,11 +106,15 @@ try {
   att(lancer("ecriture").marque === "dev", "4 : un hook absent de la version doit retomber sur l'arbre de travail");
 
   // 5. version suivante, puis version incomplète ------------------------------------------------------------
+  // Une forge qui n'a pas bougé porte les deux tags sur le même commit : le 04/12/2026, `describe --exact-match` y rendait
+  // le plus ancien, et le tirage de stable-20261203a a été refusé pour 9 forges inchangées depuis stable-20261201a.
   for (const d of depots) {
     const rep = join(src, d.nom);
-    writeFileSync(join(rep, "v2.txt"), "2\n");
-    git(["-c", "user.email=r@e", "-c", "user.name=recette", "add", "-A"], rep);
-    git(["-c", "user.email=r@e", "-c", "user.name=recette", "commit", "-q", "-m", "v2"], rep);
+    if (d.nom !== "digit-ai-forge-websec") {
+      writeFileSync(join(rep, "v2.txt"), "2\n");
+      git(["-c", "user.email=r@e", "-c", "user.name=recette", "add", "-A"], rep);
+      git(["-c", "user.email=r@e", "-c", "user.name=recette", "commit", "-q", "-m", "v2"], rep);
+    }
     git(["tag", "stable-20261201b"], rep);
   }
   const m2 = canal(poste, src, "--mettre-a-jour");

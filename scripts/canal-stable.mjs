@@ -62,8 +62,10 @@ export function verifierVersion(parc, version) {
   for (const d of depotsDuParc()) {
     const rep = join(parc, d.nom);
     if (!existsSync(join(rep, d.preuve))) { defauts.push(`${d.nom} : preuve absente (${d.preuve})`); continue; }
-    const tag = git(["describe", "--tags", "--exact-match", "HEAD"], rep);
-    if (tag.status !== 0 || tag.out !== version) defauts.push(`${d.nom} : HEAD n'est pas au tag ${version} (${tag.out || tag.err.slice(0, 80)})`);
+    // Tous les tags du commit, pas le premier : une forge inchangée porte deux versions sur le même commit, et
+    // `describe --exact-match` rendait la plus ancienne (tirage de stable-20261203a refusé le 04/12/2026).
+    const tags = git(["tag", "--points-at", "HEAD"], rep);
+    if (tags.status !== 0 || !tags.out.split(/\r?\n/).includes(version)) defauts.push(`${d.nom} : HEAD n'est pas au tag ${version} (${tags.out.replace(/\r?\n/g, ", ") || tags.err.slice(0, 80) || "aucun tag"})`);
     const st = git(["status", "--porcelain"], rep);
     if (st.out) defauts.push(`${d.nom} : ${st.out.split(/\r?\n/).length} fichier(s) modifié(s) dans la version`);
     shas[d.nom] = git(["rev-parse", "HEAD"], rep).out;
