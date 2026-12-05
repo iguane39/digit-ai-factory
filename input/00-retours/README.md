@@ -90,6 +90,12 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `digit-ai-marketing - RETOURS - 20261201b.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
 | `digit-ai-marketing - RETOURS - 20261201c.md` | fichier | 1,8 Ko | Retours forges — digit-ai-marketing — 20261201c |
 | `digit-ai-marketing - RETOURS - 20261201c.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261203a.md` | fichier | 1,9 Ko | Retours forges — digit-ai-marketing — 20261203a |
+| `digit-ai-marketing - RETOURS - 20261203a.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261203b.md` | fichier | 1,9 Ko | Retours forges — digit-ai-marketing — 20261203b |
+| `digit-ai-marketing - RETOURS - 20261203b.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261203c.md` | fichier | 1,9 Ko | Retours forges — digit-ai-marketing — 20261203c |
+| `digit-ai-marketing - RETOURS - 20261203c.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
 | `factory-digit-ai-fr - RETOURS - 20261114a.md` | fichier | 2,9 Ko | Retours forges — factory-digit-ai-fr — 20261114a |
 | `factory-digit-ai-fr - RETOURS - 20261114a.tf.jsonl` | fichier | 1,5 Ko | 1 ligne(s) JSONL |
 | `factory-digit-ai-fr - RETOURS - 20261114b.md` | fichier | 3,4 Ko | Retours forges — factory-digit-ai-fr — 20261114b |
@@ -330,6 +336,16 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-12 - RETOURS - 20261201e.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
 | `Produit-12 - RETOURS - 20261202a.md` | fichier | 3,9 Ko | Retours forges — Produit-12 — 20261202a |
 | `Produit-12 - RETOURS - 20261202a.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `Produit-12 - RETOURS - 20261203a.md` | fichier | 3,9 Ko | Retours forges — Produit-12 — 20261203a |
+| `Produit-12 - RETOURS - 20261203a.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `Produit-12 - RETOURS - 20261203b.md` | fichier | 2,9 Ko | Retours forges — Produit-12 — 20261203b |
+| `Produit-12 - RETOURS - 20261203b.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `Produit-12 - RETOURS - 20261203c.md` | fichier | 2,6 Ko | Retours forges — Produit-12 — 20261203c |
+| `Produit-12 - RETOURS - 20261203c.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `Produit-12 - RETOURS - 20261203d.md` | fichier | 4,5 Ko | Retours forges — Produit-12 — 20261203d |
+| `Produit-12 - RETOURS - 20261203d.tf.jsonl` | fichier | 1,0 Ko | 1 ligne(s) JSONL |
+| `Produit-12 - RETOURS - 20261204a.md` | fichier | 3,5 Ko | Retours forges — Produit-12 — 20261204a |
+| `Produit-12 - RETOURS - 20261204a.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
 | `Produit-61 - RETOURS - 20261123a.md` | fichier | 4,6 Ko | Retours forges — Produit-61 — 20261123a |
 | `Produit-61 - RETOURS - 20261123a.tf.jsonl` | fichier | 1,2 Ko | 1 ligne(s) JSONL |
 | `Produit-64 - RETOURS - 20261020a.md` | fichier | 5,9 Ko | Lot de retours — Produit-64 → digit-ai-factory (garde R-62, `oracles/hook-identite-sortant |
@@ -626,6 +642,8 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-82 - RETOURS - 20261202e.tf.jsonl` | fichier | 1,2 Ko | 1 ligne(s) JSONL |
 | `Produit-82 - RETOURS - 20261203a.md` | fichier | 2,5 Ko | Retours forges — Produit-82 — 20261203a |
 | `Produit-82 - RETOURS - 20261203a.tf.jsonl` | fichier | 1,2 Ko | 1 ligne(s) JSONL |
+| `Produit-82 - RETOURS - 20261205a.md` | fichier | 2,5 Ko | Retours forges — Produit-82 — 20261205a |
+| `Produit-82 - RETOURS - 20261205a.tf.jsonl` | fichier | 951 o | 1 ligne(s) JSONL |
 | `Produit-84 - RETOURS - 20261016a - PJ - oracle-format-a4.py` | fichier | 2,4 Ko | PY |
 | `Produit-84 - RETOURS - 20261016a.md` | fichier | 6,3 Ko | Retours forges — Produit-84 — 20261016a |
 | `Produit-84 - RETOURS - 20261016a.tf.jsonl` | fichier | 2,3 Ko | 2 ligne(s) JSONL |
@@ -871,4 +889,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-90 - RETOURS - 20261203a.md` | fichier | 5,4 Ko | Retours forges — Produit-90 — 20261203a |
 | `Produit-90 - RETOURS - 20261203a.tf.jsonl` | fichier | 1,9 Ko | 1 ligne(s) JSONL |
 
-_852 fichier(s), 2 sous-dossier(s)_
+_870 fichier(s), 2 sous-dossier(s)_
