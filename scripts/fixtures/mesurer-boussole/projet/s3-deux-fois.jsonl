@@ -1,0 +1,6 @@
+{"type":"user","message":{"role":"user","content":"Premier message de la session."}}
+{"type":"assistant","message":{"id":"c1","role":"assistant","content":[{"type":"text","text":"Bonjour. Je lis le registre, je relève les sujets ouverts et je te dis lesquels demandent ta décision. Les autres, je les traite sans te les redemander, et chaque résultat te revient avec sa preuve et son reste.\nBoussole — niveau 3 sur 5, 52 sur 100.\nLe saviez-vous ? Une astuce A."}]}}
+{"type":"user","message":{"role":"user","content":"Et ensuite ?"}}
+{"type":"assistant","message":{"id":"c2","role":"assistant","content":[{"type":"text","text":"Ensuite je commence par le premier sujet."}]}}
+{"type":"user","message":{"role":"user","content":"Merci, continue."}}
+{"type":"assistant","message":{"id":"c3","role":"assistant","content":[{"type":"text","text":"Boussole — niveau 3 sur 5, 53 sur 100.\nLe saviez-vous ? Une astuce B."}]}}

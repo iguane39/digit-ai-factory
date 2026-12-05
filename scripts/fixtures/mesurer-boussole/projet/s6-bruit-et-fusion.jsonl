@@ -1,0 +1,11 @@
+{"type":"attachment","attachment":{"type":"hook_blocking_error","hookEvent":"Stop","hookName":"Stop","blockingError":{"blockingError":"refus avant tout message : sans réponse à lui rattacher"}}}
+{"type":"user","isMeta":true,"message":{"role":"user","content":"Message méta, ni humain ni tour."}}
+{"type":"user","message":{"role":"user","content":"<system-reminder>Rappel du harnais, ni humain ni tour.</system-reminder>"}}
+{"type":"user","message":{"role":"user","content":"Premier vrai message."}}
+{"type":"assistant","message":{"id":"f1","role":"assistant","content":[{"type":"text","text":"Boussole — niveau 1 sur 5, 5 sur 100."}]}}
+{"type":"assistant","message":{"id":"f1","role":"assistant","content":[{"type":"text","text":"Suite de la même réponse, écrite dans un second enregistrement du même message."}]}}
+{"type":"assistant","isSidechain":true,"message":{"id":"s1","role":"assistant","content":[{"type":"text","text":"Boussole — ligne d'un sous-agent, jamais montrée à l'humain."}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","content":"résultat d'outil, ni humain ni tour"}]}}
+{"type":"user","message":{"role":"user","content":"Plus d'astuces, merci."}}
+{"type":"attachment","attachment":{"type":"hook_blocking_error","hookEvent":"Stop","hookName":"Stop","blockingError":{"blockingError":"refus dont la réponse appartient au tour précédent"}}}
+{"type":"assistant","message":{"id":"f2","role":"assistant","content":[{"type":"text","text":"D'accord."}]}}

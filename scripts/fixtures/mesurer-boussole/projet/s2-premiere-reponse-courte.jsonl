@@ -1,0 +1,4 @@
+{"type":"user","message":{"role":"user","content":"Salut."}}
+{"type":"assistant","message":{"id":"b1","role":"assistant","content":[{"type":"text","text":"Ok."}]}}
+{"type":"user","message":{"role":"user","content":"Où en suis-je dans la Factory ?"}}
+{"type":"assistant","message":{"id":"b2","role":"assistant","content":[{"type":"text","text":"Tu es au niveau 2 sur 5. Trois jalons sont prouvés sur tes projets du poste, le prochain est le premier run de bout en bout, et rien ne t'oblige à le faire aujourd'hui : la progression se lit dans la boussole du pilot.\nBoussole — niveau 2 sur 5, 31 sur 100."}]}}
