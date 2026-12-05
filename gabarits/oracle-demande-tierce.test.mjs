@@ -120,6 +120,18 @@ try {
       att(verifier(VERTE).verdict === "PASS", "la verte ne passe plus");
     });
   }
+  // TF-2937 : la garde `\b` après « é » ne tenait pas (aucune frontière ASCII entre « é » et une espace) ;
+  // une fixture rouge par forme, dont « demandé » et « indiqué » que l'ancien motif laissait passer.
+  for (const forme of ["demandé", "indiqué", "prévu", "convenu"]) {
+    check(`rouge T5 — « comme ${forme} » échoue seul (TF-2937), et la version à gestes redonnés passe`, () => {
+      seul(verifier(avec(`Lancer la chaîne comme ${forme}.`)), "T5");
+      seul(verifier(avec(`Lancer la chaîne comme ${forme}, puis ouvrir la page.`)), "T5");
+      att(verifier(avec("Lancer la chaîne de production, puis ouvrir la page.")).verdict === "PASS", "le remède (gestes redonnés) est refusé");
+    });
+  }
+  check("verte T5 — « comme demandée », « comme prévus » ne sont pas le renvoi interdit (garde Unicode, TF-2937)", () => {
+    att(verifier(avec("Ouvrir la page comme prévues les pages.")).verdict === "PASS", "une forme voisine est refusée");
+  });
   check("rouge T5 — un nom de personne déclaré échoue seul, et sans liste il n'est pas jugé", () => {
     const t = avec("Prévenir Dupont à la fin.");
     seul(verifier(t, { noms: ["Dupont"] }), "T5");
