@@ -75,7 +75,7 @@ Trois règles tiennent la boussole honnête quand les traces manquent.
 
 - **Annoncé** : l'utilisateur peut dire son niveau ; la session joue `node <pilot>/scripts/boussole.mjs --annoncer <1-5>`. Le niveau affiché porte « annoncé » ; la note ne compte que des jalons prouvés.
 - **Contredit** : une décision ouverte tranchée sans sa lettre (hook du lexique, TF-1958) fait redescendre un niveau annoncé d'un cran ; l'annonce disparaît quand elle rejoint le prouvé.
-- **Poste vierge** : sans aucune trace, aucune progression ni dossier synchronisé, la boussole demande une seule fois « Avez-vous déjà utilisé la Factory ailleurs ? » ; la réponse se joue par `--debutant`, `--annoncer <n>` ou `--recuperer`.
+- **Poste vierge** : sans aucune trace, aucune progression ni dossier synchronisé, la boussole demande une seule fois « Avez-vous déjà utilisé la Factory ailleurs ? » ; la réponse se joue par `--debutant`, `--annoncer <n>` ou `--recuperer`. La question est servie avec la boussole par le hook du premier message d'une session neuve, et sa date s'écrit à ce moment seulement (TF-2944) : le relevé d'ouverture ne la pose ni ne la note, une session fermée avant son premier message ne la consomme pas.
 
 ## 5. Progression et dossier synchronisé
 

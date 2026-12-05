@@ -342,6 +342,19 @@ check("hook — « 48b » dans une session du pilot consigne la réponse de D-48
       });
     }
   }
+  // TF-2944 (05/12/2026) — la question unique du poste vierge est servie par le hook du premier message, citée après la boussole et l'astuce, avec les trois
+  // gestes de sa réponse ; sans question, aucune de ces deux lignes n'apparaît.
+  {
+    const LEX = await import(pathToFileURL(HOOK).href);
+    check("TF-2944 — contexteBoussole avec question : citée en dernier, gestes de réponse nommés ; sans question, rien de tel", () => {
+      const avec = LEX.contexteBoussole({ lignes: ["Boussole — vous : niveau 1 · 0/100."], astuce: { texte: "Dites « vite : » en tête de message." }, question: "Avez-vous déjà utilisé la Factory ailleurs ? Répondez « non »." }, { cmd: "node b.mjs", regle: "La règle." });
+      const citees = avec.split("\n").filter((l) => l.startsWith("« "));
+      if (citees.length !== 3 || !/^« Avez-vous déjà utilisé la Factory ailleurs/.test(citees[2])) throw new Error(`la question n'est pas la dernière ligne citée : ${citees.join(" | ")}`);
+      for (const g of ["node b.mjs --debutant", "node b.mjs --annoncer <1 à 5>", "node b.mjs --recuperer"]) if (!avec.includes(g)) throw new Error(`geste de réponse absent : ${g}`);
+      const sans = LEX.contexteBoussole({ lignes: ["Boussole — vous : niveau 1 · 0/100."], astuce: null, question: null }, { cmd: "node b.mjs", regle: "La règle." });
+      if (/Avez-vous déjà|Poste vierge|--debutant/.test(sans)) throw new Error(`une question est citée sans qu'il y en ait : ${sans}`);
+    });
+  }
   check("recette 3 — second message, reprise et compactage : ni boussole ni astuce", () => {
     const U = nouveauDossier(), id = "b3000000-0000-4000-8000-000000000001";
     demarrer(U, id, "startup");

@@ -529,11 +529,12 @@ export function calculer({ pilot = PILOT_PAR_DEFAUT, cwd = process.cwd(), racine
   let niveau = prouve, statut = repris && niveauProuve(prouvesIci) < prouve ? "prouvé sur un autre poste" : "prouvé";
   if (p.niveau_annonce && p.niveau_annonce > prouve) { niveau = p.niveau_annonce; statut = "annoncé"; }
   const vierge = !ids.size && !p.niveau_annonce && !p.debutant && !canal;
+  // TF-2944 (05/12/2026) : la date de la question unique mesurait l'injection au relevé d'ouverture, pas son affichage ; une session fermée avant sa
+  // première réponse la consommait sans l'avoir montrée. Le calcul dit seulement qu'elle est due ; `servirPremierTour` la sert avec la boussole et la note.
   const poserQuestion = vierge && !p.question_posee_le;
-  if (poserQuestion) p.question_posee_le = new Date().toISOString();
   p.niveau = niveau;
   p.note = noteSur100(ids.size);
-  const change = poserQuestion || p.jalons.some((j) => !avant.has(j.id)) || locale.niveau !== p.niveau || locale.note !== p.note
+  const change = p.jalons.some((j) => !avant.has(j.id)) || locale.niveau !== p.niveau || locale.note !== p.note
     || (locale.historique_lu_le || null) !== (p.historique_lu_le || null);
   if (change) p.mise_a_jour = new Date().toISOString();
   let ecrit = false, envoye = false;
@@ -549,7 +550,7 @@ export function calculer({ pilot = PILOT_PAR_DEFAUT, cwd = process.cwd(), racine
   const etat = etatProjet(cwd, pilot);
   const manquants = JALONS.filter((j) => !ids.has(j.id));
   return { pilot, projets: projets.length, progression: p, ids, niveau, prouve, statut, note: p.note, jalons_prouves: ids.size,
-    repris, canal, canal_etat: canalEtat, ecrit, envoye, poser_question: poserQuestion, etat, manquants, prochain: prochainJalon(manquants, niveau, etat.situation),
+    repris, canal, canal_etat: canalEtat, ecrit, envoye, vierge, poser_question: poserQuestion, etat, manquants, prochain: prochainJalon(manquants, niveau, etat.situation),
     phrases: phrasesIntention(pilot, etat.situation), services: servicesUtiles(pilot, ids) };
 }
 
@@ -619,13 +620,15 @@ export function servirPremierTour({ pilot = PILOT_PAR_DEFAUT, cwd = process.cwd(
   const e = calculer({ pilot, cwd, racine, dir, transcripts, ecrire: false });
   const lignes = ligneBoussole(e);
   const catalogue = lireAstuces(pilot);
-  let choix = null, coupees = false;
+  let choix = null, coupees = false, poserQuestion = false;
   const r = ecrireProgression(dir, (relue) => {
     const f = fusionner(relue, e.progression);
     f.niveau = e.progression.niveau; f.note = noteSur100(f.jalons.length);
     if (e.progression.mise_a_jour) f.mise_a_jour = e.progression.mise_a_jour;
-    // La question unique du poste vierge reste au relevé d'ouverture, qui la pose : la noter ici la lui ferait taire.
-    if (!relue.question_posee_le) delete f.question_posee_le;
+    // TF-2944 : la question unique du poste vierge est servie avec la boussole, et sa date s'écrit ici, dans la même écriture que ce qui est servi,
+    // jamais au relevé d'ouverture. Relue sous le verrou : deux sessions neuves ensemble ne la servent pas deux fois.
+    poserQuestion = Boolean(e.vierge) && !relue.question_posee_le;
+    if (poserQuestion) f.question_posee_le = new Date().toISOString();
     coupees = astucesCoupees(f);
     if (!coupees) {
       choix = astucesEligibles(catalogue, { niveau: e.niveau, ids: e.ids, vues: new Set((f.astuces_vues || []).map((v) => v.id)), aujourdhui, pilot, env })[0] || null;
@@ -633,11 +636,15 @@ export function servirPremierTour({ pilot = PILOT_PAR_DEFAUT, cwd = process.cwd(
     }
     return f;
   }, { attenteMs });
-  if (!r.ecrit) return { lignes, astuce: null, temoin: r.verrou === "obtenu" ? `progression non écrite (${r.erreur || "inconnu"})` : r.verrou, motif: "astuce non notée vue, donc non servie", etat: e };
-  if (coupees) return { lignes, astuce: null, temoin: null, motif: "astuces coupées (« plus d'astuces »)", etat: e };
-  if (!choix) return { lignes, astuce: null, temoin: null, motif: "aucune astuce éligible", etat: e };
-  return { lignes, astuce: { id: choix.id, texte: choix.texte }, temoin: null, motif: null, etat: e };
+  if (!r.ecrit) return { lignes, astuce: null, question: null, temoin: r.verrou === "obtenu" ? `progression non écrite (${r.erreur || "inconnu"})` : r.verrou, motif: "astuce et question non notées servies, donc non servies", etat: e };
+  const question = poserQuestion ? QUESTION_POSTE_VIERGE : null;
+  if (coupees) return { lignes, astuce: null, question, temoin: null, motif: "astuces coupées (« plus d'astuces »)", etat: e };
+  if (!choix) return { lignes, astuce: null, question, temoin: null, motif: "aucune astuce éligible", etat: e };
+  return { lignes, astuce: { id: choix.id, texte: choix.texte }, question, temoin: null, motif: null, etat: e };
 }
+
+/** La question unique du poste vierge (L-02), servie avec la boussole au premier tour d'une session neuve (TF-2944). */
+export const QUESTION_POSTE_VIERGE = "Avez-vous déjà utilisé la Factory ailleurs ? Répondez « non », « oui, niveau <1 à 5> », ou « oui, récupère ma progression »";
 
 /** « plus d'astuces » (`off`) et « remets les astuces » (`on`) : l'état et sa date, fusionnés comme le reste de la progression. */
 export function couperAstuces(dir, etat) {
@@ -683,7 +690,7 @@ export function lignesReleve(e) {
   const out = ["", "## Boussole de l'utilisateur (references/BOUSSOLE.md, lots L-01 à L-06 du 21/11/2026)", ...ligneBoussole(e).map((l) => `> ${l}`),
     `- Pour information, sans la recopier : ${REGLE_BOUSSOLE} « où en suis-je ? » appelle le skill \`ou-en-suis-je\` (\`${cmd} --detail\`) ; « plus d'astuces » : \`${cmd} --astuces off\`, « remets les astuces » : \`--astuces on\`.`,
     `- L'utilisateur annonce son niveau (« j'ai déjà mené trois runs ») : joue \`${cmd} --annoncer <1-5>\` ; il demande de récupérer sa progression : \`${cmd} --recuperer\`, et \`--declarer-canal "<dossier synchronisé>"\` s'il nomme son dossier Drive, OneDrive ou Dropbox.`];
-  if (e.poser_question) out.push(`- **Poste vierge** (aucune trace, aucune progression) : pose UNE fois, dans ta première réponse, la question « Avez-vous déjà utilisé la Factory ailleurs ? Répondez « non », « oui, niveau <1 à 5> », ou « oui, récupère ma progression » », puis joue \`--debutant\`, \`--annoncer <n>\` ou \`--recuperer\` selon la réponse. Elle ne sera plus posée.`);
+  if (e.poser_question) out.push("- **Poste vierge** (aucune trace, aucune progression) : la question « Avez-vous déjà utilisé la Factory ailleurs ? » est servie avec la boussole par le hook du premier message de la session neuve, et notée posée à ce moment seulement ; ne la pose pas depuis ce relevé. Elle ne sera plus posée une fois servie.");
   if (e.canal && e.canal_etat === "introuvable") out.push(`- Dossier de progression synchronisé introuvable sur ce poste : ${enSlash(e.canal)} — rien n'a été lu ni envoyé.`);
   return out;
 }
