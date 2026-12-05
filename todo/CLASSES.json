@@ -1,7 +1,7 @@
 {
  "schema": "pilot/classes@1",
- "version": "1.81.0",
- "date": "2026-12-03",
+ "version": "1.82.0",
+ "date": "2026-12-05",
  "regle": "Tout retour remis dans un lot daté du 03/09/2026 ou après porte une `classe` prise dans ce référentiel. Une classe est UN DÉFAUT GÉNÉRALISÉ — la règle qui aurait évité le retour — jamais une famille. Une clé absente d'ici refuse le lot à l'ingestion, avec les clés proches ; une clé nouvelle se crée ICI, datée, sourcée, rattachée à sa famille, jamais dans un sidecar.",
  "pourquoi": "Mesure du 03/09/2026 (mandat d'amélioration continue, pas 0) sur les 788 items du registre. Cinquante items déclarent en toutes lettres une récidive (« déjà corrigé », « reproduit », « récidive ») — 6 % du registre, en hausse chaque semaine d'août (1, 11, 15, 19 par semaine). Aucun champ ne permettait de les compter : le mot était dans la prose. Et un classement AUTOMATIQUE par famille de mots-clés a été essayé avant celui-ci : il rendait 94 % de « récidives » sur les grandes familles, 321 items dans plusieurs familles à la fois, 196 dans aucune — inexploitable, parce qu'une famille (« page HTML ») n'est pas un défaut (« polices distantes chargées »). D'où les deux niveaux : la FAMILLE sert à lire, la CLASSE sert à compter. Et d'où l'obligation que le producteur DÉCLARE la classe : personne ne la devine à sa place.",
  "modele": {
@@ -4555,6 +4555,34 @@
    "regle": "ETAPE-MEP.md § 4 quater et ligne M-25 (D-265 (a) du 03/12/2026) : l'ordre écrit vaut GO pour l'infrastructure vide ; le dossier minimal s'assemble avant toute donnée client",
    "oracle": "TM19 d'oracles/oracle-trace-mutation-mep.mjs (pilot 4b72033f)",
    "voisines": []
+  },
+  {
+   "cle": "agent-sans-borne-de-taille-ni-de-duree",
+   "famille": "contrat-interface-forge",
+   "libelle": "Le contrat d'agent de campagne ne borne ni le nombre de sujets, ni la durée, ni le contexte d'un agent : la livraison attend le plus long des agents, et chaque tour relit un contexte qui grossit. Retour Produit-82 du 05/12/2026 (4 constructeurs de 7 à 9 sujets, plus de 6 h).",
+   "creee_le": "2026-12-05",
+   "fondee_par": [
+    "TF-3058"
+   ],
+   "regle": "gabarits/AGENT-CAMPAGNE.md, section « Taille et durée d'un agent » : un sujet par agent, 60 min visées, 6 à 8 agents au plus, critique et recette par vague dans un agent séparé, relais par un agent neuf au-delà de 90 min",
+   "oracle": "BORNE_COURSE_MIN d'oracles/lib-suivi-agents.mjs, dit au point de suivi ; recette hook-suivi-agents.test.mjs, cas TF-3058 (pilot d5bf5191)",
+   "voisines": [
+    "suivi-agents-chemin-relatif-non-resolu"
+   ]
+  },
+  {
+   "cle": "suivi-agents-chemin-relatif-non-resolu",
+   "famille": "contrat-interface-forge",
+   "libelle": "Le suivi des agents ne résout pas un journal d'avancement nommé par un chemin relatif ou à paramètre, et lit le transcript encore échappé en JSON : il déclare muet un agent qui émet. Retour Produit-82 du 05/12/2026 (4 agents, 28 à 44 lignes, déclarés « non déclaré par l'agent » pendant 6 h).",
+   "creee_le": "2026-12-05",
+   "fondee_par": [
+    "TF-3059"
+   ],
+   "regle": "gabarits/AGENT-CAMPAGNE.md, section « Avancement des campagnes longues », alinéa « chemin relatif ou à paramètre »",
+   "oracle": "cheminAvancement d'oracles/lib-suivi-agents.mjs ; recette hook-suivi-agents.test.mjs, cas TF-3059 (pilot d5bf5191)",
+   "voisines": [
+    "agent-sans-borne-de-taille-ni-de-duree"
+   ]
   }
  ],
  "cliquet_porteur": {
