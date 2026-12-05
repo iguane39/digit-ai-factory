@@ -51,15 +51,17 @@
  *
  * Usage :
  *   node oracle-caracteres-controle.mjs [<racine du dépôt>] [--self-test]
+ *   node oracle-caracteres-controle.mjs [<racine du dépôt>] --fichiers <fichier>... [--depuis <révision>]   (TF-2826 : la vérification avant commit, voir CC2 plus bas)
  * Exit : 0 = aucun caractère de contrôle dans le périmètre jugé · 1 = au moins un · 2 = illisible.
  */
-import { readFileSync, existsSync, statSync } from "node:fs";
+import { readFileSync, existsSync, statSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
-export const VERSION = "1.0.0";
+export const VERSION = "1.1.0";
 
 //: Les octets de contrôle FAUTIFS : tout C0 sauf TAB/LF/CR, plus DEL et les C1 (0x80-0x9F).
 //: Les C1 entrent parce que `\202` — la graphie octale d'un `\2026…` de chemin — en produit un.
@@ -94,6 +96,72 @@ function estBinaire(chemin, octets) {
 /** La zone déclarée qui couvre ce chemin, ou `null` s'il est pleinement jugé. */
 export function zoneDeclaree(cheminPosix) {
   return ZONES_DECLAREES.find((z) => z.motif.test(cheminPosix)) || null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CC2 — TF-2826 (15/11/2026) : UN CARACTÈRE INVISIBLE OU COMBINANT LITTÉRAL DANS UN FICHIER DE CODE
+// ---------------------------------------------------------------------------------------------
+// LE FAIT. Le 15/11/2026, une classe d'accents écrite en séquences d'échappement `\u0300-\u036f` par l'outil d'édition est entrée dans `scripts/noter-fiche.mjs` comme caractères
+// combinants LITTÉRAUX, invisibles à l'écran : la relecture après le commit 06372347 les a vus, le correctif f710be8e les a remplacés. Le 05/12/2026, l'agent du lot p1a a constaté
+// qu'un autre cas passait ce même oracle au vert : des U+FEFF littéraux dans une regex de `scripts/env-masque.mjs`, que CC1 ne juge pas (U+FEFF n'est pas un contrôle C0 ni C1). Mesure du
+// 05/12/2026 sur les fichiers suivis du pilot (balayage de ce mode) : 56 lignes de code, 84 caractères, 35 fichiers, des U+FEFF et des classes d'accents dans des regex de normalisation.
+//
+// CE QUI EST JUGÉ. Dans un fichier de CODE (CODE_EXTENSIONS) :
+//   · un invisible : U+200B à U+200F, U+2060 à U+2064, U+00AD, les marques bidirectionnelles U+202A à U+202E et U+2066 à U+2069, et U+FEFF sauf comme premier caractère du fichier (la
+//     marque d'ordre des octets, qui relève des fins de ligne et de l'encodage) ;
+//   · un combinant (U+0300 à U+036F, U+1AB0 à U+1AFF, U+1DC0 à U+1DFF, U+20D0 à U+20FF, U+FE20 à U+FE2F) qui ne suit pas une lettre ou un chiffre : le texte décomposé d'une chaîne
+//     (`e` puis U+0301) passe, un combinant qui suit `[`, `-` ou une espace n'est pas du texte, c'est une classe de caractères écrite en littéral.
+// Le remède est toujours le même : écrire l'échappement (`\u0300`, `\uFEFF`), que rien n'interprète de travers et que l'œil lit.
+//
+// POURQUOI AVERTISSEMENT AU BALAYAGE ET ÉCHEC CIBLÉ. Les 56 lignes du parc existent depuis des mois et fonctionnent : un FAIL au balayage rendrait rouge l'oracle sur du code que personne
+// ne touche. Le balayage les COMPTE et les NOMME (avertissements, jamais FAIL). Le mode `--fichiers <fichiers modifiés>` est celui de la vérification avant commit (AGENT-CAMPAGNE.md) : il
+// juge les lignes NOUVELLES d'un fichier (absentes de la révision `--depuis`, HEAD par défaut) et ÉCHOUE sur elles ; un fichier non suivi est entièrement nouveau.
+//
+// NON JUGÉ, dit : les fichiers qui ne sont pas du code (Markdown, HTML, JSON de données : un texte peut porter un combinant légitime), un invisible dans une zone déclarée, et l'emploi voulu
+// d'un invisible littéral (un fixture de test écrit l'échappement plutôt que le littéral, ce que cette règle rend obligatoire).
+export const CODE_EXTENSIONS = /\.(mjs|cjs|js|ts|py|ps1|sh|bash|cmd|bat)$/i;
+const INVISIBLE = (o) => (o >= 0x200b && o <= 0x200f) || (o >= 0x2060 && o <= 0x2064) || o === 0x00ad || (o >= 0x202a && o <= 0x202e) || (o >= 0x2066 && o <= 0x2069) || o === 0xfeff;
+const COMBINANT = (o) => (o >= 0x0300 && o <= 0x036f) || (o >= 0x1ab0 && o <= 0x1aff) || (o >= 0x1dc0 && o <= 0x1dff) || (o >= 0x20d0 && o <= 0x20ff) || (o >= 0xfe20 && o <= 0xfe2f);
+
+/**
+ * Les constats CC2 d'un contenu de code : { regle, ou, octet, message }. `connues` (Set de lignes) : les lignes déjà présentes à la révision de comparaison, non jugées ; null = toutes jugées.
+ * Rend [] pour un fichier qui n'est pas du code.
+ */
+export function constatsInvisibles(cheminPosix, octets, connues = null) {
+  if (!CODE_EXTENSIONS.test(cheminPosix)) return [];
+  const constats = [];
+  const lignes = octets.toString("utf8").split("\n");
+  lignes.forEach((brute, i) => {
+    const ligne = brute.endsWith("\r") ? brute.slice(0, -1) : brute;
+    if (connues && connues.has(ligne)) return;
+    let colonne = 0, baseOk = false;
+    for (const c of ligne) {
+      colonne++;
+      const o = c.codePointAt(0);
+      const bomEnTete = o === 0xfeff && i === 0 && colonne === 1;
+      let faute = null;
+      if (INVISIBLE(o) && !bomEnTete) faute = "invisible";
+      else if (COMBINANT(o) && !baseOk) faute = "combinant sans lettre qui le porte";
+      if (faute) {
+        const code = "U+" + o.toString(16).toUpperCase().padStart(4, "0");
+        const autour = ligne.slice(Math.max(0, colonne - 20), colonne + 20).replace(/[\p{Cf}\p{M}]/gu, "·").trim();
+        constats.push({
+          regle: "CC2", statut: "AVERT", ou: `${cheminPosix.replaceAll("/", String.fromCharCode(92))}:${i + 1}:${colonne}`, octet: code,
+          message: `caractère ${faute} littéral ${code} dans du code — invisible à l'écran, et une séquence d'échappement écrite par un outil d'édition ou une redirection de shell peut le produire à la place de l'échappement. `
+            + `Autour : « ${autour} » (le · marque le caractère). Remède : écrire l'échappement (\`\\u${o.toString(16).toUpperCase().padStart(4, "0")}\`) ; il se lit, et rien ne l'interprète de travers (TF-2826)`,
+        });
+      }
+      baseOk = /[\p{L}\p{N}]/u.test(c) || (baseOk && COMBINANT(o));
+    }
+  });
+  return constats;
+}
+
+/** Les lignes d'un fichier à la révision `rev` (Set), ou null quand le fichier n'y existe pas (nouveau : toutes ses lignes sont nouvelles). */
+export function lignesDeLaRevision(racine, rel, rev = "HEAD") {
+  const r = spawnSync("git", ["-C", racine, "show", `${rev}:${rel}`], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  if (r.status !== 0) return null;
+  return new Set(r.stdout.split("\n").map((l) => (l.endsWith("\r") ? l.slice(0, -1) : l)));
 }
 
 /**
@@ -136,7 +204,7 @@ export function constatsDuContenu(cheminPosix, octets) {
 export function balayer(racine) {
   const git = spawnSync("git", ["-C", racine, "-c", "core.quotepath=false", "ls-files"], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
   if (git.status !== 0) return { horsDepot: true, findings: [], declares: [], binaires: 0 };
-  const findings = [], declares = [];
+  const findings = [], declares = [], avertissements = [];
   let binaires = 0;
   for (const rel of git.stdout.split(/\r?\n/).filter(Boolean)) {
     const abs = join(racine, rel);
@@ -147,13 +215,35 @@ export function balayer(racine) {
     let octets;
     try { octets = readFileSync(abs); } catch { continue; }
     if (estBinaire(rel, octets)) { binaires++; continue; }
+    const zone = zoneDeclaree(rel);
+    if (!zone) avertissements.push(...constatsInvisibles(rel, octets));   // CC2 : compté et nommé, jamais FAIL au balayage
     const constats = constatsDuContenu(rel, octets);
     if (!constats.length) continue;
-    const zone = zoneDeclaree(rel);
     if (zone) declares.push({ zone: zone.motif_affiche, raison: zone.raison, constats });
     else findings.push(...constats.map((c) => ({ regle: "CC1", statut: "FAIL", ...c })));
   }
-  return { horsDepot: false, findings, declares, binaires };
+  return { horsDepot: false, findings, declares, binaires, avertissements };
+}
+
+/**
+ * TF-2826 : le mode de la vérification avant commit. Juge les fichiers donnés (chemins absolus ou relatifs au dossier courant) : CC1 sur tout leur contenu, CC2 sur leurs lignes NOUVELLES
+ * (absentes de la révision `rev`) ; l'un comme l'autre ÉCHOUE. Un fichier sous une zone déclarée ou binaire n'est pas jugé ; un fichier illisible rend `illisibles`.
+ */
+export function jugerFichiers(racine, fichiers, rev = "HEAD") {
+  const findings = [], illisibles = [], nonJuges = [];
+  for (const f of fichiers) {
+    const abs = resolve(f);
+    const rel = abs.slice(resolve(racine).length + 1).split(String.fromCharCode(92)).join("/");
+    if (!abs.toLowerCase().startsWith(resolve(racine).toLowerCase()) || rel.startsWith("../")) { illisibles.push(`${f} : hors de la racine ${racine}`); continue; }
+    let octets;
+    try { octets = readFileSync(abs); } catch { illisibles.push(`${f} : illisible ou absent`); continue; }
+    if (estBinaire(rel, octets)) { nonJuges.push(`${rel} : binaire`); continue; }
+    const zone = zoneDeclaree(rel);
+    if (zone) { nonJuges.push(`${rel} : zone déclarée ${zone.motif_affiche}`); continue; }
+    findings.push(...constatsDuContenu(rel, octets).map((c) => ({ regle: "CC1", statut: "FAIL", ...c })));
+    findings.push(...constatsInvisibles(rel, octets, lignesDeLaRevision(racine, rel, rev)).map((c) => ({ ...c, statut: "FAIL" })));
+  }
+  return { findings, illisibles, nonJuges };
 }
 
 // ---- self-test à double sens (fixtures en mémoire : rien n'est écrit) ------------------------
@@ -177,14 +267,75 @@ if (EST_POINT_ENTREE && process.argv.includes("--self-test")) {
   if (constatsDuContenu("x.md", Buffer.from(`a\tb${NL}c\r${NL}`, "utf8")).length !== 0) casse.push("TAB, LF et CR sont comptés comme des caractères de contrôle");
   if (!zoneDeclaree("output/04-plans/x.md") || !zoneDeclaree("input/00-retours/x.md") || !zoneDeclaree("todo/TODO-ARCHIVE.html")) casse.push("une zone déclarée n'est pas reconnue");
   if (zoneDeclaree("REGLES-PROJET.md") || zoneDeclaree("oracles/x.mjs")) casse.push("une pièce pleinement jugée a été rangée en zone déclarée");
+  // CC2 (TF-2826). Les caractères sont construits par `String.fromCharCode` : ce fichier n'en porte aucun en littéral.
+  const FEFF = String.fromCharCode(0xfeff), U0300 = String.fromCharCode(0x0300), U036F = String.fromCharCode(0x036f), U0301 = String.fromCharCode(0x0301), ZWSP = String.fromCharCode(0x200b);
+  const BS = String.fromCharCode(92);
+  // Le cas rouge du 05/12/2026 : la ligne de `scripts/env-masque.mjs` que l'oracle rendait PASS (copie ici, le fichier du lot p1a n'est pas touché).
+  const ligneP1a = `const lignes = String(contenu).replace(/^${FEFF}/, "").split(/${BS}r?${BS}n/);${NL}`;
+  const cc2P1a = constatsInvisibles("scripts/env-masque.mjs", Buffer.from(`// code${NL}${ligneP1a}`, "utf8"));
+  if (cc2P1a.length !== 1 || cc2P1a[0].ou !== `scripts${BS}env-masque.mjs:2:42` || !/U\+FEFF/.test(cc2P1a[0].message) || cc2P1a[0].regle !== "CC2") casse.push(`CC2 rouge (le U+FEFF de env-masque.mjs) : ${JSON.stringify(cc2P1a.map((c) => c.ou))}`);
+  if (constatsDuContenu("scripts/env-masque.mjs", Buffer.from(ligneP1a, "utf8")).length !== 0) casse.push("CC1 juge U+FEFF : la frontière entre CC1 (contrôles) et CC2 (invisibles) a bougé");
+  const classe = Buffer.from(`const n = (s) => s.normalize("NFD").replace(/[${U0300}-${U036F}]/g, "");${NL}`, "utf8");   // le cas du 15/11 : la classe d'accents en littéral
+  if (constatsInvisibles("scripts/noter-fiche.mjs", classe).length !== 2) casse.push("CC2 rouge (classe d'accents littérale) : 2 combinants sans lettre attendus");
+  if (constatsInvisibles("scripts/x.mjs", Buffer.from(`const a = "${ZWSP}";${NL}`, "utf8")).length !== 1) casse.push("CC2 rouge : un espace de largeur nulle littéral n'est pas vu");
+  const echappes = Buffer.from(`const n = (s) => s.normalize("NFD").replace(/[${BS}u0300-${BS}u036f]/g, "").replace(/^${BS}uFEFF/, "");${NL}`, "utf8");
+  if (constatsInvisibles("scripts/x.mjs", echappes).length !== 0) casse.push("CC2 vert (échappements écrits) : la fixture verte rend un constat");
+  const texteDecompose = Buffer.from(`const t = "cafe${U0301} et ${"e"}${U0301}${U0301}";${NL}`, "utf8");
+  if (constatsInvisibles("scripts/x.mjs", texteDecompose).length !== 0) casse.push("CC2 vert : un texte décomposé (lettre puis combinant) est jugé fautif");
+  if (constatsInvisibles("scripts/x.mjs", Buffer.from(`${FEFF}const a = 1;${NL}`, "utf8")).length !== 0) casse.push("CC2 vert : la marque d'ordre des octets en tête de fichier est jugée fautive");
+  if (constatsInvisibles("docs/x.md", Buffer.from(`un ${ZWSP} dans un texte${NL}`, "utf8")).length !== 0) casse.push("CC2 vert : un fichier qui n'est pas du code est jugé");
+  const connues = new Set([ligneP1a.slice(0, -1)]);
+  if (constatsInvisibles("scripts/env-masque.mjs", Buffer.from(ligneP1a, "utf8"), connues).length !== 0) casse.push("CC2 : une ligne déjà présente à la révision de comparaison est jugée");
+  if (constatsInvisibles("scripts/env-masque.mjs", Buffer.from(`${ligneP1a}${ligneP1a.replace("lignes", "lignes2")}`, "utf8"), connues).length !== 1) casse.push("CC2 : la ligne nouvelle n'est pas jugée seule");
+  // Le mode `--fichiers`, de bout en bout, dans un dépôt jetable : la ligne ancienne passe, la ligne nouvelle échoue, l'échappement écrit passe (le remède joué).
+  {
+    const dossier = mkdtempSync(join(tmpdir(), "caracteres-controle-"));
+    try {
+      const git = (...a) => spawnSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", "-c", "core.autocrlf=false", ...a], { cwd: dossier, encoding: "utf8" });
+      const jouer = (...a) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), dossier, "--fichiers", ...a], { encoding: "utf8", cwd: dossier });
+      git("init", "-q");
+      writeFileSync(join(dossier, "a.mjs"), ligneP1a, "utf8");
+      git("add", "-A"); git("commit", "-q", "-m", "départ");
+      const intact = jouer("a.mjs");
+      if (intact.status !== 0) casse.push(`--fichiers : une ligne ancienne (déjà commitée) est jugée : exit ${intact.status} ${intact.stdout.slice(0, 200)}`);
+      writeFileSync(join(dossier, "a.mjs"), `${ligneP1a}const autre = /^${FEFF}/;${NL}`, "utf8");
+      const neuf = jouer("a.mjs");
+      let j = null; try { j = JSON.parse(neuf.stdout); } catch { /* sortie non JSON */ }
+      if (neuf.status !== 1 || !j || j.verdict !== "FAIL" || j.findings.length !== 1 || !/a\.mjs:2:/.test(j.findings[0].ou)) casse.push(`--fichiers : la ligne nouvelle n'échoue pas seule : exit ${neuf.status} ${neuf.stdout.slice(0, 300)}`);
+      writeFileSync(join(dossier, "a.mjs"), `${ligneP1a}const autre = /^${BS}uFEFF/;${NL}`, "utf8");
+      const remede = jouer("a.mjs");
+      if (remede.status !== 0) casse.push(`--fichiers : le remède (l'échappement écrit) échoue : exit ${remede.status} ${remede.stdout.slice(0, 300)}`);
+      writeFileSync(join(dossier, "b.mjs"), `const z = "${ZWSP}";${NL}`, "utf8");
+      const nonSuivi = jouer("b.mjs");
+      if (nonSuivi.status !== 1) casse.push(`--fichiers : un fichier non suivi n'est pas jugé en entier : exit ${nonSuivi.status}`);
+      if (jouer("absent.mjs").status !== 2) casse.push("--fichiers : un fichier absent doit rendre exit 2 (illisible), pas un vert");
+    } finally { rmSync(dossier, { recursive: true, force: true }); }
+  }
   console.log(casse.length ? "SELF-TEST FAIL : " + casse.join(" · ")
-    : "Self-test caractères de contrôle : 6/6 PASS (verte muette ; rouge localisée à la colonne avec sa cause ; TAB/LF/CR épargnés ; zones déclarées reconnues et bornées)");
+    : "Self-test caractères de contrôle : 21/21 PASS (CC1, 6 : verte muette ; rouge localisée à la colonne avec sa cause ; TAB/LF/CR épargnés ; zones déclarées reconnues et bornées · CC2, 15 : le U+FEFF de env-masque.mjs et la classe d'accents littérale rouges ; échappements, texte décomposé, marque d'ordre des octets, Markdown et ligne ancienne verts ; --fichiers de bout en bout, remède joué)");
   process.exit(casse.length ? 1 : 0);
 }
 
 if (EST_POINT_ENTREE) {
 const racine = resolve(process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : join(ICI, ".."));
-const { horsDepot, findings, declares, binaires } = balayer(racine);
+const iFichiers = process.argv.indexOf("--fichiers");
+if (iFichiers >= 0) {
+  // TF-2826 : la vérification avant commit. Les fichiers suivent `--fichiers` jusqu'à l'option suivante ; `--depuis <révision>` change la révision de comparaison (HEAD).
+  const suite = process.argv.slice(iFichiers + 1);
+  const iDepuis = suite.indexOf("--depuis");
+  const rev = iDepuis >= 0 ? suite[iDepuis + 1] || "HEAD" : "HEAD";
+  const fichiers = suite.filter((a, k) => !a.startsWith("--") && !(iDepuis >= 0 && k === iDepuis + 1));
+  const { findings, illisibles, nonJuges } = fichiers.length ? jugerFichiers(racine, fichiers, rev) : { findings: [], illisibles: ["aucun fichier donné après --fichiers"], nonJuges: [] };
+  console.log(JSON.stringify({
+    oracle: "oracle-caracteres-controle", version: VERSION, mode: "fichiers", racine, revision_de_comparaison: rev,
+    verdict: illisibles.length ? "ILLISIBLE" : findings.length ? "FAIL" : "PASS",
+    fichiers_jugés: fichiers.length - illisibles.length - nonJuges.length, findings, illisibles, non_juges_ce_tour: nonJuges,
+    resume: `${findings.length} caractère(s) fautif(s) dans ${fichiers.length} fichier(s) (CC1 : tout le contenu ; CC2 : les lignes nouvelles depuis ${rev})`,
+    non_juge: ["les lignes de code déjà présentes à la révision de comparaison (le balayage complet les compte en avertissements)", "les fichiers qui ne sont pas du code, les binaires et les zones déclarées"],
+  }, null, 1));
+  process.exit(illisibles.length ? 2 : findings.length ? 1 : 0);
+}
+const { horsDepot, findings, declares, binaires, avertissements } = balayer(racine);
 const totalDeclare = declares.reduce((n, d) => n + d.constats.length, 0);
 console.log(JSON.stringify({
   oracle: "oracle-caracteres-controle",
@@ -198,7 +349,8 @@ console.log(JSON.stringify({
     : [],
   resume: horsDepot
     ? "hors dépôt git — rien à balayer"
-    : `${findings.length} caractère(s) de contrôle dans le périmètre jugé · ${totalDeclare} en zone déclarée (constatés, jamais mis en échec) · ${binaires} fichier(s) binaire(s) non jugés`,
+    : `${findings.length} caractère(s) de contrôle dans le périmètre jugé · ${totalDeclare} en zone déclarée (constatés, jamais mis en échec) · ${binaires} fichier(s) binaire(s) non jugés · ${avertissements.length} invisible(s) ou combinant(s) littéral(aux) dans du code (CC2, avertissement : l'échec est le mode --fichiers)`,
+  avertissements_cc2: { total: avertissements.length, ou: avertissements.slice(0, 30).map((a) => `${a.ou} ${a.octet}`) },
   non_juge: [
     "les fichiers BINAIRES (octet NUL dans le premier bloc, ou extension d'archive, d'image, de police, de bytecode, de paquet de skill) : un octet de contrôle y est du contenu",
     "les zones DÉCLARÉES (input\\, old\\, output\\, todo\\TODO-ARCHIVE.*) : constatées et nommées, jamais mises en échec — un livrable remis est scellé, un entrant reçu ne se réécrit pas, une archive est immuable",
