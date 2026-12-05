@@ -117,7 +117,7 @@ function juger(texte) {
   // TF-0474 bis (23/08) : `\b` est ASCII, donc `\b(élégant` ne matchait JAMAIS « élégant » et
   // `séduisant` était mort lui aussi — la règle cherchait deux mots qu'elle ne pouvait pas voir.
   // Trouvé par `oracle-pieges-regex` sur le parc. La borne connaît désormais les accents.
-  const subjectifs = (texte.match(/(?<![0-9A-Za-zÀ-ÿ])(élégant|elegante?|moderne|séduisant|prometteur|intuitif)(?![0-9A-Za-zÀ-ÿ])/gi) || []);
+  const subjectifs = (texte.match(/(?<![0-9A-Za-zÀ-ÿ])((?:élégant|elegant)(?:e|es|s)?|modernes?|séduisant(?:e|es|s)?|prometteu(?:r|se)s?|intuitifs?|intuitives?)(?![0-9A-Za-zÀ-ÿ])/gi) || []);
   subjectifs.length
     ? ko("E6", `terme(s) subjectif(s) sans mesure : ${[...new Set(subjectifs.map((s) => s.toLowerCase()))].join(", ")}`)
     : ok("E6", "aucun critère subjectif nu");
@@ -221,6 +221,27 @@ Sources : ADR (2025-03-01) · RFC (2025-06-11) · DACI (2026-01-08) · gabarit X
   const rf = spawnSync(process.execPath, [moi, join(dir, "verte-fr.md")], { encoding: "utf8" });
   if (rf.status !== 0 || !/"E3"[^}]*PASS[^}]*5 source\(s\) dat/.test(rf.stdout) || !/"E7"[^}]*PASS/.test(rf.stdout))
     casse.push("la verte aux dates JJ/MM/AAAA (RT-125) ne passe pas E3 à 5 sources et E7 : " + rf.stdout.slice(0, 300));
+  // TF-2938 : E6 doit voir les flexions féminines et plurielles des termes subjectifs. Une fixture
+  // rouge par forme (E6 seul), une verte voisine (mots qui contiennent un terme sans en être un).
+  const jouer = (nom, texte) => {
+    writeFileSync(join(dir, nom), texte, "utf8");
+    const r = spawnSync(process.execPath, [moi, join(dir, nom)], { encoding: "utf8" });
+    let findings = [];
+    try { findings = JSON.parse(r.stdout).findings; } catch { /* sortie illisible : aucun constat, la fixture échoue plus bas */ }
+    return { code: r.status, echecs: findings.filter((f) => f.statut === "FAIL").map((f) => f.regle) };
+  };
+  const O1 = "- O1 — gabarit + oracle. Coût : complexité moyen · durée court ; dette nulle.";
+  for (const forme of ["élégant", "élégante", "élégantes", "elegant", "moderne", "modernes", "séduisante", "séduisants", "prometteur", "prometteuse", "prometteuses", "intuitif", "intuitive", "intuitives"]) {
+    const r = jouer(`subj-${forme}.md`, verte.replace(O1, `- O1 — une approche ${forme}. Coût : complexité moyen · durée court ; dette nulle.`));
+    if (r.code !== 1 || r.echecs.join() !== "E6") casse.push(`la forme « ${forme} » n'échoue pas sur E6 seule (TF-2938) : code ${r.code}, échecs [${r.echecs.join(",")}]`);
+  }
+  const voisine = jouer("subj-voisine.md", verte.replace(O1, "- O1 — modernisation par intuition ; élégamment écartée. Coût : complexité moyen · durée court ; dette nulle."));
+  if (voisine.code !== 0) casse.push(`une phrase sans terme subjectif (modernisation, intuition, élégamment) échoue : [${voisine.echecs.join(",")}] (TF-2938)`);
+  // TF-2939 : une revue datée d'une année seule n'a pas d'échéance ; E7 doit rester rouge (verrouillé sur fixture).
+  for (const [libelle, plan] of [["une année seule", "revue en 2027."], ["une année et un trimestre", "au T2 2027"]]) {
+    const r = jouer("revue-annee.md", verte.replace("- Plan de revue : 2026-09-13.", `- Plan de revue : ${plan}`));
+    if (r.code !== 1 || r.echecs.join() !== "E7") casse.push(`un plan de revue daté de ${libelle} n'échoue pas sur E7 seule (TF-2939) : code ${r.code}, échecs [${r.echecs.join(",")}]`);
+  }
   if (rr.status !== 1) casse.push("la fixture ROUGE (citation vidée, sources réduites) ne FAIL pas");
   else {
     if (!/"E2"[^}]*FAIL/.test(rr.stdout)) casse.push("la rouge échoue mais pas sur E2");
