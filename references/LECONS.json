@@ -1,6 +1,6 @@
 {
   "schema": "lecons@1",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "date": "2026-12-05",
   "_commentaire": "Table des leçons génériques du pilot (TF-2150, décision humaine D-172 (a) du 04/11/2026, étude « Apprentissage des erreurs par les produits et la Factory » 20261104b, option O2). Lue au moment du geste par oracles/hook-lecons.mjs (PreToolUse sur Bash, PowerShell, Write, Edit, MultiEdit, Agent et Task ; `declencheur.sur` vaut `commande`, `chemin` ou `agent`, ce dernier jugeant la description d'un lancement d'agent, TF-1947), au pilot et chez chaque produit par `forge/hooks/factory.mjs lecons` ; rien n'est chargé à l'ouverture. Une leçon générique entre ici après décision au registre, avec une preuve qui se vérifie : le hook la revérifie avant chaque rappel et tait la leçon dont la preuve ne se vérifie plus. Jugée par `node scripts/lecons.mjs --verifier` ; passée de `rappel` à `barriere` par `--appliquer` quand elle récidive après son rappel (BOUCLE-AMELIORATION.md, section T1). Champs facultatifs : `declencheur.chaines` (`retirees` par défaut, `interpretees`, `gardees` : ce que le motif voit d'une commande, voir l'en-tête du hook), `barriere_le` et `motif_barriere` (écrits par --appliquer), `mesure` (calibrage du motif sur les gestes réels des transcriptions du poste).",
   "lecons": [
@@ -493,6 +493,54 @@
         "note": "mesuré le 05/12/2026 par `node scripts/lecons.mjs --mesurer L-011` (mesure prise sous le numéro L-008 du lot p3b, renuméroté à la fusion) sur 1 517 transcriptions : 24 501 gestes Write ou Edit jugés, 33 rappelés (0,13 %), l'échantillon de 20 relu un à un : 20 fichiers qui portent un verrou ou un marqueur (`verrou-pile.mjs`, `lib-marqueurs-session.mjs`, `appel_modele_sous_verrou.py`…), aucun nom pris pour un autre (un premier motif sans borne de mot rappelait `difflock.js` et `detail-block.js`, corrigé par la borne `(?<![a-zà-ÿ])`). Non mesuré : que le fichier rappelé prenne son exclusion par renommage ; le rappel dit la règle à qui écrit un verrou, il ne lit pas le code."
       },
       "source": "TF-2943 (30/11/2026, rapport de l'agent du mandat boussole : renommage seul 11 manches sur 30, création exclusive 0 sur 30 ; commit 798fc8dc) ; rejeu du 05/12/2026 sur les autres prises du pilot : `oracles/releve-workflows-heberges.mjs` (12 manches sur 12 avant, 0 sur 30 après)"
+    },
+    {
+      "id": "L-012",
+      "classe": "regle-ecrite-sans-oracle-qui-la-joue",
+      "symptome": "L'outil d'écriture de fichiers de la session (Write, Edit) peut remplacer sans message les espaces insécables U+00A0 et U+202F par des espaces ordinaires : le 05/12/2026, chez un produit dont la règle compose les montants avec une espace insécable, des montants sont arrivés mal composés, sans erreur, et seul l'agent les a rattrapés. La règle du produit n'avait aucun contrôle qui la joue. Cause non établie : l'outil, ou ce que le modèle lui transmet",
+      "declencheur": {
+        "outils": [
+          "Write",
+          "Edit",
+          "MultiEdit"
+        ],
+        "sur": "chemin",
+        "motif": "(?:^|/)[^/]*(?<![a-zà-ÿ])(?:montants?|tarifs?|prix|devis|factures?|budget|chiffrage|propale|currency|devise|i18n)(?![a-zà-ÿ])[^/]*$"
+      },
+      "solutions": [
+        {
+          "texte": "écrire les insécables en SÉQUENCES D'ÉCHAPPEMENT dans un code ou un JSON (`\\u00a0`, `\\u202f`) et en ENTITÉS dans une page (`&nbsp;`, `&#8239;`), jamais le caractère lui-même ; puis compter ce que le fichier porte : `node scripts/compter-insecables.mjs <fichier> --attendus <N>` (exit 1 sous le seuil)",
+          "condition": "tout texte dont la règle exige une espace insécable (montant, unité, ponctuation française)",
+          "preferee": true
+        },
+        {
+          "texte": "relire les octets écrits (`od -c`, `Select-String` sur la séquence) avant de croire que le caractère est arrivé",
+          "condition": "écriture déjà faite, sans le script",
+          "preferee": false
+        },
+        {
+          "texte": "porter la règle du produit dans son propre oracle d'écriture (forge/LECONS.jsonl pour le rappel, un contrôle des insécables attendus pour le verdict) : au pilot aucune règle d'écriture n'exige l'insécable",
+          "condition": "produit dont la règle est écrite",
+          "preferee": false
+        }
+      ],
+      "preuve": {
+        "type": "registre",
+        "id": "TF-3071"
+      },
+      "portee": "generique",
+      "statut": "rappel",
+      "revue_le": "2027-01-15",
+      "mesure": {
+        "le": "2026-12-05",
+        "periode": "2026-10-13 au 2026-12-05",
+        "gestes_juges": 24294,
+        "gestes_rappeles": 80,
+        "echantillon_relu": 20,
+        "faux_positifs_vus": 0,
+        "note": "mesuré le 05/12/2026 par `node scripts/lecons.mjs --mesurer L-012` sur 1 449 transcriptions : 24 294 gestes Write ou Edit jugés, 80 rappelés (0,33 %), l'échantillon de 20 relu par son chemin : propales, devis, fichiers de montants et de tarifs, modules i18n, tous des textes où une espace insécable peut être exigée. Non ouverts : `prix-modeles.json` et `releve-prix.mjs` (noms de prix, contenu peut-être des tarifs de modèles de langage, auquel cas le rappel est de trop sans conséquence). Non mesuré : que le fichier rappelé porte une règle d'insécable, et le rappel de tout texte à insécables dont le chemin n'évoque pas un montant (un titre, une ponctuation française) : le déclencheur est le chemin, le contenu écrit n'est pas vu du hook ; le contrôle exact est `scripts/compter-insecables.mjs`, joué par l'auteur."
+      },
+      "source": "TF-3071 (05/12/2026, retour RT-138 du lot Produit-82 20261205i, ledger seq 713 : des montants mal composés écrits sans erreur, rattrapés par l'agent par des séquences d'échappement) ; même famille que L-001 (antislashs perdus en silence)"
     }
   ]
 }

@@ -23,12 +23,13 @@
 // Ordre de résolution, du plus explicite au plus déduit :
 //   1. `$PILOT_ROOT` s'il est posé et valide — l'humain a le dernier mot ;
 //   2. le dépôt qui CONTIENT ce fichier (cas normal : on est dedans) ;
-//   3. parmi les frères de `$FORGE_ROOT` (sinon le parent), celui qui porte la SIGNATURE.
+//   3. parmi les SOUS-DOSSIERS de `$FORGE_ROOT` (sinon le parent du dépôt courant), celui qui porte la SIGNATURE,
+//      hors arbre de travail lié (TF-3050, TF-3062).
 //
 // Exit : 0 résolu · 1 aucun candidat · 2 plusieurs candidats indiscernables (jamais un choix
 // silencieux entre deux dépôts qui se ressemblent — c'est exactement le piège de `_old`).
 
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -66,8 +67,20 @@ const MARQUEUR_PERIME = "PERIME.md";
 // de choisir en silence entre deux dépôts qui se ressemblent ; il ne l'a toujours pas.
 const PREFIXE_ARCHIVE = /^_archive-/i;
 
-function estPilot(racine) {
+// TF-3050 et TF-3062 (05/12/2026) : UN ARBRE DE TRAVAIL LIÉ N'EST PAS UN PILOT. `git worktree add` pose dans l'arbre un `.git` qui est un FICHIER (`gitdir: …`), le clone, lui, a un
+// dossier `.git`. Un poste qui garde des copies de travail du pilot (`_wt-*`) en porte jusqu'à 15 : elles ont les 5 fichiers de signature, pas de `PERIME.md`, et la résolution rendait
+// « 16 candidats » (exit 2) à chaque ouverture de produit (Produit-82 RT-127, Produit-12 RS-67, récidive de TF-2355, TF-2444, TF-2453, TF-2460, TF-2464). Un arbre lié s'écarte, nommé, dans
+// la recherche parmi les sous-dossiers de `$FORGE_ROOT` ; `$PILOT_ROOT` explicite et le dépôt qui porte ce fichier gardent leur droit (l'humain a le dernier mot ; qui joue ce script
+// depuis un arbre lié est dans cet arbre). L'ordre est unique : `$PILOT_ROOT`, le dépôt courant, puis les sous-dossiers de `$FORGE_ROOT` ; la commande en ligne de
+// `references/CLAUDE-PRODUIT-DETAIL.md` suit le même ordre moins le dépôt courant, qu'un produit n'a pas.
+const MOTIF_ARBRE_LIE = "arbre de travail lié (`.git` est un fichier) — copie de travail, jamais le clone suivi";
+function estArbreLie(racine) {
+  try { return statSync(join(racine, ".git")).isFile(); } catch { return false; }
+}
+
+function estPilot(racine, { sousDossier = false } = {}) {
   if (PREFIXE_ARCHIVE.test(basename(racine))) return { ok: false, motif: "nom en `_archive-` — dépôt mis de côté par la convention du parc" };
+  if (sousDossier && estArbreLie(racine)) return { ok: false, motif: MOTIF_ARBRE_LIE };
   if (existsSync(join(racine, MARQUEUR_PERIME))) return { ok: false, motif: "marqué PERIME.md" };
   const absents = SIGNATURE.filter((f) => !existsSync(join(racine, f)));
   if (absents.length) return { ok: false, motif: `signature incomplète (${absents.join(", ")})` };
@@ -79,7 +92,7 @@ function candidatsFreres(racine) {
   return readdirSync(racine, { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .map((d) => join(racine, d.name))
-    .filter((chemin) => estPilot(chemin).ok);
+    .filter((chemin) => estPilot(chemin, { sousDossier: true }).ok);
 }
 
 export function resoudrePilot() {
@@ -102,18 +115,22 @@ export function resoudrePilot() {
 
   // Ce qui a été REGARDÉ et écarté est nommé : sans ça, « introuvable » n'apprend rien, et
   // c'est ce qui a coûté une inspection manuelle le 18/08.
+  const arbresLies = [];
   for (const d of readdirSync(racineForges, { withFileTypes: true }).filter((x) => x.isDirectory())) {
     const chemin = join(racineForges, d.name);
     if (trouves.includes(chemin)) continue;
-    const v = estPilot(chemin);
+    const v = estPilot(chemin, { sousDossier: true });
     // `_archive-` est nommé ici AUSSI, et pas seulement dans `estPilot` : une exclusion qui
     // écarte sans le dire redevient exactement le choix silencieux que ce fichier interdit.
-    if (!v.ok && /PERIME|_archive-|signature incomplète \(todo/.test(v.motif)) {
+    // Les arbres liés ne s'écartent que s'ils portaient la signature : un dossier quelconque n'est pas nommé. Ils se nomment en UNE ligne (15 sur un poste).
+    if (!v.ok && v.motif === MOTIF_ARBRE_LIE && estPilot(chemin).ok) arbresLies.push(d.name);
+    else if (!v.ok && /PERIME|_archive-|signature incomplète \(todo/.test(v.motif)) {
       ecartes.push(`${d.name} : ${v.motif}`);
     }
   }
+  if (arbresLies.length) ecartes.push(`${arbresLies.length} arbre(s) de travail lié(s) écarté(s) — ${MOTIF_ARBRE_LIE} : ${arbresLies.join(", ")}`);
 
-  if (trouves.length === 1) return { racine: trouves[0], methode: `frère de ${racineForges}`, ecartes };
+  if (trouves.length === 1) return { racine: trouves[0], methode: `sous-dossier de ${racineForges}`, ecartes };
   if (!trouves.length) return { racine: null, methode: null, ecartes, erreur: "aucun candidat" };
   return {
     racine: null, methode: null, ecartes,

@@ -276,25 +276,31 @@ du pilot n'est donc plus une information qu'un produit doit connaître. Résolut
 dans cet ordre :
 
 1. `$PILOT_ROOT` s'il est posé — l'humain a le dernier mot ;
-2. sinon, le frère de `<FORGE_ROOT>` qui porte la **signature** du pilot :
+2. sinon, le **sous-dossier** de `<FORGE_ROOT>` qui porte la **signature** du pilot :
    `oracles\oracle-conformite-projet.mjs` **ET** `todo\TODO.jsonl` **ET** `todo\oracle-todo.mjs`
-   **ET** `REGLES-PROJET.md` **ET** `CONTRAT-INTERFACE.md`, et qui ne porte **pas** de
-   `PERIME.md` à sa racine.
+   **ET** `REGLES-PROJET.md` **ET** `CONTRAT-INTERFACE.md`, qui ne porte **pas** de
+   `PERIME.md` à sa racine et qui n'est **pas un arbre de travail lié** (son `.git` est un
+   fichier, non un dossier : `git worktree add` le pose, TF-3050, TF-3062). Un poste qui garde
+   15 copies de travail `_wt-*` du pilot en rendait 16 candidats, et la commande sortait en échec.
 
 ```bash
 # sans connaître le nom du dépôt — à jouer depuis la racine du produit
-node -e "const{existsSync:e,readdirSync:r}=require('fs'),{join:j}=require('path');
-const R=process.env.FORGE_ROOT||'..';const S=['oracles/oracle-conformite-projet.mjs',
-'todo/TODO.jsonl','todo/oracle-todo.mjs','REGLES-PROJET.md','CONTRAT-INTERFACE.md'];
+node -e "const{existsSync:e,readdirSync:r,statSync:s}=require('fs'),{join:j}=require('path');
+const S=['oracles/oracle-conformite-projet.mjs','todo/TODO.jsonl','todo/oracle-todo.mjs',
+'REGLES-PROJET.md','CONTRAT-INTERFACE.md'];const sig=p=>S.every(f=>e(j(p,f)));
+const lie=p=>{try{return s(j(p,'.git')).isFile()}catch(x){return false}};
+const P=process.env.PILOT_ROOT;if(P&&sig(P)&&!e(j(P,'PERIME.md'))){console.log(P);process.exit(0)}
+const R=process.env.FORGE_ROOT||'..';
 const c=r(R,{withFileTypes:true}).filter(d=>d.isDirectory()).map(d=>j(R,d.name))
-.filter(p=>!e(j(p,'PERIME.md'))&&S.every(f=>e(j(p,f))));
+.filter(p=>!e(j(p,'PERIME.md'))&&sig(p)&&!lie(p));
 if(c.length!==1){console.error('pilot NON RESOLU : '+c.length+' candidat(s) — poser PILOT_ROOT');
 process.exit(c.length?2:1)}console.log(c[0])"
 ```
 
 Deux candidats indiscernables ne se tranchent **jamais en silence** : la commande sort en
 échec et demande `PILOT_ROOT`. Référence exécutable et son `non_juge` :
-`<PILOT_ROOT>\oracles\resoudre-pilot.mjs [--json]`.
+`<PILOT_ROOT>\oracles\resoudre-pilot.mjs [--json]`. L'ordre est unique, celui de ce script :
+`$PILOT_ROOT`, puis (hors du pilot lui-même) les sous-dossiers de `<FORGE_ROOT>` sans arbre lié.
 
 ## Reprise sur un autre poste (R-64)
 

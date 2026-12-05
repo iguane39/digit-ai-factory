@@ -11,6 +11,18 @@ import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+// ---- TF-3069 (05/12/2026) : L'INSTANT S'ÉCRIT EN ISO 8601 AVEC SON FUSEAU, JAMAIS EN UTC NU -------------------------------------------------------------------------------------
+// Le fait : `toISOString().slice(0, 19)` écrivait l'heure UTC sans fuseau ; une heure sans fuseau se lit à l'heure locale, et 7 lignes d'avancement d'un lot (Produit-82) étaient fausses d'une heure,
+// rectifiées à la main par 2 lignes. L'instant porte désormais le décalage de la machine (`2026-12-05T18:44:00+01:00`), lu par `Date.parse` sans ambiguïté.
+/** Instant ISO 8601 à la seconde, avec le décalage horaire (`+01:00`), jamais UTC nu. Le décalage, en minutes à l'est de UTC, est celui de la machine sauf s'il est donné (le banc le fait varier). */
+export function instantAvecFuseau(date = new Date(), decalageMin = -new Date(date).getTimezoneOffset()) {
+  const p = (n) => String(n).padStart(2, "0");
+  const l = new Date(new Date(date).getTime() + decalageMin * 60000); // les accesseurs UTC de `l` lisent l'heure murale du décalage
+  const signe = decalageMin >= 0 ? "+" : "-";
+  const a = Math.abs(decalageMin);
+  return `${l.getUTCFullYear()}-${p(l.getUTCMonth() + 1)}-${p(l.getUTCDate())}T${p(l.getUTCHours())}:${p(l.getUTCMinutes())}:${p(l.getUTCSeconds())}${signe}${p(Math.trunc(a / 60))}:${p(a % 60)}`;
+}
+
 export function creerAvancement({ dossierRun, unite, raf, intervalleS = 180, libelle = "" }) {
   const etat = {
     unite, libelle: libelle || `process ${unite}s`, raf: [...raf], total: raf.length,
@@ -51,7 +63,7 @@ export function creerAvancement({ dossierRun, unite, raf, intervalleS = 180, lib
       "",
     ].join("\n"));
     appendFileSync(jsonl, JSON.stringify({
-      ts: new Date().toISOString().slice(0, 19),
+      ts: instantAvecFuseau(),
       heure_demarrage: heure(etat.debut), heure_reporting: heure(),
       realise: etat.faits.length, en_cours: etat.courant, interne: etat.interne,
       raf: [...etat.raf], cadence_par_min: cadence ? +cadence.toFixed(2) : null,
@@ -101,7 +113,7 @@ export function jugerLigne(brut, maintenant = new Date()) {
   }
   if (ligne.ts !== undefined && !Number.isFinite(Date.parse(String(ligne.ts)))) refus.push("`ts` n'est pas une heure ISO 8601 lisible");
   if (refus.length) return { refus };
-  return { ligne: { ts: maintenant.toISOString().slice(0, 19), ...ligne } };
+  return { ligne: { ts: instantAvecFuseau(maintenant), ...ligne } };
 }
 
 /** Ajoute une ligne (jamais réécrite) au fichier d'avancement ; lève quand le nom du fichier n'est pas celui que le suivi cherche. */
