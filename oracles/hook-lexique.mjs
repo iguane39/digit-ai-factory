@@ -29,6 +29,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { racineDuProjet } from "./lib-racine-projet.mjs";
 import { consommerMarqueur, dossierUtilisateur } from "./lib-marqueurs-session.mjs";
+import { reglePoseeParLePorteur } from "./lib-frictions.mjs";
 
 /** Le lexique, dans l'ordre du noyau. Chaque règle : motif sur le message ENTIER, skill, glose. */
 export const LEXIQUE = [
@@ -171,7 +172,27 @@ export function demandeSynchro(message) {
     || /(?:^|[.!\n]\s*)synchronise[rz]?\b[^.?\n]{0,60}\b(?:github|drive)\b/iu.test(m);
 }
 
+/**
+ * « FORMAT DE SORTIE » : UNE REMARQUE À DEUX LECTURES SE DEMANDE (TF-2848, retour RT-83 de Produit-64, 23/11/2026). Le fait : « Le prompt ne respecte pas le format de sortie » visait le format
+ * des décisions de la RESTITUTION ; la session l'a rapportée au prompt réécrit de la revue L99 et a produit une version c (commit aeb860e) sans demande, en le disant en une ligne. Le porteur a
+ * dû reformuler avec une capture : une version de revue produite sans demande et un aller-retour. Reconnu : « format de sortie », « format de la réponse », « format de la restitution »,
+ * « ne respecte pas le format ». Limite assumée : la phrase est reconnue même quand l'objet est évident ; la ligne ne dit que la question à poser en cas de doute, elle ne bloque rien.
+ */
+export function formatDeSortieAmbigu(message) {
+  return /(?<![\p{L}\p{N}_])format\s+(?:de\s+)?(?:la\s+|sa\s+)?(?:sortie|r[ée]ponse|restitution)(?![\p{L}\p{N}_])|ne\s+respecte\s+pas\s+(?:le|la|les)\s+(?:format|forme)(?![\p{L}\p{N}_])/iu.test(String(message || ""));
+}
+
 export const CONSIGNES = [
+  { regle: "objet-ambigu", forme: "remarque sur un « format de sortie » : la restitution est un objet possible",
+    reconnait: formatDeSortieAmbigu,
+    texte: "Ce message parle d'un FORMAT DE SORTIE : la RESTITUTION du tour (gabarits\\RESTITUTION.md : décisions au format B, blocs, tableau d'actions) est un objet possible, au même titre que le prompt, le " +
+      "document ou le livrable dont la session parlait. Si la remarque a deux lectures dans ce tour, DEMANDE quel objet est visé avant de produire une nouvelle version de quoi que ce soit ; " +
+      "ne l'annonce pas en une ligne en passant (TF-2848 : une version de revue produite sans demande, un aller-retour du porteur). Si l'objet est sans équivoque, aucune question." },
+  { regle: "portee", forme: "règle posée par le porteur : question de portée",
+    reconnait: reglePoseeParLePorteur,
+    texte: "Ce message POSE UNE RÈGLE. Avant de la ranger, tranche sa PORTÉE (TF-3001, RT-105 de Produit-82, 01/12/2026) : propre à ce produit, ou générique, valable pour la Factory et tous ses produits ? " +
+      "Une règle générique part en LOT de retours dans ce tour (`gabarits\\RETOURS-FORGES.md`, ligne « Remontée à la factory » qui nomme le lot) : la mémoire ou le CLAUDE.md du produit seuls ne la remontent pas, " +
+      "et « rien de neuf » à la ligne de remontée est faux dès qu'une règle générique a été rangée. Une règle propre au produit se dit telle : « reste au produit, parce que <motif> »." },
   { regle: "synchro", forme: "« synchro » : GitHub et Drive",
     reconnait: demandeSynchro,
     texte: "Ce message demande la SYNCHRO, GitHub ET Drive (TF-2795, D-238 (a) du 23/11/2026). Au pilot : " +
@@ -724,6 +745,16 @@ if (ESTLE_POINT_D_ENTREE && process.argv.includes("--self-test")) {
     ["Pour la synchro Github & Drive, j'utilise juste le mot-clé synchro ? Valable pour tous les produits ?", []],
     ["La synchro de ce matin a oublié le Drive", []],
     ["Synchro des dates : est-ce que ça marche ?", []],
+    // TF-2848 (23/11/2026) — « format de sortie » : la remarque dite mot pour mot est le rouge ; les verts sont la restitution nommée et les phrases qui n'en parlent pas.
+    ["Le prompt ne respecte pas le format de sortie", ["objet-ambigu"]],
+    ["Le format de la restitution est trop long", ["objet-ambigu"]],
+    ["Le format de la date est faux", []],
+    ["Ce prompt sert à produire une sortie en tableau", []],
+    // TF-3001 (01/12/2026) — une règle du porteur pose la question de portée ; une question sur la portée, ou un message sans règle, ne la pose pas.
+    ["Règle du porteur : une décision en attente non bloquante n'arrête aucun traitement.", ["portee"]],
+    ["À partir de maintenant, tu lances les agents sans attendre l'accord.", ["portee"]],
+    ["Est-ce valable pour tous les produits ?", []],
+    ["Lance les tests puis dis-moi ce qui reste", []],
   ];
   for (const [msg, attendu] of casConsignes) {
     const obtenu = reconnaitreConsignes(msg).map((c) => c.regle);

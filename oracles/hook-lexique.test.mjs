@@ -43,11 +43,12 @@ const jouer = (prompt) => spawnSync(process.execPath, [HOOK], { encoding: "utf8"
 // Puis de 104 à 106 le 30/11/2026 (mandat « boussole au premier tour et astuces », D-249 (a)) : la consigne L-05 sans la boussole, et la
 // ligne de la boussole qui cite ses lignes comme des données, l'astuce après la boussole.
 // Puis de 106 à 116 le 05/12/2026 (consigne « le Trio », commit e130ab7d, qui laissait ce compte à 106) : 5 verts et 5 rouges ;
-// puis de 116 à 128 le même jour (consigne « Crée un skill TODO ») : 6 verts et 6 rouges du skill todo.
-check("self-test du hook : 128 cas verts", () => {
+// puis de 116 à 128 le même jour (consigne « Crée un skill TODO ») : 6 verts et 6 rouges du skill todo ;
+// puis de 128 à 136 le même jour (TF-2848, TF-3001) : « format de sortie » et la règle posée par le porteur, 4 verts et 4 rouges.
+check("self-test du hook : 136 cas verts", () => {
   const r = spawnSync(process.execPath, [HOOK, "--self-test"], { encoding: "utf8" });
   if (r.status !== 0) throw new Error(`exit ${r.status} : ${r.stdout}`);
-  if (!/128 PASS, 0 FAIL/.test(r.stdout)) throw new Error(`compte inattendu : ${r.stdout.split("\n").pop()}`);
+  if (!/136 PASS, 0 FAIL/.test(r.stdout)) throw new Error(`compte inattendu : ${r.stdout.split("\n").pop()}`);
 });
 // TF-2301 — la consigne d'une série d'animations qui cite `forge-audit` dans une liste d'idées ne reçoit plus la route d'audit ;
 // la même liste suivie d'une demande portée par un verbe la reçoit. Joué au point d'entrée réel.

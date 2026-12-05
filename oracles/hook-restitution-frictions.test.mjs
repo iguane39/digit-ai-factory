@@ -19,7 +19,7 @@ import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { releveFrictions, correctionHumaine, commandeLanceOracle, echecDOracle, journaliserFrictions, cheminFrictions, controlerFrictions,
+import { releveFrictions, correctionHumaine, commandeLanceOracle, echecDOracle, journaliserFrictions, cheminFrictions, controlerFrictions, controlerPortee,
   tourDesFrictions, declareRienARemonter, declareResteAuProduit, declareRienDeNeuf, motifDeResteAuProduit, retourNommeNonEcrit, RAPPEL_FRICTIONS } from "./lib-frictions.mjs";
 import { analyserTranscript } from "./hook-restitution.mjs";
 
@@ -260,6 +260,27 @@ try {
       && !declareRienDeNeuf("Remontée à la factory : rien de neuf, rien à remonter.") && !declareRienDeNeuf("Remontée à la factory : rien de neuf ; reste au produit, parce que la note est locale.")
       && !declareRienDeNeuf("Remontée à la factory : lot « P - RETOURS - 20261104a » remis, rien de neuf de plus."),
       "12 sexies : declareResteAuProduit et declareRienDeNeuf lisent la forme, écartent le lot nommé et ne se recouvrent pas");
+  }
+  // 12 octies — TF-3001 (RT-105 de Produit-82, 01/12/2026) : la PORTÉE d'une règle posée par le porteur. ROUGE : le message pose la règle D-86 b, la ligne dit « rien de neuf », aucun retour consigné → FAIL
+  // avertissant qui cite la règle. VERTS : le retour consigné (le remède), le lot nommé, « reste au produit, parce que… » (la portée dite : propre au produit) ne déclenchent pas ; un message sans règle,
+  // une QUESTION sur la portée (« valable pour tous les produits ? »), ou hors d'un produit, sont sans objet.
+  {
+    const REGLE = "Règle du porteur : une décision en attente non bloquante n'arrête aucun traitement. À partir de maintenant, tu lances ce qui peut l'être.";
+    const NEUF = BON + "\n- Remontée à la factory : rien de neuf.\n";
+    const rouge = controlerPortee({ dernierHumain: REGLE, texte: NEUF, racine: pC, retourConsigne: false });
+    const rienARemonter = controlerPortee({ dernierHumain: REGLE, texte: RIEN, racine: pC, retourConsigne: false });
+    verifier(rouge.verdict === "FAIL" && /rien de neuf/.test(rouge.ecarts[0] || "") && /Règle du porteur/i.test(rouge.ecarts[0] || "") && /portée/.test(rouge.ecarts[0] || "") && rienARemonter.verdict === "FAIL",
+      `12 octies : règle du porteur + « rien de neuf » (ou « rien à remonter ») sans retour → attendu FAIL citant la règle et la portée, obtenu ${JSON.stringify({ rouge, rienARemonter: rienARemonter.verdict })}`);
+    const remede = controlerPortee({ dernierHumain: REGLE, texte: NEUF, racine: pC, retourConsigne: true });
+    const lotNomme = controlerPortee({ dernierHumain: REGLE, texte: LOT, racine: pC });
+    const resteAuProduit = controlerPortee({ dernierHumain: REGLE, texte: BON + "\n- Remontée à la factory : reste au produit, parce que la règle ne vaut que pour ce produit.\n", racine: pC });
+    verifier(remede.verdict === "PASS" && lotNomme.verdict === "PASS" && resteAuProduit.verdict === "PASS",
+      `12 nonies : le retour consigné, le lot nommé et « reste au produit, parce que… » (la portée dite) → attendu PASS, obtenu ${JSON.stringify({ remede: remede.verdict, lot: lotNomme.verdict, reste: resteAuProduit.verdict })}`);
+    const sansRegle = controlerPortee({ dernierHumain: "Lance les tests et dis-moi ce qui reste.", texte: NEUF, racine: pC });
+    const question = controlerPortee({ dernierHumain: "Est-ce valable pour tous les produits ?", texte: NEUF, racine: pC });
+    const horsProduit = controlerPortee({ dernierHumain: REGLE, texte: NEUF, racine: base });
+    verifier(sansRegle.verdict === "SANS_OBJET" && question.verdict === "SANS_OBJET" && horsProduit.verdict === "SANS_OBJET",
+      `12 decies : un message sans règle, une question sur la portée et un dossier hors produit → attendu SANS_OBJET, obtenu ${JSON.stringify({ sansRegle: sansRegle.verdict, question: question.verdict, horsProduit: horsProduit.verdict })}`);
   }
   // 12 septies — TF-2137 (S48) : le motif d'un « reste au produit » qui NOMME un retour le dit écrit ou ne passe pas. ROUGE : promis au futur (« sera consigné avec A-2 », le cas du 04/11),
   // « consigné au ledger » devant un ledger sans retour, « seq 2 » alors que l'entrée 2 n'est pas un retour. VERT : le retour écrit (le remède, entrée seq 2 de type retour), écrit puis remis
