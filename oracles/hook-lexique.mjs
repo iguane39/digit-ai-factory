@@ -47,6 +47,11 @@ export const LEXIQUE = [
   // partout hors code ; en minuscule seulement en tête de message. « un trio d'options », « le trio de tête » ne sont pas
   // des appels. Secondaire : le Trio dit QUI travaille, il ne retire pas la route d'une consigne (« audit complet avec le Trio »).
   { skill: "delegue-a-codex-et-gemini", motif: /(?:^\s*\/?[Tt]rio|(?<![\p{L}\p{N}_\-./\\])(?:Trio|TRIO))(?![\p{L}\p{N}_\-/\\]|\.[\p{L}\p{N}])(?!\s+d(?:e|es|u)\b|\s+d['’])/u, forme: "« le Trio » : Claude, Gemini et Codex ensemble", secondaire: true, horsCode: true },
+  // Consigne du porteur du 05/12/2026 : « Crée un skill TODO qui itère pour traiter tous les retours et les TODOs du projet ».
+  // « TODO » ou « TODOs » EN TÊTE de message, hors fichier et chemin (« TODO.md », « todo/… », « TODO-FORGE ») ; ailleurs,
+  // seulement la demande au présent « traite (tous) les retours et (les) TODOs », dans les deux ordres, ou « vide la boîte
+  // des retours ». « J'ai traité les retours… » rend compte, il ne demande rien.
+  { skill: "todo", motif: /^\s*\/?todos?(?![\p{L}\p{N}_.\-\/\\])|\btrait(?:e|er|ez|ons)\s+(?:tou(?:s|tes)\s+)?(?:les\s+)?(?:retours\s+(?:et|&)\s+(?:les\s+)?todos?|todos?\s+(?:et|&)\s+(?:les\s+)?retours)\b|\bvide[rz]?\s+la\s+bo[iî]te\s+des\s+retours\b/iu, forme: "« TODO » en tête / « traite les retours et les TODOs »", horsCode: true },
 ];
 
 /**
@@ -600,6 +605,19 @@ if (ESTLE_POINT_D_ENTREE && process.argv.includes("--self-test")) {
     ["le trio de tête du classement", []],
     ["la règle `TRIO125` de l'oracle", []],
     ["voir le fichier notes/Trio.md", []],
+    // Consigne du porteur du 05/12/2026 : le skill todo traite en boucle les retours et le registre ; chaque vert a son rouge.
+    ["TODO", ["todo"]],
+    ["todos : vide la file avant ce soir", ["todo"]],
+    ["Traite les retours et TODOs", ["todo"]],
+    ["Traite tous les TODOs & retours", ["todo"]],
+    ["traiter les todos et les retours du projet", ["todo"]],
+    ["Vide la boîte des retours", ["todo"]],
+    ["TODO.md est illisible depuis hier", []],
+    ["todo/journaliser.mjs refuse mon événement", []],
+    ["TODO-FORGE : relis la section R16", []],
+    ["J'ai traité les retours et TODOs hier soir", []],
+    ["le TODO de la page d'accueil est périmé", []],
+    ["Todoist ne synchronise plus", []],
   ];
   for (const [msg, attendu] of cas) {
     const obtenu = reconnaitre(msg).map((a) => a.skill);
