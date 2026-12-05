@@ -81,6 +81,40 @@ try {
     const r = jouer("arreter", "--pid", String(pid));
     att(r.code === 0 && /déjà absent/.test(r.out + r.err), `exit ${r.code} : ${r.out}${r.err}`);
   });
+  // TF-3081 : `--sortie <fichier>` garde la sortie standard et d'erreur de la commande détachée (sans elle, elles étaient perdues : 8 minutes d'un agent).
+  const BAVARD = join(base, "bavard.js");
+  writeFileSync(BAVARD, `console.log("SORTIE-STANDARD " + process.argv.slice(2).join(" "));\nconsole.error("SORTIE-ERREUR");\n`, "utf8");
+  const lireQuand = (f, motifs) => { for (let i = 0; i < 40; i++) { const t = existsSync(f) ? readFileSync(f, "utf8") : ""; if (motifs.every((m) => m.test(t))) return t; attendre(250); } return existsSync(f) ? readFileSync(f, "utf8") : ""; };
+  check("vert — TF-3081 : `lancer --sortie <fichier>` recueille la sortie standard ET d'erreur de la commande, et la note au fichier de PID", () => {
+    const sortie = join(base, "sortie.log"), pidS = join(base, "pid-sortie.json");
+    writeFileSync(sortie, "ANCIEN-CONTENU\n", "utf8");
+    const r = jouer("lancer", "--fichier-pid", pidS, "--sortie", sortie, "--", process.execPath, BAVARD, "un", "deux");
+    att(r.code === 0 && /^\d+$/.test(r.out.trim()), `exit ${r.code} : ${r.out}${r.err}`);
+    aTuer.add(Number(r.out.trim()));
+    const t = lireQuand(sortie, [/SORTIE-STANDARD un deux/, /SORTIE-ERREUR/]);
+    att(/SORTIE-STANDARD un deux/.test(t) && /SORTIE-ERREUR/.test(t), `la sortie n'a pas été recueillie : « ${t} »`);
+    att(!/ANCIEN-CONTENU/.test(t), "le fichier de sortie n'est pas repris à zéro à chaque lancement");
+    const note = JSON.parse(readFileSync(pidS, "utf8"));
+    att(note.pid === Number(r.out.trim()) && note.sortie === sortie, `fichier de PID : ${JSON.stringify(note)}`);
+  });
+  check("vert — TF-3081 : sans `--sortie`, rien ne change (pas de fichier créé, pas de clé `sortie` au fichier de PID), et un `--sortie` placé après `--` reste un argument de la commande", () => {
+    const pidN = join(base, "pid-nu.json"), piege = join(base, "ne-doit-pas-exister.log");
+    const r = jouer("lancer", "--fichier-pid", pidN, "--", process.execPath, BAVARD, "--sortie", piege);
+    att(r.code === 0 && /^\d+$/.test(r.out.trim()), `exit ${r.code} : ${r.out}${r.err}`);
+    aTuer.add(Number(r.out.trim()));
+    attendre(2000);
+    const note = JSON.parse(readFileSync(pidN, "utf8"));
+    att(!("sortie" in note) && Object.keys(note).sort().join(",") === "commande,debut,debut_systeme,pid", `fichier de PID modifié : ${JSON.stringify(note)}`);
+    att(!existsSync(piege), "un `--sortie` placé après `--` a été pris pour l'option de l'outil");
+  });
+  check("rouge — TF-3081 : `--sortie` sans valeur, ou vers un dossier qui n'existe pas, est refusé (exit 2) et ne lance rien", () => {
+    const pidR = join(base, "pid-refus.json");
+    const sansValeur = jouer("lancer", "--fichier-pid", pidR, "--sortie", "--", process.execPath, BAVARD);
+    att(sansValeur.code === 2 && /--sortie/.test(sansValeur.err), `sans valeur : exit ${sansValeur.code} ${sansValeur.err}`);
+    const dossierAbsent = jouer("lancer", "--fichier-pid", pidR, "--sortie", join(base, "absent", "s.log"), "--", process.execPath, BAVARD);
+    att(dossierAbsent.code === 2 && /--sortie/.test(dossierAbsent.err), `dossier absent : exit ${dossierAbsent.code} ${dossierAbsent.err}`);
+    att(!existsSync(pidR), "un lancement refusé a quand même écrit le fichier de PID");
+  });
   check("rouge — le script refuse de viser lui-même ou son parent (exit 2), un PID invalide, et un usage incomplet", () => {
     const parent = jouer("arreter", "--pid", String(process.pid));
     att(parent.code === 2 && /son parent/.test(parent.err), `parent : exit ${parent.code} ${parent.err}`);

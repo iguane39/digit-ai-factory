@@ -8,19 +8,22 @@
  * qui n'étaient pas les siens. Le remède est le même : un PID noté au lancement, un arrêt par ce PID, une vérification par la liste.
  *
  * Usage :
- *   node scripts\processus-par-pid.mjs lancer --fichier-pid <fichier.json> [--cwd <dossier>] -- <commande> [arguments…]
- *        lance la commande détachée, écrit { pid, commande, debut } dans le fichier et imprime le PID ;
+ *   node scripts\processus-par-pid.mjs lancer --fichier-pid <fichier.json> [--cwd <dossier>] [--sortie <fichier>] -- <commande> [arguments…]
+ *        lance la commande détachée, écrit { pid, commande, debut } dans le fichier et imprime le PID ; avec --sortie (TF-3081), la sortie standard et d'erreur de la
+ *        commande vont dans ce fichier (repris à zéro, dossier existant exigé, chemin noté en plus au fichier de PID), sinon elles sont perdues ;
  *   node scripts\processus-par-pid.mjs arreter (--pid <n> | --fichier-pid <fichier.json>) [--arbre] [--attente-s <n>]
  *        arrête le processus (avec ses descendants si --arbre) puis VÉRIFIE par la liste des processus que ni lui ni ses descendants n'y figurent encore ;
  *   node scripts\processus-par-pid.mjs verifier (--pid <n> | --fichier-pid <fichier.json>)
  *        dit « présent » ou « absent » d'après la liste des processus (jamais d'après le statut d'une tâche).
  * Exit : 0 arrêt vérifié, ou lancement fait, ou « absent » · 1 un processus reste dans la liste (ou « présent ») · 2 usage, ou cible refusée (ce processus lui-même ou son parent).
+ * Le code de sortie de la commande n'est pas recueilli : le processus lancé est la commande elle-même (son PID est celui noté), sans enveloppe qui survivrait pour l'écrire (TF-3081) ;
+ * pour le connaître, la commande l'écrit elle-même (`sh -c "cmd; echo $? > code"`) ou on lit la liste avec `verifier`.
  * Le script ne vise JAMAIS un processus par son nom ni par sa ligne de commande : seulement un PID donné ou lu dans le fichier noté au lancement.
  * NON JUGÉ : la réutilisation d'un PID par un autre processus entre le lancement et l'arrêt (le fichier note la date de début ; un PID réutilisé se voit à une date de
  * création postérieure, que la liste de Windows donne et que ce script compare).
  */
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -117,7 +120,7 @@ function lirePid(a) {
 
 export function principal(argv, sortie = (t) => process.stdout.write(t + "\n"), erreur = (t) => process.stderr.write(t + "\n")) {
   const mode = argv[0];
-  const usage = (m) => { erreur(`processus-par-pid : ${m}\nusage : lancer --fichier-pid <f> -- <commande> | arreter (--pid <n> | --fichier-pid <f>) [--arbre] [--attente-s <n>] | verifier (--pid <n> | --fichier-pid <f>)`); return 2; };
+  const usage = (m) => { erreur(`processus-par-pid : ${m}\nusage : lancer --fichier-pid <f> [--sortie <fichier>] -- <commande> | arreter (--pid <n> | --fichier-pid <f>) [--arbre] [--attente-s <n>] | verifier (--pid <n> | --fichier-pid <f>)`); return 2; };
   if (mode === "lancer") {
     const sep = argv.indexOf("--");
     const f = argv.indexOf("--fichier-pid");
@@ -125,10 +128,20 @@ export function principal(argv, sortie = (t) => process.stdout.write(t + "\n"), 
     if (f < 0 || !argv[f + 1] || argv[f + 1] === "--") return usage("lancer attend --fichier-pid <fichier> : un PID qui n'est pas noté ne s'arrête pas par son PID");
     const c = argv.indexOf("--cwd");
     const [cmd, ...args] = argv.slice(sep + 1);
-    const enfant = spawn(cmd, args, { detached: true, stdio: "ignore", windowsHide: true, cwd: c >= 0 ? resolve(argv[c + 1]) : process.cwd() });
+    // TF-3081 : `--sortie <fichier>` (cherchée avant `--` seulement : après, c'est un argument de la commande) redirige sa sortie standard et d'erreur vers ce fichier, repris à zéro.
+    const s = argv.slice(0, sep).indexOf("--sortie");
+    let sortieFichier = null, fd = null;
+    if (s >= 0) {
+      const v = argv[s + 1];
+      if (!v || v === "--" || v.startsWith("--")) return usage("--sortie attend un fichier : `--sortie <fichier>` avant le `--`");
+      sortieFichier = resolve(v);
+      try { fd = openSync(sortieFichier, "w"); } catch (e) { return usage(`--sortie : fichier « ${sortieFichier} » non ouvrable (${e.code || e.message})`); }
+    }
+    const enfant = spawn(cmd, args, { detached: true, stdio: fd === null ? "ignore" : ["ignore", fd, fd], windowsHide: true, cwd: c >= 0 ? resolve(argv[c + 1]) : process.cwd() });
+    if (fd !== null) closeSync(fd);
     if (!enfant.pid) return usage(`la commande « ${cmd} » n'a pas démarré`);
     const table = listerProcessus();
-    writeFileSync(resolve(argv[f + 1]), JSON.stringify({ pid: enfant.pid, commande: [cmd, ...args].join(" "), debut: new Date().toISOString(), debut_systeme: table.get(enfant.pid)?.debut || null }, null, 1) + "\n");
+    writeFileSync(resolve(argv[f + 1]), JSON.stringify({ pid: enfant.pid, commande: [cmd, ...args].join(" "), debut: new Date().toISOString(), debut_systeme: table.get(enfant.pid)?.debut || null, ...(sortieFichier ? { sortie: sortieFichier } : {}) }, null, 1) + "\n");
     enfant.unref();
     sortie(String(enfant.pid));
     return 0;
