@@ -85,9 +85,8 @@ Une réponse par ligne ; « absent » est valide, le silence non (TF-0373).
 ## Reprise
 
 Forge : `<FORGE_ROOT>`. Le pilot se désigne `<PILOT_ROOT>`, jamais par le nom de son dépôt (TF-0367) : `$PILOT_ROOT`,
-sinon le frère de `<FORGE_ROOT>` qui porte `oracles\oracle-conformite-projet.mjs`, `todo\TODO.jsonl`,
-`todo\oracle-todo.mjs`, `REGLES-PROJET.md` et `CONTRAT-INTERFACE.md`, sans `PERIME.md` ; deux candidats ne se tranchent
-jamais en silence. Référence : `<PILOT_ROOT>\oracles\resoudre-pilot.mjs`.
+sinon le sous-dossier de `<FORGE_ROOT>` qui porte la signature du pilot (5 fichiers, liste au détail), sans `PERIME.md`
+et hors arbre de travail lié (`.git` fichier, `_wt-*`) ; deux candidats ne se tranchent jamais en silence. Référence : `<PILOT_ROOT>\oracles\resoudre-pilot.mjs`.
 
 ## Reprise sur un autre poste (R-64)
 

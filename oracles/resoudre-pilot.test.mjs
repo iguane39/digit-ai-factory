@@ -42,8 +42,11 @@ const cas = (titre, fn) => {
 };
 
 /** Un faux dépôt : `signature` complète ou non, `perime` pose le marqueur. */
-function faireDepot(racine, { signature = true, perime = false, partiel = null } = {}) {
+function faireDepot(racine, { signature = true, perime = false, partiel = null, clone = false, arbreLie = false } = {}) {
   mkdirSync(racine, { recursive: true });
+  // `clone` : un dossier `.git`, comme le clone suivi par le bootstrap ; `arbreLie` : un FICHIER `.git`, comme `git worktree add` le pose (TF-3050, TF-3062).
+  if (clone) mkdirSync(join(racine, ".git"), { recursive: true });
+  if (arbreLie) writeFileSync(join(racine, ".git"), `gitdir: ${join(racine, "..", "digit-ai-factory", ".git", "worktrees", "x")}\n`, "utf8");
   const fichiers = partiel || (signature ? SIGNATURE : ["REGLES-PROJET.md"]);
   for (const f of fichiers) {
     const cible = join(racine, f);
@@ -83,7 +86,7 @@ try {
     const r = resoudre(racine);
     assert.equal(r.exit, 0);
     assert.match(r.racine, /digit-ai-factory$/);
-    assert.match(r.methode, /frère de/);
+    assert.match(r.methode, /sous-dossier de/);
   });
 
   cas("le NOM du dépôt n'entre pas dans la décision — c'est tout le sujet de TF-0367", () => {
@@ -167,6 +170,80 @@ try {
     assert.equal(mauvais.exit, 0, "un PILOT_ROOT faux ne casse pas la résolution, il est écarté");
     assert.match(mauvais.racine, /digit-ai-factory$/);
     assert.ok(mauvais.ecartes.some((e) => /PILOT_ROOT.*signature incomplète/.test(e)));
+  });
+
+  // ---- TF-3050 et TF-3062 (05/12/2026) : les arbres de travail liés du pilot ne sont pas des candidats ------------------------------------------------------------------------------
+  // Le cas réel : un poste qui garde 15 arbres `_wt-*` du pilot rendait « 16 candidats » (exit 2) à chaque ouverture de produit. Fixture : un parc jetable avec le clone (dossier `.git`),
+  // 2 arbres liés (fichier `.git`, signature complète, sans PERIME.md) et un dossier étranger : UN candidat attendu. Le même parc est joué par le module ET par la commande en ligne que
+  // `references/CLAUDE-PRODUIT-DETAIL.md` prescrit aux produits (classe documentation-d-outil-differente-de-sa-sortie) : la doc est jouée, pas relue.
+  const parcAvecArbresLies = (nom, { clone = true } = {}) => {
+    const racine = join(atelier, nom);
+    if (clone) faireDepot(join(racine, "digit-ai-factory"), { clone: true });
+    faireDepot(join(racine, "_wt-c05-p1"), { arbreLie: true });
+    faireDepot(join(racine, "_wt-c05-p2"), { arbreLie: true });
+    faireDepot(join(racine, "digit-ai-forge-tests"), { signature: false, clone: true });
+    return racine;
+  };
+  const commandeEnLigne = () => {
+    const doc = readFileSync(join(ICI, "..", "references", "CLAUDE-PRODUIT-DETAIL.md"), "utf8");
+    const m = /```bash\r?\n(?:#[^\n]*\r?\n)?node -e "([\s\S]*?)"\r?\n```/.exec(doc.split(/Résolution en phase 0/)[1] || "");
+    assert.ok(m, "la commande de résolution du pilot n'est plus un bloc `node -e \"…\"` de CLAUDE-PRODUIT-DETAIL.md");
+    return m[1];
+  };
+  const jouerEnLigne = (racineForges, { pilotRoot = null } = {}) => {
+    const env = { ...process.env, FORGE_ROOT: racineForges };
+    delete env.PILOT_ROOT;
+    if (pilotRoot) env.PILOT_ROOT = pilotRoot;
+    const produit = mkdtempSync(join(tmpdir(), "produit-"));
+    const r = spawnSync(process.execPath, ["-e", commandeEnLigne()], { encoding: "utf8", env, cwd: produit });
+    rmSync(produit, { recursive: true, force: true });
+    return r;
+  };
+
+  console.log("\nles arbres de travail liés (TF-3050, TF-3062)");
+
+  cas("le module : le clone et 2 arbres liés rendent UN candidat (le clone), et les arbres écartés sont NOMMÉS en une ligne", () => {
+    const r = resoudre(parcAvecArbresLies("cas9"));
+    assert.equal(r.exit, 0, `les arbres liés se prennent pour des candidats : ${r.erreur}`);
+    assert.match(r.racine, /digit-ai-factory$/);
+    assert.ok(r.ecartes.some((e) => /2 arbre\(s\) de travail lié\(s\).*_wt-c05-p1.*_wt-c05-p2/.test(e)), `écart non nommé : ${JSON.stringify(r.ecartes)}`);
+    assert.ok(!r.ecartes.some((e) => /digit-ai-forge-tests/.test(e)), "un dossier étranger n'est pas nommé dans les écartés");
+  });
+
+  cas("le module — rouge : des arbres liés SEULS ne font pas un pilot (exit 1, jamais une copie de travail élue)", () => {
+    const r = resoudre(parcAvecArbresLies("cas10", { clone: false }));
+    assert.equal(r.exit, 1);
+    assert.equal(r.racine, null);
+  });
+
+  cas("le module — rouge : deux CLONES (dossiers `.git`) restent indiscernables, les arbres liés n'y changent rien", () => {
+    const racine = parcAvecArbresLies("cas11");
+    faireDepot(join(racine, "digit-ai-factory-copie"), { clone: true });
+    const r = resoudre(racine);
+    assert.equal(r.exit, 2, "l'exclusion des arbres liés ne doit pas faire trancher entre deux clones");
+  });
+
+  cas("la commande en ligne du CLAUDE.md produit : même parc, UN candidat, le clone, exit 0", () => {
+    const racine = parcAvecArbresLies("cas12");
+    const r = jouerEnLigne(racine);
+    assert.equal(r.status, 0, `« ${(r.stderr || "").trim()} » (sortie ${r.status})`);
+    assert.equal(r.stdout.trim(), join(racine, "digit-ai-factory"));
+  });
+
+  cas("la commande en ligne — rouge : deux clones, elle refuse (exit 2) et demande PILOT_ROOT ; `$PILOT_ROOT` posé tranche", () => {
+    const racine = parcAvecArbresLies("cas13");
+    faireDepot(join(racine, "digit-ai-factory-copie"), { clone: true });
+    const r = jouerEnLigne(racine);
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /PILOT_ROOT/);
+    const tranche = jouerEnLigne(racine, { pilotRoot: join(racine, "digit-ai-factory") });
+    assert.equal(tranche.status, 0, `$PILOT_ROOT posé n'est pas lu : ${(tranche.stderr || "").trim()}`);
+    assert.equal(tranche.stdout.trim(), join(racine, "digit-ai-factory"));
+  });
+
+  cas("la commande en ligne — rouge : des arbres liés seuls, exit 1 (aucun candidat), pas un arbre élu", () => {
+    const r = jouerEnLigne(parcAvecArbresLies("cas14", { clone: false }));
+    assert.equal(r.status, 1);
   });
 
   cas("les limites sont DÉCLARÉES, pas devinées", () => {
