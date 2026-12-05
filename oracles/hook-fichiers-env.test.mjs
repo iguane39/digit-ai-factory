@@ -498,5 +498,49 @@ for (const [outil, c, nom] of [
   });
 }
 
+// ---------------------------------------------------------------------------------------------------
+// TF-3076 (05/12/2026) — la vérification que le contrat d'agent prescrit (TF-2619) passe ; le vrai positif reste refusé
+// ---------------------------------------------------------------------------------------------------
+// Le contrat prescrit `find <destination> -name ".env*"` ; un agent y a ajouté `| xargs ls` ou `| xargs wc -l`, et le hook
+// refusait : `xargs` comptait comme lecteur quelle que soit la commande qu'il lance. Les fixtures n'ouvrent aucun fichier.
+const VERTS_TF3076 = [
+  ["Bash", 'find /c/dev/copie -name ".env*"', "find -name sans tuyau (la forme du contrat)"],
+  ["Bash", 'find /c/dev/copie -name ".env*" | xargs ls', "find | xargs ls"],
+  ["Bash", 'find /c/dev/copie -name ".env*" -print0 | xargs -0 ls -l', "find -print0 | xargs -0 ls -l"],
+  ["Bash", 'find /c/dev/copie -name ".env*" | xargs wc -l', "find | xargs wc -l"],
+  ["Bash", 'find /c/dev/copie -name ".env*" | xargs -r rm', "find | xargs -r rm"],
+  ["Bash", 'find /c/dev/copie -name ".env*" | xargs -n 1 stat', "find | xargs -n 1 stat (option à valeur)"],
+  ["Bash", 'find /c/dev/copie -name ".env*" | xargs -I {} basename {}', "find | xargs -I {} basename"],
+  ["Bash", 'find /c/dev/copie -name ".env*" | xargs', "find | xargs seul (répète echo)"],
+  ["Bash", 'find /c/dev/copie -name ".env*" -exec ls -l {} +', "find -exec ls"],
+  ["PowerShell", 'Get-ChildItem -Recurse -Force -Filter ".env*" C:\\dev\\copie', "Get-ChildItem -Filter (la forme du contrat)"],
+  ["PowerShell", 'Get-ChildItem -Recurse -Force -Filter ".env*" C:\\dev\\copie | Select-Object -ExpandProperty FullName', "Get-ChildItem | Select-Object FullName"],
+  ["PowerShell", '(Get-ChildItem -Recurse -Force -Filter ".env*" C:\\dev\\copie).Count', "Get-ChildItem .Count"],
+];
+for (const [outil, c, nom] of VERTS_TF3076) {
+  check(`vert TF-3076 — ${nom} (${outil}) : laisse passer`, () => {
+    const r = cmd(outil, c);
+    if (r.code !== 0) throw new Error(`« ${c} » : exit ${r.code} : ${r.err.slice(0, 160)}`);
+  });
+}
+const ROUGES_TF3076 = [
+  ["Bash", 'find /c/dev/copie -name ".env*" | xargs cat', "find | xargs cat"],
+  ["Bash", 'find /c/dev/copie -name ".env*" -print0 | xargs -0 cat', "find -print0 | xargs -0 cat"],
+  ["Bash", 'find /c/dev/copie -name ".env*" | xargs -I {} cat {}', "find | xargs -I {} cat (option à valeur sautée, lecteur trouvé)"],
+  ["Bash", 'find /c/dev/copie -name ".env*" | xargs -n 1 head', "find | xargs -n 1 head"],
+  ["Bash", 'find /c/dev/copie -name ".env*" | xargs sort', "find | xargs sort"],
+  ["Bash", "find /c/dev/copie -name '.env*' | xargs sh -c 'cat \"$0\"'", "find | xargs sh -c (commande non listée : refus conservé)"],
+  ["Bash", 'find /c/dev/copie -name ".env*" | xargs ls | xargs cat', "find | xargs ls | xargs cat"],
+  ["Bash", 'find /c/dev/copie -name ".env*" -exec cat {} +', "find -exec cat"],
+  ["PowerShell", 'Get-ChildItem -Recurse -Force -Filter ".env*" C:\\dev\\copie | Get-Content', "Get-ChildItem | Get-Content"],
+  ["PowerShell", 'Get-ChildItem -Recurse -Force -Filter ".env*" C:\\dev\\copie | Select-String KEY', "Get-ChildItem | Select-String"],
+];
+for (const [outil, c, nom] of ROUGES_TF3076) {
+  check(`rouge TF-3076 — ${nom} (${outil}) : refusé (le vrai positif reste)`, () => {
+    const r = cmd(outil, c);
+    if (r.code !== 2 || !/LECTURE DE \.env REFUSÉE/.test(r.err)) throw new Error(`« ${c} » : exit ${r.code} : ${r.err.slice(0, 160)}`);
+  });
+}
+
 console.log(`\nhook-fichiers-env : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);
