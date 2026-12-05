@@ -67,7 +67,7 @@
  * l'autre. La fonction `allouerIndice` reste pure : un appelant lui passe `reserves` s'il le veut.
  */
 import { readdirSync, readFileSync, existsSync } from "node:fs";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sessionCourante } from "../oracles/lib-session.mjs";
 import { INDICE } from "../oracles/lib-indice-nom.mjs";
@@ -90,6 +90,25 @@ export const prefixeDeNom = (prefixe) => {
   return `${p.replace(/\s*-?\s*$/, "")} - `;
 };
 
+/**
+ * TF-2835 (23/11/2026, RT-81 de Produit-64) : les noms que les dossiers `old` ASSOCIÉS au dossier portent. Une version supplantée rangée sous `old` garde son
+ * indice : le rendre à nouveau recrée un nom déjà porté par un autre contenu. Les deux dispositions du pilot sont lues, `<dossier>/old/` et
+ * `<parent>/old/<dossier>/` (ex. `output/old/03-Syntheses` pour `output/03-Syntheses`), avec un niveau de sous-dossier (mois, émetteur). Un dossier absent ne porte rien.
+ */
+export function nomsDesAnciens(dossier) {
+  const d = resolve(String(dossier));
+  const noms = [];
+  for (const o of [join(d, "old"), join(dirname(d), "old", basename(d))]) {
+    let entrees = [];
+    try { entrees = readdirSync(o, { withFileTypes: true }); } catch { continue; }
+    for (const e of entrees) {
+      if (!e.isDirectory()) { noms.push(e.name); continue; }
+      try { noms.push(...readdirSync(join(o, e.name))); } catch { /* sous-dossier illisible : ignoré */ }
+    }
+  }
+  return noms;
+}
+
 /** La forme canonique : chaque occurrence de `<jour><indice>` perd son indice (une lettre, ou « z » et sa seconde lettre). */
 export const canonique = (texte, jour) =>
   String(texte).replaceAll(new RegExp(`${jour}${INDICE}`, "g"), jour);
@@ -109,7 +128,8 @@ export function allouerIndice({ dossier, prefixe, jour, contenu, extension = ".h
     : new RegExp(
       `^${String(prefixe).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${jour}(${INDICE})${String(extension).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
   // D-218 (b) : un nom réservé par une autre session compte comme un fichier présent du dossier.
-  const noms = [...new Set([...(existsSync(dossier) ? readdirSync(dossier) : []), ...reserves])];
+  // TF-2835 : un indice rangé sous le `old` associé reste pris pour le jour.
+  const noms = [...new Set([...(existsSync(dossier) ? readdirSync(dossier) : []), ...reserves, ...nomsDesAnciens(dossier)])];
   const pris = noms.map((f) => ({ f, m: f.match(motif) })).filter((x) => x.m)
     .map(({ f, m }) => ({ lettre: m[1], nom: f }))
     .sort((a, b) => a.lettre.localeCompare(b.lettre));
@@ -145,6 +165,18 @@ export function allouerIndice({ dossier, prefixe, jour, contenu, extension = ".h
       + "— ranger ce livrable dans un autre dossier, ou le dater du jour suivant (le juge de lot refuse un lot daté d'un jour à venir : LOT-DATE)");
   }
   return libre;
+}
+
+/**
+ * TF-2846 (23/11/2026, RT de Produit-81) : les versions ANTÉRIEURES du même livrable (même préfixe, même extension) qui restent dans `dossier` alors qu'une version plus
+ * récente vient d'être allouée. R-7 bis les juge à la clôture ; ici, au moment où la nouvelle naît, la liste dit ce qui reste à ranger sous `old`. Rien n'est déplacé.
+ */
+export function versionsAReleguer({ dossier, prefixe, jour, indice, extension = ".html" }) {
+  const p = prefixeDeNom(prefixe);
+  if (!p.trim() || !existsSync(dossier)) return [];
+  const motif = new RegExp(`^${ECHAPPE(p)}(\\d{8})(${INDICE})${ECHAPPE(extension)}$`);
+  const courante = `${jour}${indice}`;
+  return readdirSync(dossier).map((f) => ({ f, m: f.match(motif) })).filter((x) => x.m && `${x.m[1]}${x.m[2]}` < courante).map((x) => x.f).sort();
 }
 
 // ---- LA RÉSERVATION AU REGISTRE DES SESSIONS DU PRODUIT (D-218 (b), item I4) ----------------------------------------------------
@@ -334,14 +366,24 @@ export function executerCli(argv, { sortie = (t) => process.stdout.write(t), err
     catch (e) { erreur(`contenu illisible : ${e.message}\n`); return 2; }
   }
   const extension = valeurs.extension ?? ".html";
+  // TF-2846 : après l'allocation, les versions antérieures du même livrable restées au dossier se disent sur la sortie d'erreur (jamais sur la sortie standard).
+  const signalerAnciennes = (lettre) => {
+    const restes = versionsAReleguer({ dossier, prefixe, jour, indice: lettre, extension });
+    if (!restes.length) return;
+    erreur(`avertissement R-7 bis (TF-2846) : ${restes.length} version(s) antérieure(s) de ce livrable restent dans ${resolve(dossier)} : ${restes.join(" ; ")} — `
+      + "après avoir écrit la nouvelle, les ranger sous old\\ : node scripts\\renommer-livrable.mjs --de \"<fichier>\" --vers \"<dossier>\\old\\\" (le mv nu est refusé sous output/, TF-2737)\n");
+  };
   try {
     if (reserver) {
       const r = reserverIndice({ dossier, prefixe, jour, contenu, extension, porte, aussi });
       sortie(`${r.lettre}\n`);
       erreur(`indice ${r.lettre} ${r.deja ? "déjà réservé" : "réservé"} pour la session ${r.session.slice(0, 8)} (${r.source}) : ${r.chemin}, registre ${r.registre}\n`);
+      signalerAnciennes(r.lettre);
       return 0;
     }
-    sortie(`${allouerIndiceVuDuRegistre({ dossier, prefixe, jour, contenu, extension, porte, aussi, avertir: (t) => erreur(`${t}\n`) })}\n`);
+    const lettre = allouerIndiceVuDuRegistre({ dossier, prefixe, jour, contenu, extension, porte, aussi, avertir: (t) => erreur(`${t}\n`) });
+    sortie(`${lettre}\n`);
+    signalerAnciennes(lettre);
     return 0;
   } catch (e) { erreur(`${e.message}\n`); return e instanceof ErreurUsage ? 2 : 1; }
 }

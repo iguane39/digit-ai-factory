@@ -504,6 +504,76 @@ try {
     att(rr.status === 0 && rr.stdout.trim() === "a" && /déjà réservé/.test(rr.stderr), `--reserver : « ${rr.stdout.trim()} » ${rr.stderr}`);
   });
 
+  // ---- TF-2835 (23/11/2026, RT-81 de Produit-64) : un indice supplanté, rangé sous old/, reste PRIS pour le jour. Le fait : `--dossier output/03-Syntheses`
+  // rendait « a » alors que la version a du jour était sous output/old/03-Syntheses et que la b y partait ; suivre l'outil recréait un nom déjà porté par un
+  // autre contenu. Les deux dispositions de old/ existent au pilot : `<dossier>/old/` et `<parent>/old/<dossier>/`.
+  const SANS_ANCIENS = (nom, disposition, lettres, radical = "Produit - Rapport") => {
+    const d = join(T, nom, "output", "03-Syntheses");
+    mkdirSync(d, { recursive: true });
+    const v = disposition === "interne" ? join(d, "old") : join(T, nom, "output", "old", "03-Syntheses");
+    mkdirSync(v, { recursive: true });
+    for (const l of lettres) writeFileSync(join(v, `${radical} - ${JOUR}${l}.md`), `ancien ${l}`, "utf8");
+    return d;
+  };
+  for (const disposition of ["interne", "voisine"]) {
+    check(`TF-2835 rouge/vert (${disposition}) — dossier vide, old/ porte a et b du jour : « c », jamais « a » déjà porté par un autre contenu`, () => {
+      const d = SANS_ANCIENS(`t2835-${disposition}`, disposition, ["a", "b"]);
+      att(allouerIndice({ dossier: d, prefixe: "Produit - Rapport - ", jour: JOUR, contenu: "neuf", extension: ".md" }) === "c", "les indices a et b de old/ ne sont pas comptés");
+      att(allouerIndice({ dossier: d, prefixe: "Produit - Rapport - ", jour: JOUR, contenu: "neuf", extension: ".md", porte: "prefixe" }) === "c", "la portée « prefixe » ne les compte pas");
+      const r = lancer(["--dossier", d, "--prefixe", "Produit - Rapport - ", "--jour", JOUR, "--extension", ".md"]);
+      att(r.status === 0 && r.stdout.trim() === "c", `ligne de commande : exit ${r.status}, sortie « ${r.stdout.trim()} »`);
+    });
+  }
+  check("TF-2835 vert — l'indice d'un AUTRE radical rangé sous old/ compte aussi (portée dossier, comme R-4) ; un autre jour ne compte pas", () => {
+    const d = SANS_ANCIENS("t2835-radical", "interne", ["a"], "Produit - Etude");
+    writeFileSync(join(d, "old", `Produit - Etude - 20260830b.md`), "hier", "utf8");
+    att(allouerIndice({ dossier: d, prefixe: "Produit - Rapport - ", jour: JOUR, contenu: "neuf", extension: ".md" }) === "b", "l'autre radical de old/ n'est pas vu, ou un autre jour y est compté");
+  });
+  check("TF-2835 vert — un contenu identique à une version RANGÉE sous old/ ne la ressuscite pas : le fichier n'est plus au dossier, l'indice suivant est rendu", () => {
+    const d = SANS_ANCIENS("t2835-identique", "interne", ["a"]);
+    att(allouerIndice({ dossier: d, prefixe: "Produit - Rapport - ", jour: JOUR, contenu: "ancien a", extension: ".md" }) === "b", "un nom déjà rangé sous old/ a été rendu pour un contenu identique");
+  });
+  check("TF-2835 vert — les 26 lettres du jour sous old/ : « za », comme au dossier", () => {
+    const d = SANS_ANCIENS("t2835-26", "voisine", [...LETTRES_26]);
+    att(allouerIndice({ dossier: d, prefixe: "Produit - Rapport - ", jour: JOUR, contenu: "neuf", extension: ".md" }) === "za", "la suite za-zz ne tient pas compte de old/");
+  });
+
+  // ---- TF-2846 (23/11/2026, RT de Produit-81) : huit indices remplacés restés à côté de l'indice courant d'un support, signalés par personne. R-7 bis le juge à la
+  // clôture ; l'allocation, elle, a lieu AU MOMENT où une nouvelle version naît. La ligne de commande dit alors, sur la sortie d'erreur, les versions antérieures
+  // du même livrable qui restent au dossier et le geste qui les range. Rien sur la sortie standard, rien de refusé.
+  check("TF-2846 rouge/vert — deux versions du même livrable au dossier, une troisième allouée : la sortie d'erreur les nomme et nomme `renommer-livrable.mjs`, la sortie standard ne porte que la lettre", () => {
+    const d = join(T, "t2846-signal");
+    mkdirSync(d, { recursive: true });
+    for (const l of ["a", "b"]) writeFileSync(join(d, `Produit - Support DA - ${JOUR}${l}.pptx`), `v${l}`, "utf8");
+    writeFileSync(join(d, `Produit - Autre support - ${JOUR}a.pptx`), "autre radical", "utf8");
+    const r = lancer(["--dossier", d, "--prefixe", "Produit - Support DA - ", "--jour", JOUR, "--extension", ".pptx"]);
+    att(r.status === 0 && r.stdout === "c\n", `exit ${r.status}, stdout « ${r.stdout} »`);
+    att(/TF-2846/.test(r.stderr) && r.stderr.includes(`Produit - Support DA - ${JOUR}a.pptx`) && r.stderr.includes(`Produit - Support DA - ${JOUR}b.pptx`)
+      && /renommer-livrable\.mjs/.test(r.stderr) && /old/.test(r.stderr), `signal absent ou incomplet : « ${r.stderr.trim()} »`);
+    att(!r.stderr.includes("Autre support"), "un AUTRE radical est nommé parmi les versions à ranger");
+  });
+  check("TF-2846 vert — aucune version antérieure au dossier (la première, ou déjà rangées sous old/) : aucun signal ; --reserver signale de même", () => {
+    const d = join(T, "t2846-aucun");
+    mkdirSync(join(d, "old"), { recursive: true });
+    writeFileSync(join(d, "old", `Produit - Support DA - ${JOUR}a.pptx`), "rangée", "utf8");
+    const r = lancer(["--dossier", d, "--prefixe", "Produit - Support DA - ", "--jour", JOUR, "--extension", ".pptx"]);
+    att(r.status === 0 && r.stdout === "b\n" && !/TF-2846/.test(r.stderr), `stderr « ${r.stderr.trim()} »`);
+    const p = join(T, "t2846-reserve"), dd = join(p, "output");
+    mkdirSync(join(p, "forge"), { recursive: true }); mkdirSync(dd, { recursive: true });
+    writeFileSync(join(dd, `Produit - Support DA - ${JOUR}a.pptx`), "va", "utf8");
+    const rr = spawnSync(process.execPath, [SCRIPT, "--dossier", dd, "--prefixe", "Produit - Support DA - ", "--jour", JOUR, "--extension", ".pptx", "--reserver"], { encoding: "utf8", env: envDe("session-T") });
+    att(rr.status === 0 && rr.stdout === "b\n" && /TF-2846/.test(rr.stderr) && /réservé/.test(rr.stderr), `--reserver : exit ${rr.status}, stderr « ${rr.stderr.trim()} »`);
+  });
+  check("TF-2846 vert — un contenu identique rend l'indice EXISTANT : la version courante n'est pas signalée comme à ranger", () => {
+    const d = join(T, "t2846-identique");
+    mkdirSync(d, { recursive: true });
+    writeFileSync(join(d, `Produit - Rapport - ${JOUR}a.md`), "meme texte", "utf8");
+    const c = join(T, "t2846-identique-candidat.txt");
+    writeFileSync(c, "meme texte", "utf8");
+    const r = lancer(["--dossier", d, "--prefixe", "Produit - Rapport - ", "--jour", JOUR, "--extension", ".md", "--contenu-fichier", c]);
+    att(r.status === 0 && r.stdout === "a\n" && !/TF-2846/.test(r.stderr), `stdout « ${r.stdout} », stderr « ${r.stderr.trim()} »`);
+  });
+
   check("un jour hors format AAAAMMJJ est REFUSÉ — il fabriquerait un motif faux en silence", () => {
     let leve = false;
     try { allouerIndice({ dossier: T, prefixe: PREFIXE, jour: "31/08/2026", contenu: "x" }); }
