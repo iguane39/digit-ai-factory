@@ -244,6 +244,8 @@ encore écrite à 18:10.
   `oracles\hook-gardes-commande.mjs` les refuse (exit 2).
 - **Le PID se note au lancement** : toute consigne qui lance un processus long en arrière-plan, `claude -p` compris, le lance par
   `node <pilot>\scripts\processus-par-pid.mjs lancer --fichier-pid <fichier> -- <commande>`, ou relève son PID par un moyen équivalent.
+  La commande y est détachée sans sortie : pour une recette dont on lit le résultat, ajoute `--sortie <fichier>` avant le `--`, qui y redirige
+  sortie standard et d'erreur (TF-3081 : un agent a perdu 8 minutes sur 10 fragments dont les fichiers de sortie ne contenaient que le PID).
 - **L'arrêt se vérifie par la liste des processus**, jamais par le statut de la tâche : `arreter --pid <n> --arbre` arrête le processus et ses enfants puis vérifie, `verifier` lit la liste.
 
 **Une table de noms ne se sonde pas (TF-2725, 22/11/2026).** Le 15/11/2026, un agent à qui la consigne interdisait d'afficher les tables de `FORGE_NOMS_INTERDITS` et
