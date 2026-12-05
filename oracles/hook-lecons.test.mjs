@@ -123,6 +123,8 @@ try {
     [ecrit("C:/dev/produit/output/Support DA - indice e.md", "x\n"), "L-008", "Write d'un support de comité (TF-2806 : état d'environnement jamais mesuré sur la cible)"],
     [ecrit("C:/dev/produit/forge/build-deck.py", "x\n"), "L-009", "Write du script qui construit le deck (TF-2804, TF-2805, TF-2833 : codes, total, annexe)"],
     [{ tool_name: "Edit", tool_input: { file_path: "C:/dev/produit/supports/da/diapo-4.md", old_string: "a", new_string: "b" } }, "L-010", "Edit d'une diapositive (TF-2876, TF-2877 : échéance sans cause)"],
+    [ecrit("C:/dev/produit/output/Produit - Devis et tarifs - 20261205a.md", "x\n"), "L-012", "Write d'un devis (TF-3071 : espaces insécables d'un montant perdues sans message)"],
+    [{ tool_name: "Edit", tool_input: { file_path: "C:/dev/produit/src/format-montant.mjs", old_string: "a", new_string: "b" } }, "L-012", "Edit d'un formateur de montant (TF-3071)"],
   ];
   for (const [entree, attendue, nom] of ROUGES) {
     check(`rouge — ${nom} : ${attendue} servie, citée comme donnée, exit 0`, () => {
@@ -138,6 +140,12 @@ try {
       const r = jouer(ecrit(chemin, "x\n"), rp);
       const servies = lecons(r.contexte).filter((id) => ["L-008", "L-009", "L-010"].includes(id));
       if (servies.length) throw new Error(`${chemin} sert ${servies.join(", ")}`);
+    }
+  });
+  check("vert — un fichier qui ne nomme pas de montant ne sert pas L-012, et le mot reste entier : `surprix`, `budgetaire` ne le servent pas (TF-3071)", () => {
+    for (const chemin of ["C:/dev/produit/src/app.mjs", "C:/dev/produit/docs/ACTIONS-HUMAINES.md", "C:/dev/produit/output/Rapport - audit - 20261123a.md", "C:/dev/produit/src/surprix.mjs", "C:/dev/produit/docs/budgetaire.md"]) {
+      const r = jouer(ecrit(chemin, "x\n"), rp);
+      if (lecons(r.contexte).includes("L-012")) throw new Error(`${chemin} sert L-012`);
     }
   });
   check("rouge — chaque leçon de la table réelle tient sous 600 caractères, même en avertissement", () => {
