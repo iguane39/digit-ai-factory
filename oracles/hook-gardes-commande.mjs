@@ -19,6 +19,10 @@
  *    `kill <n>`. Le remède est joué par le banc : `node scripts\processus-par-pid.mjs arreter --pid <n> --arbre` arrête le processus et ses enfants, puis VÉRIFIE
  *    par la liste des processus (TF-2731) ; `lancer` en note le PID au lancement.
  *
+ * 3. UN HEREDOC À CONTENU ACCENTUÉ, CHEZ UN AGENT DE LA FLOTTE (TF-2828, constat du 15/11/2026). Le contrat d'agent de campagne interdit d'écrire un fichier par heredoc quand son contenu est
+ *    accentué ; l'agent du lot L5 l'a fait, déclaré en écart, sans qu'aucun hook l'arrête. Le hook REFUSE, quand l'entrée porte un `agent_id`, un document ici ou un here-string PowerShell dont
+ *    le corps a un caractère hors ASCII, hors message de commit. La session (sans `agent_id`) n'est pas jugée. Le remède : l'outil Write, puis le fichier lancé par son chemin.
+ *
  * NON JUGÉ (déclaré) : un arrêt par un script dont le texte n'est pas dans la commande ; un nom de variable de jeton assemblé à l'exécution ; un secret porté par une
  * variable au nom banal ; une commande encodée (`-EncodedCommand`, `base64 -d | sh`) ; un PID noté à tort (le hook décide sur la FORME de la cible, pas sur son
  * exactitude). Hook `PreToolUse` sur `Bash` et `PowerShell`. Jamais de lecture de fichier : le hook décide sur le texte de la commande.
@@ -196,16 +200,61 @@ export function fautesArretParMotif(commande, profondeur = 0) {
 }
 
 /** Juge l'entrée d'un hook PreToolUse : { decision: "laisse" } ou { decision: "refuse", motif }. */
+// ---- TF-2828 (15/11/2026) : UN HEREDOC À CONTENU ACCENTUÉ, CHEZ UN AGENT DE LA FLOTTE -----------------------------------------------------------------------------------
+// Le fait : l'agent du lot L5 a écrit un script de mesure jetable par heredoc, contenu accentué compris, alors que le contrat d'agent de campagne l'interdit (« écrire les fichiers via les
+// outils du harnais, pas de heredoc shell pour du contenu accentué », AGENT-CAMPAGNE.md, section Environnement) ; il l'a déclaré en écart et a vérifié la sortie, mais aucun hook ne l'a arrêté.
+// Le dégât que la règle prévient est connu : un heredoc long ou porteur d'antislashs arrive tronqué ou amputé d'un antislash sans erreur (leçon L-001, TF-1300 : une mesure à 0/20 au lieu de 17/20).
+// Le hook REFUSE, quand l'entrée porte un `agent_id` (un sous-agent : le harnais le donne à tout hook qu'il déclenche), un document ici (`<<EOF`, `<<'EOF'`) ou un here-string PowerShell
+// (`@' … '@`) dont le corps porte un caractère hors ASCII, SAUF un message de commit (`git commit`, `git tag`, `git notes`, `git merge` : le contrat veut des messages en français, accentués, et
+// `-F` ne vaut pas mieux ici). La session elle-même (sans `agent_id`) n'est pas jugée : le contrat est celui de l'agent.
+// NON JUGÉ (déclaré) : un heredoc ASCII (un antislash y reste exposé : la leçon L-001 le rappelle) ; un contenu accentué écrit par `echo` ou `printf` ; une exception pour les scripts jetables
+// hors dépôt dont la sortie est vérifiée (l'autre branche de la proposition) : elle ne s'écrit pas, parce que la voie sûre (l'outil d'écriture, puis `node <chemin>`) ne coûte rien de plus.
+const COMMANDES_DE_MESSAGE = /\bgit\b[^\n]*\b(?:commit|tag|notes|merge)\b/i;
+/** Les documents ici d'une commande : { ouverture (la ligne qui l'ouvre), corps }. Bash `<<[-]TAG`, PowerShell `@'`/`@"` fermé par `'@`/`"@` en début de ligne. */
+export function documentsIci(commande) {
+  const lignes = String(commande || "").split("\n");
+  const documents = [];
+  for (let i = 0; i < lignes.length; i++) {
+    const l = lignes[i];
+    const bash = /<<-?\s*(?:'([^']+)'|"([^"]+)"|\\?([A-Za-z_]\w*))/.exec(l);
+    if (bash) {
+      const fin = bash[1] || bash[2] || bash[3];
+      let j = i + 1; const corps = [];
+      while (j < lignes.length && lignes[j].trim() !== fin) corps.push(lignes[j++]);
+      documents.push({ ouverture: l, corps: corps.join("\n") });
+      i = j;
+      continue;
+    }
+    const ps = /@(['"])\s*$/.exec(l);
+    if (ps) {
+      let j = i + 1; const corps = [];
+      while (j < lignes.length && !lignes[j].startsWith(`${ps[1]}@`)) corps.push(lignes[j++]);
+      documents.push({ ouverture: l, corps: corps.join("\n") });
+      i = j;
+    }
+  }
+  return documents;
+}
+export function fautesHeredocAccentue(commande) {
+  return documentsIci(commande)
+    .filter((d) => /[^\u0000-\u007f]/.test(d.corps) && !COMMANDES_DE_MESSAGE.test(d.ouverture))
+    .map((d) => `un document ici ouvert par « ${d.ouverture.trim().slice(0, 70)} » porte un caractère hors ASCII (${(/[^\u0000-\u007f]/.exec(d.corps) || [""])[0]})`);
+}
+
 export function juger(entree) {
   if (!OUTILS.has(entree?.tool_name)) return { decision: "laisse" };
   const commande = entree?.tool_input?.command;
   if (typeof commande !== "string" || !commande.trim()) return { decision: "laisse" };
   const env = fautesEnvironnement(commande), arret = fautesArretParMotif(commande);
+  const heredoc = entree?.agent_id ? fautesHeredocAccentue(commande) : [];   // TF-2828 : le contrat est celui de l'agent, la session n'est pas jugée
   const motifs = [];
   if (env.length) motifs.push(`RELEVÉ DE L'ENVIRONNEMENT REFUSÉ (TF-2721) — ${env.join(" ; ")}. Le 15/11/2026, un agent a affiché CLAUDE_CODE_MESSAGING_TOKEN dans sa transcription par un relevé non filtré : `
     + `tout ce qu'un outil affiche entre dans la transcription locale, en clair. Voie permise : \`node ${SCRIPT_ENV}\` (valeurs de jeton masquées), \`--noms\` (les seuls noms), \`--var NOM\`, \`--presente NOM\` (oui ou non).`);
   if (arret.length) motifs.push(`ARRÊT DE PROCESSUS PAR MOTIF REFUSÉ (TF-2689) — ${arret.join(" ; ")}. Le 16/11/2026, un agent de campagne a tué 3 processus dont la ligne contenait oracles/self-test.mjs : 2 n'étaient pas les siens (recettes d'autres agents). `
     + `Un processus se vise par le PID noté à son lancement : \`node ${SCRIPT_PROCESSUS} lancer --fichier-pid <fichier> -- <commande>\` le note, \`node ${SCRIPT_PROCESSUS} arreter --pid <n> --arbre\` arrête ce processus et ses enfants puis VÉRIFIE par la liste des processus (TF-2731).`);
+  if (heredoc.length) motifs.push(`HEREDOC À CONTENU ACCENTUÉ REFUSÉ (TF-2828, contrat d'agent de campagne) — ${heredoc.join(" ; ")}. Le contrat veut les fichiers écrits par les outils du harnais : un heredoc long ou porteur `
+    + "d'antislashs arrive tronqué ou amputé d'un antislash sans erreur (leçon L-001 : une mesure à 0/20 au lieu de 17/20). Le 15/11/2026, l'agent du lot L5 a écrit ainsi un script de mesure et l'a déclaré en écart. "
+    + "Remède : écris le fichier avec l'outil Write, dans ton dossier temporaire, puis lance-le par son chemin (`node <dossier temporaire>/mesure.mjs`) ; un message de commit accentué par heredoc reste permis.");
   return motifs.length ? { decision: "refuse", motif: motifs.join("\n") } : { decision: "laisse" };
 }
 

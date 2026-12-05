@@ -11,7 +11,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { fautesArretParMotif, fautesEnvironnement, juger, sansHeredoc, SCRIPT_ENV, SCRIPT_PROCESSUS } from "./hook-gardes-commande.mjs";
+import { fautesArretParMotif, fautesEnvironnement, fautesHeredocAccentue, juger, sansHeredoc, SCRIPT_ENV, SCRIPT_PROCESSUS } from "./hook-gardes-commande.mjs";
 
 const HOOK = join(dirname(fileURLToPath(import.meta.url)), "hook-gardes-commande.mjs");
 let pass = 0, fail = 0;
@@ -89,6 +89,48 @@ check("remède joué (TF-1013) — les commandes que les deux motifs de refus pr
     const cmd = m[1].replace(/<[^>]+>/g, "123");
     att(juger({ tool_name: "Bash", tool_input: { command: cmd } }).decision === "laisse", `le remède « ${cmd} » est refusé`);
   }
+});
+// ---- TF-2828 (15/11/2026) : un heredoc à contenu accentué, chez un agent de la flotte ----
+// Le fait : l'agent du lot L5 a écrit un script de mesure jetable par heredoc, contenu accentué compris ; le contrat d'agent l'interdit, aucun hook ne l'a arrêté. Rouge : le même geste, avec
+// `agent_id` (un sous-agent), sous Bash et sous PowerShell, avec chaque ouverture de document ici. Vert : la session (sans `agent_id`), un heredoc ASCII, un message de commit accentué, un accent
+// hors de tout document ici, et le remède joué (le fichier écrit par l'outil Write, puis lancé par son chemin).
+const AGENT = { agent_id: "a1b2c3d4e5f6a7b8", agent_type: "campagne" };
+const HEREDOC_ROUGES = [
+  ["Bash", "cat > mesure.mjs <<'EOF'\nconsole.log('éàù');\nEOF\nnode mesure.mjs", "un script écrit par `cat > … <<'EOF'`"],
+  ["Bash", "node - <<EOF\nconsole.log('é');\nEOF", "`node - <<EOF` : le code lui-même en heredoc"],
+  ["Bash", "python - <<-FIN\nprint('café')\n\tFIN", "`python - <<-FIN`"],
+  ["Bash", "cat <<\"X\" > notes.md\nrésumé\nX", "un document ici dont la balise est entre guillemets doubles"],
+  ["PowerShell", "@'\nécrit en français\n'@ | Set-Content -Encoding utf8 mesure.ps1", "un here-string PowerShell `@'` … `'@`"],
+  ["PowerShell", "@\"\nlignes accentuées : é\n\"@ | Out-File x.txt", "un here-string PowerShell `@\"` … `\"@`"],
+];
+for (const [outil, commande, nom] of HEREDOC_ROUGES) {
+  check(`rouge (TF-2828) — ${nom}, chez un agent : refusé, le remède nomme l'outil Write`, () => {
+    att(fautesHeredocAccentue(commande).length === 1, `aucune faute pour « ${commande.slice(0, 50)} »`);
+    const v = juger({ tool_name: outil, tool_input: { command: commande }, ...AGENT });
+    att(v.decision === "refuse" && /HEREDOC À CONTENU ACCENTUÉ REFUSÉ \(TF-2828/.test(v.motif) && /outil Write/.test(v.motif), `pas de refus motivé : ${JSON.stringify(v).slice(0, 200)}`);
+  });
+}
+const HEREDOC_VERTS = [
+  ["Bash", "cat > mesure.mjs <<'EOF'\nconsole.log('x');\nEOF\nnode mesure.mjs", "un heredoc ASCII", AGENT],
+  ["Bash", "git commit -m \"$(cat <<'EOF'\nCorrige l'écart décrit par le rapport\n\nTF-2828\nEOF\n)\"", "un message de commit accentué par heredoc", AGENT],
+  ["Bash", "git tag -a v1 -m \"$(cat <<EOF\nVersion « un »\nEOF\n)\"", "un message d'étiquette accentué", AGENT],
+  ["Bash", "echo \"résumé accentué\" > notes.txt", "un accent hors de tout document ici", AGENT],
+  ["Bash", "node C:/Users/x/Temp/agent-p1b/mesure.mjs", "le remède : le fichier écrit par Write, lancé par son chemin", AGENT],
+  ["Bash", "cat > mesure.mjs <<'EOF'\nconsole.log('éàù');\nEOF", "la SESSION (sans agent_id) n'est pas jugée : le contrat est celui de l'agent", {}],
+  ["PowerShell", "@'\nécrit\n'@ | Set-Content x.ps1", "la session sous PowerShell", {}],
+];
+for (const [outil, commande, nom, extra] of HEREDOC_VERTS) {
+  check(`vert (TF-2828) — ${nom} : laisse passer`, () => {
+    const v = juger({ tool_name: outil, tool_input: { command: commande }, ...extra });
+    att(v.decision === "laisse", `faux refus : ${(v.motif || "").slice(0, 200)}`);
+  });
+}
+check("TF-2828 — le hook en ligne de commande refuse (exit 2, motif sur stderr) un agent qui écrit un script accentué par heredoc, et laisse passer la session", () => {
+  const jouer = (entree) => spawnSync(process.execPath, [HOOK], { encoding: "utf8", input: JSON.stringify(entree) });
+  const r = jouer({ tool_name: "Bash", tool_input: { command: "cat > m.mjs <<'EOF'\nconsole.log('é');\nEOF" }, ...AGENT });
+  att(r.status === 2 && /TF-2828/.test(r.stderr), `agent : exit ${r.status} ${r.stderr.slice(0, 120)}`);
+  const s = jouer({ tool_name: "Bash", tool_input: { command: "cat > m.mjs <<'EOF'\nconsole.log('é');\nEOF" } });
+  att(s.status === 0 && !s.stderr.trim(), `session : exit ${s.status} ${s.stderr.slice(0, 120)}`);
 });
 check("câblage — le hook est au PreToolUse de `.claude/settings.json` du pilot, sur Bash ET PowerShell (une affordance câblée ou inexistante)", () => {
   const reglages = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", ".claude", "settings.json"), "utf8"));

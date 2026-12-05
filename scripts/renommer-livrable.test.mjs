@@ -242,6 +242,83 @@ try {
     const r = jouer(A.racine, "--plan", plan, "--sec");
     att(r.status === 0 && /toutes les lignes jugées recevables/.test(r.stdout) && existsSync(join(A.racine, A.livre)) && !existsSync(join(A.racine, A.dossier, "old")), `${r.status} ${r.stdout} ${r.stderr}`);
   });
+  // ---- TF-2807 (23/11/2026, Produit-64) : un renommage déjà tracé se rejoue dans un arbre propre, par le script ----
+  // Le fait : le livrable déplacé vers old/ par le script (trace posée), le commit se fait dans un worktree propre où le fichier est encore à l'ancien chemin ; le hook refuse `git mv`,
+  // le script n'offrait aucune voie, et la session a contourné par `cp` puis `git rm`, invisibles au hook. Rouge : sans `--reproduire`, le script refuse l'option (argument inconnu).
+  // Vert : `--reproduire <arbre>` y refait le déplacement (`git mv`, compagnon compris) à partir des renvois tracés, sans nouvelle trace ; sans renvoi, rien ne se reproduit.
+  const cloner = (source, nom) => { const dest = join(base, nom); const r = spawnSync("git", ["clone", "-q", "-c", "core.autocrlf=false", source, dest], { encoding: "utf8" }); att(r.status === 0, `clone : ${r.stderr}`); return dest; };
+  check("TF-2807 vert — pilot : `--reproduire` rejoue dans un clone propre le renommage tracé (git mv, sceau compris), et y ajoute les lignes de trace au journal suivi", () => {
+    const A = depot("repro-pilot", { pilot: true });
+    const nv = `${A.dossier}/old/Produit - Etude - 20261123a.md`;
+    const r1 = jouer(A.racine, "--de", A.livre, "--vers", `${A.dossier}/old/`, "--motif", "version remplacée");
+    att(r1.status === 0, `${r1.stdout} ${r1.stderr}`);
+    const avant = lignes(join(A.racine, "references/RENOMMAGES-LIVRABLES.jsonl")).length;
+    const B = cloner(A.racine, "repro-pilot-propre");
+    att(existsSync(join(B, A.livre)) && !existsSync(join(B, nv)), "le clone devrait porter le livrable à l'ancien chemin");
+    const r = jouer(A.racine, "--reproduire", B);
+    att(r.status === 0 && /REPRODUIT : /.test(r.stdout) && /REPRODUCTION : 1 livrable/.test(r.stdout), `${r.status} ${r.stdout} ${r.stderr}`);
+    att(!existsSync(join(B, A.livre)) && existsSync(join(B, nv)) && existsSync(join(B, `${nv}.jugement.json`)) && !existsSync(join(B, `${A.livre}.jugement.json`)), "le déplacement n'a pas eu lieu dans le clone");
+    const st = statutGit(B);
+    att(/^R /m.test(st) && st.includes("old/"), `git ne voit pas un renommage dans le clone : ${st}`);
+    const l = lignes(join(B, "references/RENOMMAGES-LIVRABLES.jsonl"));
+    att(l.length === 2 && l.every((x) => /old\//.test(x.nouveau)), `trace du clone : ${JSON.stringify(l)}`);
+    att(lignes(join(A.racine, "references/RENOMMAGES-LIVRABLES.jsonl")).length === avant, "une trace neuve a été écrite côté racine");
+    att(suivreRenommage(B, A.livre)?.chemin === nv, "le renvoi ne se suit pas dans le clone");
+  });
+  check("TF-2807 vert — produit : `--reproduire` rejoue le déplacement tracé au ledger sans écrire au ledger ; `--de` n'en rejoue qu'un ; `--sec` ne touche à rien", () => {
+    const A = depot("repro-produit", { ledger: true });
+    const nv = `${A.dossier}/old/Produit - Etude - 20261123a.md`;
+    att(jouer(A.racine, "--de", A.livre, "--vers", `${A.dossier}/old/`).status === 0, "renommage de fixture");
+    const avant = lignes(join(A.racine, "forge", "ledger.jsonl")).length;
+    const B = cloner(A.racine, "repro-produit-propre");
+    const sec = jouer(A.racine, "--reproduire", B, "--sec");
+    att(sec.status === 0 && /À BLANC — 1 renommage/.test(sec.stdout) && existsSync(join(B, A.livre)), `${sec.status} ${sec.stdout} ${sec.stderr}`);
+    const r = jouer(A.racine, "--reproduire", B, "--de", A.livre);
+    att(r.status === 0 && !existsSync(join(B, A.livre)) && existsSync(join(B, nv)), `${r.status} ${r.stdout} ${r.stderr}`);
+    att(lignes(join(A.racine, "forge", "ledger.jsonl")).length === avant, "le ledger de la racine a reçu une entrée de plus");
+    att(lignes(join(B, "forge", "ledger.jsonl")).length === avant - 1 || lignes(join(B, "forge", "ledger.jsonl")).length === avant, "le ledger du clone a été touché");
+    const encore = jouer(A.racine, "--reproduire", B);
+    att(encore.status === 0 && /REPRODUCTION : 0 livrable/.test(encore.stdout), `rejouer une seconde fois ne doit rien faire : ${encore.stdout} ${encore.stderr}`);
+  });
+  check("TF-2807 rouge — `--reproduire` refuse ce qui n'est pas tracé (`--de` sans renvoi), la racine elle-même, un dossier absent ; rien n'est déplacé", () => {
+    const A = depot("repro-refus", { pilot: true });
+    const B = cloner(A.racine, "repro-refus-propre");
+    const sansTrace = jouer(A.racine, "--reproduire", B, "--de", A.livre);
+    att(sansTrace.status === 1 && /aucun renvoi tracé ne part de/.test(sansTrace.stderr) && existsSync(join(B, A.livre)), `${sansTrace.status} ${sansTrace.stderr}`);
+    const memeArbre = jouer(A.racine, "--reproduire", A.racine);
+    att(memeArbre.status === 1 && /rien à reproduire/.test(memeArbre.stderr), `${memeArbre.status} ${memeArbre.stderr}`);
+    const absent = jouer(A.racine, "--reproduire", join(base, "n-existe-pas"));
+    att(absent.status === 1 && /n'est pas un dossier existant/.test(absent.stderr), `${absent.status} ${absent.stderr}`);
+    att(existsSync(join(A.racine, A.livre)), "la racine a été touchée");
+  });
+
+  // ---- TF-3020 (01/12/2026, Produit-84) : un agent délégué range sous old/ sans écrire au ledger ----
+  // Le fait : le script écrit `deplacement_effectue` au ledger du produit, que le contrat d'un agent délégué lui interdit ; l'agent n'avait aucune voie pour ranger une version remplacée.
+  // Rouge : sans `--sans-ledger`, le script refuse l'option. Vert : la trace va au repli (que le renvoi lit), le ledger n'est pas touché, et le script dit la commande de ledger que la session jouera ;
+  // cette commande, jouée, écrit une entrée que `ledger.py --verifier` juge.
+  check("TF-3020 vert — `--sans-ledger` : trace au repli, ledger intact, renvoi suivi, commande de ledger dite et jouable par la session", () => {
+    const A = depot("sans-ledger", { ledger: true });
+    const nv = `${A.dossier}/old/Produit - Etude - 20261123a.md`;
+    const avant = lignes(join(A.racine, "forge", "ledger.jsonl")).length;
+    const r = jouer(A.racine, "--de", A.livre, "--vers", `${A.dossier}/old/`, "--motif", "version remplacée", "--sans-ledger");
+    att(r.status === 0 && /TRACE : repli forge\/renommages-livrables\.jsonl \(--sans-ledger/.test(r.stdout) && /À PORTER AU LEDGER/.test(r.stdout), `${r.status} ${r.stdout} ${r.stderr}`);
+    att(lignes(join(A.racine, "forge", "ledger.jsonl")).length === avant, "le ledger a reçu une entrée malgré --sans-ledger");
+    att(lignes(join(A.racine, "forge", "renommages-livrables.jsonl")).length === 3 && suivreRenommage(A.racine, A.livre)?.chemin === nv, "repli non écrit ou renvoi non suivi");
+    const cmd = /À PORTER AU LEDGER \(par la session\) : (python forge\/ledger\.py .*)$/m.exec(r.stdout)?.[1];
+    att(cmd, `commande de ledger absente : ${r.stdout}`);
+    const j = spawnSync(cmd, { cwd: A.racine, shell: true, encoding: "utf8", env: { ...process.env, PYTHONUTF8: "1" } });
+    att(j.status === 0, `la commande dite ne s'écrit pas : exit ${j.status} ${j.stderr}`);
+    const e = lignes(join(A.racine, "forge", "ledger.jsonl")).at(-1);
+    att(e.type === "deplacement_effectue" && e.ancien === A.livre && e.nouveau === nv && e.compagnons.length === 2, JSON.stringify(e));
+    const v = spawnSync("python", [join(A.racine, "forge", "ledger.py"), "--verifier"], { cwd: A.racine, encoding: "utf8", env: { ...process.env, PYTHONUTF8: "1" } });
+    att(v.status === 0, `ledger.py --verifier : ${v.stdout} ${v.stderr}`);
+  });
+  check("TF-3020 vert — sans `--sans-ledger`, le canal d'avant ne change pas : le ledger reçoit l'entrée", () => {
+    const A = depot("avec-ledger", { ledger: true });
+    const avant = lignes(join(A.racine, "forge", "ledger.jsonl")).length;
+    const r = jouer(A.racine, "--de", A.livre, "--vers", `${A.dossier}/old/`);
+    att(r.status === 0 && /TRACE : ledger du produit/.test(r.stdout) && !/À PORTER AU LEDGER/.test(r.stdout) && lignes(join(A.racine, "forge", "ledger.jsonl")).length === avant + 1, `${r.status} ${r.stdout} ${r.stderr}`);
+  });
 } finally {
   try { rmSync(base, { recursive: true, force: true }); } catch { /* verrou toléré */ }
 }

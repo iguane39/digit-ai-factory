@@ -150,6 +150,7 @@ try {
 
   // --- --recidives ----------------------------------------------------------------------------------------------
   const rappel = (session, ts, outil = "Bash", lecon = "L-901", statut = "rappel") => JSON.stringify({ ts, session, lecon, statut, outil, geste: "run geste-l-901" });
+  const rappelAgent = (session, ts, agent_id, outil = "Bash", lecon = "L-901") => JSON.stringify({ ts, session, lecon, statut: "rappel", outil, geste: "run geste-l-901", agent_id, agent: "constructeur" });
   const friction = (session, ts, outil) => JSON.stringify({ ts, session, type: "refus_hook", extrait: "refus du hook au même geste", ...(outil ? { outil } : {}) });
   const journaux = (p, rappels, frictions) => {
     if (rappels) writeFileSync(join(p, ".claude", "lecons-rappels.jsonl"), rappels.join("\n") + "\n", "utf8");
@@ -173,6 +174,9 @@ try {
     ["vert", "friction de la même session AVANT le rappel", [rappel("S-1", "2026-11-04T10:00:00Z")], [friction("S-1", "2026-11-04T09:55:00Z")], []],
     ["vert", "friction d'une AUTRE session", [rappel("S-1", "2026-11-04T10:00:00Z")], [friction("S-2", "2026-11-04T10:05:00Z")], []],
     ["vert", "friction d'un AUTRE outil", [rappel("S-1", "2026-11-04T10:00:00Z", "Bash")], [friction("S-1", "2026-11-04T10:05:00Z", "PowerShell")], []],
+    // TF-2819 : un rappel servi à un sous-agent (agent_id) n'a pas été servi à la session parente : la friction suivante de la session n'est pas une récidive.
+    ["vert", "rappel servi à un SOUS-AGENT (agent_id), friction de la session parente après lui", [rappelAgent("S-1", "2026-11-04T10:00:00Z", "a1b2c3")], [friction("S-1", "2026-11-04T10:05:00Z")], []],
+    ["rouge", "rappel de la session (sans agent_id) à côté de celui d'un sous-agent : la récidive de la session reste comptée", [rappelAgent("S-1", "2026-11-04T09:00:00Z", "a1b2c3"), rappel("S-1", "2026-11-04T10:00:00Z")], [friction("S-1", "2026-11-04T10:05:00Z")], ["L-901"]],
     ["vert", "ligne de journal au statut barriere (déjà une barrière)", [rappel("S-1", "2026-11-04T10:00:00Z", "Bash", "L-901", "barriere")], [friction("S-1", "2026-11-04T10:05:00Z")], []],
   ];
   CROISEMENTS.forEach(([sens, nom, r1, f1, attendues], k) => {

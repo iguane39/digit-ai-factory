@@ -1228,6 +1228,11 @@ const RE_MODELE_FORT = /\b(constructeur|Opus)\b/i;
 const RE_RAISON = /\b(raison|motif)\b[^\n]{0,100}\b(affectation|affect\w*|Opus|constructeur|mod[èe]le)\b|\bcomplexit[ée] manifeste\b|\bescalade\b/i;
 const RE_DEPART = new RegExp(`\\bd[ée]part\\b[^\\n]{0,80}?\\b(${SHA})\\b`, "i");
 const RE_COMMIT = new RegExp(`\\b(?:commit|porte|portée?s?|porté\\s+par)\\b[^\\n]{0,80}?\\b(${SHA})\\b`, "ig");
+// TF-2991 (01/12/2026, Produit-82, RT-95) : une consigne qui demande la recette d'un PRODUIT (`make test`, `pytest`, `npm test`, `vitest`, `jest`, `playwright`) dit si cette recette appelle des
+// fournisseurs payants et comment les masquer. Le fait : la consigne demandait `make test` en série complète sans dire que la recette appelle les vrais fournisseurs quand le fichier d'environnement
+// porte leurs clés ; l'agent a fait 12 appels payants avant de masquer les clés. La rubrique se reconnaît à l'expression « appels payants » suivie d'un état (aucun, possibles, masqués, clés retirées).
+const RE_RECETTE_PRODUIT = /\b(?:make\s+(?:test|check|verify|e2e)|pytest|npm\s+(?:run\s+)?test|pnpm\s+(?:run\s+)?test|yarn\s+test|vitest|jest|playwright\s+test|go\s+test|cargo\s+test|dotnet\s+test)\b/i;
+const RE_APPELS_PAYANTS = /\bappels?\s+payants?\b[^\n]{0,160}?\b(aucun|aucune|possibles?|masqu\w*|cl[ée]s?\b|simul\w*|mock\w*|factices?|hors\s+contrat)\b/i;
 const RE_ARBRE = /(?:\bArbre\b|arbre de travail|copie de travail|D[ée]p[ôo]t cible)[^\n:]{0,40}:\s*[`"']?([A-Za-z]:[\\/][^\s`"']+|\/[^\s`"']+)/i;
 
 function gitRub(depot, ...args) { return spawnSync("git", ["-C", depot, ...args], { encoding: "utf8", timeout: 15000 }); }
@@ -1264,6 +1269,10 @@ export function rubriquesDeConsigne(texte, { depot = null } = {}) {
     else if (depart && porteur && depart[1] !== porteur && gitRub(depot, "merge-base", "--is-ancestor", porteur, depart[1]).status !== 0)
       manquantes.push({ id: "commit-porteur", constat: `la version de départ ${depart[1]} ne contient pas le commit ${porteur} qui la porte : le départ le précède`, remede: "partir d'un commit qui contient le commit nommé, ou nommer le bon commit" });
   } else if (depart || porteur) notes.push("commits non vérifiés dans git : aucun dépôt retrouvé (ni « Arbre : <chemin> » qui existe, ni dossier courant git)");
+  // TF-2991 : la cinquième rubrique ne s'exige que d'une consigne qui demande la recette d'un produit ; une consigne sans recette n'a rien à dire des appels payants.
+  if (RE_RECETTE_PRODUIT.test(t) && !RE_APPELS_PAYANTS.test(t))
+    manquantes.push({ id: "appels-payants", constat: "la consigne demande la recette d'un produit sans dire si elle appelle des fournisseurs payants", remede: "écrire « Appels payants : <aucun | possibles> » et, s'ils sont possibles, comment les masquer avant de jouer la recette (retirer les clés fournisseurs de l'environnement de la commande, ou la recette en mode simulé) ; le fichier d'environnement du produit ne se lit pas, la consigne le dit" });
+  else if (!RE_RECETTE_PRODUIT.test(t)) notes.push("appels payants non exigés : la consigne ne demande aucune recette de produit (make test, pytest, npm test…)");
   return { manquantes, notes };
 }
 

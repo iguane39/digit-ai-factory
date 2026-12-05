@@ -303,6 +303,7 @@ try {
 
   // 18 — TF-2737 (23/11/2026, D-236 (a)), le renommage d'un livrable par le lanceur : `mv` et `Move-Item` d'un livrable sous output/ refusés (exit 2), la commande exacte du script du
   // PILOT nommée ; un `mv` hors output/ et le script lui-même passent. Les chemins sont des noms fictifs : ni le hook ni cette recette n'ouvrent de fichier.
+  mkdirSync(join(P, ".git"), { recursive: true });   // TF-3020 : un produit est un dépôt git ; hors dépôt, le hook laisse passer un mv sous un output/ (bloc-notes d'un agent)
   const renommage = (tool_name, command) => spawnSync(process.execPath, [lanceur, "renommage-livrable"], { encoding: "utf8", cwd: P, env: envG,
     input: JSON.stringify({ tool_name, cwd: P, tool_input: { command } }) });
   const rMv = renommage("Bash", "mv output/04-plans/a.md output/04-plans/old/"), rPs = renommage("PowerShell", "Move-Item output\\a.md output\\b.md");

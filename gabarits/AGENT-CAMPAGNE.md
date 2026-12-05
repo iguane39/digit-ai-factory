@@ -124,6 +124,18 @@ longues »). Pour chaque commit, le rapport nomme les fichiers touchés, les con
 commande jouée et son verdict. L'exemption est celle du pilot : un autre dépôt ne l'hérite pas, elle s'y
 décide sur une durée mesurée.
 
+**Au pilot, un commit de code joue aussi le contrôle des caractères invisibles (TF-2826, 05/12/2026).** Une
+séquence d'échappement `\u0300-\u036f` écrite par l'outil d'édition est entrée dans `scripts/noter-fiche.mjs`
+comme caractères combinants littéraux, invisibles à l'écran : un commit correctif et une relecture l'ont
+trouvée après coup (15/11/2026). Le 05/12/2026, des U+FEFF littéraux dans une regex de `scripts/env-masque.mjs`
+rendaient PASS le balayage de `oracle-caracteres-controle`, qui ne jugeait que les contrôles C0 et C1.
+Avant chaque commit de code (sources, scripts, hooks, oracles, tests), joue
+`node oracles\oracle-caracteres-controle.mjs --fichiers <fichiers modifiés ou ajoutés>` : il échoue (exit 1)
+sur un caractère de contrôle, un invisible (U+FEFF hors tête de fichier, espace de largeur nulle) ou un
+combinant sans lettre qui le porte, dans les lignes que le commit ajoute. Le remède est l'échappement écrit
+(`\u0300`, `\uFEFF`). Les 56 lignes déjà présentes au parc sont comptées en avertissement par le balayage
+sans argument ; elles ne bloquent pas un commit qui ne les touche pas.
+
 **Un refus d'oracle jugé faux se RAPPORTE, il ne se contourne pas (TF-1912, 21/10/2026).**
 Quand un oracle, un validateur ou un contrôle remis à l'agent refuse ce que l'agent juge correct,
 l'agent n'altère pas le livrable pour le faire taire. Il garde la forme correcte, cite au rapport
@@ -206,8 +218,9 @@ préexistent à ta campagne et ne concernent pas tes items : ils appartiennent p
 
 **Environnement.** Aucun appel à une API tierce payante (seuls les modèles Claude via le
 harnais sont licites). Aucun `.env` lu, copié ou déplacé. Windows : écrire les fichiers
-via les outils du harnais (pas de heredoc shell pour du contenu accentué), `PYTHONUTF8=1`
-pour tout script Python qui imprime.
+via les outils du harnais (pas de heredoc shell pour du contenu accentué ; depuis TF-2828,
+05/12/2026, `oracles\hook-gardes-commande.mjs` le refuse chez un agent, exit 2, message de commit
+excepté), `PYTHONUTF8=1` pour tout script Python qui imprime.
 
 **Variables héritées : `FORGE_ROOT` se juge avant la première recette (TF-2705, TF-2720, 22/11/2026).** Ta session hérite des variables de celle
 qui t'a lancé, et rien ne garantit que `FORGE_ROOT` désigne un parc. Le 15/11/2026 elle valait `…\digit-ai-factory\.claude\worktrees`, le parent d'un arbre
@@ -363,6 +376,13 @@ par sondage en avant-plan, l'autre n'a rien émis.
   `scripts\avancement.mjs` (`creerAvancement({ dossierRun })`) écrit déjà cette forme. Si
   l'outil SendMessage figure malgré tout dans ton jeu d'outils, il s'ajoute au fichier, il ne
   le remplace pas ;
+
+- **comment (TF-2827, 05/12/2026)** : la ligne se donne par un fichier ou par l'entrée standard, jamais
+  en argument de ligne de commande : `node <pilot>\scripts\avancement.mjs --vers <avancement.jsonl>
+  --ligne <ligne.json>` (la ligne écrite par l'outil d'écriture du harnais) ou `--ligne -` (par le
+  tube). Le 15/11/2026, Git Bash a réduit les antislashs doublés d'un JSON passé en argument à `node` :
+  l'émission d'un agent a été refusée, puis rejouée avec des barres obliques. Le script pose `ts`,
+  exige `faits` et `restants` en listes, et `commande` avec `fin_attendue` pour une commande longue ;
 
 - **quand** : au démarrage (plan des chantiers + durée prévue), à chaque frontière de
   chantier, et dès que ~3 minutes se sont écoulées depuis la dernière émission —
@@ -540,6 +560,11 @@ ni Docker.
 - **le dossier temporaire** de l'agent, un chemin `<scratchpad>\agent-<lot>\` (TF-2437) ;
 - **la raison de l'affectation au modèle**, exigée dès que la consigne nomme `constructeur` ou Opus : complexité manifeste, ou escalade avec l'oracle rouge qui la fonde ;
 - **la version de départ**, écrite « départ <sha> » et relevée par `git log -1 --format=%h` dans la copie avant les commits de l'agent ;
-- **le commit qui la porte** : un commit de la copie, que la version de départ contient. Un départ qui précède ce commit est refusé.
+- **le commit qui la porte** : un commit de la copie, que la version de départ contient. Un départ qui précède ce commit est refusé ;
+- **les appels payants** (TF-2991, 05/12/2026), exigée seulement quand la consigne demande la recette d'un produit (`make test`,
+  `pytest`, `npm test`, `vitest`, `jest`, `playwright test`, `go test`…) : « Appels payants : aucun » ou « possibles », et dans ce cas
+  comment les masquer avant de jouer la recette (clés des fournisseurs retirées de l'environnement de la commande, recette simulée).
+  Le fait : le 01/12/2026, une consigne demandait `make test` en série complète sans dire que la recette appelle les vrais
+  fournisseurs quand le fichier d'environnement porte leurs clés ; l'agent a fait 12 appels payants avant de masquer les clés.
 
 Une consigne qui n'est pas une délégation d'écriture (consigne commune d'une campagne relue une fois, agent en lecture seule) se relit avec `--sans-rubriques "<motif>"` ; le motif s'écrit dans la sortie du contrôle.

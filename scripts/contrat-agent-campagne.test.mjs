@@ -163,5 +163,30 @@ check("vert (TF-2689, TF-2721) — le hook que le contrat nomme est câblé au P
   vrai(groupe && /Bash/.test(groupe.matcher) && /PowerShell/.test(groupe.matcher), "hook-gardes-commande.mjs n'est pas câblé sur Bash et PowerShell");
 });
 
+// ---- TF-2826, TF-2827, TF-2828, TF-2991 : la campagne du 05/12/2026, lot p1b ----------------------------------------------
+const LOT_P1B = [
+  { id: "TF-2826", motif: /Au pilot, un commit de code joue aussi le contrôle des caractères invisibles \(TF-2826/, titre: /un commit de code joue aussi le contrôle des caractères invisibles/,
+    phrases: [/node oracles\\oracle-caracteres-controle\.mjs --fichiers <fichiers modifiés ou ajoutés>/, /U\+FEFF hors tête de fichier/, /Les 56 lignes déjà présentes au parc/] },
+  { id: "TF-2827", motif: /\*\*comment \(TF-2827/, titre: /\*\*comment \(TF-2827/, phrases: [/scripts\\avancement\.mjs --vers <avancement\.jsonl>/, /`--ligne -`/, /jamais\s+en argument de ligne de commande/] },
+  { id: "TF-2828", motif: /Aucun appel à une API tierce payante/, titre: /depuis TF-2828/, phrases: [/oracles\\hook-gardes-commande\.mjs. le refuse chez un agent, exit 2/] },
+  { id: "TF-2991", motif: /\*\*les appels payants\*\* \(TF-2991/, titre: /\*\*les appels payants\*\* \(TF-2991/, phrases: [/« Appels payants : aucun » ou « possibles »/, /exigée seulement quand la consigne demande la recette d'un produit/] },
+];
+for (const g of LOT_P1B) {
+  check(`vert (${g.id}) — le contrat porte la prescription et ses phrases`, () => {
+    vrai(g.titre.test(CONTRAT), `le contrat ne porte plus le titre de ${g.id}`);
+    for (const m of g.phrases) vrai(m.test(CONTRAT), `le contrat ne porte plus « ${m} »`);
+  });
+  check(`rouge (${g.id}) — le contrat privé de la prescription ne la porte plus : le contrôle voit la différence`, () => {
+    const mutant = sansBloc(CONTRAT, g.motif);
+    vrai(mutant !== CONTRAT && !g.titre.test(mutant), "la chirurgie n'a pas retiré le paragraphe");
+  });
+}
+check("vert (TF-2826, TF-2827) — les fichiers que le contrat nomme existent et portent le mode : `--fichiers` de l'oracle, `--ligne` du script d'avancement", () => {
+  const oracle = readFileSync(join(RACINE, "oracles", "oracle-caracteres-controle.mjs"), "utf8");
+  vrai(/export function jugerFichiers/.test(oracle) && /--fichiers/.test(oracle), "oracle-caracteres-controle.mjs ne porte plus le mode --fichiers");
+  const avancement = readFileSync(join(RACINE, "scripts", "avancement.mjs"), "utf8");
+  vrai(/export function jugerLigne/.test(avancement) && /--ligne/.test(avancement), "avancement.mjs ne porte plus la ligne par fichier ou entrée standard");
+});
+
 console.log(`\ncontrat-agent-campagne.test : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

@@ -783,6 +783,69 @@ try {
     if (w.status !== 0) throw new Error(`--poser a refusé la commande exacte : ${w.status} ${w.stderr.slice(0, 300)}`);
     passe(jouer(p, "Bash", commande, { transcript_path: tVrai }));
   });
+  // ---- TF-2837 (23/11/2026) : créer ou déployer sur un service hébergé demande un GO humain ---------------------------------
+  // Le 23/11/2026, une commande `node -e "…"` dont le texte portait des passages entre accents graves a été exécutée par Bash : un projet
+  // Railway de production créé, 4 déploiements, une adresse publique ouverte (`railway domain` sans argument crée un domaine). Aucune garde ne
+  // couvrait la création. Rouge : le cas du 23/11 lui-même (les accents graves), puis init, up, deploy, domain, add, et les équivalents de
+  // vercel, netlify et supabase, sous Bash et PowerShell. Vert : les lectures (status, list, logs, variables, domain list) et le retrait
+  // (domain delete, R-38 §2). Remède joué : le lot posé par `--poser`, puis la commande passe.
+  const refuseCreation = (r) => { if (r.code !== 2 || !/CRÉATION OU DÉPLOIEMENT HÉBERGÉ REFUSÉ \(TF-2837, R-38\)/.test(r.err)) throw new Error(`exit ${r.code} : ${r.err.slice(0, 200)}`); };
+  const ROUGES_2837 = [
+    ["Bash", "node -e \"console.log(`railway init`)\"", "le cas du 23/11 : `railway init` entre accents graves dans un node -e"],
+    ["Bash", "node -e \"const x = '`railway up --detach`'\"", "`railway up` entre accents graves dans un node -e, entre apostrophes"],
+    ["Bash", "railway init --name essai", "railway init"],
+    ["Bash", "railway up --detach --service web --environment production", "railway up"],
+    ["Bash", "railway deploy -t postgres", "railway deploy (gabarit)"],
+    ["Bash", "railway redeploy --yes", "railway redeploy"],
+    ["Bash", "railway add --database postgres", "railway add"],
+    ["Bash", "railway domain", "railway domain sans argument (crée une adresse publique)"],
+    ["Bash", "railway domain --service web", "railway domain avec une option seule"],
+    ["Bash", "railway domain essai.exemple.fr", "railway domain d'un nom (attache un domaine)"],
+    ["Bash", "railway environment new qualif", "railway environment new"],
+    ["PowerShell", "railway up --detach", "railway up sous PowerShell"],
+    ["PowerShell", "& railway.exe init", "railway.exe init sous PowerShell"],
+    ["Bash", "cd produit && railway link && railway up", "railway up derrière un railway link"],
+    ["Bash", "bash -c \"railway up\"", "railway up dans un shell imbriqué"],
+    ["Bash", "eval \"railway init\"", "railway init sous eval"],
+    ["Bash", "vercel --prod", "vercel --prod"],
+    ["Bash", "vercel deploy", "vercel deploy"],
+    ["Bash", "netlify deploy --prod --dir dist", "netlify deploy"],
+    ["Bash", "supabase projects create essai", "supabase projects create"],
+    ["Bash", "supabase functions deploy envoi", "supabase functions deploy"],
+  ];
+  for (const [outil, cmd, nom] of ROUGES_2837) check(`rouge (TF-2837) — ${nom} : refusé sans lot`, () => refuseCreation(jouer(projet(), outil, cmd)));
+  for (const [outil, cmd, nom] of [
+    ["Bash", "railway status", "railway status"],
+    ["Bash", "railway status | head -3", "railway status filtré"],
+    ["Bash", "railway list --json", "railway list"],
+    ["Bash", "railway logs -n 50", "railway logs"],
+    ["Bash", "railway variables --json", "railway variables (lecture)"],
+    ["Bash", "railway whoami", "railway whoami"],
+    ["Bash", "railway domain list", "railway domain list"],
+    ["Bash", "railway domain delete --yes", "railway domain delete (le retrait, R-38 §2)"],
+    ["Bash", "railway up --help", "l'aide de railway up"],
+    ["Bash", "railway link", "railway link (relie un dossier, ne crée rien)"],
+    ["PowerShell", "railway status", "railway status sous PowerShell"],
+    ["Bash", "echo \"railway init\" > notes.txt", "un texte qui cite railway init entre guillemets, sans l'exécuter"],
+    ["Bash", "git log --oneline --grep \"railway up\"", "une recherche dans l'historique qui cite railway up"],
+    ["Bash", "vercel ls", "vercel ls"],
+    ["Bash", "netlify status", "netlify status"],
+    ["Bash", "supabase projects list", "supabase projects list"],
+  ]) check(`vert (TF-2837) — ${nom} : laisse passer`, () => passe(jouer(projet(), outil, cmd)));
+  check("vert (TF-2837) — le remède joué : `--poser` inscrit le lot (railway init, railway up), puis les deux commandes passent", () => {
+    const p = projet();
+    const g = (commande) => ({ commande, cible: "projet Railway de qualification du produit", effet: "crée le projet et déploie", retour_arriere: "railway delete --project <id> --yes" });
+    const w = poserAvec(p, { decision: "D-243", reponse_humaine: VRAI, gestes: [g("railway init"), g("railway up --detach")] }, tVrai);
+    if (w.status !== 0) throw new Error(`--poser a refusé : ${w.status} ${w.stderr.slice(0, 300)}`);
+    passe(jouer(p, "Bash", "railway init --name essai", { transcript_path: tVrai }));
+    passe(jouer(p, "Bash", "railway up --detach --service web", { transcript_path: tVrai }));
+    refuseCreation(jouer(p, "Bash", "railway domain", { transcript_path: tVrai })); // le lot ne couvre pas ce qu'il ne nomme pas
+  });
+  check("rouge (TF-2837) — un lot sans la citation des mots de l'humain ne couvre pas une création", () => {
+    const p = projet();
+    ecrireLot(p, lotOk([{ commande: "railway init", cible: "projet", effet: "crée", retour_arriere: "railway delete" }], { reponse_humaine: "mots jamais tapés par l'humain" }));
+    refuseCreation(jouer(p, "Bash", "railway init"));
+  });
 } finally {
   try { rmSync(base, { recursive: true, force: true, maxRetries: 3 }); } catch { /* toléré */ }
 }

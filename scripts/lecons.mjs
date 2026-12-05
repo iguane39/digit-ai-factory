@@ -225,7 +225,8 @@ export function recidives({ pilot = PILOT, racine = pilot } = {}) {
   const instant = (ts) => { const n = Date.parse(ts); return Number.isNaN(n) ? null : n; };
   const parLecon = new Map();
   for (const r of rappels.lignes) {
-    if (r?.statut !== "rappel" || !r.lecon || !r.session) continue;
+    // TF-2819 : un rappel servi à un sous-agent (`agent_id`) n'est pas servi à la session parente, dont la friction suivante n'est pas la sienne.
+    if (r?.statut !== "rappel" || !r.lecon || !r.session || r.agent_id) continue;
     const t0 = instant(r.ts);
     if (t0 === null) continue;
     const suite = frictions.lignes
