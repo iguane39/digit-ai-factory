@@ -1180,6 +1180,78 @@ try {
     att(r.status === 0 && /À PORTER.*remplace sans artefacts_remplaces/.test(r.stderr || ""), `exit ${r.status} ${r.stderr}`);
   });
 
+  // ---- TF-3078 (RP-234 d'un produit, ledger seq 1173-1174, 05/12/2026) : une seconde réservation du même D-N est refusée -------------------------
+  // Le fait : D-241 réservée par `reserver-decision.mjs` (seq 1173), puis réécrite par `ledger.py question_humain` d'une autre session (seq 1174, code 0). Rouge : l'écrivain
+  // d'avant (sans le contrôle) écrit les deux entrées sous D-241. Vert : le même appel est refusé, rien n'est écrit, le refus nomme l'entrée et le remède ; le vrai positif
+  // reste : un numéro neuf s'écrit, et la réservation de l'outil du pilot passe, puis sa répétition est refusée.
+  const PILOT = join(ICI, "..");
+  const Q241 = "Quel hébergement retient-on pour le poste ?";
+  const pose = (script, d, q = Q241) => ecrire(script, "question_humain", "--decisions_posees", JSON.stringify({ [d]: q }));
+  const sansContrôle = () => { const m = GABARIT.replace("            controler_decision_posee(type_, champs, journaux)", "            pass"); att(m !== GABARIT, "chirurgie sans effet : le témoin est vide"); return m; };
+  const nommant = (d, n) => entrees(d).filter((x) => x.type === "question_humain" && JSON.stringify(x).includes(n));
+  const produitGit = (texte = GABARIT) => { const r = unProduit(texte); att(spawnSync("git", ["init", "-q", r.d], { encoding: "utf8" }).status === 0, "git init"); return r; };
+  const registreCommun = (d, lignes) => writeFileSync(join(d, ".git", "forge-decisions.jsonl"), lignes.map((x) => JSON.stringify(x)).join("\n") + "\n", "utf8");
+  check("TF-3078 rouge — l'écrivain d'avant écrit D-241 deux fois, par deux entrées de questions différentes (le défaut du 05/12)", () => {
+    const { d, script } = unProduit(sansContrôle());
+    const a = pose(script, "D-241"), b = ecrire(script, "question_humain", "--decision", "D-241", "--question", "Autre sujet entièrement ?");
+    att(a.status === 0 && b.status === 0 && nommant(d, "D-241").length === 2, `le témoin ne reproduit pas le défaut : ${a.status}/${b.status} ${b.stderr}`);
+  });
+  check("TF-3078 vert — la seconde `question_humain` du même D-N est refusée, par `--decision` comme par `--decisions_posees`, et rien n'est écrit", () => {
+    const { d, script } = unProduit();
+    att(pose(script, "D-241").status === 0, "la première réservation est refusée");
+    const n = entrees(d).length;
+    for (const args of [["--decision", "D-241", "--question", "Autre sujet entièrement ?"], ["--decisions_posees", '{"D-241": "Autre sujet entièrement ?"}'],
+      ["--decisions_posees", JSON.stringify({ "D-241": Q241 })], ["--decisions", '["D-250", "D-241"]', "--question", Q241]]) {
+      const r = ecrire(script, "question_humain", ...args);
+      att(r.status !== 0 && /D-241 est déjà posée par l'entrée seq 2 de ledger\.jsonl/.test(r.stderr || "") && /reserver-decision\.mjs/.test(r.stderr || "") && /rien n'est écrit/.test(r.stderr || ""), `${args.join(" ")} : exit ${r.status} ${r.stderr}`);
+    }
+    att(entrees(d).length === n, "une entrée a été écrite malgré le refus");
+    att(ecrire(script, "question_humain", "--essai", "--decision", "D-241", "--question", "x ?").status !== 0, "--essai accepte la seconde réservation");
+  });
+  check("TF-3078 vert — le vrai positif reste : un numéro neuf s'écrit, une `reponse_humain` du D-N posé s'écrit, et une question sans numéro s'écrit", () => {
+    const { d, script } = unProduit();
+    pose(script, "D-241");
+    const a = pose(script, "D-242", "Autre question ?"), b = ecrire(script, "reponse_humain", "--decision", "D-241", "--reponse", "a"), c = ecrire(script, "question_humain", "--resume", "sans numéro");
+    att(a.status === 0 && b.status === 0 && c.status === 0 && nommant(d, "D-242").length === 1, `exit ${a.status}/${b.status}/${c.status} ${a.stderr}${b.stderr}${c.stderr}`);
+  });
+  check("TF-3078 vert — hors run, la seconde réservation est refusée au journal hors run ; un run ouvert ensuite la refuse aussi, en nommant le journal hors run", () => {
+    const d = mkdtempSync(join(tmpdir(), "ledger-gabarit-")); dossiers.push(d); mkdirSync(join(d, "forge"));
+    const script = join(d, "forge", "ledger.py"); writeFileSync(script, GABARIT, "utf8");
+    att(pose(script, "D-12", "Garde-t-on le gabarit ?").status === 0, "hors run : première réservation refusée");
+    const b = pose(script, "D-12", "Un autre sujet ?");
+    att(b.status !== 0 && /D-12 est déjà posée par l'entrée seq 1 de hors-run\.jsonl/.test(b.stderr || ""), `hors run : exit ${b.status} ${b.stderr}`);
+    att(ecrire(script, "run_open", "--run_id", "essai").status === 0, "run_open refusé");
+    const c = pose(script, "D-12", "Un autre sujet ?");
+    att(c.status !== 0 && /D-12 est déjà posée par l'entrée seq 1 de hors-run\.jsonl/.test(c.stderr || ""), `run ouvert : exit ${c.status} ${c.stderr}`);
+    att(entrees(d).length === 1, "une entrée a été écrite au ledger malgré le refus");
+  });
+  check("TF-3078 rouge → vert — le registre commun du poste : un D-N pris pour une AUTRE question est refusé ; la MÊME question (la réservation de l'outil) passe ; sans question dite, seul le ledger juge", () => {
+    const { d, script } = produitGit();
+    registreCommun(d, [{ type: "decision", n: 301, question: Q241 }, { type: "decision", n: 302, question: "Autre ?" }]);
+    const memeEspaces = pose(script, "D-301", "  quel   HÉBERGEMENT retient-on pour le poste ?  ");
+    att(memeEspaces.status === 0, `la même question (casse et espaces près) est refusée : ${memeEspaces.stderr}`);
+    const autre = pose(script, "D-302", "Une question sans rapport ?");
+    att(autre.status !== 0 && /D-302 est prise au registre commun du poste \(forge-decisions\.jsonl\) pour une AUTRE question/.test(autre.stderr || "") && nommant(d, "D-302").length === 0, `autre question : exit ${autre.status} ${autre.stderr}`);
+    const sansTexte = ecrire(script, "question_humain", "--decision", "D-302");
+    att(sansTexte.status === 0, `une entrée sans question n'est pas comparable au registre : ${sansTexte.stderr}`);
+    const temoin = produitGit(sansContrôle());
+    registreCommun(temoin.d, [{ type: "decision", n: 302, question: "Autre ?" }]);
+    att(pose(temoin.script, "D-302", "Une question sans rapport ?").status === 0, "le témoin sans contrôle devrait écrire D-302 sur la question d'un autre");
+  });
+  check("TF-3078 vert — le remède joué : la réservation de `reserver-decision.mjs` passe l'écrivain, et sa répétition par `ledger.py` est refusée (D-N pris deux fois impossible)", () => {
+    const { d, script } = produitGit();
+    mkdirSync(join(d, "forge", "retours"), { recursive: true });
+    const r = spawnSync(process.execPath, [join(PILOT, "scripts", "reserver-decision.mjs"), "--question", Q241, "--produit", d, "--sans-fetch"], { encoding: "utf8", env: { ...process.env, PYTHONUTF8: "1" } });
+    let sortie = {}; try { sortie = JSON.parse(r.stdout.trim().split("\n").pop()); } catch { /* ci-dessous */ }
+    att(r.status === 0 && /^D-\d+$/.test(sortie.reserve || ""), `réservation refusée : exit ${r.status} ${r.stdout} ${r.stderr}`);
+    const n = nommant(d, sortie.reserve).length;
+    att(n === 1, `la réservation n'est pas inscrite une fois : ${n}`);
+    const deuxieme = ecrire(script, "question_humain", "--decision", sortie.reserve, "--question", "Une autre session pose autre chose ?");
+    att(deuxieme.status !== 0 && /est déjà posée par l'entrée seq/.test(deuxieme.stderr || "") && nommant(d, sortie.reserve).length === 1, `seconde réservation : exit ${deuxieme.status} ${deuxieme.stderr}`);
+    const suivante = spawnSync(process.execPath, [join(PILOT, "scripts", "reserver-decision.mjs"), "--question", "Une autre question encore ?", "--produit", d, "--sans-fetch"], { encoding: "utf8", env: { ...process.env, PYTHONUTF8: "1" } });
+    att(suivante.status === 0 && JSON.parse(suivante.stdout.trim().split("\n").pop()).reserve !== sortie.reserve, `la réservation suivante rend le même numéro : ${suivante.stdout}`);
+  });
+
 } catch (e) { fail++; console.error(`  [FAIL] harnais — ${e.message}`); }
 finally { for (const d of dossiers) if (existsSync(d)) rmSync(d, { recursive: true, force: true }); }
 

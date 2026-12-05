@@ -24,6 +24,10 @@ retour). Le `seq` affiché est celui que prendrait l'écriture à cet instant, �
 HORS RUN (TF-2223). Sans ledger de run, `retour`, `question_humain`, `reponse_humain` et `demande_humain` s'écrivent à
 `forge/hors-run.jsonl`, pas au ledger du run : R-42 exige que celui-ci s'ouvre par `run_open`. Le prochain lot de retours les compile.
 
+DÉCISION DÉJÀ POSÉE (TF-3078). Une `question_humain` qui nomme un D-N que le ledger du run, le journal hors run ou le registre commun du poste
+(pour une autre question) portent déjà est refusée avant d'écrire : deux sessions ne posent pas deux questions sous le même numéro.
+Le numéro se réserve par `node <pilot>/scripts/reserver-decision.mjs --question "<la question ?>"`.
+
 REMPLACEMENT (TF-2206). `--remplace D-46` nomme la décision remplacée ; `--artefacts_remplaces '[{"artefact": "…", "sort":
 "retire|conserve|a_decider"}]'` liste ce qu'elle avait créé et ce que cela devient.
 
@@ -52,6 +56,7 @@ import json
 import os
 import pathlib
 import re
+import subprocess
 import sys
 import time
 
@@ -336,6 +341,98 @@ def controler_rectification_generale(type_: str, champs: dict, existantes: list)
                          "du même journal que la sienne (ledger du run ou hors run) — rien n'est écrit")
 
 
+# TF-3078 (RP-234 d'un produit, ledger seq 1173-1174, 05/12/2026) : deux sessions d'un même produit ont posé D-241 : la première l'a réservée par
+# `reserver-decision.mjs` (seq 1173), la seconde l'a réécrite par `ledger.py question_humain` (seq 1174, code 0) ; l'outil de réservation a ensuite rendu D-243 et D-244.
+# Le hook de fin de tour propose `python forge/ledger.py question_humain --decision D-N --question "…"` comme voie de repli : l'écrivain refuse donc, AVANT d'écrire,
+# un D-N qu'une entrée `question_humain` du ledger du run ou du journal hors run nomme déjà, et un D-N que le registre commun du poste
+# (`<git rev-parse --git-common-dir>/forge-decisions.jsonl`, partagé par tous les arbres de travail du produit) tient pour une AUTRE question. La réservation de
+# `reserver-decision.mjs` passe : elle inscrit le numéro au registre commun avec la MÊME question, puis l'écrit ici sous un numéro que le ledger ne porte pas encore.
+D_NUMERO = re.compile(r"(?<![\w])D\s*-?\s*(\d{1,4})(?!\d)", re.IGNORECASE)
+REGISTRE_COMMUN_NOM = "forge-decisions.jsonl"
+
+
+def _numero_decision(brut) -> str:
+    """`D-241` d'un texte qui porte « D-241 », « d 241 » ou « D241 » ; chaîne vide sinon."""
+    m = D_NUMERO.search(brut) if isinstance(brut, str) else None
+    return f"D-{int(m.group(1))}" if m else ""
+
+
+def decisions_nommees(champs: dict) -> dict:
+    """Les décisions qu'une entrée `question_humain` nomme : `decisions_posees` (objet `{"D-12": "question ?"}`, liste ou texte), `decision`, `decisions`.
+    Rend `{"D-12": question ou None}` ; `question` n'est lue que pour `decision` ou `decisions` (la question de l'entrée)."""
+    nommees: dict = {}
+    posees = champs.get("decisions_posees")
+    if isinstance(posees, dict):
+        for k, v in posees.items():
+            if _numero_decision(k):
+                nommees[_numero_decision(k)] = v if isinstance(v, str) else None
+    elif posees is not None:
+        for x in (posees if isinstance(posees, list) else [posees]):
+            if _numero_decision(x):
+                nommees.setdefault(_numero_decision(x), None)
+    question = champs.get("question") if isinstance(champs.get("question"), str) else None
+    for cle in ("decision", "decisions"):
+        v = champs.get(cle)
+        for x in (v if isinstance(v, list) else ([] if v is None else [v])):
+            if _numero_decision(x):
+                nommees.setdefault(_numero_decision(x), question)
+    return nommees
+
+
+def _normaliser(texte: str) -> str:
+    return " ".join(str(texte).split()).casefold()
+
+
+def registre_commun() -> dict:
+    """Le registre commun des décisions du poste, `{"D-241": {questions}}` ; `{}` quand le produit n'est pas un dépôt git, ou que le fichier manque
+    ou est illisible (le contrôle se tait alors : il ne bloque jamais sur ce qu'il ne peut pas lire)."""
+    try:
+        r = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=FORGE.parent, capture_output=True, text=True, timeout=15)
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    if r.returncode != 0 or not r.stdout.strip():
+        return {}
+    dossier = pathlib.Path(r.stdout.strip())
+    fichier = (dossier if dossier.is_absolute() else FORGE.parent / dossier) / REGISTRE_COMMUN_NOM
+    pris: dict = {}
+    try:
+        contenu = fichier.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return {}
+    for ligne in contenu:
+        try:
+            x = json.loads(ligne)
+        except ValueError:
+            continue
+        if isinstance(x, dict) and isinstance(x.get("n"), int) and not isinstance(x.get("n"), bool):
+            pris.setdefault(f"D-{x['n']}", set()).add(_normaliser(x.get("question", "")))
+    return pris
+
+
+def controler_decision_posee(type_: str, champs: dict, journaux: list) -> None:
+    """TF-3078. Une `question_humain` qui nomme un D-N déjà posé est refusée AVANT d'écrire : une seconde réservation du même numéro fait afficher deux
+    questions sous un seul D-N. `journaux` : [(nom du journal, entrées)] — le journal où l'entrée s'écrit (lu sous verrou), le ledger du run et le journal hors run.
+    Le registre commun du poste refuse en plus un numéro qu'il tient pour une AUTRE question que celle de l'entrée (comparée sans la casse ni les espaces) ;
+    une entrée qui ne dit pas sa question n'est pas comparable à lui, et seul le ledger la juge."""
+    if type_ != "question_humain":
+        return
+    nommees = decisions_nommees(champs)
+    if not nommees:
+        return
+    remede = "réserve un numéro libre par `node <pilot>/scripts/reserver-decision.mjs --question \"<la question ?>\"` ; pour reposer la MÊME décision, aucune entrée de plus n'est due"
+    for n in sorted(nommees):
+        for nom, entrees in journaux:
+            for x in entrees:
+                if isinstance(x, dict) and x.get("type") == "question_humain" and n in decisions_nommees(x):
+                    raise SystemExit(f"`question_humain` : {n} est déjà posée par l'entrée seq {x.get('seq')} de {nom} — une seconde réservation du même numéro est refusée "
+                                     f"(deux questions s'afficheraient sous {n}) ; {remede} — rien n'est écrit")
+    commun = registre_commun()
+    for n, question in sorted(nommees.items()):
+        if question is not None and commun.get(n) and _normaliser(question) not in commun[n]:
+            raise SystemExit(f"`question_humain` : {n} est prise au registre commun du poste ({REGISTRE_COMMUN_NOM}) pour une AUTRE question — une seconde réservation du "
+                             f"même numéro est refusée ; {remede} — rien n'est écrit")
+
+
 def chemin(run: str = "") -> pathlib.Path:
     """Le ledger du run COURANT vit a `forge/ledger.jsonl` — chemin de doctrine (R-19, R-42,
     ETAPES-RUN, CONTRAT-INTERFACE §3), et celui qu'annonce le CLAUDE.md de ce produit.
@@ -399,6 +496,15 @@ def ajouter(archive: str, type_: str, essai: bool = False, /, **champs) -> dict:
             raise SystemExit("la première entrée d'un ledger doit être `run_open`")
         controler_rectification_retour(type_, champs, dejà)   # TF-2913 : relu sous verrou, comme le seq
         controler_rectification_generale(type_, champs, dejà)   # TF-3009 : de même
+        if type_ == "question_humain":   # TF-3078 : un D-N déjà posé, au journal où l'on écrit, au ledger du run ou au journal hors run
+            journaux = [(p.name, dejà)]
+            for autre in (chemin(""), JOURNAL_HORS_RUN):
+                if autre != p and autre.exists():
+                    try:
+                        journaux.append((autre.name, lignes(autre)))
+                    except ValueError:
+                        pass
+            controler_decision_posee(type_, champs, journaux)
         # TF-1867 : après le PLUS GRAND numéro déjà pris, pas après le nombre de lignes (une copie
         # de produit portait `len(dejà) + 1` : 13 seq en double relevés le 15/10/2026) ni après le
         # numéro de la dernière ligne (faux dès qu'elle porte un numéro inférieur à une précédente).
