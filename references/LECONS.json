@@ -490,7 +490,7 @@
         "gestes_rappeles": 33,
         "echantillon_relu": 20,
         "faux_positifs_vus": 0,
-        "note": "mesuré le 05/12/2026 par `node scripts/lecons.mjs --mesurer L-008` sur 1 517 transcriptions : 24 501 gestes Write ou Edit jugés, 33 rappelés (0,13 %), l'échantillon de 20 relu un à un : 20 fichiers qui portent un verrou ou un marqueur (`verrou-pile.mjs`, `lib-marqueurs-session.mjs`, `appel_modele_sous_verrou.py`…), aucun nom pris pour un autre (un premier motif sans borne de mot rappelait `difflock.js` et `detail-block.js`, corrigé par la borne `(?<![a-zà-ÿ])`). Non mesuré : que le fichier rappelé prenne son exclusion par renommage ; le rappel dit la règle à qui écrit un verrou, il ne lit pas le code."
+        "note": "mesuré le 05/12/2026 par `node scripts/lecons.mjs --mesurer L-011` (mesure prise sous le numéro L-008 du lot p3b, renuméroté à la fusion) sur 1 517 transcriptions : 24 501 gestes Write ou Edit jugés, 33 rappelés (0,13 %), l'échantillon de 20 relu un à un : 20 fichiers qui portent un verrou ou un marqueur (`verrou-pile.mjs`, `lib-marqueurs-session.mjs`, `appel_modele_sous_verrou.py`…), aucun nom pris pour un autre (un premier motif sans borne de mot rappelait `difflock.js` et `detail-block.js`, corrigé par la borne `(?<![a-zà-ÿ])`). Non mesuré : que le fichier rappelé prenne son exclusion par renommage ; le rappel dit la règle à qui écrit un verrou, il ne lit pas le code."
       },
       "source": "TF-2943 (30/11/2026, rapport de l'agent du mandat boussole : renommage seul 11 manches sur 30, création exclusive 0 sur 30 ; commit 798fc8dc) ; rejeu du 05/12/2026 sur les autres prises du pilot : `oracles/releve-workflows-heberges.mjs` (12 manches sur 12 avant, 0 sur 30 après)"
     }
