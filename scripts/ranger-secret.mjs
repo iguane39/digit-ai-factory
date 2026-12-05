@@ -5,6 +5,7 @@
  * (gabarits\HERITAGE.json, copie conforme) ; le même fichier se joue aussi depuis le pilot.
  *
  *   <valeur sur l'entrée standard> | node forge/ranger-secret.mjs NOM_DE_LA_VARIABLE [--produit <dossier>] [--fichier .env.local]
+ *   <mot de passe sur l'entrée standard> | node forge/ranger-secret.mjs NOM_DE_LA_VARIABLE --sans-empreinte [--motif "<pourquoi>"]
  *
  * LA DÉCISION HUMAINE (D-167 (a)) : « Un geste du socle produit range un secret reçu en session dans le fichier
  * d'environnement local du produit, ignoré par git, et consigne au ledger son nom et son empreinte, jamais sa valeur. »
@@ -27,6 +28,11 @@
  *      commentaire, une autre variable, les fins de ligne du fichier restent tels quels) ;
  *   5. le ledger reçoit une entrée `secret_range` : `variable`, `fichier`, `empreinte_sha256` (sha256 de la valeur, 64 hex),
  *      `date`, `remplace`. JAMAIS la valeur. La sortie du geste non plus.
+ *      SANS EMPREINTE (TF-2995, 05/12/2026) : avec `--sans-empreinte`, l'entrée porte `sans_empreinte: true` et le `motif`
+ *      (`--motif`, sinon « valeur faible : empreinte non consignée ») à la place de `empreinte_sha256` ; la valeur se range de même,
+ *      toutes les gardes d'avant écriture tiennent. C'est la voie d'un MOT DE PASSE devinable : l'empreinte d'une valeur faible se
+ *      retrouve par essais, et le ledger est versionné (voir plus bas). Le 01/12/2026, faute de cette voie, un mot de passe SMTP a été
+ *      écrit à la main au `.env` avec une entrée `secret_range` composée à la main, sans empreinte (Produit-82, seq 569).
  *
  * Sortie : une ligne JSON { verdict, variable, fichier, remplace, empreinte_sha256, ledger_seq, ... } ; exit 0 = rangé ET consigné,
  * 1 = refus ou échec (message, sans la valeur), 2 = usage.
@@ -35,12 +41,15 @@
  *   · la valeur a déjà été écrite par l'humain dans la conversation : la commande qui la transmet (`printf '%s' '…' | node …`)
  *     la porte aussi dans la transcription de la session. Le geste évite l'historique du shell et la perte du lendemain, il n'efface
  *     pas ce que la conversation contient déjà ; une clé collée en clair se fait pivoter si la transcription sort du poste ;
- *   · l'EMPREINTE d'un secret FAIBLE (un mot de passe court) se retrouve par essais successifs, et le ledger est versionné : le geste
- *     est fait pour des jetons et des clés d'API, à haute entropie, pas pour un mot de passe que quelqu'un pourrait deviner ;
+ *   · l'EMPREINTE d'un secret FAIBLE (un mot de passe court) se retrouve par essais successifs, et le ledger est versionné : sans
+ *     option, le geste est fait pour des jetons et des clés d'API, à haute entropie ; pour un mot de passe que quelqu'un pourrait
+ *     deviner, la voie est `--sans-empreinte` (TF-2995). Le geste ne juge pas la force de la valeur : c'est l'appelant qui choisit ;
  *   · une valeur qui porte à la fois une apostrophe et un caractère que `.env` interprète (espace, #, $, guillemet, antislash) est
  *     REFUSÉE plutôt que mal citée ; une valeur sans caractère spécial s'écrit brute, sinon entre apostrophes ;
  *   · un secret déjà COMMITTÉ ou publié : le geste ne réécrit pas l'histoire, la rotation de l'identifiant reste à l'humain ;
- *   · le secret transmis à un AUTRE poste : `forge\REPRISE.json` ne porte jamais les secrets (R-64), chaque poste range le sien.
+ *   · le secret transmis à un AUTRE poste : `forge\REPRISE.json` ne porte jamais un secret dans `elements` (RP2), mais le coffre de son
+ *     hook `reprise` (section `secrets`, D-224 (a) et D-223 (a) du 21/11/2026, R-64 point 4) le fusionne clé par clé à l'ouverture et en
+ *     fin de tour, sans geste ; un produit qui n'a pas déclaré `secrets` range le sien sur chaque poste (TF-2624).
  * Recette : scripts\ranger-secret.test.mjs. Site de hachage déclaré : references\EMPREINTES.md.
  */
 import { existsSync, readFileSync, writeFileSync, appendFileSync, renameSync, unlinkSync, openSync, closeSync, statSync } from "node:fs";
@@ -54,11 +63,16 @@ const sortie = (o, code) => { console.log(JSON.stringify({ outil: "ranger-secret
 const valeurOption = (nom) => { const i = args.indexOf(nom); return i >= 0 && i + 1 < args.length ? args[i + 1] : null; };
 const refus = (message) => sortie({ verdict: "REFUS", message }, 1);
 
-const USAGE = "<valeur sur l'entrée standard> | node forge/ranger-secret.mjs NOM_DE_LA_VARIABLE [--produit <dossier>] [--fichier .env.local]";
-const POSITIONNELS = args.filter((a, i) => !a.startsWith("--") && !["--produit", "--fichier"].includes(args[i - 1]));
+const USAGE = "<valeur sur l'entrée standard> | node forge/ranger-secret.mjs NOM_DE_LA_VARIABLE [--produit <dossier>] [--fichier .env.local] [--sans-empreinte [--motif \"<pourquoi>\"]]";
+const POSITIONNELS = args.filter((a, i) => !a.startsWith("--") && !["--produit", "--fichier", "--motif"].includes(args[i - 1]));
 if (args.includes("--aide") || args.includes("--help") || POSITIONNELS.length !== 1) sortie({ usage: USAGE }, 2);
-const inconnues = args.filter((a) => a.startsWith("--") && !["--produit", "--fichier", "--aide", "--help"].includes(a));
+const inconnues = args.filter((a) => a.startsWith("--") && !["--produit", "--fichier", "--sans-empreinte", "--motif", "--aide", "--help"].includes(a));
 if (inconnues.length) sortie({ verdict: "ERREUR", message: `option inconnue (non répétée ici, elle pourrait être la valeur) — ${USAGE}` }, 2);
+// TF-2995 : sans empreinte, le ledger porte le motif ; `--motif` seul n'a pas de sens.
+const sansEmpreinte = args.includes("--sans-empreinte");
+if (!sansEmpreinte && args.includes("--motif")) sortie({ verdict: "ERREUR", message: `--motif ne vaut qu'avec --sans-empreinte — ${USAGE}` }, 2);
+const MOTIF_PAR_DEFAUT = "valeur faible : empreinte non consignée (retrouvable par essais, le ledger est versionné)";
+const motifSansEmpreinte = sansEmpreinte ? String(valeurOption("--motif") || MOTIF_PAR_DEFAUT).trim().slice(0, 240) : null;
 
 const nom = POSITIONNELS[0];
 if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(nom))
@@ -95,6 +109,7 @@ try { brut = readFileSync(0, "utf8"); } catch { brut = ""; }
 const valeur = brut.replace(/\r?\n$/, "");
 if (!valeur) refus("aucune valeur sur l'entrée standard : rien n'est rangé");
 if (/[\r\n]/.test(valeur)) refus("la valeur tient sur plusieurs lignes : une ligne de fichier d'environnement n'en porte qu'une, rien n'est rangé");
+if (sansEmpreinte && (!motifSansEmpreinte || (valeur.length >= 4 && motifSansEmpreinte.includes(valeur)))) refus("le motif est vide ou porte la valeur : le ledger ne reçoit jamais la valeur, rien n'est rangé");
 
 // ---- 2. le fichier est ignoré par git (et pas suivi : un fichier suivi n'est pas ignoré)
 const env = { ...process.env }; for (const k of ["GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"]) delete env[k];
@@ -151,7 +166,9 @@ try {
 }
 
 // ---- 5. le ledger : le nom, l'empreinte, la date — jamais la valeur
-const empreinte = createHash("sha256").update(valeur, "utf8").digest("hex");
+const empreinte = sansEmpreinte ? null : createHash("sha256").update(valeur, "utf8").digest("hex");
+// Les champs de l'entrée : l'empreinte, ou (TF-2995) le drapeau `sans_empreinte` et son motif.
+const champsEmpreinte = sansEmpreinte ? { sans_empreinte: true, motif: motifSansEmpreinte } : { empreinte_sha256: empreinte };
 const date = new Date().toISOString().slice(0, 10);
 // Hors run : l'entrée s'écrit au journal hors run, comme `reserver-decision.mjs` (TF-2223) — même discipline de `seq` et de `ts`, même verrou
 // `<journal>.lock` que `forge/ledger.py`, champ `hors_run: true`, session qui écrit (D-218 (b)). `ledger.mjs` ne sait pas ouvrir un journal
@@ -181,28 +198,30 @@ function ecrireHorsRun(champs) {
   } catch (e) { return { erreur: `journal hors run illisible ou non écrit (${e.code || e.message})` }; }
   finally { try { unlinkSync(verrou); } catch { /* déjà absent */ } }
 }
-const rangeSansTrace = (raison) => sortie({ verdict: "FAIL", variable: nom, fichier: relPosix, remplace, empreinte_sha256: empreinte,
+const rangeSansTrace = (raison) => sortie({ verdict: "FAIL", variable: nom, fichier: relPosix, remplace, ...champsEmpreinte,
   message: `la valeur est RANGÉE dans ${relPosix} mais sa trace n'est pas au ledger (${raison}) : rejouer le même geste, il remplace la ligne et consigne` }, 1);
 let r;
 if (horsRun) {
-  const h = ecrireHorsRun({ variable: nom, fichier: relPosix, empreinte_sha256: empreinte, date, remplace, range_par: "ranger-secret.mjs" });
+  const h = ecrireHorsRun({ variable: nom, fichier: relPosix, ...champsEmpreinte, date, remplace, range_par: "ranger-secret.mjs" });
   if (h.erreur) rangeSansTrace(h.erreur);
-  sortie({ verdict: "PASS", variable: nom, fichier: relPosix, remplace, empreinte_sha256: empreinte, ledger_seq: h.seq, hors_run: true, journal: "forge/hors-run.jsonl",
+  sortie({ verdict: "PASS", variable: nom, fichier: relPosix, remplace, ...champsEmpreinte, ledger_seq: h.seq, hors_run: true, journal: "forge/hors-run.jsonl",
     ecrit_par: "ranger-secret.mjs (journal hors run : aucun run ouvert)",
-    note: "la valeur n'est ni affichée ni consignée ; seule son empreinte l'est ; le prochain lot de retours compile l'entrée" }, 0);
+    note: sansEmpreinte ? "la valeur n'est ni affichée ni consignée, pas même son empreinte (TF-2995) ; le prochain lot de retours compile l'entrée"
+      : "la valeur n'est ni affichée ni consignée ; seule son empreinte l'est ; le prochain lot de retours compile l'entrée" }, 0);
 }
 if (ecrivain.sorte === "python") {
-  r = spawnSync("python", [ecrivain.chemin, "secret_range", "--variable", nom, "--fichier", relPosix, "--empreinte_sha256", empreinte, "--date", date, "--remplace", String(remplace), "--range_par", "ranger-secret.mjs"],
+  const champsPython = sansEmpreinte ? ["--sans_empreinte", "true", "--motif", motifSansEmpreinte] : ["--empreinte_sha256", empreinte];
+  r = spawnSync("python", [ecrivain.chemin, "secret_range", "--variable", nom, "--fichier", relPosix, ...champsPython, "--date", date, "--remplace", String(remplace), "--range_par", "ranger-secret.mjs"],
     { encoding: "utf8", env: { ...process.env, PYTHONUTF8: "1" }, cwd: produit });
 } else {
-  const payload = { type: "secret_range", variable: nom, fichier: relPosix, empreinte_sha256: empreinte, date, remplace, range_par: "ranger-secret.mjs" };
+  const payload = { type: "secret_range", variable: nom, fichier: relPosix, ...champsEmpreinte, date, remplace, range_par: "ranger-secret.mjs" };
   r = spawnSync(process.execPath, [ecrivain.chemin, "append", ledger, JSON.stringify(payload)], { encoding: "utf8", cwd: produit });
 }
 if (r.status !== 0) rangeSansTrace(`l'écrivain du ledger (${ecrivain.sorte}) a refusé, exit ${r.status} : ${String(r.stderr || r.stdout || "").trim().slice(0, 240)}`);
 const derniere = readFileSync(ledger, "utf8").split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean).at(-1);
-if (!derniere || derniere.type !== "secret_range" || derniere.variable !== nom || derniere.empreinte_sha256 !== empreinte)
+if (!derniere || derniere.type !== "secret_range" || derniere.variable !== nom || (sansEmpreinte ? derniere.sans_empreinte !== true || "empreinte_sha256" in derniere : derniere.empreinte_sha256 !== empreinte))
   rangeSansTrace("l'entrée n'apparaît pas en dernière ligne du ledger après l'écriture");
 
-sortie({ verdict: "PASS", variable: nom, fichier: relPosix, remplace, empreinte_sha256: empreinte, ledger_seq: derniere.seq,
+sortie({ verdict: "PASS", variable: nom, fichier: relPosix, remplace, ...champsEmpreinte, ledger_seq: derniere.seq,
   ecrit_par: ecrivain.sorte === "python" ? "forge/ledger.py du produit" : "ledger.mjs de forge-agents",
-  note: "la valeur n'est ni affichée ni consignée ; seule son empreinte l'est" }, 0);
+  note: sansEmpreinte ? "la valeur n'est ni affichée ni consignée, pas même son empreinte (TF-2995)" : "la valeur n'est ni affichée ni consignée ; seule son empreinte l'est" }, 0);

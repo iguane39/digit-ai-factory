@@ -1918,7 +1918,7 @@ critique pour le travail des développeurs, leur efficacité, résilience. »
    une fois par produit. Sans lui, la restauration joue seule.
 4. **Un secret ne transite jamais par le canal**, dans aucun sens et quelle que soit la liste du
    manifeste (garde-fou « les .env ne transitent jamais ») : RP2 d'`oracle-reprise` refuse toujours un
-   secret dans `elements`. **Il voyage par le coffre du pilot (D-224 (a) du porteur, 21/11/2026).** La
+   secret dans `elements`. **Il voyage par le coffre du pilot (D-224 (a) du porteur, 21/11/2026).** La décision D-223 (a) du même jour (« le socle joue la fusion avec un coffre voisin du canal, jamais dedans, à l'ouverture et en fin de tour ») est tenue par le même mécanisme, le hook `reprise` : aucun geste de ressaisie n'est dû sur un poste dont le produit déclare `secrets` (TF-2624, RP-31 de Produit-79 : 16 variables absentes du second poste faute de cette déclaration). La
    section `secrets` du manifeste nomme les fichiers d'environnement du produit, l'emplacement du coffre
    sur chaque poste (`<Produit> - Reprise\SECRETS`, à côté du canal et jamais dans ce qu'il copie : RP10)
    et les NOMS des clés que le produit exige (`cles_attendues`), jamais une valeur. Le hook `reprise`

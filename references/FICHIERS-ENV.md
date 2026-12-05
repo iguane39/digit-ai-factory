@@ -17,6 +17,8 @@ Source : `oracles\hook-fichiers-env.mjs` (exit 2, motif sur stderr). Il décide 
 | `Read` | un chemin dont le nom est `.env`, `.env.local`, `.env.production`, `.env.*` (casse indifférente) |
 | `Grep` | un `path` ou un `glob` qui désigne un tel nom (`.env*`, `**/.env*`, `{.env,.env.local}`) |
 | `Bash`, `PowerShell` | `cat`, `type`, `Get-Content` (`gc`), `head`, `tail`, `less`, `more`, `grep` et famille (`rg`, `findstr`), `sed`, `awk`, `Select-String` (`sls`), et `tac`, `nl`, `xxd`, `od`, `strings`, `base64`, `sort`, `cut`, `diff`… sur un `.env` ; une redirection d'entrée `< .env` ; une copie vers la sortie standard (`cp .env /dev/stdout`, `copy .env CON`, `dd if=.env`) ; `git show`, `git diff`, `git blame`, `git cat-file`, `git log -p` sur un `.env` ; `find … -exec cat` ; un `.env` passé par tuyau à un lecteur ; un code en ligne qui le nomme (`node -e`, `python -c`, `[IO.File]::ReadAllText`) ; les mêmes sous `bash -c`, `powershell -Command`, `cmd /c`, `$( … )` |
+| `Bash`, `PowerShell` (compose, TF-2996) | `docker compose config` (aussi `docker-compose`, `convert`) sans `--quiet`, `--no-interpolate` ni liste de noms (`--services`, `--volumes`, `--profiles`, `--images`, `--hash`) : la commande rend le compose résolu, valeurs des `.env` et des `env_file` comprises (mesuré le 05/12/2026 avec Docker Compose v5.1.3) |
+| `Read`, `Grep`, `Bash`, `PowerShell` (fiche d'accès, TF-2990) | la fiche d'accès locale d'un produit, `ACCES-*.local.md` (écrite par `generer-acces-local.mjs`, mots de passe en clair), comme un `.env` ; le modèle `.local.md.example` et la fiche versionnée `ACCES-TEST.md` passent |
 
 ## Ce qu'il laisse passer
 
@@ -27,6 +29,14 @@ Source : `oracles\hook-fichiers-env.mjs` (exit 2, motif sur stderr). Il décide 
   (`grep --exclude=.env`, `rg -g '!.env'`).
 - Les commandes qui ne lisent pas : `git add`, `git check-ignore`, `git ls-files`, `git status`, `ls`, `test -f`, `stat`,
   `cp .env.example .env`, `mv`, `Test-Path`, `Get-Item`.
+- **Un nom cité sans être ouvert (TF-2844, 05/12/2026).** Le 23/11/2026, trois commandes qui n'ouvraient aucun `.env` ont été refusées
+  parce que leur texte en citait le nom. Le nom ne vaut plus faute que s'il est ouvert : (a) l'argument d'un appel de lecture d'un
+  code en ligne (`readFileSync('.env')`, `open(".env")`, `Path(".env").read_text()`, `[IO.File]::ReadAllText('.env')`, `dotenv config({path})`),
+  ou une variable que cet argument reprend ; un `replace('.env', …)` dans un script de remplacement de texte passe ; (b) le corps d'un
+  heredoc (`<<'EOF'` … `EOF`) ou d'un here-string PowerShell (`@'` … `'@`) est de la donnée — le texte d'un document, d'un message de
+  commit, de `ledger.py retour --resume` — sauf quand son receveur est un interpréteur (`bash`, `node -`, `python3 -`) ou un fichier de
+  script (`cat > lire.sh`, `tee lire.py`) : il se juge alors comme du code ; (c) un accent grave ou un `$( … )` entre apostrophes est du
+  texte que Bash n'exécute pas ; entre guillemets doubles il s'exécute, et se juge.
 
 ## La voie permise
 
@@ -36,10 +46,29 @@ commentaire libre devient `# …`. Avec `--cles`, il ne rend que la liste des cl
 lui-même : la session ne voit que le masqué. Chez un produit, le message de refus donne le chemin absolu du script du
 pilot, sans copie chez le produit.
 
+**Passer une clé à un processus sans l'afficher (TF-2861, 05/12/2026).** L'intention du hook est qu'aucune VALEUR de secret
+n'entre dans une transcription, pas que la session ne puisse plus rien faire des clés. Un banc réel, un corpus d'évaluation, un essai
+de bout en bout réel (smoke) ont besoin de la clé dans l'environnement d'un processus :
+`node scripts\avec-env.mjs <fichier> [--cles A,B] -- <commande>` lit le fichier lui-même, met les valeurs dans l'environnement de la
+commande (lancée sans coque, son code de sortie est rendu) et remplace par `********`, dans sa sortie standard et sa sortie d'erreur,
+toute valeur qu'il a passée (brute, échappée JSON, encodée pour une adresse, ligne par ligne). Il dit sur la sortie d'erreur les NOMS
+passés. Limites dites : une valeur de moins de 4 caractères, ou banale d'une clé sans nom de secret, n'est pas masquée ; une valeur
+transformée par le processus (base64, hachage) n'est pas reconnue ; un processus qui écrit la clé ailleurs que sur sa sortie échappe au
+geste. Le refus du hook cite cette voie. Recette : `scripts\avec-env.test.mjs`.
+
+**La fiche d'accès locale (TF-2990, 05/12/2026).** `node scripts\env-masque.mjs docs\projet\ACCES-TEST.local.md` rend les comptes, les
+rôles et les adresses, et masque les colonnes de mot de passe, secret, clé, jeton et mécanisme ; `--cles` ne rend que les
+identifiants. Pour se connecter avec un compte sans voir son mot de passe : `node scripts\avec-env.mjs --fiche-acces <fiche> --compte <identifiant> -- <commande>`
+pose `ACCES_IDENTIFIANT`, `ACCES_MOT_DE_PASSE` et chaque autre colonne (`ACCES_ROLE`…) dans l'environnement de la commande.
+
+**Un compose (TF-2996, 05/12/2026).** `docker compose config --quiet` valide sans rien afficher ; `docker compose config --no-interpolate`
+rend le fichier tel qu'écrit (`${CLE}` reste `${CLE}`, un `env_file` reste son chemin).
+
 ## Limites du hook (non jugé, déclaré)
 
 - Un fichier lu par un script dont le texte n'est pas dans la commande (`node outil.mjs`, `python x.py`), une commande
-  construite par variable ou encodée (`-EncodedCommand`), un alias.
+  construite par variable ou encodée (`-EncodedCommand`), un alias. Un corps de heredoc donné à un script ou à `git commit -F -`
+  n'est jamais jugé comme commande (TF-2844) ; un corps de here-string PowerShell joué ensuite par `Invoke-Expression` non plus.
 - Un `Grep` qui vise un DOSSIER sans `glob` : l'outil peut descendre dans les fichiers cachés et rendre la ligne d'un
   `.env` rencontré. Le hook ne sait pas ce que le dossier contient, et ne refuse pas toute recherche de dossier. Seule
   la décision d'exclure les fichiers `.env*` de l'outil (réglage de permissions `deny` sur `Read(**/.env*)`, par

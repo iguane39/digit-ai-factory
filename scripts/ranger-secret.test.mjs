@@ -21,6 +21,10 @@
  *  10. HORS RUN (TF-2676) : sans `forge/ledger.jsonl`, l'entrée `secret_range` s'écrit à `forge/hors-run.jsonl` (seq, ts, session, jamais la
  *      valeur), le ledger du run n'est pas créé, `--verifier --hors-run` reste INTÈGRE, un second rangement remplace la ligne ; sans écrivain
  *      de ledger le geste passe ; les refus d'avant écriture (fichier non ignoré, valeur absente, aucun produit) tiennent hors run.
+ *  11. SANS EMPREINTE (TF-2995, 05/12/2026) : `--sans-empreinte` range la valeur et consigne `sans_empreinte: true` et le motif, jamais
+ *      l'empreinte (ni sha256 de la valeur nulle part), avec l'écrivain Python, hors run, et `--verifier` du ledger reste PASS ; rouge —
+ *      un motif qui porte la valeur est refusé (rien n'est écrit), `--motif` sans `--sans-empreinte` est un usage faux (exit 2) ; la
+ *      voie sans option garde son empreinte.
  * Joué par oracles/self-tests.mjs (I2).
  */
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, readdirSync, statSync } from "node:fs";
@@ -47,7 +51,9 @@ const V2 = "FAUX-essai-ne-pas-utiliser-0002";
 const H2 = "04c522dabeb2d007ff1ac7a28a86564278165566368dc8e9cff3c50f33173ac3";
 const V3 = "FAUX essai avec espace";
 const H3 = "4620c36663b2b3a21559b1231df6128f70cafd18cc4409866a8b17a77c99b290";
-const TOUTES = [V1, V2, V3];
+const V4 = "FAUX-mdp-faible-12";
+const H4 = "64ee7367464daacf4ae420d7cdadee3e97630009e20ae892ff53e719492d3f51";
+const TOUTES = [V1, V2, V3, V4];
 
 const git = (cwd, ...a) => spawnSync("git", a, { cwd, encoding: "utf8" });
 let n = 0;
@@ -246,10 +252,54 @@ try {
   toutLu += r10e.sortie;
   att(r10e.code === 1 && /aucun produit/.test(r10e.o?.message || "") && !existsSync(join(sansForge, ".env")), `10 : sans forge/, refus attendu, obtenu ${r10e.code} ${r10e.sortie.slice(0, 200)}`);
 
+  // ---- 11. sans empreinte (TF-2995, Produit-82 RT-99 du 01/12/2026) : la voie d'un mot de passe devinable
+  const p11 = produit();
+  const r11 = lancer(p11, ["ESSAI_MDP", "--sans-empreinte", "--motif", "mot de passe SMTP : valeur faible, empreinte retrouvable par essais"], V4 + "\n");
+  toutLu += r11.sortie;
+  att(r11.code === 0 && r11.o?.verdict === "PASS" && r11.o?.sans_empreinte === true && !("empreinte_sha256" in (r11.o || {})), `11 : le rangement sans empreinte doit réussir et ne pas rendre d'empreinte, obtenu ${r11.code} ${r11.sortie.slice(0, 300)}`);
+  att(env(p11) === `ESSAI_MDP=${V4}\n`, `11 : le fichier .env doit porter la ligne, obtenu ${JSON.stringify(env(p11))}`);
+  const e11 = lignesLedger(p11).at(-1);
+  att(e11.type === "secret_range" && e11.variable === "ESSAI_MDP" && e11.fichier === ".env" && e11.sans_empreinte === true && e11.remplace === false
+    && e11.motif === "mot de passe SMTP : valeur faible, empreinte retrouvable par essais" && !("empreinte_sha256" in e11), `11 : l'entrée doit porter sans_empreinte et le motif, sans empreinte : ${JSON.stringify(e11)}`);
+  const brut11 = readFileSync(join(p11, "forge", "ledger.jsonl"), "utf8");
+  att(!brut11.includes(V4) && !brut11.includes(H4), "11 : ni la valeur ni son empreinte ne doivent être au ledger");
+  const v11 = verifierPy(p11);
+  att(v11.status === 0, `11 : \`--verifier\` du ledger doit rester PASS : exit ${v11.status} ${(v11.stdout + v11.stderr).slice(0, 200)}`);
+  // le motif par défaut
+  const r11b = lancer(p11, ["ESSAI_MDP", "--sans-empreinte"], V4);
+  toutLu += r11b.sortie;
+  const e11b = lignesLedger(p11).at(-1);
+  att(r11b.code === 0 && r11b.o?.remplace === true && e11b.sans_empreinte === true && /valeur faible/.test(e11b.motif) && e11b.remplace === true, `11 : le motif par défaut et le remplacement doivent tenir : ${r11b.code} ${JSON.stringify(e11b)}`);
+  // hors run : l'entrée du journal hors run porte les mêmes champs
+  const p11h = produit({ ledger: false });
+  const r11h = lancer(p11h, ["ESSAI_MDP", "--sans-empreinte"], V4);
+  toutLu += r11h.sortie;
+  const e11h = existsSync(join(p11h, "forge", "hors-run.jsonl")) ? lignesHorsRun(p11h).at(-1) : null;
+  att(r11h.code === 0 && e11h?.sans_empreinte === true && !("empreinte_sha256" in e11h) && !readFileSync(join(p11h, "forge", "hors-run.jsonl"), "utf8").includes(H4), `11 : hors run, l'entrée doit être sans empreinte : ${r11h.code} ${JSON.stringify(e11h)}`);
+  // écrivain ledger.mjs de forge-agents (produit sans ledger.py), si le dépôt frère est là
+  if (PARC) {
+    const p11m = produit({ py: false });
+    const r11m = lancer(p11m, ["ESSAI_MDP", "--sans-empreinte"], V4, { FORGE_ROOT: PARC });
+    toutLu += r11m.sortie;
+    const e11m = lignesLedger(p11m).at(-1);
+    att(r11m.code === 0 && e11m.sans_empreinte === true && !("empreinte_sha256" in e11m), `11 : avec ledger.mjs, l'entrée doit être sans empreinte : ${r11m.code} ${r11m.sortie.slice(0, 200)} ${JSON.stringify(e11m)}`);
+  }
+  // rouge : un motif qui porte la valeur est refusé, rien n'est écrit ; --motif seul est un usage faux
+  const p11r = produit();
+  const r11r = lancer(p11r, ["ESSAI_MDP", "--sans-empreinte", "--motif", `le mot de passe est ${V4}`], V4);
+  att(r11r.code === 1 && /motif/.test(r11r.o?.message || "") && env(p11r) === null && lignesLedger(p11r).length === 1 && !r11r.sortie.includes(V4), `11 : un motif qui porte la valeur doit être refusé sans rien écrire : ${r11r.code} ${r11r.sortie.slice(0, 200)}`);
+  const r11u = lancer(p11r, ["ESSAI_MDP", "--motif", "pourquoi"], V4);
+  att(r11u.code === 2 && /--sans-empreinte/.test(r11u.o?.message || "") && env(p11r) === null, `11 : --motif sans --sans-empreinte doit être un usage faux (exit 2) : ${r11u.code} ${r11u.sortie.slice(0, 200)}`);
+  // vert : la voie sans option garde son empreinte (le geste d'origine est inchangé)
+  const r11o = lancer(p11r, ["ESSAI_CLE"], V1);
+  toutLu += r11o.sortie;
+  const e11o = lignesLedger(p11r).at(-1);
+  att(r11o.code === 0 && e11o.empreinte_sha256 === H1 && !("sans_empreinte" in e11o), `11 : sans option, l'empreinte reste consignée : ${JSON.stringify(e11o)}`);
+
   // ---- aucune valeur d'essai n'a été rendue par un geste
   for (const v of TOUTES) att(!toutLu.includes(v), `fin : la valeur d'essai « ${v.slice(0, 12)}… » a été rendue sur une sortie`);
 } catch (e) { echecs.push(`harnais : ${String(e).slice(0, 300)}`); }
 finally { try { rmSync(base, { recursive: true, force: true }); } catch { /* toléré */ } }
 
 if (echecs.length) { console.error("ranger-secret : FAIL\n  - " + echecs.join("\n  - ")); process.exit(1); }
-console.log(`ranger-secret : ${verifs}/${verifs} — cas rouges joués et refusés (fichier non ignoré, fichier suivi, valeur absente ou multi-ligne, nom invalide, valeur en argument, fichier hors du produit, cible = pilot, apostrophe + espace, écrivain qui refuse), seconde écriture qui remplace, hors run consigné au journal hors run (sans ledger de run ouvert), valeur jamais rendue ni consignée`);
+console.log(`ranger-secret : ${verifs}/${verifs} — cas rouges joués et refusés (fichier non ignoré, fichier suivi, valeur absente ou multi-ligne, nom invalide, valeur en argument, fichier hors du produit, cible = pilot, apostrophe + espace, écrivain qui refuse), seconde écriture qui remplace, hors run consigné au journal hors run (sans ledger de run ouvert), voie sans empreinte d'un mot de passe faible (TF-2995), valeur jamais rendue ni consignée`);

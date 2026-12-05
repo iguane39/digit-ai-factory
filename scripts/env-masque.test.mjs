@@ -138,6 +138,45 @@ try {
       }
     });
   }
+  // TF-2990 (05/12/2026) : la fiche d'accès locale — les comptes et les rôles se lisent, les mots de passe ne sortent pas
+  const FAUX_MDP = ["FAUX-mdp-demo-0101", "FAUX-mdp-admin-0102", "FAUX-cle-api-0103", "FAUX-jeton-0104"];
+  const fFiche = join(dossier, "ACCES-TEST.local.md");
+  writeFileSync(fFiche, [
+    "> **FICHE LOCALE — elle porte des VALEURS : ignorée par git**", "", "## Comptes de démonstration", "",
+    "| Compte | Identifiant | Rôle | Mot de passe | Adresse |", "|---|---|---|---|---|",
+    `| démo | \`demo\` | lecteur | \`${FAUX_MDP[0]}\` | https://exemple.invalide/connexion |`,
+    `| admin | \`admin\` | administrateur | \`${FAUX_MDP[1]}\` | https://exemple.invalide/admin |`,
+    "| vide | `vide` | lecteur |  | https://exemple.invalide/vide |", "| autre | `autre` | lecteur | (non renseignée : AUTRE_PASSWORD) | https://exemple.invalide/autre |",
+    "", "## Services", "", "| Service | Clé API | Jeton | Mécanisme |", "|---|---|---|---|", `| api | \`${FAUX_MDP[2]}\` | \`${FAUX_MDP[3]}\` | clé |`, "",
+  ].join("\r\n"), "utf8");
+  check("vert — TF-2990 fiche d'accès locale : identifiants, rôles et adresses se lisent, les colonnes de secret sont masquées", () => {
+    const r = jouer(fFiche);
+    const l = r.out.split("\n");
+    if (r.code !== 0) throw new Error(`exit ${r.code} : ${r.err}`);
+    for (const attendu of ["| démo | `demo` | lecteur | ******** | https://exemple.invalide/connexion |", "| admin | `admin` | administrateur | ******** | https://exemple.invalide/admin |",
+      "| vide | `vide` | lecteur | <vide> | https://exemple.invalide/vide |", "| autre | `autre` | lecteur | (non renseignée : AUTRE_PASSWORD) | https://exemple.invalide/autre |",
+      "| api | ******** | ******** | ******** |", "## Comptes de démonstration"]) {
+      if (!l.includes(attendu)) throw new Error(`ligne absente « ${attendu} » :\n${r.out}`);
+    }
+  });
+  check("vert — TF-2990 fiche d'accès locale --cles : la liste des seuls identifiants (une colonne « Compte » ne prime pas sur « Identifiant »)", () => {
+    const r = jouer(fFiche, "--cles");
+    if (r.code !== 0 || r.out !== "demo\nadmin\nvide\nautre\n") throw new Error(`exit ${r.code} : ${JSON.stringify(r.out)}`);
+  });
+  for (const valeur of FAUX_MDP) {
+    check(`rouge — TF-2990 la valeur fictive « ${valeur} » ne sort de la fiche d'accès locale ni en masque ni avec --cles, ni sur la sortie d'erreur`, () => {
+      for (const args of [[fFiche], [fFiche, "--cles"]]) {
+        const r = jouer(...args);
+        if ((r.out + r.err).includes(valeur)) throw new Error(`fuite par ${args.join(" ")}`);
+      }
+    });
+  }
+  check("rouge — TF-2990 un nom d'en-tête qui contient « cle » sans être une clé (Oracle, Cycle) n'est pas masqué : le masque ne coupe pas ce qu'il n'a pas à couper", () => {
+    const f = join(dossier, "ACCES-AUTRE.local.md");
+    writeFileSync(f, "| Identifiant | Cycle | Oracle | Clé |\n|---|---|---|---|\n| `u` | mensuel | principal | `FAUX-cle-0105` |\n", "utf8");
+    const r = jouer(f);
+    if (!r.out.includes("| `u` | mensuel | principal | ******** |") || r.out.includes("FAUX-cle-0105")) throw new Error(r.out);
+  });
 } finally { rmSync(dossier, { recursive: true, force: true }); }
 
 console.log(`\nenv-masque : ${pass} PASS, ${fail} FAIL`);

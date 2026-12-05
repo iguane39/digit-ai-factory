@@ -324,5 +324,179 @@ check("vert — commande qui n'est pas une chaîne : laisse passer", () => {
   if (r.code !== 0) throw new Error(`exit ${r.code}`);
 });
 
+// ---------------------------------------------------------------------------------------------------
+// TF-2844 (05/12/2026) — un refus sur une commande qui n'ouvre aucun fichier d'environnement est un faux positif ;
+// les vraies lectures restent rouges. Le 23/11/2026, trois commandes citant le nom d'un .env sans l'ouvrir ont été refusées.
+// ---------------------------------------------------------------------------------------------------
+const HD = (avant, corps, apres = "") => `${avant} <<'EOF'\n${corps}\nEOF${apres}`;
+const ROUGES_TF2844 = [
+  // La lecture réelle, par code ou par script d'entrée standard
+  ["Bash", "python3 - <<'PY'\nprint(open('.env').read())\nPY", "python3 - sur entrée standard qui ouvre .env"],
+  ["Bash", HD("node -", "console.log(require('fs').readFileSync('.env','utf8'))"), "node - sur entrée standard qui ouvre .env"],
+  ["Bash", HD("bash", "cat .env"), "bash sur entrée standard qui lit .env"],
+  ["Bash", HD("sh -s", "grep KEY .env"), "sh -s sur entrée standard qui lit .env"],
+  ["Bash", `${HD("cat > /tmp/lire.sh", "cat .env")}\nbash /tmp/lire.sh`, "script shell écrit par heredoc puis joué"],
+  ["Bash", `${HD("tee /tmp/lire.mjs", "console.log(require('fs').readFileSync('.env','utf8'))")}\nnode /tmp/lire.mjs`, "script node écrit par heredoc puis joué"],
+  ["Bash", "node -e \"const f='.env'; console.log(require('fs').readFileSync(f,'utf8'))\"", "node -e : chemin rangé dans une variable que la lecture reprend"],
+  ["Bash", "python3 -c \"p='.env.local'; print(open(p).read())\"", "python3 -c : chemin rangé dans une variable que open reprend"],
+  ["Bash", "node -e \"console.log(require('dotenv').config({path:'.env'}))\"", "node -e : dotenv config({path:'.env'})"],
+  ["Bash", "python3 -c \"from dotenv import dotenv_values; print(dotenv_values('.env'))\"", "python3 -c : dotenv_values('.env')"],
+  ["Bash", "node -e \"console.log(require('fs').readFileSync(require('path').join(process.cwd(), '.env'), 'utf8'))\"", "node -e : chemin composé dans l'appel de lecture"],
+  // Ce que Bash exécute pour de bon, même dans un texte
+  ["Bash", "python forge/ledger.py retour --resume \"$(cat .env)\"", "--resume dont la valeur est une sous-commande qui lit .env"],
+  ["Bash", "python forge/ledger.py retour --resume \"le hook refuse `cat .env` à tort\"", "--resume entre guillemets doubles : l'accent grave s'exécute"],
+  ["Bash", "git commit -m \"$(cat .env)\"", "git commit -m dont le message est une sous-commande qui lit .env"],
+  ["Bash", `git commit -m "$(cat <<'EOF'\nCorrige un faux positif\nEOF\n)" && cat .env`, "un heredoc de message puis cat .env"],
+  // Les voies que le rétrécissement ne doit pas ouvrir : un code qui fait lire le fichier par un processus, ou par son argument
+  ["Bash", "node -e \"require('child_process').execSync('cat .env', { stdio: 'inherit' })\"", "node -e : execSync('cat .env')"],
+  ["Bash", "python3 -c \"import subprocess; subprocess.run(['cat', '.env'])\"", "python3 -c : subprocess.run(['cat', '.env'])"],
+  ["Bash", "python3 -c \"import os; os.system('cat .env')\"", "python3 -c : os.system('cat .env')"],
+  ["Bash", "node -e \"console.log(require('fs').readFileSync(process.argv[1], 'utf8'))\" .env", "node -e qui lit son argument, le fichier .env"],
+  ["Bash", "python3 -c \"import sys; print(open(sys.argv[1]).read())\" .env.local", "python3 -c qui ouvre son argument, le fichier .env.local"],
+  ["Bash", HD("cat", "cat .env").replace("<<'EOF'", "<<'EOF' | bash"), "heredoc passé par tuyau à bash"],
+  ["Bash", "node -e \"console.log(require('fs').readFileSync('.env.production', 'utf8'))\" | head -3", "node -e suivi d'un tuyau"],
+];
+for (const [outil, c, nom] of ROUGES_TF2844) {
+  check(`rouge TF-2844 — ${nom} (${outil}) : refusé`, () => {
+    const r = cmd(outil, c);
+    if (r.code !== 2 || !/LECTURE DE \.env REFUSÉE \(D-106 \(b\)\)/.test(r.err)) throw new Error(`« ${c} » : exit ${r.code} : ${r.err.slice(0, 160)}`);
+  });
+}
+const VERTS_TF2844 = [
+  // Le script de remplacement dans des documents Markdown : il lit les documents, il cite le nom
+  ["Bash", "node -e \"const fs=require('fs');for(const f of ['docs/a.md','docs/b.md']){let t=fs.readFileSync(f,'utf8');t=t.replace('.env','fichier d environnement');fs.writeFileSync(f,t)}\"", "node -e de remplacement de texte qui cite .env"],
+  ["Bash", "node -e \"const fs=require('fs');const ANCIEN='.env';for(const f of ['docs/a.md']){const t=fs.readFileSync(f,'utf8');fs.writeFileSync(f,t.split(ANCIEN).join('le fichier d environnement'))}\"", "node -e : .env rangé dans une variable que seul le remplacement reprend"],
+  ["Bash", "python3 -c \"import re,pathlib; p=pathlib.Path('docs/a.md'); p.write_text(re.sub(r'[.]env', 'x', p.read_text()), encoding='utf8')\"", "python3 -c de remplacement dans un Markdown"],
+  ["Bash", HD("node -", "const fs=require('fs');const t=fs.readFileSync('docs/a.md','utf8');fs.writeFileSync('docs/a.md',t.replaceAll('.env','le fichier d environnement'));"), "node - de remplacement de texte qui cite .env"],
+  ["Bash", HD("python3 -", "import pathlib\np = pathlib.Path('docs/a.md')\np.write_text(p.read_text().replace('.env', 'x'))"), "python3 - de remplacement de texte qui cite .env"],
+  // Le heredoc d'écriture d'une section : donnée, pas commande
+  ["Bash", HD("cat >> docs/FICHIERS.md", "## Section\nLe hook refuse cat .env et grep KEY .env alors que rien ne s'ouvre.\nsed -n 1,5p .env"), "heredoc d'écriture d'une section Markdown"],
+  ["Bash", HD("cat > docs/note.md", "Voir `cat .env` : refusé."), "heredoc dont le texte porte des accents graves"],
+  ["Bash", `git commit -m "$(cat <<'EOF'\nCorrige le faux positif de cat .env\n\nLe hook lisait Get-Content .env dans un message.\nEOF\n)"`, "message de commit en heredoc qui cite des lectures de .env"],
+  ["Bash", HD("python scripts/outil.py --texte -", "cat .env\nGet-Content .env"), "heredoc donné en texte à un script (pas un interpréteur sur entrée standard)"],
+  ["Bash", HD("node scripts/importer.mjs", "cat .env"), "heredoc donné à un script node"],
+  ["PowerShell", "$t = @'\ncat .env\nGet-Content .env\n'@\nSet-Content docs/x.md $t", "here-string PowerShell qui cite des lectures de .env"],
+  // ledger.py retour --resume : le texte cite le nom
+  ["Bash", "python forge/ledger.py retour --resume \"le hook refuse cat .env à tort\"", "ledger.py retour --resume dont le texte cite cat .env"],
+  ["Bash", "python forge/ledger.py retour --resume 'le hook refuse `cat .env` alors que la commande ne lit rien'", "--resume entre apostrophes : l'accent grave est du texte"],
+  ["Bash", "python forge/ledger.py retour --resume 'refus de $(cat .env) sur une commande qui n ouvre rien'", "--resume entre apostrophes : $( ) est du texte"],
+  ["Bash", `python forge/ledger.py retour --resume "$(cat <<'EOF'\nLe hook a refusé cat .env, head .env et node -e readFileSync('.env') dans un texte.\nEOF\n)"`, "--resume en heredoc de sous-commande qui cite des lectures"],
+  ["Bash", "echo 'cat .env' && ls", "echo d'une commande entre apostrophes"],
+  ["Bash", "python3 -c \"import subprocess; subprocess.run(['python', 'forge/ledger.py', 'retour', '--resume', 'le hook refuse cat .env à tort'])\"", "subprocess.run dont un argument de prose cite cat .env"],
+  ["Bash", "node -e \"require('child_process').execSync('git status --short')\"", "execSync d'une commande sans .env"],
+  ["Bash", HD("cat", "cat .env").replace("<<'EOF'", "<<'EOF' > docs/exemple.md"), "heredoc écrit dans un document Markdown"],
+];
+for (const [outil, c, nom] of VERTS_TF2844) {
+  check(`vert TF-2844 — ${nom} (${outil}) : laisse passer`, () => {
+    const r = cmd(outil, c);
+    if (r.code !== 0) throw new Error(`« ${c} » : exit ${r.code} : ${r.err.slice(0, 160)}`);
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------
+// TF-2996 (05/12/2026) — `docker compose config` rend le compose résolu, valeurs des .env comprises
+// ---------------------------------------------------------------------------------------------------
+const ROUGES_COMPOSE = [
+  "docker compose config", "docker compose -f docker-compose.yml config", "docker compose --env-file .env config", "docker compose -p essai --profile web config",
+  "docker-compose config", "docker compose config | head -40", "docker compose convert", "docker compose -f a.yml -f b.yml config > /dev/stdout",
+];
+for (const c of ROUGES_COMPOSE) {
+  check(`rouge TF-2996 — « ${c} » : refusé, la forme sûre est nommée`, () => {
+    const r = cmd("Bash", c);
+    if (r.code !== 2 || !/LECTURE DE \.env REFUSÉE/.test(r.err) || !/docker compose config --quiet/.test(r.err) || !/--no-interpolate/.test(r.err)) throw new Error(`« ${c} » : exit ${r.code} : ${r.err.slice(0, 200)}`);
+  });
+}
+check("rouge TF-2996 — sous PowerShell aussi", () => {
+  const r = cmd("PowerShell", "docker compose config");
+  if (r.code !== 2) throw new Error(`exit ${r.code}`);
+});
+const VERTS_COMPOSE = [
+  "docker compose config --quiet", "docker compose config -q", "docker compose -f docker-compose.yml config --quiet", "docker compose config --no-interpolate",
+  "docker compose config --services", "docker compose config --volumes", "docker compose config --images", "docker compose config --profiles",
+  "docker-compose config -q", "docker compose --env-file .env.example config --quiet",
+  "docker compose up -d", "docker compose ps", "docker compose logs web", "docker build .", "docker ps", "docker compose -f config.yml up",
+];
+for (const c of VERTS_COMPOSE) {
+  check(`vert TF-2996 — « ${c} » : laisse passer (forme sûre ou autre sous-commande)`, () => {
+    const r = cmd("Bash", c);
+    if (r.code !== 0) throw new Error(`« ${c} » : exit ${r.code} : ${r.err.slice(0, 160)}`);
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------
+// TF-2990 (05/12/2026) — la fiche d'accès locale porte les mots de passe en clair
+// ---------------------------------------------------------------------------------------------------
+const ACCES = "docs/projet/ACCES-TEST.local.md";
+const ROUGES_ACCES_OUTILS = [
+  ["Read", { file_path: `C:\\dev\\produit\\${ACCES}` }, "Read de la fiche d'accès locale"],
+  ["Read", { file_path: "ACCES-PROD.local.md" }, "Read d'une autre fiche d'accès locale"],
+  ["Grep", { pattern: "demo", path: `C:\\dev\\produit\\${ACCES}` }, "Grep dont le path est la fiche d'accès locale"],
+  ["Grep", { pattern: "demo", glob: "**/ACCES-*.local.md" }, "Grep au filtre **/ACCES-*.local.md"],
+];
+for (const [outil, entree, nom] of ROUGES_ACCES_OUTILS) {
+  check(`rouge TF-2990 — ${nom} : refusé`, () => {
+    const r = jouer(outil, entree);
+    if (r.code !== 2 || !/LECTURE DE \.env REFUSÉE \(D-106 \(b\)\)/.test(r.err) || !/ACCES-\*\.local\.md/.test(r.err)) throw new Error(`exit ${r.code} : ${r.err.slice(0, 160)}`);
+  });
+}
+for (const [outil, c, nom] of [
+  ["Bash", `cat ${ACCES}`, "cat"], ["Bash", `grep -n demo ${ACCES}`, "grep d'un compte de démonstration"], ["Bash", `rg demo ${ACCES}`, "rg"],
+  ["Bash", `head -20 ${ACCES}`, "head"], ["Bash", `sed -n 1,30p ./${ACCES}`, "sed"],
+  ["PowerShell", `Get-Content .\\docs\\projet\\ACCES-TEST.local.md`, "Get-Content"], ["PowerShell", `Select-String -Path ${ACCES} -Pattern demo`, "Select-String"],
+  ["Bash", `node -e "console.log(require('fs').readFileSync('${ACCES}','utf8'))"`, "node -e qui l'ouvre"],
+  ["Bash", `git show HEAD:${ACCES}`, "git show"],
+]) {
+  check(`rouge TF-2990 — ${nom} de la fiche d'accès locale (${outil}) : refusé`, () => {
+    const r = cmd(outil, c);
+    if (r.code !== 2 || !/LECTURE DE \.env REFUSÉE/.test(r.err)) throw new Error(`« ${c} » : exit ${r.code} : ${r.err.slice(0, 160)}`);
+  });
+}
+for (const [outil, entree, nom] of [
+  ["Read", { file_path: "docs/projet/ACCES-TEST.md" }, "Read de la fiche versionnée (R-23 : sans valeur)"],
+  ["Read", { file_path: "docs/projet/ACCES-TEST.local.md.example" }, "Read d'un modèle de fiche locale"],
+  ["Read", { file_path: "docs/projet/ACCESSIBILITE.local.notes" }, "Read d'un nom qui commence par ACCES sans être une fiche"],
+]) {
+  check(`vert TF-2990 — ${nom} : laisse passer`, () => {
+    const r = jouer(outil, entree);
+    if (r.code !== 0) throw new Error(`exit ${r.code} : ${r.err.slice(0, 160)}`);
+  });
+}
+for (const [outil, c, nom] of [
+  ["Bash", "cat docs/projet/ACCES-TEST.md", "cat de la fiche versionnée"],
+  ["Bash", `git check-ignore ${ACCES}`, "git check-ignore de la fiche locale"],
+  ["Bash", `ls -la ${ACCES}`, "ls de la fiche locale"],
+  ["Bash", `test -f ${ACCES} && echo present`, "test -f de la fiche locale"],
+  ["Bash", "node forge/generer-acces-local.mjs", "le générateur de la fiche (il écrit, il n'affiche aucune valeur)"],
+]) {
+  check(`vert TF-2990 — ${nom} (${outil}) : laisse passer`, () => {
+    const r = cmd(outil, c);
+    if (r.code !== 0) throw new Error(`« ${c} » : exit ${r.code} : ${r.err.slice(0, 160)}`);
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------
+// TF-2861 (05/12/2026) — la voie qui passe une clé à un processus sans l'afficher est citée par le refus, et le remède passe
+// ---------------------------------------------------------------------------------------------------
+const AVEC_ENV = join(dirname(fileURLToPath(import.meta.url)), "..", "scripts", "avec-env.mjs");
+check("rouge TF-2861 — le refus cite la voie qui PASSE une clé à un processus sans l'afficher (avec-env.mjs)", () => {
+  const r = cmd("Bash", "cat .env");
+  for (const attendu of [/avec-env\.mjs/, /--cles A,B/, /--fiche-acces/, /ACCES_MOT_DE_PASSE/, /sans l'afficher/]) {
+    if (!attendu.test(r.err)) throw new Error(`message sans ${attendu} : ${r.err.slice(0, 300)}`);
+  }
+});
+for (const [outil, c, nom] of [
+  ["Bash", `node "${AVEC_ENV}" .env -- python smoke.py`, "avec-env sur .env, commande Python"],
+  ["Bash", `node "${AVEC_ENV}" .env --cles API_KEY,API_URL -- node banc.mjs --reel`, "avec-env --cles"],
+  ["Bash", `node "${AVEC_ENV}" ./produit/.env.production -- npm run evaluer`, "avec-env sur .env.production"],
+  ["PowerShell", `node "${AVEC_ENV}" C:\\dev\\produit\\.env -- python corpus.py`, "avec-env sous PowerShell"],
+  ["Bash", `node "${AVEC_ENV}" --fiche-acces ${ACCES} --compte demo -- node essai.mjs`, "avec-env --fiche-acces d'une fiche d'accès locale"],
+  ["Bash", "node scripts/avec-env.mjs .env -- python smoke.py", "avec-env par chemin relatif"],
+]) {
+  check(`vert TF-2861 — remède joué : ${nom} (${outil}) : laisse passer`, () => {
+    const r = cmd(outil, c);
+    if (r.code !== 0) throw new Error(`« ${c} » : exit ${r.code} : ${r.err.slice(0, 160)}`);
+  });
+}
+
 console.log(`\nhook-fichiers-env : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);
