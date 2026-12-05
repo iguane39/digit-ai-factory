@@ -29,6 +29,14 @@ le code. La section « Source de vérité absente » dit désormais la voie : co
 DAT, absence déclarée dans l'en-tête, sources réellement lues listées, renvoi dès que le
 document existe.
 
+## Le rendu à la marque d'un client — un seul squelette, jamais un rendu par session (TF-2873)
+
+Le 24/11/2026, deux DAT du même client, au même gabarit, ont été rendus par deux sessions parallèles dans deux formats : le squelette est à la charte Digit-AI et
+chaque session a inventé son rendu à la marque du client. Le rendu à la marque se produit désormais en une commande, depuis le fichier de jetons que le client
+déclare (sortie de `systeme-de-marque`) : `node scripts\appliquer-marque-squelette.mjs SQUELETTE.html --jetons <jetons.css> --sortie <rendu.html> --marque "<nom>"`.
+Seuls les jetons que le squelette déclare dans son `:root` se surchargent, le reste du squelette est conservé octet pour octet, et deux sessions qui partent des
+mêmes jetons rendent le même fichier. Ce qui est propre au client (logo, mentions, polices) vit dans son projet commun, pas ici.
+
 ## 1.1.1 (21/09/2026) — la largeur de page se déclare
 
 Le squelette et l'instance portent `<body data-largeur="lecture">` (règle D10, TF-1038) : leurs

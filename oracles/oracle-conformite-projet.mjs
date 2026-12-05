@@ -1520,7 +1520,27 @@ else {
     // fait échouer SC4 sur une page jugée PASS le 10/11 : ni R-47 ni l'ouverture ne comparaient cette copie au socle. Une copie PÉRIMÉE
     // (le socle porte des lignes qu'elle n'a pas) est SIGNALÉE, jamais un défaut : une règle neuve se durcit sur un corpus lu, et
     // un produit peut avoir une raison de s'écarter (TF-2668). Une copie qui n'AJOUTE que des lignes est une personnalisation, non jugée.
+    // TF-2824 (05/12/2026) · LA COPIE EMBARQUÉE DU CATALOGUE. Chez un produit, `vendor/digit-ai-factory/catalogues/catalogue.jsonl` datait de la
+    // v1.8.0 (19/08, 8 services de forge-tests dont 6 prouvés) quand le pilot en était à 10 services dont 8 prouvés : le contenu « outils » du site
+    // se dérive de cette copie, et une page a été publiée avec des comptes faux. Contrairement au boilerplate, un catalogue embarqué n'est jamais
+    // personnalisé (le pilot en est l'écrivain unique) : toute copie qui n'est pas celle du pilot est un défaut, FAIL, avec les deux versions
+    // et le geste (`recopier-heritage.mjs` la rafraîchit à l'ouverture d'un run).
+    for (const c of (heritage.copies_du_socle || []).filter((x) => x.resolution === "catalogue-du-pilot")) {
+      const fichierPilot = join(dirname(fileURLToPath(import.meta.url)), "..", c.source);
+      if (!existsSync(fichierPilot)) { so("R-47", `copies_du_socle : source ${c.source} introuvable au pilot — les copies du catalogue ne sont PAS comparées (TF-2824)`); continue; }
+      const texteSource = readFileSync(fichierPilot, "utf8");
+      const versionDe = (t) => { try { return JSON.parse(t.split(/\r?\n/)[0]).version || "inconnue"; } catch { return "inconnue"; } };
+      const copies = copiesDuSocle(p("."), c, texteSource);
+      const ecartees = copies.filter((x) => x.etat !== "a_jour");
+      if (ecartees.length) {
+        ko("R-47", "catalogue embarqué", `${ecartees.length} copie(s) EMBARQUÉE(S) du catalogue des forges ne sont pas celle du pilot (v${versionDe(texteSource)}) : `
+          + ecartees.map((x) => `${x.chemin} (v${versionDe(readFileSync(p(x.chemin), "utf8"))})`).join(", ")
+          + " — ce que le produit en dérive (comptes de services, services « prouvés ») est périmé, jamais une page à publier avec. "
+          + "Rafraîchir la copie, puis régénérer ce qui en dérive : `node <PILOT_ROOT>\\scripts\\recopier-heritage.mjs .` la remet à niveau (TF-2824)");
+      } else if (copies.length) ok("R-47", "catalogue embarqué", `${copies.length} copie(s) embarquée(s) du catalogue des forges, identique(s) à celle du pilot v${versionDe(texteSource)} (TF-2824)`);
+    }
     for (const c of (heritage.copies_du_socle || [])) {
+      if (c.resolution === "catalogue-du-pilot") continue;
       if (c.resolution !== "socle-de-page") { so("R-47", `copies_du_socle : résolution « ${c.resolution} » inconnue pour ${c.source} — non jugé (TF-2668)`); continue; }
       const assets = socleDePage().assets;
       const fichierSocle = assets ? join(assets, basename(c.source)) : null;

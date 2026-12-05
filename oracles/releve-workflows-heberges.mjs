@@ -25,7 +25,7 @@
  *
  * Usage : node oracles/releve-workflows-heberges.mjs --executer [--trace <fichier>] [--racine <dossier du parc>]
  */
-import { existsSync, readFileSync, readdirSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync, renameSync, mkdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -207,11 +207,36 @@ export function lignesOuvertureProduit(trace, produit, { maintenant = new Date()
   return ["", "## Workflows hébergés de ce produit (TF-2442, TF-2899 — relevé en lecture seule du pilot, oracles/releve-workflows-heberges.mjs)", ...out];
 }
 
-/** Le relevé détaché : pose son verrou, relève le parc, écrit la trace, retire le verrou. */
+/**
+ * TF-2943 (30/11/2026, rejeu du 05/12/2026) · LA PRISE DU VERROU SE FAIT PAR CRÉATION EXCLUSIVE. Elle passait par `ecrireAtomique` (un temporaire renommé
+ * sur le verrou), qui ne refuse rien : deux ouvertures simultanées lançaient deux relevés détachés, et les deux prenaient « le » verrou (rejoué sous
+ * 2 processus : 2 relevés simultanés dans 12 manches sur 12). La création exclusive (`wx`) n'est réussie que par un seul. Un verrou dont le processus est
+ * mort, ou plus vieux que la marge, se reprend sous une garde elle aussi créée en exclusif : de deux repreneurs, un seul efface le verrou périmé.
+ * Rend true quand le verrou est tenu par ce processus, false quand un autre relevé vivant le tient (ou en reprend un périmé).
+ */
+function prendreVerrou(verrou, contenu) {
+  mkdirSync(dirname(verrou), { recursive: true });
+  const poser = () => { try { writeFileSync(verrou, JSON.stringify(contenu), { encoding: "utf8", flag: "wx" }); return true; } catch (e) { if (e?.code === "EEXIST") return false; throw e; } };
+  if (poser()) return true;
+  const v = lireJson(verrou);
+  if (v && pidVivant(v.pid) && Date.now() - Date.parse(v.ts) <= MARGE_VERROU_MS) return false;
+  // un verrou illisible peut être un verrou que son porteur est en train d'écrire : il ne se reprend qu'au bout de quelques secondes
+  if (!v) { try { if (Date.now() - statSync(verrou).mtimeMs < 5000) return false; } catch { return poser(); } }
+  const garde = `${verrou}.reprise`;
+  try { writeFileSync(garde, "", { flag: "wx" }); }
+  catch { try { if (Date.now() - statSync(garde).mtimeMs > MARGE_VERROU_MS) retirer(garde); } catch { /* disparue */ } return false; }
+  try {
+    const encore = lireJson(verrou);
+    if (JSON.stringify(encore) === JSON.stringify(v) && !(encore && pidVivant(encore.pid) && Date.now() - Date.parse(encore.ts) <= MARGE_VERROU_MS)) { retirer(verrou); return poser(); }
+    return false;
+  } finally { retirer(garde); }
+}
+
+/** Le relevé détaché : prend son verrou (un seul relevé à la fois), relève le parc, écrit la trace, retire le verrou. Rend null quand un autre relevé tient le verrou. */
 export async function executer({ trace, base, gh = lanceurGh, git = lanceurGit, produits = null } = {}) {
   const verrou = cheminVerrou(trace);
   const debut = new Date().toISOString();
-  ecrireAtomique(verrou, { pid: process.pid, ts: debut });
+  if (!prendreVerrou(verrou, { pid: process.pid, ts: debut })) return null;
   try {
     const rel = await releverParc(base, { produits, gh, git });
     ecrireAtomique(trace, { format: FORMAT, debut, fin: new Date().toISOString(), seuil: SEUIL_ECHECS, produits: rel });

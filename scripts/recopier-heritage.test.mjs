@@ -377,6 +377,46 @@ try {
     const encore = lancer(produit);
     att(/\[LAISSÉ \] \.gitattributes/.test(encore.sortie), "le second passage réécrit l'artefact : " + encore.sortie.slice(0, 200));
   });
+
+  // ---- TF-2824 : la copie embarquée du catalogue est rafraîchie ; le catalogue d'un autre schéma, jamais touché.
+  const CATALOGUE_PILOT = readFileSync(join(PILOT, "catalogues", "catalogue.jsonl"), "utf8");
+  const ANCIEN_CATALOGUE = '{"schema": "pilot/catalogue@1", "version": "1.8.0", "genere": "2026-08-19"}\n{"id": "cat-tst-01", "forge": "tests"}\n';
+  check("TF-2824 rouge puis vert — une copie embarquée du catalogue restée à la v1.8.0 est remplacée par celle du pilot ; deuxième passage : CONFORME ; un autre schéma n'est pas touché", () => {
+    const produit = join(T, "produit-catalogue");
+    const copie = join(produit, "vendor", "digit-ai-factory", "catalogues", "catalogue.jsonl");
+    const autre = join(produit, "data", "catalogue.jsonl");
+    mkdirSync(join(produit, "forge"), { recursive: true });
+    mkdirSync(join(produit, "vendor", "digit-ai-factory", "catalogues"), { recursive: true });
+    mkdirSync(join(produit, "data"), { recursive: true });
+    writeFileSync(copie, ANCIEN_CATALOGUE, "utf8");
+    writeFileSync(autre, '{"schema": "produit/catalogue@1", "version": "9"}\n', "utf8");
+    const essai = lancer(produit, "--essai");
+    att(/\[COPIERAIT\] vendor\/digit-ai-factory\/catalogues\/catalogue\.jsonl/.test(essai.sortie), "l'essai ne nomme pas la copie périmée : " + essai.sortie.slice(0, 300));
+    att(readFileSync(copie, "utf8") === ANCIEN_CATALOGUE, "l'essai a écrit la copie");
+    const r = lancer(produit);
+    att(r.code === 0 && /\[COPIÉ  \] vendor\/digit-ai-factory\/catalogues\/catalogue\.jsonl/.test(r.sortie), "la copie périmée n'est pas rafraîchie : " + r.sortie.slice(0, 300));
+    att(readFileSync(copie, "utf8") === CATALOGUE_PILOT, "la copie n'est pas celle du pilot");
+    att(readFileSync(autre, "utf8").includes("produit/catalogue@1"), "un catalogue d'un autre schéma a été écrasé");
+    const encore = lancer(produit);
+    att(/\[CONFORME\] vendor\/digit-ai-factory\/catalogues\/catalogue\.jsonl/.test(encore.sortie), "le second passage ne dit pas la copie conforme : " + encore.sortie.slice(0, 300));
+  });
+  check("TF-2824 borne — une copie du catalogue modifiée et non commise garde la garde : pas de rafraîchissement sans --forcer", () => {
+    const produit = join(T, "produit-catalogue-garde");
+    const dossierCopie = join(produit, "vendor", "digit-ai-factory", "catalogues");
+    const copie = join(dossierCopie, "catalogue.jsonl");
+    mkdirSync(join(produit, "forge"), { recursive: true });
+    mkdirSync(dossierCopie, { recursive: true });
+    writeFileSync(copie, ANCIEN_CATALOGUE, "utf8");
+    const git = (...a) => spawnSync("git", ["-C", produit, ...a], { encoding: "utf8" });
+    git("init", "-q"); git("config", "user.email", "t@t.t"); git("config", "user.name", "t");
+    git("add", "-A"); git("commit", "-q", "-m", "copie ancienne");
+    const modifie = ANCIEN_CATALOGUE + '{"id": "cat-tst-02", "forge": "tests"}\n';
+    writeFileSync(copie, modifie, "utf8");
+    const r = lancer(produit);
+    att(/\[GARDE  \]/.test(r.sortie) && readFileSync(copie, "utf8") === modifie, "la copie modifiée a été écrasée sans --forcer : " + r.sortie.slice(0, 300));
+    const f = lancer(produit, "--forcer");
+    att(readFileSync(copie, "utf8") === CATALOGUE_PILOT, "--forcer ne rafraîchit pas la copie");
+  });
 } finally {
   try { rmSync(T, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* verrou toléré */ }
 }

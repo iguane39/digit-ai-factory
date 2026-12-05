@@ -475,6 +475,18 @@ comparative — un a priori jamais confronté. Protocole, appliqué à toute cam
 3. **Verdict** : si Sonnet tient la qualité sur une classe de tâche, le tableau §4 est amendé
    (la classe descend d'un cran) ; si une escalade se répète sur une classe, elle monte. Toute
    modification du tableau cite ses mesures.
+4. **La condition de référence se rejoue avant de conclure** (TF-2945, 05/12/2026 ; règle de méthode, pas une
+   décision de doctrine). Tout essai A/B du pilot, de modèle, d'effort ou de consigne, rejoue la condition de
+   référence au moins une fois sur les tâches où l'écart apparaît, et ne compte comme gain qu'une tâche ratée à
+   TOUTES les passes de référence et parfaite sous le traitement : une tâche ratée à une passe et réussie à l'autre
+   est du bruit, ni pour ni contre. *Le fait* : le 30/11/2026, la note 20261130m attribuait au conseil de Fable 5.2
+   5 tâches rattrapées sur 36 (test du signe à 3 %), avec une passe par condition ; rejoué seul le 01/12 sur 17
+   tâches, Sonnet 5.5 passe de 8 à 12 tâches parfaites et réussit 4 des 5 tâches dites rattrapées (note 20261201a) ;
+   un conseiller payant était recommandé sur un gain dû au hasard, avec environ 41 dollars de crédits engagés.
+   Le juge : `node scripts\verdict-essai-ab.mjs <passes.jsonl> --reference <condition> --traitement <condition>`
+   (une ligne par passe : tâche, condition, passe, parfaite) rend NON CONCLUANT (exit 1) quand la référence n'est
+   pas rejouée sur une tâche où l'écart apparaît, puis GAIN ou PAS DE GAIN par un test du signe exact ; sa recette
+   joue le cas du 30/11 en rouge (5 gains lus à une passe, 1 compté après rejeu, 50 %).
 
 Première campagne instrumentée : boucle TODO du 09/08 (7 tranches, répartition Opus/Sonnet,
 relevés au journal `BOUCLE-AMELIORATION.md`).

@@ -46,6 +46,15 @@
       "reconnaissance": ["digitai-theme", "S-G1 (1/4"],
       "motif": "LE BOILERPLATE DE PAGE, COPIÉ PAR UN PRODUIT À L'ENDROIT DE SON CHOIX (TF-2668, récidive de TF-2384). Le fichier vit dans le skill digit-ai-page-html, pas au pilot : il ne se recopie pas par `recopier-heritage`, un produit le copie de lui-même (`scripts/<produit>/gabarit.html`) et la copie dérive à chaque évolution du socle. R-47 la retrouve à son nom de gabarit et aux deux marqueurs que seule une copie porte, et signale ce que le socle porte et qu'elle n'a pas.",
       "depuis": "2026-11-16"
+    },
+    {
+      "source": "catalogues/catalogue.jsonl",
+      "resolution": "catalogue-du-pilot",
+      "noms_de_copie": "^catalogue\\.jsonl$",
+      "extensions": [".jsonl"],
+      "reconnaissance": ["pilot/catalogue@1"],
+      "motif": "LA COPIE EMBARQUÉE DU CATALOGUE DES FORGES (TF-2824, récidive de TF-2106, TF-2169, TF-2419, TF-2515). Un produit qui embarque `catalogues/catalogue.jsonl` (chez le site de la Factory : `vendor/digit-ai-factory/catalogues/`) en dérive ses comptes de services ; sa copie était restée à la v1.8.0 du 19/08 (8 services de forge-tests dont 6 prouvés) quand le pilot en portait 10 dont 8, et une page a été publiée avec des comptes faux. Le catalogue n'a qu'un écrivain, le pilot : toute copie reconnue à son nom et à son schéma `pilot/catalogue@1` qui n'est pas celle du pilot est un FAIL de R-47, et `recopier-heritage` la rafraîchit à l'ouverture d'un run.",
+      "depuis": "2026-12-05"
     }
   ],
   "journaux_de_hooks": [

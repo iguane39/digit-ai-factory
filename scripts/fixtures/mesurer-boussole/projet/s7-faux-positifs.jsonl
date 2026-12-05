@@ -1,0 +1,2 @@
+{"type":"user","message":{"role":"user","content":"Explique-moi ce que fait la boussole."}}
+{"type":"assistant","message":{"id":"g1","role":"assistant","content":[{"type":"text","text":"Elle cite la Boussole — en milieu de ligne, ce qui n'est pas la ligne servie.\nOn ne dit pas ici Le saviez-vous ? au milieu d'une phrase non plus."}]}}

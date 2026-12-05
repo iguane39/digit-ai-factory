@@ -13,15 +13,29 @@
  * Et la lecture seule (seules des commandes `gh run list`), le non relevé dit comme tel (jamais comme sain), le relevé périmé, le verrou, le
  * lancement détaché qui rend la main sans attendre.
  */
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, appendFileSync, renameSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { creerFiltre, conclureFiltre } from "./lib-filtre-cas.mjs";
 import { retirer } from "./hook-ecriture.mjs";
 import {
   SEUIL_ECHECS, seriesEnEchec, slugGithub, aDesWorkflows, releverProduit, decisionReleve, lancerReleve, lignesOuverture, lignesOuvertureProduit, executer, lireTrace,
 } from "./releve-workflows-heberges.mjs";
+
+// TF-2943 : le processus enfant du cas 26. Il se présente à la prise du verrou à l'heure de la barrière, relève (un faux `gh` qui compte ses appels)
+// s'il l'a prise : la prise est celle de `executer`.
+if (process.argv[2] === "--enfant-verrou") {
+  const [, , , trace, racine, dossier, compteur, barriere] = process.argv;
+  while (Date.now() < Number(barriere)) { /* barrière : les deux processus partent ensemble */ }
+  const dormir = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  appendFileSync(compteur, `arrivee ${process.pid} ${Date.now()}\n`);
+  const gh = () => { appendFileSync(compteur, `releve ${process.pid} ${Date.now()}\n`); dormir(1200); appendFileSync(compteur, `fin ${process.pid} ${Date.now()}\n`); return { status: 0, stdout: "[]", stderr: "" }; };
+  const git = (args) => ({ status: 0, stdout: args[0] === "remote" ? "https://github.com/acme-fictif/depot-fictif.git\n" : "", stderr: "" });
+  await executer({ trace, base: racine, produits: [dossier], gh, git });
+  process.exit(0);
+}
 
 const filtre = creerFiltre("FORGE_CAS_WORKFLOWS");
 let pass = 0, fail = 0;
@@ -235,6 +249,52 @@ try {
   check(24, "executer : une erreur du relevé remonte, retire quand même le verrou et n'écrit pas de trace", () => {
     vrai(leve && /boum/.test(leve.message), "l'erreur du relevé doit remonter");
     vrai(!existsSync(`${tr3}.verrou`) && !existsSync(tr3), "verrou ou trace laissés après l'erreur");
+  });
+  // ---- 6. TF-2943 : un seul relevé à la fois. Deux processus simultanés (le cas de deux ouvertures de session ensemble) ; le compteur dit combien relèvent.
+  const ICI_TEST = fileURLToPath(import.meta.url);
+  const deuxProcessus = async (manches) => {
+    const comptes = [];
+    for (let m = 0; m < manches; m++) {
+      const d = join(base, `verrou-prise-${m}`); mkdirSync(d, { recursive: true });
+      const trace = join(d, "t.json"), compteur = join(d, "compteur.txt"); writeFileSync(compteur, "");
+      const barriere = Date.now() + 800;
+      const enfant = () => new Promise((ok) => spawn(process.execPath, [ICI_TEST, "--enfant-verrou", trace, base, dossierP, compteur, String(barriere)], { stdio: "ignore", windowsHide: true }).on("exit", ok));
+      await Promise.all([enfant(), enfant()]);
+      const l = readFileSync(compteur, "utf8").split("\n").filter(Boolean).map((x) => x.split(" "));
+      const de = (quoi) => l.filter((x) => x[0] === quoi).map((x) => Number(x[2]));
+      const premiereFin = Math.min(...de("fin"));
+      // une manche est DISPUTÉE quand les deux processus se sont présentés avant que le premier relevé soit fini : seule elle prouve l'exclusion
+      comptes.push({ releves: de("releve").length, disputee: de("arrivee").length === 2 && Math.max(...de("arrivee")) < premiereFin, verrou_reste: existsSync(`${trace}.verrou`), trace: existsSync(trace) });
+    }
+    return comptes;
+  };
+  const sousPrise = await deuxProcessus(6);
+  check(26, "ROUGE puis VERT — l'ancienne prise (un temporaire renommé sur le verrou) réussit pour chaque preneur, même quand le verrou est tenu ; la création exclusive n'en laisse qu'un sur 2 processus simultanés, la trace est écrite et le verrou retiré (6 manches)", () => {
+    // le témoin rouge est déterministe : le renommage écrase le verrou déjà tenu, il ne refuse jamais (mesuré le 05/12/2026 : 12 manches sur 12 avec 2 relevés, avant la correction)
+    const dr = join(base, "verrou-rouge"); mkdirSync(dr, { recursive: true });
+    const verrou = join(dr, "t.json.verrou");
+    const prendreParRenommage = (qui) => { const tmp = `${verrou}.${qui}.tmp`; writeFileSync(tmp, JSON.stringify({ pid: qui })); renameSync(tmp, verrou); return true; };
+    egal([prendreParRenommage(1), prendreParRenommage(2)], [true, true], "prise par renommage : les deux preneurs réussissent");
+    let refus = null; try { writeFileSync(verrou, "{}", { flag: "wx" }); } catch (e) { refus = e.code; }
+    egal(refus, "EEXIST", "la création exclusive refuse un verrou tenu");
+    const disputees = sousPrise.filter((x) => x.disputee);
+    vrai(disputees.length >= 4, `banc trop maigre pour prouver l'exclusion : ${disputees.length} manche(s) disputée(s) sur 6 (machine trop chargée ?)`);
+    egal(disputees.map((x) => x.releves), disputees.map(() => 1), "relevés par manche disputée sous la prise exclusive");
+    vrai(sousPrise.every((x) => x.releves >= 1), "une manche n'a vu aucun relevé");
+    vrai(sousPrise.every((x) => x.trace && !x.verrou_reste), "une manche n'a pas écrit sa trace ou a laissé son verrou");
+  });
+  const dv = join(base, "verrou-etats"); mkdirSync(dv, { recursive: true });
+  let appelsGh = 0;
+  const ghCompte = () => { appelsGh++; return { status: 0, stdout: "[]", stderr: "" }; };
+  const trV = join(dv, "t.json"), trM = join(dv, "m.json");
+  writeFileSync(`${trV}.verrou`, JSON.stringify({ pid: process.pid, ts: new Date().toISOString() }), "utf8");       // un relevé vivant : ce processus
+  const rVivant = await executer({ trace: trV, base, produits: [dossierP], gh: ghCompte });
+  const appelsVivant = appelsGh, resteVivant = existsSync(`${trV}.verrou`);
+  writeFileSync(`${trM}.verrou`, JSON.stringify({ pid: 2147483000, ts: new Date().toISOString() }), "utf8");        // un relevé dont le processus est mort
+  const rMort = await executer({ trace: trM, base, produits: [dossierP], gh: ghCompte });
+  check(27, "executer : le verrou d'un relevé vivant et récent tient (rend null, 0 appel de gh, verrou resté) ; celui d'un processus mort est repris (relevé fait, trace écrite, verrou retiré)", () => {
+    vrai(rVivant === null && appelsVivant === 0 && resteVivant, `verrou vivant : ${JSON.stringify({ rVivant, appelsVivant, resteVivant })}`);
+    vrai(Array.isArray(rMort) && appelsGh === 1 && existsSync(trM) && !existsSync(`${trM}.verrou`), `verrou mort : ${JSON.stringify({ rMort, appelsGh })}`);
   });
   check(25, "ROUGE si oublié — chaque spawnSync du module porte windowsHide (relevé détaché : sans lui, gh.exe et git.exe ouvrent une fenêtre noire sous Windows)", () => {
     const src = readFileSync(new URL("./releve-workflows-heberges.mjs", import.meta.url), "utf8");

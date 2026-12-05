@@ -358,6 +358,16 @@ revient à l'utilisateur, sans critère écrit.
    s'exerce pas sur un geste qu'une clause de service, un consentement, une dépense ou un
    irréversible ferme, et ses limites vivent dans `references\INTEGRATIONS-FOURNISSEURS.md`,
    section « Pilotage d'écran ».
+5. **Un blocage du poste se lit avant de s'attribuer** (TF-3025, retour de Produit-86 RP-84, 01/12/2026 ; règle de méthode,
+   suite du point 4). Avant d'écrire « accès » pour un blocage du poste (exécutable refusé, bibliothèque non chargée, message
+   « Application Control »), la session lit l'état de la protection et l'identifiant de la politique que le journal nomme,
+   puis NOMME l'acteur qui la gouverne ; elle ne rédige un message à un tiers (support, administrateur de l'organisation)
+   qu'une fois cet acteur établi. Le fait : le 01/12/2026, un blocage a été attribué à une stratégie d'entreprise et un message
+   au support rédigé sans cette lecture ; c'était Smart App Control, que le porteur, administrateur de son poste, règle d'un
+   écran. La lecture est `node scripts\lire-protection-poste.mjs` (Windows, sans droit d'administrateur : état de Smart App
+   Control, derniers blocages d'intégrité du code, identifiant de politique, acteur ou « À ÉTABLIR »). Éteindre Smart App
+   Control reste un geste irréversible que l'éditeur documente comme tel (non rejoué ici) : il revient au porteur, jamais à
+   la session.
 
 Surfaces d'application encodées : `references\ACCUEIL.md` étape 5 (démarche proposée),
 `gabarits\AGENT-CAMPAGNE.md` (rapport final des agents de campagne).

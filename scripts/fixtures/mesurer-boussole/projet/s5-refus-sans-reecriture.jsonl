@@ -1,0 +1,3 @@
+{"type":"user","message":{"role":"user","content":"Un message."}}
+{"type":"assistant","message":{"id":"e1","role":"assistant","content":[{"type":"text","text":"Réponse courte, refusée, jamais réécrite."}]}}
+{"type":"attachment","attachment":{"type":"hook_blocking_error","hookEvent":"Stop","hookName":"Stop","blockingError":{"blockingError":"oracle-synthese FAIL BLOQUANT"}}}

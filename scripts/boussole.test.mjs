@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   calculer, normaliserEtape, typeDeRun, forgesNommees, niveauProuve, noteSur100, JALONS, fusionner,
   annoncer, contredire, debutant, noter, declarerCanal, ligneBoussole, lignesReleve, fichierPreferences, FICHIER_CANAL,
-  prochainJalon, skillDansHistorique,
+  prochainJalon, skillDansHistorique, servirPremierTour, QUESTION_POSTE_VIERGE,
 } from "./boussole.mjs";
 
 let pass = 0, fail = 0;
@@ -103,10 +103,20 @@ const eCon2 = calculer({ pilot, cwd: neuf, racine, dir: poste1 });
 ok(eCon2.niveau === 3 && eCon2.statut === "prouvé" && !eCon2.progression.niveau_annonce, "L-02 — l'annonce qui rejoint le prouvé disparaît");
 const vide = join(base, "vide"); mkdirSync(vide, { recursive: true });
 const posteVierge = join(base, "poste-vierge");
+// TF-2944 (05/12/2026) : le calcul (le relevé d'ouverture) ne note plus la question posée, il dit seulement qu'elle est due ; elle se sert avec la
+// boussole au premier tour d'une session neuve, et sa date s'écrit à ce moment, dans la même écriture que ce qui est servi.
 const q1 = calculer({ pilot, cwd: join(vide), racine: vide, dir: posteVierge });
 const q2 = calculer({ pilot, cwd: join(vide), racine: vide, dir: posteVierge });
-ok(q1.poser_question && !q2.poser_question && lignesReleve(q1).some((l) => /Poste vierge/.test(l)) && !lignesReleve(q2).some((l) => /Poste vierge/.test(l)),
-  "L-02 — poste vierge : la question unique est posée une fois, jamais deux");
+ok(q1.poser_question && q2.poser_question && !lireProgressionFichier(posteVierge).question_posee_le && lignesReleve(q1).some((l) => /Poste vierge/.test(l)),
+  "TF-2944 rouge — le relevé d'ouverture, rejoué deux fois, ne note pas la question posée : elle reste due tant qu'elle n'a pas été servie");
+ok(!lignesReleve(q1).some((l) => /pose UNE fois|joue `--debutant`/.test(l)),
+  "TF-2944 — le relevé d'ouverture ne prescrit plus de poser la question : le premier message la sert, une seule source");
+const sv1 = servirPremierTour({ pilot, cwd: vide, racine: vide, dir: posteVierge, aujourdhui: "2026-12-05" });
+const q3 = calculer({ pilot, cwd: join(vide), racine: vide, dir: posteVierge });
+const sv2 = servirPremierTour({ pilot, cwd: vide, racine: vide, dir: posteVierge, aujourdhui: "2026-12-05" });
+ok(sv1.question === QUESTION_POSTE_VIERGE && Boolean(lireProgressionFichier(posteVierge).question_posee_le) && !q3.poser_question && sv2.question === null
+  && !lignesReleve(q3).some((l) => /Poste vierge/.test(l)),
+  "TF-2944 vert — le premier tour sert la question avec la boussole et la note posée à ce moment ; le suivant et le relevé ne la redisent pas : jamais deux");
 debutant(posteVierge);
 ok(calculer({ pilot, cwd: vide, racine: vide, dir: posteVierge }).niveau === 1, "L-02 — « non » à la question : niveau 1, sans annonce");
 ok(!calculer({ pilot, cwd: neuf, racine, dir: join(base, "poste-trace") }).poser_question, "L-02 — rouge : un poste qui porte des traces ne pose pas la question");
@@ -262,13 +272,31 @@ ok(!eH2.ids.has("J-07") && Boolean(eH2.progression.historique_lu_le), "J-07, rou
     return avec[0] === "A-J07" && !sans.includes("A-J07");
   });
 
-  // Le premier tour servi ne prend pas au relevé d'ouverture la question unique du poste vierge : le relevé, asynchrone, la pose
-  // encore quand il calcule après le premier message (sans quoi la question se perdait pour un nouvel utilisateur qui écrit vite).
-  essai("mandat 30/11 — poste vierge : le premier tour servi laisse la question unique au relevé d'ouverture (rouge : elle se perdait)", () => {
+  // TF-2944 (05/12/2026, remplace le cas du 30/11 qui laissait la question au relevé d'ouverture) : la question unique du poste vierge est servie
+  // avec la boussole au premier tour, jamais au relevé d'ouverture dont la date mesurait l'injection et non l'affichage ; un poste qui porte des traces
+  // n'est jamais interrogé ; un astuces coupées ne taisent pas la question ; un verrou non obtenu ne la note pas servie.
+  essai("TF-2944 — poste vierge : le premier tour servi porte la question et sa date ; un poste à traces, jamais interrogé", () => {
     const dV = join(base, "poste-vierge-premier-tour");
     const s = a("servirPremierTour", { pilot, cwd: vide, racine: vide, dir: dV, aujourdhui: AUJ });
     const ensuite = calculer({ pilot, cwd: vide, racine: vide, dir: dV, ecrire: false });
-    return s.lignes.length >= 1 && ensuite.poser_question === true && lignesReleve(ensuite).some((l) => /Poste vierge/.test(l));
+    const trace = a("servirPremierTour", { pilot, cwd: neuf, racine, dir: join(base, "poste-a-traces-premier-tour"), aujourdhui: AUJ });
+    return s.lignes.length >= 1 && s.question === QUESTION_POSTE_VIERGE && ensuite.poser_question === false
+      && Boolean(lireProgressionFichier(dV).question_posee_le) && trace.question === null;
+  });
+  essai("TF-2944 rouge — verrou non obtenu : la question n'est ni servie ni notée posée (elle revient à la session suivante)", () => {
+    const dV = join(base, "poste-vierge-verrou");
+    mkdirSync(dV, { recursive: true });
+    writeFileSync(join(dV, "progression.json.lock"), JSON.stringify({ pid: process.pid, jeton: "autre", depuis: new Date().toISOString() }), "utf8");
+    const s = a("servirPremierTour", { pilot, cwd: vide, racine: vide, dir: dV, aujourdhui: AUJ, attenteMs: 60 });
+    const apres = calculer({ pilot, cwd: vide, racine: vide, dir: dV, ecrire: false });
+    return s.question === null && Boolean(s.temoin) && apres.poser_question === true && !lireProgressionFichier(dV).question_posee_le;
+  });
+  essai("TF-2944 — « plus d'astuces » ne taise pas la question du poste vierge, et deux premiers tours de suite ne la servent qu'une fois", () => {
+    const dV = join(base, "poste-vierge-coupures");
+    a("couperAstuces", dV, "off");
+    const s = a("servirPremierTour", { pilot, cwd: vide, racine: vide, dir: dV, aujourdhui: AUJ });
+    const s2 = a("servirPremierTour", { pilot, cwd: vide, racine: vide, dir: dV, aujourdhui: AUJ });
+    return s.astuce === null && s.question === QUESTION_POSTE_VIERGE && s2.question === null;
   });
 
   // Recettes 6, 9 : servir au premier tour, mémoire des vues, coupure.
