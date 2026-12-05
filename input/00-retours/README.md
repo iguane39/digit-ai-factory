@@ -350,6 +350,8 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-12 - RETOURS - 20261203d.tf.jsonl` | fichier | 1,0 Ko | 1 ligne(s) JSONL |
 | `Produit-12 - RETOURS - 20261204a.md` | fichier | 3,5 Ko | Retours forges — Produit-12 — 20261204a |
 | `Produit-12 - RETOURS - 20261204a.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `Produit-12 - RETOURS - 20261205a.md` | fichier | 4,6 Ko | Retours forges — Produit-12 — 20261205a |
+| `Produit-12 - RETOURS - 20261205a.tf.jsonl` | fichier | 1,2 Ko | 1 ligne(s) JSONL |
 | `Produit-61 - RETOURS - 20261123a.md` | fichier | 4,6 Ko | Retours forges — Produit-61 — 20261123a |
 | `Produit-61 - RETOURS - 20261123a.tf.jsonl` | fichier | 1,2 Ko | 1 ligne(s) JSONL |
 | `Produit-64 - RETOURS - 20261020a.md` | fichier | 5,9 Ko | Lot de retours — Produit-64 → digit-ai-factory (garde R-62, `oracles/hook-identite-sortant |
@@ -899,4 +901,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-90 - RETOURS - 20261203a.md` | fichier | 5,4 Ko | Retours forges — Produit-90 — 20261203a |
 | `Produit-90 - RETOURS - 20261203a.tf.jsonl` | fichier | 1,9 Ko | 1 ligne(s) JSONL |
 
-_880 fichier(s), 2 sous-dossier(s)_
+_882 fichier(s), 2 sous-dossier(s)_
