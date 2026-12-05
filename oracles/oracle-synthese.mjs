@@ -103,7 +103,9 @@
  *       avertissante au hook jusqu'au 2026-10-28, bloquante ensuite ;
  *   S84 une heure du bloc 1 sans relevé d'horloge dans le tour, ou une durée qui n'est l'écart d'aucune paire de relevés de la
  *       session, est accusée (`--releves-tour`, `--releves-session`, passés par le hook ; sans eux SANS_OBJET) (21/10,
- *       TF-1938, RP-24, récidive de TF-1646) ; avertissante au hook jusqu'au 2026-10-28, bloquante ensuite ;
+ *       TF-1938, RP-24, récidive de TF-1646) ; avertissante au hook jusqu'au 2026-10-28, bloquante ensuite ; et, depuis le 05/12/2026
+ *       (TF-3077, RT-141), une heure décalée d'une ou deux heures pleines d'un relevé sans relevé à moins de 15 min (l'UTC lue comme
+ *       l'heure de Paris) ;
  *   S85 LE VERROU « LIVRÉ » (26/10, T4, TF-1949, D-69 (a) et D-79 (c)) : chez un produit, une livraison, un produit complet ou
  *       une clôture déclarés au bloc 0 ou au verdict exigent chaque livrable que `references\CARTE-FORGES.json` attend d'une
  *       forge mobilisée à la dernière demande de `forge\mobilisation.jsonl` ; BLOQUANTE au hook, 3e motif avec S1 et S4 ;
@@ -5554,6 +5556,26 @@ function juger(texte, cheminJuge = null) {
       const defauts = [];
       if (heures.length && !RELEVES_TOUR.length)
         defauts.push(`${heures.length} heure(s) au bloc 1 (${heures.slice(0, 3).map((h) => h.texte).join(", ")}) sans aucune sortie d'horloge dans le tour`);
+      // TF-3077 (05/12/2026, RT-141 de Produit-82) — L'HEURE ÉCRITE SE COMPARE AUX INSTANTS RELEVÉS, FUSEAU COMPRIS. Sous Git Bash de Windows, `TZ=Europe/Paris date`
+      // rend l'heure UTC sans message (mesuré le 05/12/2026 : 20:06 GMT quand `date` rend 21:06 et `Get-Date` 21:06 +01:00) ; deux restitutions ont affiché l'heure UTC
+      // comme celle de Paris, fausse d'une heure, et S84 les a laissées passer parce que le tour portait d'autres relevés. Les relevés sont des instants absolus (l'horodatage
+      // UTC de la transcription) ; l'heure du bloc 1 est lue dans son fuseau déclaré (S69 : celui du poste, ou « UTC » écrit après l'heure) et comparée à eux. Accusée seulement
+      // quand AUCUN relevé n'est à moins de 15 min ET qu'un relevé est décalé d'une ou deux heures pleines (à 2 min près : l'heure de Paris diffère de l'UTC de 1 h l'hiver,
+      // 2 h l'été) : une heure sans relevé voisin et sans cette signature n'est pas accusée ici (non jugé, déclaré plus bas).
+      if (heures.length && RELEVES_TOUR.length) {
+        const R = [...(RELEVES_SESSION || []), ...RELEVES_TOUR];
+        for (const h of heures) {
+          const ecarts = R.map((r) => (h.t - r) / 60000);
+          if (ecarts.some((e) => Math.abs(e) <= 15)) continue;
+          const decale = ecarts.find((e) => [1, 2].some((n) => Math.abs(Math.abs(e) - 60 * n) <= 2));
+          if (decale !== undefined) {
+            const n = Math.round(Math.abs(decale) / 60);
+            defauts.push(`l'heure « ${h.texte} » est décalée de ${n} h exactement d'un relevé d'horloge du tour, sans aucun relevé à moins de 15 min : fuseau confondu `
+              + `(sous Git Bash de Windows, \`TZ=Europe/Paris date\` rend l'heure UTC sans message) — relève l'heure par \`date\` sans TZ ou par \`Get-Date\` sur un poste réglé à Paris, `
+              + "ou écris « UTC » après l'heure");
+          }
+        }
+      }
       if (duree) {
         const R = [...(RELEVES_SESSION || []), ...RELEVES_TOUR].sort((a, b) => a - b);
         let mesuree = false;
@@ -9118,6 +9140,33 @@ Aucun écart : la demande a été suivie à la lettre.
   const r84remede = jouerAvec("s84-remede-deux-releves.md", verte, ["--releves-tour", `${a1536},${a1548}`, "--releves-session", "aucun"]);
   const r84omise = jouerAvec("s84-duree-omise.md", verte.replace(" · durée 12 min", ""), ["--releves-tour", a1548, "--releves-session", "aucun"]);
   const r84sans = jouerPe("s84-sans-releves.md", verte);
+  // TF-3077 (05/12/2026, RT-141) : l'heure écrite se compare aux instants relevés, fuseau compris. Le relevé est a1548 (15:48 locale) ; l'heure écrite en est décalée
+  // d'une heure pleine (14h48 : l'heure UTC lue comme celle de Paris, ou l'inverse) ou de deux (13h48, l'été) → FAIL ; l'heure juste PASS ; la même décalée mais avec un
+  // second relevé à moins de 15 min de ce qui est écrit PASS (l'heure vient bien d'un relevé) ; une heure sans relevé voisin et sans décalage plein reste non accusée.
+  const a1450 = new Date(2026, 7, 14, 14, 50, 3).toISOString();
+  const sansDuree84 = verte.replace(" · durée 12 min", "");
+  const decale84 = (hhmm) => sansDuree84.replace("15h48 (Europe/Paris)", `${hhmm} (Europe/Paris)`);
+  const r84moins1h = jouerAvec("s84-fuseau-moins-1h.md", decale84("14h48"), ["--releves-tour", a1548, "--releves-session", "aucun"]);
+  const r84moins2h = jouerAvec("s84-fuseau-moins-2h.md", decale84("13h48"), ["--releves-tour", a1548, "--releves-session", "aucun"]);
+  const r84plus1h = jouerAvec("s84-fuseau-plus-1h.md", decale84("16h48"), ["--releves-tour", a1548, "--releves-session", "aucun"]);
+  const r84juste = jouerAvec("s84-fuseau-heure-juste.md", decale84("15h48"), ["--releves-tour", a1548, "--releves-session", "aucun"]);
+  const r84deuxReleves = jouerAvec("s84-fuseau-releve-voisin.md", decale84("14h48"), ["--releves-tour", `${a1450},${a1548}`, "--releves-session", "aucun"]);
+  const r84sessionVoisin = jouerAvec("s84-fuseau-releve-session.md", decale84("14h48"), ["--releves-tour", a1548, "--releves-session", a1450]);
+  const r84utc = jouerAvec("s84-fuseau-utc-declare.md", decale84("13h48 UTC"), ["--releves-tour", new Date(Date.UTC(2026, 7, 14, 13, 48, 10)).toISOString(), "--releves-session", "aucun"]);
+  const r84lointaine = jouerAvec("s84-heure-sans-releve-voisin.md", decale84("14h20"), ["--releves-tour", a1548, "--releves-session", "aucun"]);
+  for (const [r, statut, quoi] of [
+    [r84moins1h, "FAIL", "une heure décalée d'une heure pleine d'un relevé, sans relevé voisin (l'UTC lue comme Paris), passe — c'est RT-141"],
+    [r84moins2h, "FAIL", "une heure décalée de deux heures pleines d'un relevé (l'été), sans relevé voisin, passe"],
+    [r84plus1h, "FAIL", "une heure décalée d'une heure pleine dans l'autre sens passe"],
+    [r84juste, "PASS", "l'heure égale au relevé est accusée"],
+    [r84deuxReleves, "PASS", "l'heure décalée d'un relevé mais voisine (à 2 min) d'un autre relevé du tour est accusée"],
+    [r84sessionVoisin, "PASS", "l'heure voisine d'un relevé de la SESSION est accusée"],
+    [r84utc, "PASS", "l'heure donnée en UTC et le relevé en UTC sont accusés : le fuseau déclaré est lu"],
+    [r84lointaine, "PASS", "une heure sans relevé voisin mais sans décalage plein n'est pas accusée ici (non jugé déclaré)"],
+  ]) if (constatDe(r, "S84").statut !== statut)
+    casse.push(`S84 (TF-3077) : ${quoi} — attendu ${statut} : ` + String(constatDe(r, "S84").message || "sortie illisible").slice(0, 200));
+  if (!/14h48/.test(constatDe(r84moins1h, "S84").message || "") || !/fuseau confondu/.test(constatDe(r84moins1h, "S84").message || "") || !/Get-Date/.test(constatDe(r84moins1h, "S84").message || ""))
+    casse.push("S84 (TF-3077) : le constat du décalage doit nommer l'heure, le fuseau confondu et le remède (Get-Date) : " + String(constatDe(r84moins1h, "S84").message || "").slice(0, 240));
   for (const [r, statut, quoi] of [
     [r84cas, "FAIL", "« 19:52, durée 4 min » sans aucun relevé dans le tour passe — c'est l'en-tête du 20/10 (RP-24)"],
     [r84unSeul, "FAIL", "une durée de 12 min avec un seul relevé passe — elle n'a pas été mesurée"],
@@ -9184,7 +9233,7 @@ console.log(JSON.stringify({
     "S70 à S72 (15/10/2026, R-61) jugent ce que le bloc 0 et le verdict DÉCLARENT : S70 qu'une adresse cliquable et un geste d'accès y figurent, jamais que l'adresse réponde ; S71 que l'usage à l'instant et ce qui manque y sont dits, jamais que ce soit vrai ; S72 qu'un compte d'exigences y figure, jamais qu'il soit juste. Une livraison annoncée par le seul nom d'un produit, sans « le produit » ni déploiement annoncé, n'est pas vue",
     "S77 (15/10/2026, R-64) lit le seul bloc 8 et les verbes de transport (copier, transférer, apporter, déposer, synchroniser…) près d'un lieu (autre poste, Drive, clé USB, dossier synchronisé) : un transport demandé ailleurs, ou dit autrement, lui échappe ; elle ne vérifie pas que le canal déclaré contienne ce qu'il faudrait transporter — c'est RP4 d'oracle-reprise qui le mesure",
     "S83 (TF-1936) ne voit une demande d'avis que par un vocabulaire FERMÉ de verbes (relire, valider, vérifier, approuver, donner son accord, dire si… suivi d'un jugement) et d'objets (texte, page, fiche, publication, liste, semaine…) : un verbe ou un objet hors liste passe sans être vu, et la règle préfère manquer un cas que crier sur un geste. Elle ne vérifie pas que le chemin ou l'adresse donnés mènent au contenu, ni qu'un bloc cité le montre vraiment",
-    "S84 (TF-1938) ne juge que sur les relevés que le hook lui passe : joué seul sur un fichier, il rend SANS_OBJET. Un relevé est une sortie qui MONTRE l'heure courante ; une heure relevée puis mal recopiée, ou une heure lue dans un tour antérieur et reprise, n'est pas distinguée d'une heure juste quand le tour porte au moins un relevé",
+    "S84 (TF-1938) ne juge que sur les relevés que le hook lui passe : joué seul sur un fichier, il rend SANS_OBJET. Un relevé est une sortie qui MONTRE l'heure courante ; une heure relevée puis mal recopiée, ou une heure lue dans un tour antérieur et reprise, n'est pas distinguée d'une heure juste quand le tour porte au moins un relevé, sauf une seule signature (TF-3077) : une heure décalée d'une ou deux heures pleines (à 2 min près) d'un relevé, sans relevé à moins de 15 min, est accusée comme fuseau confondu ; toute autre heure sans relevé voisin (3, 20, 47 min d'écart) n'est pas accusée, et les relevés sont les instants que la transcription horodate, non le ledger d'un produit",
     "S85 et S86 (26/10/2026, T4, TF-1949) jugent la PRÉSENCE des livrables que la carte exige des forges mobilisées à la DERNIÈRE ligne de `forge/mobilisation.jsonl` : que cette ligne soit celle de la demande livrée, que le livrable présent soit à jour, complet ou juste, et une livraison que le bloc 0 et le verdict taisent ne sont pas jugés ; un chemin de livrable marqué `etabli: false` dans la carte est une convention posée par elle",
     "S87 (29/10/2026, TF-1973 et TF-2016) : ici seule l'EXEMPTION de la ligne « Livré : » à S9 est jouée, et elle exige un lien Markdown sur la ligne ou dans les puces dessous ; que le livrable existe, qu'il ait été écrit dans le tour et que le lien mène au fichier ne sont pas jugés. La PRÉSENCE de la ligne se juge au hook de fin de tour, qui lit les écritures du tour dans la transcription",
     "S178 (03/12/2026, TF-2349) ne lit que ce que la session a écrit au ledger du produit : un nom absent de la table qu'elle n'a écrit nulle part (le cas où elle le tait, ou le dit autrement que « absent / inconnu / hors » de « la table des pseudonymes / des noms interdits ») reste invisible, et aucun oracle ne voit un nom que la table ne contient pas. Elle ne juge pas que le pseudonyme proposé soit libre ni bien formé, ni que l'inscription au canal confidentiel suive l'accord (bloc 8), ni une entrée plus ancienne que 14 jours, ni un retour à la factory (`retour`) qui raconte le cas",
