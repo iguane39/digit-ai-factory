@@ -36,6 +36,10 @@
  *   · TF-2990 — la fiche d'accès locale `ACCES-*.local.md` (mots de passe en clair) est gardée comme un `.env` ;
  *   · TF-2861 — le refus cite `scripts\avec-env.mjs`, qui PASSE une clé à un processus sans l'afficher.
  *
+ * 05/12/2026 (campagne du lot p5) :
+ *   · TF-3076 — `find <copie> -name ".env*" | xargs ls|wc|rm|stat…` (la vérification que le contrat d'agent prescrit, TF-2619) passe :
+ *     `xargs` ne vaut lecteur que si la commande qu'il lance n'est pas de `XARGS_SANS_CONTENU` ; `xargs cat`, `xargs sh -c` restent refusés.
+ *
  * LA VOIE PERMISE. Le message de refus nomme `node scripts\env-masque.mjs <fichier>` (chaque valeur remplacée
  * par `********`) et `--cles` (les seules clés). Le script lit le fichier lui-même : la session ne voit que
  * le masqué. Le banc joue ce remède (TF-1013) : la commande proposée passe le hook, et le script ne rend
@@ -342,6 +346,24 @@ function indiceCommande(mots) {
   return i;
 }
 
+/**
+ * Les commandes qu'un `xargs` peut lancer sur des NOMS de fichiers sans en afficher le contenu (TF-3076, 05/12/2026) : lister, compter,
+ * supprimer, mesurer, donner les noms. `find <copie> -name ".env*" | xargs ls` est la vérification que le contrat d'agent prescrit
+ * (TF-2619) ; le hook la refusait parce que `xargs` comptait comme lecteur quelle que soit la commande qu'il lance. Toute autre commande
+ * (lecteur, coque, interpréteur, commande inconnue) garde le refus.
+ */
+const XARGS_SANS_CONTENU = new Set(["ls", "dir", "rm", "del", "wc", "stat", "basename", "dirname", "realpath", "readlink", "du", "test", "[", "echo", "printf", "chmod", "chown", "touch", "true"]);
+/** Les options de `xargs` qui prennent leur valeur dans le mot suivant (`-n 1`, `-I {}`, `-P 4`, `-d '\n'`). */
+const XARGS_OPTIONS_A_VALEUR = /^(?:-[nPILsEdla]|--(?:max-args|max-procs|replace|max-lines|max-chars|eof|delimiter|arg-file))$/;
+
+/** Vrai quand les mots qui suivent `xargs` lancent une commande de XARGS_SANS_CONTENU (ou aucune : `xargs` seul répète `echo`). */
+function xargsSansContenu(mots) {
+  let k = 0;
+  while (k < mots.length && /^-/.test(mots[k])) k += XARGS_OPTIONS_A_VALEUR.test(mots[k]) ? 2 : 1;
+  if (k >= mots.length) return true;
+  return XARGS_SANS_CONTENU.has(base(mots[k]));
+}
+
 /** Retire des arguments d'un lecteur le MOTIF de recherche (un mot libre qui n'est pas un fichier). */
 function sansMotif(cmd, args) {
   const sortie = [];
@@ -504,7 +526,7 @@ export function fautesCommande(commande, profondeur = 0) {
       if (i >= m.length || !PRODUCTEURS.has(base(m[i]))) continue;
       const env = premierEnv(m.slice(i + 1));
       if (!env) continue;
-      const lecteur = etages.slice(e + 1).flat().find((x) => CONSOMMATEURS.has(base(x)));
+      const lecteur = etages.slice(e + 1).flat().find((x, k, tous) => CONSOMMATEURS.has(base(x)) && !(base(x) === "xargs" && xargsSansContenu(tous.slice(k + 1))));
       if (lecteur) fautes.push(`\`${env.nom}\` passé par tuyau à \`${lecteur}\``);
     }
   }
