@@ -491,6 +491,37 @@ check("TF-1635 rouge — settings au hook d'ouverture synchrone : R-47 FAIL qui 
   }
 }
 
+// TF-2824 (05/12/2026) — LA COPIE EMBARQUÉE DU CATALOGUE RESTAIT À LA v1.8.0 du 19/08 quand le pilot en était à 10 services de forge-tests dont 8 prouvés.
+// Double sens, sur le VRAI catalogue du pilot : une copie périmée sous `vendor/` est un FAIL de R-47 qui nomme les deux versions ; la copie à
+// l'identique (CRLF compris) rend un constat PASS, et la fixture verte reste PASS ; un catalogue d'un autre schéma n'est pas une copie.
+{
+  const catalogue2824 = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "catalogues", "catalogue.jsonl"), "utf8");
+  const dossier2824 = join(verte, "vendor", "digit-ai-factory", "catalogues");
+  const lancer2824 = (texte) => {
+    mkdirSync(dossier2824, { recursive: true });
+    writeFileSync(join(dossier2824, "catalogue.jsonl"), texte);
+    try { return lance(verte); } finally { rmSync(join(verte, "vendor"), { recursive: true, force: true }); }
+  };
+  const embarque = (rapport) => rapport.findings.filter((x) => x.regle === "R-47" && x.ou === "catalogue embarqué");
+  check("TF-2824 rouge — une copie embarquée du catalogue restée à la v1.8.0 : R-47 FAIL nomme la copie, sa version et celle du pilot", () => {
+    const ancienne = catalogue2824.replace(/"version": "[^"]+"/, '"version": "1.8.0"').split(/\r?\n/).slice(0, 5).join("\n") + "\n";
+    const { exit, rapport } = lancer2824(ancienne);
+    const f = embarque(rapport);
+    const versionPilot = JSON.parse(catalogue2824.split(/\r?\n/)[0]).version;
+    if (exit !== 1 || f.length !== 1 || f[0].statut !== "FAIL" || !/vendor\/digit-ai-factory\/catalogues\/catalogue\.jsonl \(v1\.8\.0\)/.test(f[0].message) || !f[0].message.includes(`v${versionPilot}`))
+      throw new Error(`exit ${exit}, constats : ${JSON.stringify(f)}`);
+  });
+  check("TF-2824 vert — la copie à l'identique du catalogue du pilot (CRLF compris) rend un constat PASS, la fixture reste sans FAIL R-47", () => {
+    const { exit, rapport } = lancer2824(catalogue2824.split(/\r?\n/).join("\r\n"));
+    const f = embarque(rapport);
+    if (exit !== 0 || f.length !== 1 || f[0].statut !== "PASS" || rapport.findings.some((x) => x.regle === "R-47" && x.statut === "FAIL")) throw new Error(`exit ${exit}, constats : ${JSON.stringify(f)}`);
+  });
+  check("TF-2824 vert — un catalogue d'un autre schéma (celui du produit) n'est pas pris pour une copie", () => {
+    const { exit, rapport } = lancer2824('{"schema": "produit/catalogue@1", "version": "3"}\n{"id": "x"}\n');
+    if (exit !== 0 || embarque(rapport).length) throw new Error(`exit ${exit}, constats : ${JSON.stringify(embarque(rapport))}`);
+  });
+}
+
 // TF-0330 — `forge\QUESTIONS.md` était prescrit par le contrat et jugé par RIEN. Double sens :
 // absent, il est DÉCLARÉ et jamais mis en échec (une dette antérieure aux produits ne doit pas
 // suspendre leur ouverture) ; présent, il est constaté PASS. Sans la seconde moitié, le

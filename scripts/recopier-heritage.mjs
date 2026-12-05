@@ -28,7 +28,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, dirname, resolve, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { estCouvertParPlusLarge } from "./relever-heritage.mjs";
+import { estCouvertParPlusLarge, copiesDuSocle } from "./relever-heritage.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const PILOT = resolve(join(ICI, ".."));
@@ -209,6 +209,27 @@ for (const a of contrat.artefacts) {
   copies += 1;
   ecrits.push(a.cible);
   console.log(`[COPIÉ  ] ${a.cible} ← ${a.source}`);
+}
+// ---- TF-2824 · LA COPIE EMBARQUÉE DU CATALOGUE SE RAFRAÎCHIT ICI ----------------------------------
+//
+// Un produit qui embarque le catalogue des forges (`vendor/…/catalogues/catalogue.jsonl`) n'en est pas l'écrivain : sa copie, trouvée
+// à son nom et à son schéma comme R-47 la trouve, est remplacée par celle du pilot. La garde d'écrasement est celle des artefacts
+// (cible modifiée non commise et divergente : essai et `--forcer`). Ce qui se dérive de la copie se régénère ensuite, chez le produit.
+for (const c of (contrat.copies_du_socle || []).filter((x) => x.resolution === "catalogue-du-pilot")) {
+  const src = join(PILOT, String(c.source));
+  if (!existsSync(src)) continue;
+  const contenu = readFileSync(src, "utf8");
+  for (const x of copiesDuSocle(cible, c, contenu)) {
+    if (x.etat === "a_jour") { dejaConformes += 1; console.log(`[CONFORME] ${x.chemin} (copie embarquée du catalogue)`); continue; }
+    const dst = join(cible, x.chemin);
+    const risque = risqueDEcrasement(dst, src);
+    if (SANS_ECRITURE) { console.log(`[COPIERAIT] ${x.chemin} ← ${c.source} (copie embarquée du catalogue, périmée)`); copies += 1; continue; }
+    if (risque && !FORCER) { console.log(`[GARDE  ] ${risque} — la copie du catalogue n'est pas rafraîchie ; la commettre ou la jeter, puis relancer (ou --forcer)`); laisses += 1; continue; }
+    writeFileSync(dst, contenu, "utf8");
+    copies += 1;
+    ecrits.push(x.chemin);
+    console.log(`[COPIÉ  ] ${x.chemin} ← ${c.source} (copie embarquée du catalogue : régénérer ensuite ce qui s'en dérive)`);
+  }
 }
 console.log(`\n${SANS_ECRITURE ? (ESSAI ? "ESSAI — rien écrit. " : "GARDE — rien écrit (relancer avec --forcer, ou traiter les cibles listées). ") : ""}` +
   `${copies} copié(s), ${instancies} instancié(s) depuis leur gabarit, ${completes} complété(s), ` +

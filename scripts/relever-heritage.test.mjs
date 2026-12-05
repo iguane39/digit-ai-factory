@@ -819,6 +819,30 @@ try {
     att(c && c.resolution === "socle-de-page" && c.reconnaissance.length >= 2, `déclaration absente ou incomplète : ${JSON.stringify(c)}`);
     att(new RegExp(c.noms_de_copie, "i").test("gabarit.html"), "le nom de la copie du retour (scripts/apdlb/gabarit.html) n'est pas reconnu");
   });
+
+  // ── TF-2824 (05/12/2026) : LA COPIE EMBARQUÉE DU CATALOGUE. Le 15/11, la copie `vendor/digit-ai-factory/catalogues/catalogue.jsonl` d'un produit
+  // datait de la v1.8.0 du 19/08 (8 services de forge-tests, 6 prouvés) quand le pilot en portait 10 dont 8 : une page a été publiée avec des comptes faux.
+  const CATALOGUE_REEL = readFileSync(join(ICI, "..", "catalogues", "catalogue.jsonl"), "utf8");
+  const declCatalogue = () => (JSON.parse(readFileSync(join(ICI, "..", "gabarits", "HERITAGE.json"), "utf8")).copies_du_socle || []).find((x) => x.resolution === "catalogue-du-pilot");
+  check("TF-2824 — le référentiel déclare la copie du catalogue, et la déclaration retrouve la copie du produit du retour", () => {
+    const c = declCatalogue();
+    att(c && c.source === "catalogues/catalogue.jsonl" && c.reconnaissance.length >= 1, `déclaration absente ou incomplète : ${JSON.stringify(c)}`);
+    att(new RegExp(c.noms_de_copie, "i").test("catalogue.jsonl"), "le nom de la copie du retour n'est pas reconnu");
+    att(CATALOGUE_REEL.split("\n")[0].includes(c.reconnaissance[0]), "le marqueur de reconnaissance n'est pas dans la méta du catalogue du pilot");
+  });
+  check("rouge — TF-2824 : la copie restée à la v1.8.0 est trouvée sous vendor/ et dite périmée ; la copie à l'identique est à jour ; un catalogue d'un autre schéma n'est pas une copie", () => {
+    const ancienne = CATALOGUE_REEL.replace(/"version": "[^"]+"/, '"version": "1.8.0"').split("\n").slice(0, 8).join("\n") + "\n";
+    const d = produitCopies({
+      "vendor/digit-ai-factory/catalogues/catalogue.jsonl": ancienne,
+      "vendor/autre/catalogues/catalogue.jsonl": CATALOGUE_REEL.replaceAll("\n", "\r\n"),
+      "data/catalogue.jsonl": '{"schema": "produit/catalogue@1", "version": "9"}\n',
+    });
+    try {
+      const r = copiesDuSocle(d, declCatalogue(), CATALOGUE_REEL);
+      const etat = Object.fromEntries(r.map((c) => [c.chemin, c.etat]));
+      att(r.length === 2 && etat["vendor/digit-ai-factory/catalogues/catalogue.jsonl"] === "perimee" && etat["vendor/autre/catalogues/catalogue.jsonl"] === "a_jour", `états : ${JSON.stringify(etat)}`);
+    } finally { rmSync(d, { recursive: true, force: true }); }
+  });
 } finally {
   try { rmSync(T, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* verrou toléré */ }
 }
