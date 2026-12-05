@@ -108,6 +108,11 @@ RUNS = FORGE.parent / "runs"
 # `seq_vise` (le seq, un NOMBRE, d'une entrée `retour` du même journal), `champ` (le champ rectifié), `valeur` (la valeur juste), `cause`. L'écrivain refuse AVANT d'écrire
 # l'entrée sans `seq_vise` numérique qui désigne un retour existant, ou sans `champ` ; la lecture du retour (`oracles/lib-retours-produit.mjs`) remplace la valeur fausse par la valeur juste et dit la rectification.
 # Le type est à porter aussi dans `ledger.mjs` de forge-agents (même nom, mêmes champs).
+# `rectification` rectifie par ajout le champ faux d'une entrée de N'IMPORT QUEL type (TF-3009, ledger seq 607 de Produit-82, 01/12/2026) : une heure fausse et une affirmation
+# inexacte n'ont pu se corriger que par deux `constat` (seq 598 et 608) que rien ne reliait à l'entrée corrigée, l'écrivain refusant ce type. Champs :
+# `corrige_seq` (le seq, un NOMBRE, d'une entrée du même journal), `champ` (le champ corrigé), `valeur` (la valeur juste, absente = refusée : une rectification qui ne dit pas quoi
+# mettre ne corrige rien), `cause` (20 caractères au moins). L'écrivain refuse AVANT d'écrire ; `seq`, `ts` et `type` ne se rectifient pas, ils sont l'identité de l'entrée. Pour
+# un retour, `rectification_retour` (`seq_vise`) reste valable et la lecture des retours applique les deux. Le type est à porter aussi dans `ledger.mjs` de forge-agents.
 # `secret_range` reste le DERNIER type : la chirurgie du banc de `scripts/ranger-secret.test.mjs` le retire par sa position.
 TYPES = {"run_open", "etape_open", "invocation", "oracles_verdict", "escalade_modele",
          "question_humain", "reponse_humain", "etape_close", "retour", "relais_arme",
@@ -115,7 +120,7 @@ TYPES = {"run_open", "etape_open", "invocation", "oracles_verdict", "escalade_mo
          "rectification_horodatage", "rectification_forges_mobilisees", "go_publication",
          "conflit_regles", "demande_emise", "demande_recue", "deplacement_effectue",
          "deplacement_en_attente", "demande_humain", "qualification_enclenchement",
-         "anteriorite_ledger", "rectification_doublon", "decision_retiree", "lot_remis", "action_externe", "constat", "rectification_retour", "secret_range"}
+         "anteriorite_ledger", "rectification_doublon", "decision_retiree", "lot_remis", "action_externe", "constat", "rectification_retour", "rectification", "secret_range"}
 
 
 # L-03 de la boussole (GO du porteur du 21/11/2026, references/BOUSSOLE.md). Le fait, mesuré sur les 15 journaux de run de la racine :
@@ -140,7 +145,7 @@ def etape_normee(champs: dict) -> bool:
 
 # TF-2223 (RP-2, 06/11/2026) : hors run, ces types s'écrivent à `forge/hors-run.jsonl`, jamais au ledger du run, dont R-42
 # exige qu'il s'ouvre par `run_open`. Le journal garde la même discipline de `seq` et de `ts` ; le prochain lot de retours le compile.
-HORS_RUN = {"retour", "question_humain", "reponse_humain", "demande_humain", "rectification_retour"}   # TF-2913 : le retour qu'elle rectifie peut être hors run
+HORS_RUN = {"retour", "question_humain", "reponse_humain", "demande_humain", "rectification_retour", "rectification"}   # TF-2913, TF-3009 : l'entrée qu'elle rectifie peut être hors run
 JOURNAL_HORS_RUN = FORGE / "hors-run.jsonl"
 
 # TF-2206 (RP-26, 06/11/2026) : ce que devient ce qu'une décision remplacée avait créé.
@@ -195,7 +200,10 @@ def controler_forme(type_: str, champs: dict) -> None:
     """Refuse AVANT d'écrire un champ nommé « champ » (la lettre de l'ancien usage, jamais un nom de champ) et une entrée `oracles_verdict` à qui il
     manque `oracle` ou `verdict` (absent, vide, fait d'espaces, ou option donnée sans valeur). Le refus nomme le champ et donne un exemple réel."""
     # TF-2913 : `rectification_retour` porte un champ nommé `champ` PAR CONTRAT (le champ du retour rectifié) ; le refus reste entier pour tout autre type.
-    if "champ" in champs and type_ != "rectification_retour":
+    # TF-3009 : `rectification` porte aussi un champ nommé `champ` par contrat (le champ corrigé), comme `rectification_retour`.
+    if type_ == "rectification":
+        pass
+    elif "champ" in champs and type_ != "rectification_retour":
         raise SystemExit("`--champ` n'est pas un nom de champ : le nom du champ s'écrit dans l'option elle-même (`--oracle oracle-x`, une option par champ), "
                          f"jamais `--champ clé=valeur` ; exemple : `{EXEMPLE_VERDICT}` — rien n'est écrit")
     # L-03 de la boussole (21/11/2026, references/BOUSSOLE.md) : une valeur donnée hors de sa liste fermée est refusée avant
@@ -299,6 +307,35 @@ def controler_rectification_retour(type_: str, champs: dict, existantes: list) -
                          f"du même journal que la sienne (ledger du run ou hors run) — rien n'est écrit")
 
 
+# TF-3009 : les champs que `rectification` ne rectifie jamais, parce qu'ils sont l'identité de l'entrée (ou la trace de sa rectification).
+CHAMPS_NON_RECTIFIABLES = ("seq", "ts", "type", "rectifie")
+
+
+def controler_rectification_generale(type_: str, champs: dict, existantes: list) -> None:
+    """TF-3009. Une `rectification` porte `corrige_seq` (un NOMBRE) qui désigne une entrée du MÊME journal (`existantes`, lu sous verrou), `champ` (le champ
+    corrigé, hors seq, ts, type), `valeur` (la valeur juste, présente) et `cause` (20 caractères au moins). Refusée AVANT d'écrire : une entrée écrite ne se
+    réécrit pas, et une rectification qui ne vise aucune entrée ne corrige rien."""
+    if type_ != "rectification":
+        return
+    forme = "`rectification --corrige_seq <seq de l'entrée> --champ <champ corrigé> --valeur <valeur juste> --cause \"<pourquoi, 20 caractères au moins>\"`"
+    corrige = champs.get("corrige_seq")
+    if isinstance(corrige, bool) or not isinstance(corrige, int):
+        raise SystemExit(f"`rectification` : `corrige_seq` doit être le seq NUMÉRIQUE de l'entrée corrigée ({json.dumps(corrige, ensure_ascii=False)} reçu) ; forme attendue {forme} — rien n'est écrit")
+    champ = champs.get("champ")
+    if not isinstance(champ, str) or not champ.strip():
+        raise SystemExit(f"`rectification` : `champ` manquant — quel champ de l'entrée seq {corrige} est faux ? forme attendue {forme} — rien n'est écrit")
+    if champ.strip() in CHAMPS_NON_RECTIFIABLES:
+        raise SystemExit(f"`rectification` : le champ `{champ.strip()}` ne se rectifie pas ({', '.join(CHAMPS_NON_RECTIFIABLES)} sont l'identité de l'entrée) — rien n'est écrit")
+    if "valeur" not in champs or champs["valeur"] in ("", None):
+        raise SystemExit(f"`rectification` : `valeur` manquante — quelle est la valeur juste du champ `{champ.strip()}` ? forme attendue {forme} — rien n'est écrit")
+    cause = champs.get("cause")
+    if not isinstance(cause, str) or len(cause.strip()) < CAUSE_MIN:
+        raise SystemExit(f"`rectification` doit dire pourquoi : `--cause` d'au moins {CAUSE_MIN} caractères — rien n'est écrit")
+    if not any(x.get("seq") == corrige for x in existantes):
+        raise SystemExit(f"`rectification` : aucune entrée de seq {corrige} dans ce journal — une rectification ne vise qu'une entrée existante, "
+                         "du même journal que la sienne (ledger du run ou hors run) — rien n'est écrit")
+
+
 def chemin(run: str = "") -> pathlib.Path:
     """Le ledger du run COURANT vit a `forge/ledger.jsonl` — chemin de doctrine (R-19, R-42,
     ETAPES-RUN, CONTRAT-INTERFACE §3), et celui qu'annonce le CLAUDE.md de ce produit.
@@ -361,6 +398,7 @@ def ajouter(archive: str, type_: str, essai: bool = False, /, **champs) -> dict:
         if not dejà and type_ != "run_open" and not hors_run:
             raise SystemExit("la première entrée d'un ledger doit être `run_open`")
         controler_rectification_retour(type_, champs, dejà)   # TF-2913 : relu sous verrou, comme le seq
+        controler_rectification_generale(type_, champs, dejà)   # TF-3009 : de même
         # TF-1867 : après le PLUS GRAND numéro déjà pris, pas après le nombre de lignes (une copie
         # de produit portait `len(dejà) + 1` : 13 seq en double relevés le 15/10/2026) ni après le
         # numéro de la dernière ligne (faux dès qu'elle porte un numéro inférieur à une précédente).
@@ -514,7 +552,7 @@ if __name__ == "__main__":
             champs[k] = json.loads(v)
         # R-19 compare `seq_vise` au `seq` du run_open en NOMBRE strict : écrit en texte, la
         # rectification serait ignorée sans un mot (TF-2018).
-        elif k == "seq_vise" and isinstance(v, str) and v.isdigit():
+        elif k in ("seq_vise", "corrige_seq") and isinstance(v, str) and v.isdigit():   # TF-3009 : `corrige_seq` de même
             champs[k] = int(v)
         # Même défaut pour un booléen : `--r38 true` écrivait le texte "true", et le hook de
         # publication du pilot, qui exige `r38 === true`, ignorait le feu vert (TF-1990).
@@ -522,7 +560,8 @@ if __name__ == "__main__":
             champs[k] = v == "true"
     afficher(ajouter(archive, type_, essai, **champs))
     # TF-2206 : une décision qui en remplace une autre dit ce que la première avait créé, et son sort.
-    if "remplace" in champs and "artefacts_remplaces" not in champs:
+    # TF-2994 : `secret_range` est exempté de ce contrôle (son `remplace` est un booléen) et `--remplace false` ne remplace rien : pas d'avertissement.
+    if type_ != "secret_range" and champs.get("remplace") and "artefacts_remplaces" not in champs:
         print("[À PORTER] remplace sans artefacts_remplaces : lister ce que la décision remplacée avait créé (ressources, exigences, "
               "contrôles) avec son sort, par une entrée de plus : --remplace <D-N> --artefacts_remplaces "
               "'[{\"artefact\": \"…\", \"sort\": \"retire|conserve|a_decider\"}]'", file=sys.stderr)

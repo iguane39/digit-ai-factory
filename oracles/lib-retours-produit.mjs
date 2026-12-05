@@ -178,10 +178,12 @@ export const sansCitationsHorsRun = (texte) => String(texte).replace(SEGMENT_HOR
 export function appliquerRectificationsRetour(entrees) {
   const retours = entrees.filter((e) => e && e.type === "retour" && Number.isInteger(e.seq)).map((e) => ({ ...e }));
   for (const r of entrees) {
-    if (!r || r.type !== "rectification_retour" || !Number.isInteger(r.seq_vise) || typeof r.champ !== "string") continue;
+    // TF-3009 : `rectification` (`corrige_seq`) vise une entrée de tout type ; elle ne touche ici que les retours, comme `rectification_retour` (`seq_vise`).
+    const vise = r?.type === "rectification_retour" ? r.seq_vise : r?.type === "rectification" ? r.corrige_seq : null;
+    if (!Number.isInteger(vise) || typeof r.champ !== "string") continue;
     const champ = r.champ.trim();
     if (!champ || champ === "seq" || champ === "type" || champ === "rectifie" || !Object.hasOwn(r, "valeur")) continue;
-    const cible = retours.find((x) => x.seq === r.seq_vise);
+    const cible = retours.find((x) => x.seq === vise);
     if (!cible) continue;
     (cible.rectifie ||= []).push({ seq: r.seq, champ, ancienne: Object.hasOwn(cible, champ) ? cible[champ] : null, valeur: r.valeur, cause: r.cause ?? null });
     cible[champ] = r.valeur;

@@ -1089,6 +1089,97 @@ try {
     att(r[1].ts === "B3" && r[1].rectifie.length === 2 && r[1].rectifie[1].ancienne === "B2", `la plus récente doit l'emporter, les deux se disent : ${JSON.stringify(r[1])}`);
   });
 
+  // ---- TF-3009 (ledger seq 607 de Produit-82, 01/12/2026) : aucun type pour rectifier le champ faux d'une entrée quelconque ----------------------
+  // Le fait : une heure fausse et une affirmation inexacte n'ont pu se corriger que par deux `constat` (seq 598 et 608), que rien ne reliait à l'entrée corrigée : l'écrivain
+  // refusait le type `rectification`. Vert : le type est admis (`corrige_seq` numérique qui désigne une entrée du même journal, de n'importe quel type, `champ`, `valeur`, `cause`
+  // de 20 caractères au moins), refusé avant d'écrire autrement, et la lecture des retours l'applique comme `rectification_retour`. Rouge : le gabarit privé du type le refuse.
+  check("TF-3009 rouge — sans le type au vocabulaire, `rectification` est refusé comme type inconnu (le défaut du 01/12)", () => {
+    const mutant = GABARIT.replace(' "rectification", "secret_range"}', ' "secret_range"}');
+    att(mutant !== GABARIT, "chirurgie sans effet : le témoin est vide");
+    const { d, script } = unProduit(mutant);
+    ecrire(script, "constat", "--resume", "heure fausse");
+    const r = ecrire(script, "rectification", "--corrige_seq", "2", "--champ", "heure", "--valeur", "10:15", "--cause", "heure consignée à la main, fausse");
+    att(r.status !== 0 && /type inconnu : rectification\b/.test(r.stderr || "") && nbEntrees(d) === 2, `le témoin n'est pas refusé comme en production : exit ${r.status} ${r.stderr}`);
+  });
+  check("TF-3009 vert — `rectification` s'écrit pour une entrée d'un autre type que retour, `corrige_seq` en NOMBRE, et --verifier ne la déclare pas hors vocabulaire", () => {
+    const { d, script } = unProduit();
+    ecrire(script, "constat", "--resume", "heure fausse", "--heure", "09:00");
+    const r = ecrire(script, "rectification", "--corrige_seq", "2", "--champ", "heure", "--valeur", "10:15", "--cause", "heure consignée à la main, fausse");
+    att(r.status === 0, `refusée : exit ${r.status} ${r.stderr}`);
+    const e = entrees(d).at(-1);
+    att(e.type === "rectification" && e.seq === 3 && e.corrige_seq === 2 && typeof e.corrige_seq === "number" && e.champ === "heure" && e.valeur === "10:15" && /fausse/.test(e.cause), JSON.stringify(e));
+    const v = ecrire(script, "--verifier");
+    att(v.status === 0 && !/DÉCLARÉ|DECLARE/.test(v.stdout), `--verifier : exit ${v.status} ${v.stdout}`);
+  });
+  check("TF-3009 rouge — refusée AVANT d'écrire : `corrige_seq` absent, non numérique ou sans entrée, `champ` absent ou d'identité (seq, ts, type), `valeur` absente, `cause` courte", () => {
+    const { d, script } = unProduit();
+    ecrire(script, "constat", "--resume", "heure fausse");
+    const n = nbEntrees(d);
+    const OK = ["--corrige_seq", "2", "--champ", "heure", "--valeur", "10:15", "--cause", "heure consignée à la main, fausse"];
+    const sans = (cle) => { const i = OK.indexOf(cle); return [...OK.slice(0, i), ...OK.slice(i + 2)]; };
+    const avec = (cle, v) => { const a = [...OK]; a[a.indexOf(cle) + 1] = v; return a; };
+    const cas = [
+      [sans("--corrige_seq"), /corrige_seq/],                       // absent
+      [avec("--corrige_seq", "deux"), /corrige_seq/],               // non numérique
+      [avec("--corrige_seq", "99"), /aucune entrée de seq 99/],     // seq absent du journal
+      [sans("--champ"), /`champ` manquant/],                        // champ absent
+      [avec("--champ", " "), /`champ` manquant/],                   // champ vide
+      [avec("--champ", "seq"), /ne se rectifie pas/],               // identité
+      [avec("--champ", "ts"), /ne se rectifie pas/],
+      [avec("--champ", "type"), /ne se rectifie pas/],
+      [sans("--valeur"), /`valeur` manquante/],                     // la valeur juste n'est pas dite
+      [avec("--cause", "trop court"), /d'au moins 20 caractères/],  // cause courte
+      [sans("--cause"), /d'au moins 20 caractères/],
+    ];
+    for (const [args, motif] of cas) {
+      const r = ecrire(script, "rectification", ...args);
+      att(r.status !== 0 && motif.test(r.stderr || "") && /rien n'est écrit/.test(r.stderr || ""), `${args.join(" ")} : exit ${r.status} ${r.stderr}`);
+      att(nbEntrees(d) === n, `${args.join(" ")} : une entrée a été écrite malgré le refus`);
+    }
+    const essai = ecrire(script, "rectification", "--essai", ...avec("--corrige_seq", "99"));
+    att(essai.status !== 0, "--essai accepte une rectification sans cible");
+  });
+  check("TF-3009 vert — hors run, la rectification d'une entrée du journal hors run s'écrit au même journal, et vise ses seq", () => {
+    const d = mkdtempSync(join(tmpdir(), "ledger-gabarit-")); dossiers.push(d); mkdirSync(join(d, "forge"));
+    const script = join(d, "forge", "ledger.py"); writeFileSync(script, GABARIT, "utf8");
+    ecrire(script, "retour", "--resume", "hors run");
+    const r = ecrire(script, "rectification", "--corrige_seq", "1", "--champ", "resume", "--valeur", "hors run, corrigé", "--cause", "résumé inexact, corrigé après relecture");
+    const l = readFileSync(join(d, "forge", "hors-run.jsonl"), "utf8").trim().split("\n").map((x) => JSON.parse(x));
+    att(r.status === 0 && l.length === 2 && l[1].type === "rectification" && l[1].corrige_seq === 1 && !existsSync(join(d, "forge", "ledger.jsonl")), `exit ${r.status} ${r.stderr} ${JSON.stringify(l)}`);
+  });
+  check("TF-3009 vert — la lecture des retours applique une `rectification` d'un retour comme une `rectification_retour`, et la dit ; sur une entrée qui n'est pas un retour, elle ne touche rien", () => {
+    const r = appliquerRectificationsRetour([{ seq: 1, type: "run_open" }, { seq: 2, type: "retour", ts: "A" }, { seq: 3, type: "constat", ts: "C" },
+      { seq: 4, type: "rectification", corrige_seq: 2, champ: "ts", valeur: "A2", cause: "c" },
+      { seq: 5, type: "rectification", corrige_seq: 3, champ: "ts", valeur: "C2", cause: "d" },
+      { seq: 6, type: "rectification", corrige_seq: "2", champ: "ts", valeur: "Z" }]);
+    att(r.length === 1 && r[0].ts === "A2" && r[0].rectifie.length === 1 && r[0].rectifie[0].ancienne === "A", JSON.stringify(r));
+  });
+
+  // ---- TF-2994 (ledger seq 571 de Produit-82, 01/12/2026) : l'avertissement « remplace sans artefacts_remplaces » à tort ------------------------
+  // Rouge : l'écrivain d'avant avertissait pour `secret_range --remplace false` (exempté du contrôle, et rien n'est remplacé). Vert : plus d'avertissement pour `secret_range`, quelle que
+  // soit la valeur ; le vrai positif reste : une décision qui remplace D-46 sans artefacts avertit toujours.
+  const SECRET = ["secret_range", "--variable", "ESSAI_CLE", "--fichier", ".env", "--empreinte_sha256", "ab12", "--date", "2026-12-01"];
+  check("TF-2994 rouge — l'écrivain d'avant avertissait à tort pour `secret_range --remplace false` (TF-2994) : le témoin avertit", () => {
+    const mutant = GABARIT.replace('if type_ != "secret_range" and champs.get("remplace") and "artefacts_remplaces" not in champs:', 'if "remplace" in champs and "artefacts_remplaces" not in champs:');
+    att(mutant !== GABARIT, "chirurgie sans effet : le témoin est vide");
+    const { script } = unProduit(mutant);
+    const r = ecrire(script, ...SECRET, "--remplace", "false");
+    att(r.status === 0 && /À PORTER.*remplace sans artefacts_remplaces/.test(r.stderr || ""), `le témoin n'avertit pas : exit ${r.status} ${r.stderr}`);
+  });
+  check("TF-2994 vert — `secret_range --remplace false` et `--remplace true` s'écrivent sans l'avertissement « remplace sans artefacts_remplaces »", () => {
+    const { d, script } = unProduit();
+    for (const v of ["false", "true"]) {
+      const r = ecrire(script, ...SECRET, "--remplace", v);
+      att(r.status === 0 && !/À PORTER/.test(r.stderr || ""), `--remplace ${v} : exit ${r.status} ${r.stderr}`);
+    }
+    att(entrees(d).at(-1).remplace === true && entrees(d).at(-2).remplace === false, "les deux entrées ne portent pas leur booléen");
+  });
+  check("TF-2994 vert — le vrai positif reste : une décision qui remplace D-46 sans artefacts_remplaces avertit toujours", () => {
+    const { script } = unProduit();
+    const r = ecrire(script, "reponse_humain", "--decision", "D-49", "--remplace", "D-46");
+    att(r.status === 0 && /À PORTER.*remplace sans artefacts_remplaces/.test(r.stderr || ""), `exit ${r.status} ${r.stderr}`);
+  });
+
 } catch (e) { fail++; console.error(`  [FAIL] harnais — ${e.message}`); }
 finally { for (const d of dossiers) if (existsSync(d)) rmSync(d, { recursive: true, force: true }); }
 
