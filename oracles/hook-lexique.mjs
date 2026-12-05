@@ -42,6 +42,11 @@ export const LEXIQUE = [
   // Boussole de l'utilisateur (L-02 et L-04, 21/11/2026, references/BOUSSOLE.md) : le détail de sa progression, et sa reprise d'un autre poste.
   { skill: "ou-en-suis-je", motif: /^\s*(?:\/?o[ùu]\s+en\s+(?:suis[- ]?je|j['’]en\s+suis)|r[ée]cup[èe]re[rz]?\s+ma\s+progression)\b/iu, forme: "« où en suis-je ? » / « récupère ma progression »" },
   { skill: "ameliore-un-skill", motif: /^\s*(?:am[ée]liore[rz]?|audite[rz]?|durcis|fiabilise[rz]?|score[rz]?|r[ée]vise[rz]?|optimise[rz]?)\s+(?:ce|le|mon|ton|un|une|cette|la)?\s*skill\b/iu, forme: "« améliore/audite ce skill »" },
+  // Consigne du porteur du 05/12/2026, pour la Factory et tous ses produits : « lorsque je parle du Trio, j'évoque
+  // l'utilisation de Claude, Gemini & Codex pour travailler ensemble sur mes demandes ». Le mot propre, avec sa majuscule,
+  // partout hors code ; en minuscule seulement en tête de message. « un trio d'options », « le trio de tête » ne sont pas
+  // des appels. Secondaire : le Trio dit QUI travaille, il ne retire pas la route d'une consigne (« audit complet avec le Trio »).
+  { skill: "delegue-a-codex-et-gemini", motif: /(?:^\s*\/?[Tt]rio|(?<![\p{L}\p{N}_\-./\\])(?:Trio|TRIO))(?![\p{L}\p{N}_\-/\\]|\.[\p{L}\p{N}])(?!\s+d(?:e|es|u)\b|\s+d['’])/u, forme: "« le Trio » : Claude, Gemini et Codex ensemble", secondaire: true, horsCode: true },
 ];
 
 /**
@@ -584,6 +589,17 @@ if (ESTLE_POINT_D_ENTREE && process.argv.includes("--self-test")) {
     ["le skill `prompt-analyzer-l99` a rendu son rapport", []],
     ["prompt-analyzer-l99 a rendu son rapport", []],
     ["voir ~/.claude/skills/prompt-analyzer-l99/SKILL.md", []],
+    // Consigne du porteur du 05/12/2026 : le Trio appelle delegue-a-codex-et-gemini ; chaque vert a son rouge.
+    ["Fais relire cette note par le Trio", ["delegue-a-codex-et-gemini"]],
+    ["trio : trois maquettes de la page d'accueil", ["delegue-a-codex-et-gemini"]],
+    ["Le Trio conçoit le tableau de bord", ["delegue-a-codex-et-gemini"]],
+    ["Passe la synthèse au Trio.", ["delegue-a-codex-et-gemini"]],
+    ["Lance un audit complet avec le Trio", ["delegue-a-codex-et-gemini"]],
+    ["Propose un trio d'options pour la décision", []],
+    ["Trio d'options à revoir dans la synthèse", []],
+    ["le trio de tête du classement", []],
+    ["la règle `TRIO125` de l'oracle", []],
+    ["voir le fichier notes/Trio.md", []],
   ];
   for (const [msg, attendu] of cas) {
     const obtenu = reconnaitre(msg).map((a) => a.skill);
