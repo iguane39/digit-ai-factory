@@ -1,6 +1,6 @@
 {
  "schema": "pilot/classes@1",
- "version": "1.82.0",
+ "version": "1.83.0",
  "date": "2026-12-05",
  "regle": "Tout retour remis dans un lot daté du 03/09/2026 ou après porte une `classe` prise dans ce référentiel. Une classe est UN DÉFAUT GÉNÉRALISÉ — la règle qui aurait évité le retour — jamais une famille. Une clé absente d'ici refuse le lot à l'ingestion, avec les clés proches ; une clé nouvelle se crée ICI, datée, sourcée, rattachée à sa famille, jamais dans un sidecar.",
  "pourquoi": "Mesure du 03/09/2026 (mandat d'amélioration continue, pas 0) sur les 788 items du registre. Cinquante items déclarent en toutes lettres une récidive (« déjà corrigé », « reproduit », « récidive ») — 6 % du registre, en hausse chaque semaine d'août (1, 11, 15, 19 par semaine). Aucun champ ne permettait de les compter : le mot était dans la prose. Et un classement AUTOMATIQUE par famille de mots-clés a été essayé avant celui-ci : il rendait 94 % de « récidives » sur les grandes familles, 321 items dans plusieurs familles à la fois, 196 dans aucune — inexploitable, parce qu'une famille (« page HTML ») n'est pas un défaut (« polices distantes chargées »). D'où les deux niveaux : la FAMILLE sert à lire, la CLASSE sert à compter. Et d'où l'obligation que le producteur DÉCLARE la classe : personne ne la devine à sa place.",
@@ -4583,6 +4583,42 @@
    "voisines": [
     "agent-sans-borne-de-taille-ni-de-duree"
    ]
+  },
+  {
+   "cle": "geste-prescrit-refuse-par-un-hook",
+   "famille": "hook-ou-gate",
+   "libelle": "Un hook refuse un geste qu'une règle de la Factory prescrit : l'agent ne peut plus faire la vérification que son contrat lui demande. Retour Produit-82 du 05/12/2026 (recherche des fichiers d'environnement d'une copie refusée par le hook fichiers-env).",
+   "creee_le": "2026-12-05",
+   "fondee_par": [
+    "TF-3076"
+   ],
+   "regle": "gabarits/AGENT-CAMPAGNE.md (TF-2619) : la copie se vérifie sans fichier d'environnement, par une recherche qui liste les noms sans lire les contenus",
+   "oracle": "XARGS_SANS_CONTENU d'oracles/hook-fichiers-env.mjs ; recette hook-fichiers-env.test.mjs, cas TF-3076 (pilot 699947a5)",
+   "voisines": []
+  },
+  {
+   "cle": "horloge-relevee-dans-le-mauvais-fuseau",
+   "famille": "horodatage-invente",
+   "libelle": "Une heure relevée dans un fuseau autre que celui qu'elle annonce : sous Git Bash de Windows, TZ=Europe/Paris date rend l'heure UTC sans message, et la restitution l'écrit comme heure de Paris. Retour Produit-82 du 05/12/2026 (2 restitutions fausses d'une heure).",
+   "creee_le": "2026-12-05",
+   "fondee_par": [
+    "TF-3077"
+   ],
+   "regle": "gabarits/RESTITUTION.md, paragraphes S69 et S84 : l'heure se relève par date sans TZ= ou par Get-Date",
+   "oracle": "S84 d'oracles/oracle-synthese.mjs (décalage d'une ou deux heures pleines avec un relevé du tour) ; recette oracle-synthese --self-test, cas 84 (pilot 5c13501d)",
+   "voisines": []
+  },
+  {
+   "cle": "outil-de-lancement-qui-perd-la-sortie",
+   "famille": "contrat-interface-forge",
+   "libelle": "Un outil du pilot qui lance une commande détachée n'en garde pas la sortie : l'agent ne lit plus le verdict de sa recette et la rejoue. Constat de l'agent du lot fd2 du 05/12/2026 (10 fragments de recette sans sortie, 8 minutes perdues).",
+   "creee_le": "2026-12-05",
+   "fondee_par": [
+    "TF-3081"
+   ],
+   "regle": "scripts/processus-par-pid.mjs lancer : la sortie standard et d'erreur de la commande lancée se garde dans un fichier nommé",
+   "oracle": "à outiller par le lot p6 de la campagne du 05/12/2026 (recette de processus-par-pid)",
+   "voisines": []
   }
  ],
  "cliquet_porteur": {

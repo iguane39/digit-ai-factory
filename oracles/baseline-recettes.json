@@ -572,8 +572,8 @@
   "vu_le": "2026-11-06"
  },
  "oracles/lib-garde-arbre-suivi.test.mjs": {
-  "cas": 12,
-  "vu_le": "2026-10-26"
+  "cas": 17,
+  "vu_le": "2026-12-01"
  },
  "oracles/lib-indice-nom.test.mjs": {
   "cas": 6,

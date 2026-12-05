@@ -60,8 +60,12 @@ forme d'exécutable : `uv run python -m <module>`.
 
 ## Déployer en staging (forge-ops — via le pilot, GO humain pour la prod)
 
+Un déploiement part d'un commit nommé, jamais de l'arbre de travail partagé : les travaux non commités d'une autre session n'y partent pas (TF-3007, TF-3013).
+
 ```bash
-node {<ops>}/scripts/ops.mjs plan {cible} {build} --sortie plan.json
+node {<ops>}/scripts/commit-nomme.mjs worktree . --commit {<sha du commit à déployer>} --vers {<dossier propre>} --sortie commit-deploye.json
+node {<ops>}/scripts/commit-nomme.mjs verifier {<dossier propre>} --commit {<sha>}   # exit 1 : arbre modifié, la parade est la ligne au-dessus
+node {<ops>}/scripts/ops.mjs plan {cible} {build} --sortie plan.json   # {build} dans le dossier propre, toute commande se joue depuis lui
 node {<ops>}/oracles/oracle-ops.mjs --plan plan.json   # O-5 PASS exigé
 ```
 
