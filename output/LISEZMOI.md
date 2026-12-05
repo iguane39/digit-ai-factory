@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 795 livrable(s) courant(s), 9 archivé(s), 7 famille(s).
+**État** : 796 livrable(s) courant(s), 9 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -304,6 +304,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Note - Essai des regles i-have-adhd contre nos regles d ecriture - 20261102g.md | 20261102g | 3.9 Ko | `03-etudes/Digit-AI - Note - Essai des regles i-have-adhd contre nos regles d ecriture - 20261102g.md` |
 | Digit-AI - Note - Essai du skill logo-design-skill sur un produit en construction - 20261103b.md | 20261103b | 6.3 Ko | `03-etudes/Digit-AI - Note - Essai du skill logo-design-skill sur un produit en construction - 20261103b.md` |
 | Digit-AI - Note - Essai dur de Fable 5.2 en conseiller de Sonnet 5.5 - 20261130m.md | 20261130m | 6.8 Ko | `03-etudes/Digit-AI - Note - Essai dur de Fable 5.2 en conseiller de Sonnet 5.5 - 20261130m.md` |
+| Digit-AI - Note - Essai Harness2 sur digit-ai-pdf - 20261205b.md | 20261205b | 5.2 Ko | `03-etudes/Digit-AI - Note - Essai Harness2 sur digit-ai-pdf - 20261205b.md` |
 | Digit-AI - Note - Essais d Antigravity en ligne de commande - 20261121f.md | 20261121f | 4.5 Ko | `03-etudes/Digit-AI - Note - Essais d Antigravity en ligne de commande - 20261121f.md` |
 | Digit-AI - Note - Essais de Codex et Gemini en ligne de commande - 20261121e.md | 20261121e | 5.4 Ko | `03-etudes/Digit-AI - Note - Essais de Codex et Gemini en ligne de commande - 20261121e.md` |
 | Digit-AI - Note - Harvey compare a digit-ai-prospection - 20261102q.md | 20261102q | 8.3 Ko | `03-etudes/Digit-AI - Note - Harvey compare a digit-ai-prospection - 20261102q.md` |

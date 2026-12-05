@@ -124,6 +124,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Note - Essai des regles i-have-adhd contre nos regles d ecriture - 20261102g.md` | fichier | 3,9 Ko | Essai — les 10 règles du skill i-have-adhd contre nos règles d'écriture — 20261102g |
 | `Digit-AI - Note - Essai du skill logo-design-skill sur un produit en construction - 20261103b.md` | fichier | 6,3 Ko | Digit-AI - Note : essai du skill logo-design-skill sur un produit en construction |
 | `Digit-AI - Note - Essai dur de Fable 5.2 en conseiller de Sonnet 5.5 - 20261130m.md` | fichier | 6,8 Ko | Note — essai dur de Fable 5.2 en conseiller de Sonnet 5.5 — 20261130m |
+| `Digit-AI - Note - Essai Harness2 sur digit-ai-pdf - 20261205b.md` | fichier | 5,2 Ko | Note — essai Harness² sur `digit-ai-pdf` — 20261205b |
 | `Digit-AI - Note - Essais d Antigravity en ligne de commande - 20261121f.md` | fichier | 4,5 Ko | Essais d'Antigravity en ligne de commande |
 | `Digit-AI - Note - Essais de Codex et Gemini en ligne de commande - 20261121e.md` | fichier | 5,4 Ko | Essais de Codex et Gemini en ligne de commande |
 | `Digit-AI - Note - Harvey compare a digit-ai-prospection - 20261102q.md` | fichier | 8,3 Ko | Note — Harvey comparé à digit-ai-prospection |
@@ -172,4 +173,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md` | fichier | 20,0 Ko | Revue — prompt de tri des sujets TikTok et de skill, passé au crible L99 — 02/11/2026 |
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` | fichier | 9,2 Ko | JSON |
 
-_152 fichier(s), 3 sous-dossier(s)_
+_153 fichier(s), 3 sous-dossier(s)_
