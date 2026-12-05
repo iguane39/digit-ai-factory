@@ -1314,6 +1314,79 @@ try {
     });
   }
 
+  // ==== TF-2831 (RP-224 de digit-ai-marketing, 22/11/2026) : une demande par renvoi se lit avec le fichier qu'elle cite ====
+  // Le fait : demande.txt ne portait que « exécute le prompt : <chemin> » ; le relecteur a rendu « sert » (confiance faible) sur un livrable que le porteur a rejeté en entier.
+  {
+    const DEMANDE_REELLE = "CONTENU-DU-PROMPT-CITE : tous les titres de la page, jamais un seul";
+    const PROMPT = join(T, "Digit-AI - Prompt - Page d'accueil - 20261122a.md");
+    writeFileSync(PROMPT, `# Prompt\n\n${DEMANDE_REELLE}\n`);
+    const PROMPT_REL = join(PROJET, "prompt-relatif.md");
+    writeFileSync(PROMPT_REL, "CONTENU-DU-PROMPT-RELATIF-A-LIRE\n");
+    const transcription = (nom, message) => {
+      const f = join(T, `renvoi-${nom}.jsonl`);
+      writeFileSync(f, [humain(message), assistant([texte("Je m'y mets.")]), assistant([texte("Fait.")])].join("\n") + "\n");
+      return f;
+    };
+    const preparer = (nom, message) => {
+      const d = join(T, `s-renvoi-${nom}`);
+      const r = executer(["--preparer", "fin-de-tour", "--transcript", transcription(nom, message), "--sortie", d], {}, new Date("2026-11-22T12:00:00Z"), CTX);
+      return { r, demande: existsSync(join(d, "demande.txt")) ? readFileSync(join(d, "demande.txt"), "utf8") : "" };
+    };
+    check("rouge → vert (TF-2831) — « exécute le prompt : <fichier> » : le fichier cité (nom à espaces) est recopié mot pour mot dans demande.txt, sous le message, et la sortie le dit", () => {
+      const { r, demande } = preparer("absolu", `exécute le prompt : ${PROMPT}`);
+      egal(r.code, 0, `exit : ${r.sortie.slice(0, 300)}`);
+      if (!demande.includes(`1. « exécute le prompt : ${PROMPT} »`)) throw new Error(`le message n'est plus cité mot pour mot : ${demande.slice(0, 300)}`);
+      if (!demande.includes(DEMANDE_REELLE)) throw new Error(`le contenu du prompt cité n'est pas dans demande.txt : ${demande.slice(0, 500)}`);
+      if (demande.indexOf(DEMANDE_REELLE) < demande.indexOf("1. « exécute")) throw new Error("le fichier cité doit venir sous le message qui le cite");
+      if (!/demande par renvoi \(TF-2831\) : 1 fichier\(s\) cité\(s\)/.test(r.sortie)) throw new Error(`la sortie ne dit pas le renvoi : ${r.sortie.slice(0, 400)}`);
+    });
+    check("vert (TF-2831) — un chemin relatif se lit depuis le dossier du projet ; un fichier absent se DIT dans demande.txt au lieu de se taire", () => {
+      const rel = preparer("relatif", "joue la consigne : prompt-relatif.md");
+      if (!rel.demande.includes("CONTENU-DU-PROMPT-RELATIF-A-LIRE")) throw new Error(`chemin relatif non lu : ${rel.demande.slice(0, 400)}`);
+      const absent = preparer("absent", "applique le mandat : introuvable-du-tout.md");
+      if (!/Fichier cité par le message 1/.test(absent.demande) || !/absent du disque/.test(absent.demande)) throw new Error(`le fichier absent n'est pas dit : ${absent.demande.slice(0, 400)}`);
+    });
+    check("vert (TF-2831) — un message sans renvoi, ou une phrase qui parle d'un prompt sans le désigner par « : <fichier> », ne cite aucun fichier", () => {
+      for (const [nom, m] of [["sans", "Corrige les listes de la page."], ["parle", "le prompt de la semaine dernière était trop long : à revoir"]]) {
+        const { r, demande } = preparer(nom, m);
+        egal(r.code, 0, `exit (${nom})`);
+        if (/Fichier cité par le message/.test(demande) || /demande par renvoi/.test(r.sortie)) throw new Error(`un fichier est cité sans renvoi (${nom}) : ${demande.slice(0, 300)}`);
+      }
+    });
+  }
+  // ==== TF-3008 (RP-112 de Produit-82, 01/12/2026) : le gabarit d'une consigne d'agent, pré-rempli ====
+  // Le fait : 2 consignes d'agents sans les rubriques de TF-2663 ni relecture d'intention jouée. Le gabarit remplit ce que la machine relève (arbre, dossier, départ, commit)
+  // et marque le reste ; `--preparer consigne` refuse un marqueur resté, puis accepte la consigne complétée.
+  {
+    const GAB = join(T, "gabarit-consigne.md");
+    const jouerGabarit = (extra) => executer(["--gabarit-consigne", "--lot", "p9z", "--arbre", RACINE, "--sortie", GAB, ...extra], {}, new Date("2026-12-05T10:00:00Z"), CTX);
+    const preparerConsigne = (nom) => executer(["--preparer", "consigne", "--fichier", GAB, "--transcript", TRANSCRIPT, "--sortie", join(T, `s-gab-${nom}`)], {}, new Date(), CTX);
+    check("rouge → vert (TF-3008) — le gabarit pré-remplit dossier, départ et commit ; le marqueur resté est REFUSÉ par --preparer consigne ; la consigne complétée passe", () => {
+      const g = jouerGabarit(["--modele", "opus"]);
+      egal(g.code, 0, `exit : ${g.sortie.slice(0, 300)}`);
+      const texte = readFileSync(GAB, "utf8");
+      const depart = spawnSync("git", ["-C", RACINE, "log", "-1", "--format=%h"], { encoding: "utf8" }).stdout.trim();
+      if (!texte.includes(`départ ${depart}`) || !/[\\/]agent-p9z\\/.test(texte) || !texte.includes(`Arbre : ${RACINE}`)) throw new Error(`rubriques non pré-remplies : ${texte.slice(0, 600)}`);
+      if (!/Raison de l'affectation à Opus : <à écrire/.test(texte)) throw new Error("la raison de l'affectation à Opus n'est pas marquée à écrire");
+      if (!/--preparer consigne --fichier/.test(g.sortie)) throw new Error("la sortie ne nomme pas la relecture à jouer avant le lancement");
+      const r = preparerConsigne("marqueur");
+      egal(r.code, 1, "un marqueur resté doit être refusé");
+      if (!/gabarit-non-rempli/.test(r.sortie)) throw new Error(`le refus ne nomme pas « gabarit-non-rempli » : ${r.sortie.slice(0, 400)}`);
+      writeFileSync(GAB, texte.replace(/<à écrire : complexité[^>]*>/, "complexité manifeste : 3 fichiers couplés et un oracle à fixture double").replace(/<à écrire : sujets[^>]*>/, "Corriger les trois sujets du lot, recette ciblée."));
+      const ok = preparerConsigne("complete");
+      egal(ok.code, 0, `la consigne complétée doit passer : ${ok.sortie.slice(0, 500)}`);
+    });
+    check("vert (TF-3008) — sans --modele fort, aucune raison d'affectation n'est exigée ; --lot ou --arbre invalide rend 2 sans rien écrire ; --lot hors du mode gabarit rend 2", () => {
+      const g = jouerGabarit([]);
+      egal(g.code, 0, `exit : ${g.sortie.slice(0, 300)}`);
+      if (/Raison de l'affectation/.test(readFileSync(GAB, "utf8"))) throw new Error("une raison d'affectation est marquée sans modèle fort");
+      rmSync(GAB, { force: true });
+      egal(executer(["--gabarit-consigne", "--lot", "a b", "--arbre", RACINE, "--sortie", GAB], {}, new Date(), CTX).code, 2, "lot invalide");
+      egal(executer(["--gabarit-consigne", "--lot", "p9z", "--arbre", join(T, "inexistant"), "--sortie", GAB], {}, new Date(), CTX).code, 2, "arbre introuvable");
+      egal(existsSync(GAB), false, "un refus a écrit le gabarit");
+      egal(executer(["--lot", "p9z", "--releve"], {}, new Date(), CTX).code, 2, "--lot hors du mode gabarit");
+    });
+  }
   check("borne — le registre du pilot n'a pas été touché par la recette", () => {
     const pilote = join(RACINE, "todo", "relectures-intention.jsonl");
     if (existsSync(pilote) && /RI-20261018-0[12]"/.test(readFileSync(pilote, "utf8")) && /"session":"sess-1"/.test(readFileSync(pilote, "utf8"))) throw new Error("la recette a écrit au registre du pilot");

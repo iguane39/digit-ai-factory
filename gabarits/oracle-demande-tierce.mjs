@@ -71,7 +71,7 @@ export const EXCLUS = [
   { cle: "adresse-abregee", libelle: "adresse abrégée (écrire l'adresse complète)", re: /(?<![\w./-])-(prd|hpr|dev)\b/i },
   { cle: "etage", libelle: "« étage » (écrire « étape »)", re: /(?<![\p{L}])étages?(?![\p{L}])/iu },
   { cle: "renvoi-message", libelle: "renvoi à un message précédent (redonner les gestes exacts)",
-    re: /\b(?:relance|demande|message)\s+(?:de|du)\s+\d{1,2}h\d{2}\b|\b(?:demandée?s?|envoyée?s?|publiée?s?|prévue?s?)\s+(?:à|le)\s+\d{1,2}h\d{2}\b|\bcomme (?:demandé|indiqué|prévu|convenu)\b|\b(?:message|mail|courriel) précédent\b/i },
+    re: /\b(?:relance|demande|message)\s+(?:de|du)\s+\d{1,2}h\d{2}\b|\b(?:demandée?s?|envoyée?s?|publiée?s?|prévue?s?)\s+(?:à|le)\s+\d{1,2}h\d{2}\b|\bcomme (?:demandé|indiqué|prévu|convenu)(?![\p{L}\p{N}])|\b(?:message|mail|courriel) précédent\b/iu },
 ];
 
 const norm = (t) => t.replace(/\s+/g, " ");

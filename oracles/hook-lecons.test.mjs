@@ -120,6 +120,9 @@ try {
     [agent("Campagne A-2 et A-3 : agent 5 du pilot", "Task"), "L-006", "lancement d'agent par l'outil Task"],
     [agent("Vérifier la relecture d'intention de la consigne"), "L-006", "description qui CONTIENT « relecture d'intention » sans la commencer : ce n'est pas une relecture"],
     [agent(""), "L-006", "lancement d'agent sans description : servi, l'agent est un agent"],
+    [ecrit("C:/dev/produit/output/Support DA - indice e.md", "x\n"), "L-008", "Write d'un support de comité (TF-2806 : état d'environnement jamais mesuré sur la cible)"],
+    [ecrit("C:/dev/produit/forge/build-deck.py", "x\n"), "L-009", "Write du script qui construit le deck (TF-2804, TF-2805, TF-2833 : codes, total, annexe)"],
+    [{ tool_name: "Edit", tool_input: { file_path: "C:/dev/produit/supports/da/diapo-4.md", old_string: "a", new_string: "b" } }, "L-010", "Edit d'une diapositive (TF-2876, TF-2877 : échéance sans cause)"],
   ];
   for (const [entree, attendue, nom] of ROUGES) {
     check(`rouge — ${nom} : ${attendue} servie, citée comme donnée, exit 0`, () => {
@@ -130,6 +133,13 @@ try {
       if (!/solution préférée : /.test(r.contexte)) throw new Error("solution préférée absente");
     });
   }
+  check("vert — un fichier de code ou de documentation qui ne nomme pas de support ne sert ni L-008, ni L-009, ni L-010 (TF-2804 à TF-2877)", () => {
+    for (const chemin of ["C:/dev/produit/src/app.mjs", "C:/dev/produit/docs/ACTIONS-HUMAINES.md", "C:/dev/produit/output/Rapport - audit - 20261123a.md", "C:/dev/produit/infra/README.md"]) {
+      const r = jouer(ecrit(chemin, "x\n"), rp);
+      const servies = lecons(r.contexte).filter((id) => ["L-008", "L-009", "L-010"].includes(id));
+      if (servies.length) throw new Error(`${chemin} sert ${servies.join(", ")}`);
+    }
+  });
   check("rouge — chaque leçon de la table réelle tient sous 600 caractères, même en avertissement", () => {
     const trop = TABLE.lecons.flatMap((l) => [texteLecon(l), texteLecon(l, { avertissement: true })]).filter((t) => t.length > PLAFOND_LECON);
     if (trop.length) throw new Error(`${trop.length} texte(s) au-delà de ${PLAFOND_LECON} : ${trop[0].slice(0, 80)}`);

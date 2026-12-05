@@ -568,3 +568,5 @@ ni Docker.
   fournisseurs quand le fichier d'environnement porte leurs clés ; l'agent a fait 12 appels payants avant de masquer les clés.
 
 Une consigne qui n'est pas une délégation d'écriture (consigne commune d'une campagne relue une fois, agent en lecture seule) se relit avec `--sans-rubriques "<motif>"` ; le motif s'écrit dans la sortie du contrôle.
+
+Le squelette d'une telle consigne s'écrit par `node scripts\relecture-intention.mjs --gabarit-consigne --lot <lot> --arbre <copie> [--modele opus] --sortie <consigne.md>` (TF-3008, 05/12/2026) : l'arbre, le dossier temporaire `agent-<lot>\`, le départ et le commit porteur sont relevés par la machine, la raison de l'affectation à Opus et la mission restent marquées « à écrire » entre chevrons, et `--preparer consigne` refuse la consigne qui en garde un. Le fait : le 01/12/2026, 2 consignes d'agents partaient sans les rubriques ci-dessus et sans relecture d'intention, que le hook ne signale qu'en alerte.

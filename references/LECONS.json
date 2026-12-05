@@ -1,7 +1,7 @@
 {
   "schema": "lecons@1",
-  "version": "1.4.0",
-  "date": "2026-11-14",
+  "version": "1.5.0",
+  "date": "2026-12-05",
   "_commentaire": "Table des leçons génériques du pilot (TF-2150, décision humaine D-172 (a) du 04/11/2026, étude « Apprentissage des erreurs par les produits et la Factory » 20261104b, option O2). Lue au moment du geste par oracles/hook-lecons.mjs (PreToolUse sur Bash, PowerShell, Write, Edit, MultiEdit, Agent et Task ; `declencheur.sur` vaut `commande`, `chemin` ou `agent`, ce dernier jugeant la description d'un lancement d'agent, TF-1947), au pilot et chez chaque produit par `forge/hooks/factory.mjs lecons` ; rien n'est chargé à l'ouverture. Une leçon générique entre ici après décision au registre, avec une preuve qui se vérifie : le hook la revérifie avant chaque rappel et tait la leçon dont la preuve ne se vérifie plus. Jugée par `node scripts/lecons.mjs --verifier` ; passée de `rappel` à `barriere` par `--appliquer` quand elle récidive après son rappel (BOUCLE-AMELIORATION.md, section T1). Champs facultatifs : `declencheur.chaines` (`retirees` par défaut, `interpretees`, `gardees` : ce que le motif voit d'une commande, voir l'en-tête du hook), `barriere_le` et `motif_barriere` (écrits par --appliquer), `mesure` (calibrage du motif sur les gestes réels des transcriptions du poste).",
   "lecons": [
     {
@@ -325,6 +325,125 @@
         "echantillon_relu": 29,
         "faux_positifs_vus": 0,
         "note": "rejoué le 15/11/2026 par `node scripts/lecons.mjs --mesurer L-007`, après la correction du motif de ba842e1d (TF-2570), sur 904 transcriptions des profils du poste (sous-agents compris, un geste compté une fois par identifiant de tool_use) : 27 334 gestes Bash ou PowerShell jugés, 29 refusés par le motif, soit 0,106 % (Bash 29 sur 26 781, PowerShell 0 sur 553), les 29 relus un à un. Les 29 sont la forme visée : un contrôle (`node <oracle>.mjs`, `*.test.mjs`, `--self-test`, `check_markdown.py`) puis `git commit` ou `git push` dans la même commande, dont un `cp` d'un lot au sas ; aucun faux positif. Le motif d'avant ba842e1d rejoué sur les mêmes transcriptions en refusait 32, soit 3 de plus : les 3 faux positifs du 14/11/2026 (`git add … gabarits/ledger.py … ledger.test.mjs && git commit`, deux fois, et un `git add … forge/ledger.py … forge/retours/oracle-lot.mjs … && git commit`, où le motif lisait le `py` de fin de `ledger.py` comme l'interpréteur `py`) ; aucun des 3 n'est plus refusé. Non mesuré : le verdict des 29 contrôles (PASS ou FAIL) ; la barrière les refuse tous, par décision du 10/11/2026, puisque le verdict ne se lit qu'après."
+      }
+    },
+    {
+      "id": "L-008",
+      "classe": "verification-sur-substitut-non-representatif",
+      "symptome": "Un support de comité affirme l'état d'un environnement ou d'une branche d'après la documentation du dépôt (un fichier d'actions restées « à créer »), sans mesure sur la cible : le 23/11/2026, un support de Design Authority a écrit sur trois diapositives qu'une branche de qualification n'existait pas, alors qu'elle existait et qu'un run de déploiement l'avait servie le 10/11",
+      "declencheur": {
+        "outils": [
+          "Write",
+          "Edit",
+          "MultiEdit"
+        ],
+        "sur": "chemin",
+        "motif": "(?:^|/)(?![^/]*(?:RESTITUTION|Revue|Prompt|FICHE|Synth[eè]se|[EÉ]tude)[^/]*$)(?:[^/]*(?:[Ss]upport|[Dd]eck|[Dd]iapo|[Ss]lides?|[Pp]r[ée]sentation)[^/]*\\.(?:pptx|md|html|mjs|js|py)|(?:[Ss]upports?|[Dd]ecks?)/[^/]+\\.(?:pptx|md|html|mjs|js|py))$"
+      },
+      "solutions": [
+        {
+          "texte": "mesurer l'état sur la cible avant de l'écrire (`git ls-remote` pour une branche, l'API du service d'intégration pour un déploiement), citer la commande et sa date dans la note de la diapositive ; la documentation du dépôt ne vaut que comme hypothèse déclarée",
+          "condition": "tout état d'environnement, de branche ou de déploiement affiché dans un support",
+          "preferee": true
+        },
+        {
+          "texte": "écrire « non vérifié sur la cible » avec la source de l'affirmation, à la place d'un fait",
+          "condition": "cible inaccessible à la session",
+          "preferee": false
+        }
+      ],
+      "preuve": {
+        "type": "registre",
+        "id": "TF-2806"
+      },
+      "portee": "generique",
+      "statut": "rappel",
+      "revue_le": "2027-01-05",
+      "source": "TF-2806 (retour du 23/11/2026 d'un produit à projet commun : état d'environnement repris de docs/ACTIONS-HUMAINES.md et infra/README.md sans git ls-remote ni API de l'intégration continue, relevé par le porteur ; trois diapositives à corriger)",
+      "mesure": {
+        "le": "2026-12-05",
+        "periode": "2026-10-13 au 2026-12-05",
+        "gestes_juges": 24518,
+        "gestes_rappeles": 29,
+        "echantillon_relu": 20,
+        "faux_positifs_vus": 0,
+        "note": "mesure du 05/12/2026 par `node scripts/lecons.mjs --mesurer L-008` (le motif est le même pour L-008, L-009 et L-010), sur 1 517 transcriptions des profils du poste (sous-agents compris) : 24 518 gestes d'écriture jugés, 29 rappelés par le motif, soit 0,12 % (Edit 19 sur 15 133, Write 10 sur 9 385), les 20 de l'échantillon affiché relus un à un. Les 20 sont la forme visée : un script qui construit un deck (build-slides.mjs, comparer-decks.py, accessibilite-deck.py), le contrôle d'une présentation, ou un support de formation ; aucun faux positif dans l'échantillon. Un premier motif sans exclusion rappelait 74 gestes sur 24 459, dont des restitutions, revues de prompt et fiches de conception dont le nom contient « présentation » : l'exclusion des noms RESTITUTION, Revue, Prompt, FICHE, Synthèse et Étude les écarte. Non mesuré : les 9 gestes rappelés hors de l'échantillon affiché."
+      }
+    },
+    {
+      "id": "L-009",
+      "classe": "decision-ecrite-dans-le-vocabulaire-de-l-auteur",
+      "symptome": "Un support de comité se lit de travers quand l'auteur écrit pour lui-même : trois familles de codes au même préfixe (domaines D01, environnement D1 et décisions D1 à D4) lues comme les quatre décisions de la séance (TF-2804) ; un détail placé sous un total qui n'en est pas la décomposition (28 actions bloquantes ouvertes dont 8 urgentes, puis « les trois constats bloquants de l'audit » dont un clos, TF-2805) ; une annexe qui décrit le mécanisme sans dire ce que montre le rapport ni pour qui (TF-2833). Trois reprises chez le même produit le 23/11/2026, relevées par le porteur",
+      "declencheur": {
+        "outils": [
+          "Write",
+          "Edit",
+          "MultiEdit"
+        ],
+        "sur": "chemin",
+        "motif": "(?:^|/)(?![^/]*(?:RESTITUTION|Revue|Prompt|FICHE|Synth[eè]se|[EÉ]tude)[^/]*$)(?:[^/]*(?:[Ss]upport|[Dd]eck|[Dd]iapo|[Ss]lides?|[Pp]r[ée]sentation)[^/]*\\.(?:pptx|md|html|mjs|js|py)|(?:[Ss]upports?|[Dd]ecks?)/[^/]+\\.(?:pptx|md|html|mjs|js|py))$"
+      },
+      "solutions": [
+        {
+          "texte": "relire chaque diapositive en lecteur du comité avant de la rendre : un préfixe, une famille de codes (le reste en clair) ; sous un total, dire le niveau du détail (« sur les 28, 3 sont des constats de l'audit ») ou retirer le détail ; une annexe technique ouvre par ce que le lecteur y voit et pour qui, puis le mécanisme",
+          "condition": "support écrit pour un comité ou un lecteur qui n'a pas vécu le travail",
+          "preferee": true
+        }
+      ],
+      "preuve": {
+        "type": "registre",
+        "id": "TF-2804"
+      },
+      "portee": "generique",
+      "statut": "rappel",
+      "revue_le": "2027-01-05",
+      "source": "TF-2804, TF-2805 et TF-2833 (retours des 23/11/2026 d'un produit à projet commun : support de Design Authority, indices e et suivants) ; la règle d'architecture de TF-2832 (place d'une passerelle d'API) ne vaut que pour ce client et n'entre pas ici",
+      "mesure": {
+        "le": "2026-12-05",
+        "periode": "2026-10-13 au 2026-12-05",
+        "gestes_juges": 24518,
+        "gestes_rappeles": 29,
+        "echantillon_relu": 20,
+        "faux_positifs_vus": 0,
+        "note": "mesure du 05/12/2026 par `node scripts/lecons.mjs --mesurer L-008` (le motif est le même pour L-008, L-009 et L-010), sur 1 517 transcriptions des profils du poste (sous-agents compris) : 24 518 gestes d'écriture jugés, 29 rappelés par le motif, soit 0,12 % (Edit 19 sur 15 133, Write 10 sur 9 385), les 20 de l'échantillon affiché relus un à un. Les 20 sont la forme visée : un script qui construit un deck (build-slides.mjs, comparer-decks.py, accessibilite-deck.py), le contrôle d'une présentation, ou un support de formation ; aucun faux positif dans l'échantillon. Un premier motif sans exclusion rappelait 74 gestes sur 24 459, dont des restitutions, revues de prompt et fiches de conception dont le nom contient « présentation » : l'exclusion des noms RESTITUTION, Revue, Prompt, FICHE, Synthèse et Étude les écarte. Non mesuré : les 9 gestes rappelés hors de l'échantillon affiché."
+      }
+    },
+    {
+      "id": "L-010",
+      "classe": "recommandation-contre-une-decision-mesuree-non-lue",
+      "symptome": "Un support affiche une échéance sans sa cause (fin décembre 2026, jours restants et quatre impératifs, sans dire pourquoi, TF-2876 : l'oracle du support rendait PASS, il ne juge que la présence des faits), puis une cause déduite du dépôt est présentée comme la raison principale alors que le porteur en donne une autre, la réinternalisation de l'application (TF-2877) : deux reprises de la même diapositive le 23/11/2026",
+      "declencheur": {
+        "outils": [
+          "Write",
+          "Edit",
+          "MultiEdit"
+        ],
+        "sur": "chemin",
+        "motif": "(?:^|/)(?![^/]*(?:RESTITUTION|Revue|Prompt|FICHE|Synth[eè]se|[EÉ]tude)[^/]*$)(?:[^/]*(?:[Ss]upport|[Dd]eck|[Dd]iapo|[Ss]lides?|[Pp]r[ée]sentation)[^/]*\\.(?:pptx|md|html|mjs|js|py)|(?:[Ss]upports?|[Dd]ecks?)/[^/]+\\.(?:pptx|md|html|mjs|js|py))$"
+      },
+      "solutions": [
+        {
+          "texte": "une échéance affichée porte sa cause, ou dit qu'elle est inconnue ; une raison qui engage le porteur et n'est écrite nulle part se demande AVANT de construire la diapositive ; une cause déduite d'un dépôt se présente comme un facteur, jamais comme la raison principale",
+          "condition": "diapositive « Pourquoi » ou toute échéance affichée dans un support",
+          "preferee": true
+        }
+      ],
+      "preuve": {
+        "type": "registre",
+        "id": "TF-2876"
+      },
+      "portee": "generique",
+      "statut": "rappel",
+      "revue_le": "2027-01-05",
+      "source": "TF-2876 et TF-2877 (retours du 23/11/2026 d'un autre produit à projet commun : support DA, diapositive 4, indices c, d et e) ; la règle mécanisable (une échéance affichée porte sa cause) attend l'oracle des supports de ce produit",
+      "mesure": {
+        "le": "2026-12-05",
+        "periode": "2026-10-13 au 2026-12-05",
+        "gestes_juges": 24518,
+        "gestes_rappeles": 29,
+        "echantillon_relu": 20,
+        "faux_positifs_vus": 0,
+        "note": "mesure du 05/12/2026 par `node scripts/lecons.mjs --mesurer L-008` (le motif est le même pour L-008, L-009 et L-010), sur 1 517 transcriptions des profils du poste (sous-agents compris) : 24 518 gestes d'écriture jugés, 29 rappelés par le motif, soit 0,12 % (Edit 19 sur 15 133, Write 10 sur 9 385), les 20 de l'échantillon affiché relus un à un. Les 20 sont la forme visée : un script qui construit un deck (build-slides.mjs, comparer-decks.py, accessibilite-deck.py), le contrôle d'une présentation, ou un support de formation ; aucun faux positif dans l'échantillon. Un premier motif sans exclusion rappelait 74 gestes sur 24 459, dont des restitutions, revues de prompt et fiches de conception dont le nom contient « présentation » : l'exclusion des noms RESTITUTION, Revue, Prompt, FICHE, Synthèse et Étude les écarte. Non mesuré : les 9 gestes rappelés hors de l'échantillon affiché."
       }
     }
   ]

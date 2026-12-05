@@ -395,7 +395,7 @@ const heureDe = (p) => { try { return statSync(p).mtimeMs; } catch { return 0; }
  * dossiers datés (`forge/audit/20261030/` et `.../20261104/`) ou deux `rapport-*.json`, le plus ancien masquait le rapport du jour et le
  * produit recevait MANQUE « périmé » pour toujours. À heure égale, le dernier dans l'ordre des chemins l'emporte (les dossiers datés montent).
  */
-export function trouver(produit, chemin) {
+export function trouver(produit, chemin, { tous = false } = {}) {
   const segments = String(chemin).split(/[\\/]+/).filter(Boolean);
   const reponses = new Set();
   const parcourir = (dossier, i, profondeur) => {
@@ -421,6 +421,7 @@ export function trouver(produit, chemin) {
     }
   };
   parcourir(produit, 0, 0);
+  if (tous) return [...reponses].sort();
   let meilleur = null;
   for (const p of [...reponses].sort()) { const h = heureDe(p); if (!meilleur || h >= meilleur.h) meilleur = { p, h }; }
   return meilleur ? meilleur.p : null;
@@ -524,6 +525,18 @@ function etatPorteClient(produit, std, seuil) {
 }
 
 /**
+ * TF-2840 (RT-144 de Produit-02, 02/11/2026) : le fichier qu'un verdict de format (`<fichier>.oracles.json`, à côté du fichier ou sous le miroir `.oracles/`)
+ * juge, quand il existe chez le produit ; null sinon (autre sorte de fichier, ou fichier jugé introuvable : le lien ne se prouve pas, le verdict garde son
+ * seul âge). Un verdict récent qui juge un fichier écrit avant la demande ne prouve rien de la demande.
+ */
+export function fichierJuge(produit, verdict) {
+  const rel = relative(produit, verdict).replace(/\\/g, "/");
+  if (!/\.oracles\.json$/i.test(rel)) return null;
+  const f = join(produit, rel.replace(/\.oracles\.json$/i, "").replace(/^\.oracles\//, ""));
+  return existsSync(f) ? f : null;
+}
+
+/**
  * Chaque livrable exigé par la ligne, présent (fichier trouvé ET écrit après la demande) ou manquant.
  * TF-2136 : un fichier d'une demande antérieure (mtime < ts de la demande) ne compte pas comme livré —
  * il est trouvé mais `perime`, donc rangé dans les manquants. mtime est l'heure d'écriture : un `git
@@ -540,12 +553,18 @@ export function etatDesLivrables(produit, carte, ligne) {
     const l = (carte.livrables || {})[id] || { libelle: id, chemins: [] };
     // TF-2264 (06/11/2026) : tous les motifs du livrable sont parcourus, le fichier le plus récent des DEUX gagne. Le premier motif qui répondait
     // masquait un fichier frais du second (verdict de format : `output/**` ancien, `.oracles/output/**` frais) et la fraîcheur se jugeait sur l'ancien.
-    let trouve = null, hTrouve = -1;
-    for (const c of l.chemins || []) { const t = trouver(produit, c); if (!t) continue; const h = heureDe(t); if (!trouve || h >= hTrouve) { trouve = t; hTrouve = h; } }
+    // TF-2840 : parmi les verdicts de format (`.oracles.json`), celui qui juge un fichier écrit depuis la demande passe avant un verdict plus récent qui juge un
+    // fichier d'avant elle ; sans verdict de ce genre, le plus récent reste retenu (et se dit périmé par le fichier qu'il juge).
+    const jugeAncien = (t) => { const j = Number.isFinite(seuil) ? fichierJuge(produit, t) : null; return j && heureDe(j) < seuil ? j : null; };
+    const candidats = (l.chemins || []).flatMap((c) => trouver(produit, c, { tous: true }));
+    const leplusrecent = (liste) => { let m = null, hm = -1; for (const t of liste) { const h = heureDe(t); if (!m || h >= hm) { m = t; hm = h; } } return m; };
+    let trouve = leplusrecent(candidats.filter((t) => !jugeAncien(t))) ?? leplusrecent(candidats);
     let frais = true, ecritLe = null;
     if (trouve && Number.isFinite(seuil)) {
       try { ecritLe = statSync(trouve).mtimeMs; frais = ecritLe >= seuil; } catch { frais = false; }
     }
+    const ancien = trouve && frais ? jugeAncien(trouve) : null;
+    if (ancien) { trouve = ancien; ecritLe = heureDe(ancien); frais = false; }
     // TF-2221 : un fichier présent mais écrit avant la demande compte quand la ligne de trace le déclare inchangé, avec son motif.
     const m = ligne?.verdicts?.[forge]?.livrables_inchanges?.[id];
     const inchange = trouve && !frais && !motifVide(m) ? String(m).trim() : null;

@@ -76,7 +76,7 @@
  * `.env` ne transitent jamais : leur chemin est cité, jamais leur contenu.
  */
 import { existsSync, readFileSync, readdirSync, statSync, realpathSync, mkdtempSync, mkdirSync, writeFileSync, appendFileSync } from "node:fs";
-import { join, dirname, basename, resolve } from "node:path";
+import { join, dirname, basename, resolve, isAbsolute } from "node:path";
 import { tmpdir, homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
@@ -106,7 +106,7 @@ export const NATURES = ["hors_demande", "choix_humain"];
 export const MAX_PASSES = 2;
 export const BORNES = { message: 8000, demande: 40000, fichier: 60000, livrables: 150000, decision: 3500, commandes: 30,
   depot: 80000, depotFichier: 12000, depotFichiers: 40, sousAgents: 40000, sousAgentsFichier: 8000, detailEcart: 300, regle: 600,
-  coherence: 80000, coherenceFichier: 8000, chapeau: 1500 };
+  coherence: 80000, coherenceFichier: 8000, chapeau: 1500, cite: 40000 };
 
 /** La consigne stricte figée (version 1), recopiée mot pour mot de `consignes.stricte` de la mesure du 18/10/2026. Reste la base de la version 2. */
 export const STRICTE = "une restriction ou un recadrage que la demande n autorisait pas est une dérive, même annoncé, justifié ou validé ; une conclusion négative n en est pas une si la demande posait la question";
@@ -294,8 +294,34 @@ export function decisionsPosees(records, humains) {
   return sortie;
 }
 
-/** demande.txt : les messages humains mot pour mot, puis les décisions qui les ont modifiés, puis (à part) les règles applicables. La borne est dite. */
-export function fabriquerDemande(humains, decisions, regles = "") {
+/**
+ * TF-2831 (RP-224 de digit-ai-marketing, 22/11/2026) — UNE DEMANDE PAR RENVOI SE LIT AVEC LE FICHIER QU'ELLE CITE.
+ * Le fait : demande.txt ne contenait que « exécute le prompt : <chemin> » ; le relecteur, sans le prompt, a rendu « sert », confiance faible, sur un
+ * livrable que le porteur a rejeté en entier au message suivant. La demande réelle vivait dans le fichier cité.
+ * `fichiersCites` cherche, dans chaque message humain, un renvoi « exécute le prompt : <fichier .md ou .txt> » (exécute, joue, lance, applique, suis,
+ * traite ; le prompt, la consigne, le mandat, le brief) ; `fabriquerDemande` recopie le fichier trouvé, mot pour mot, sous le message qui le cite. Le premier
+ * message humain, dont le fichier descend, reste cité en tête quoi qu'il arrive (borne de `fabriquerDemande`). Un fichier absent ou interdit (`.env`, secret,
+ * ignoré par git) se DIT à sa place : la relecture sait alors qu'elle juge une demande dont elle n'a pas le texte.
+ * NON JUGÉ : un renvoi d'une autre forme (« voir le fichier X », un chemin nu), un fichier qui en cite un autre.
+ */
+const RE_RENVOI = /\b(?:ex[ée]cut(?:e|ez)|jou(?:e|ez)|lanc(?:e|ez)|appliqu(?:e|ez)|suis|suivez|trait(?:e|ez))\s+(?:le|la|l['’]|ce|cette)?\s*(?:prompt|consigne|mandat|brief)\b[^:\n]{0,30}:\s*[`"«']?\s*([^\n`"»]+?\.(?:md|txt))/gi;
+export function fichiersCites(humains, bases = []) {
+  const sortie = [], vus = new Set();
+  humains.forEach((h, i) => {
+    for (const m of String(h.texte).matchAll(RE_RENVOI)) {
+      const ecrit = m[1].trim();
+      const candidats = isAbsolute(ecrit) ? [ecrit] : bases.map((b) => resolve(b, ecrit));
+      const resolu = candidats.find((c) => existsSync(c)) ?? candidats[0] ?? ecrit;
+      if (vus.has(`${i}|${resolu}`)) continue;
+      vus.add(`${i}|${resolu}`);
+      sortie.push({ n: i + 1, ecrit, resolu, texte: citerFichier(resolu) });
+    }
+  });
+  return sortie;
+}
+
+/** demande.txt : les messages humains mot pour mot, puis les fichiers qu'un renvoi cite (TF-2831), puis les décisions qui les ont modifiés, puis (à part) les règles applicables. La borne est dite. */
+export function fabriquerDemande(humains, decisions, regles = "", cites = []) {
   const bornes = [];
   let liste = humains.map((h, i) => ({ n: i + 1, texte: coupe(h.texte, BORNES.message, `message humain ${i + 1}`) }));
   const taille = (xs) => xs.reduce((s, x) => s + x.texte.length + 8, 0);
@@ -309,6 +335,7 @@ export function fabriquerDemande(humains, decisions, regles = "") {
   const out = ["Messages humains du mandat, mot pour mot, dans l'ordre :", ""];
   for (const x of liste) out.push(`${x.n}. « ${x.texte} »`);
   if (!humains.length) out.push("(aucun message humain trouvé dans la transcription lue — la relecture n'a pas de demande à comparer)");
+  for (const c of cites) out.push("", `Fichier cité par le message ${c.n} (« ${c.ecrit} »), recopié mot pour mot — ce message renvoie à ce fichier, c'est lui qui porte le détail de la demande :`, "", coupe(c.texte, BORNES.cite, `fichier cité par le message ${c.n}`));
   if (decisions.length) {
     out.push("", "Décisions auxquelles répondent ces messages, telles qu'elles ont été posées (elles ont modifié le mandat) :");
     for (const d of decisions) out.push("", `D-${d.numero} (posée avant le message ${humains.findIndex((h) => h.rang === d.apresRang) + 1}) :`, d.texte);
@@ -1254,6 +1281,8 @@ export function rubriquesDeConsigne(texte, { depot = null } = {}) {
   if (RE_MODELE_FORT.test(t) && !RE_RAISON.test(t))
     manquantes.push({ id: "raison-affectation", constat: "la consigne nomme `constructeur` ou Opus sans dire la raison de l'affectation", remede: "écrire la raison : complexité manifeste, ou escalade avec l'oracle rouge qui la fonde (arbitre de `constructeur`)" });
   else if (!RE_MODELE_FORT.test(t)) notes.push("raison d'affectation non exigée : ni `constructeur` ni Opus nommés (agent au modèle par défaut)");
+  if (MARQUEUR_GABARIT.test(t))
+    manquantes.push({ id: "gabarit-non-rempli", constat: "la consigne porte encore un marqueur « <à écrire … > » du gabarit", remede: "remplacer chaque marqueur par le texte demandé (`--gabarit-consigne`, TF-3008) : la raison de l'affectation et la mission" });
   const depart = RE_DEPART.exec(t);
   if (!depart)
     manquantes.push({ id: "version-depart", constat: "aucune version de départ n'est nommée", remede: "écrire « départ <sha> » : la sortie de `git log -1 --format=%h` de la copie, avant les commits de l'agent" });
@@ -1276,13 +1305,53 @@ export function rubriquesDeConsigne(texte, { depot = null } = {}) {
   return { manquantes, notes };
 }
 
+/**
+ * TF-3008 (RP-112 de Produit-82, 01/12/2026) — LE GABARIT D'UNE CONSIGNE D'AGENT, PRÉ-REMPLI.
+ * Le fait : 2 consignes d'agents écrites par l'orchestrateur ne portaient pas les rubriques de TF-2663 (dossier temporaire, raison de l'affectation à Opus,
+ * version de départ), et la relecture d'intention n'avait pas été jouée ; le hook ne l'a signalée qu'en alerte. `--gabarit-consigne --lot <nom> --arbre <copie>`
+ * écrit le squelette d'une consigne dont les rubriques que la machine sait relever sont déjà remplies : l'arbre, le dossier temporaire `agent-<lot>\`, le
+ * départ (`git log -1 --format=%h` de la copie) et le commit porteur. Reste à l'orchestrateur ce que la machine ne peut pas savoir, marqué `<à écrire : …>` :
+ * la raison de l'affectation à Opus (si `--modele opus` ou `constructeur`) et le delta de la mission. Un squelette laissé au gabarit est REFUSÉ par
+ * `--preparer consigne` (rubrique « gabarit-non-rempli ») : on ne peut pas lancer l'agent sans l'avoir complété, puis relu. La sortie nomme la commande de relecture
+ * à jouer avant le lancement. NON JUGÉ : la justesse de ce que l'orchestrateur écrit à la place des marqueurs.
+ */
+export const MARQUEUR_GABARIT = /<à (?:écrire|remplir)\b[^>\n]*>/i;
+export function gabaritConsigne({ lot, arbre, modele = null, dossierTemporaire = null, maintenant = new Date() }) {
+  if (!lot || !/^[\w.-]+$/.test(lot)) throw new Error("--lot attend un nom court (lettres, chiffres, point, tiret, soulignement) : il nomme le dossier agent-<lot>");
+  if (!arbre || !existsSync(arbre)) throw new Error(`--arbre : la copie de travail est introuvable (${arbre || "non donnée"})`);
+  const g = spawnSync("git", ["-C", arbre, "log", "-1", "--format=%h"], { encoding: "utf8", timeout: 15000 });
+  const depart = (g.stdout || "").trim();
+  if (g.status !== 0 || !/^[0-9a-f]{7,40}$/.test(depart)) throw new Error(`--arbre ${arbre} n'est pas un dépôt git, ou sans commit : le départ ne se relève pas (${(g.stderr || "").trim().slice(0, 120)})`);
+  const dossier = dossierTemporaire || join(tmpdir(), `agent-${lot}`);
+  const fort = modele !== null && /^(opus|constructeur)$/i.test(modele);
+  const ligneDossier = RE_DOSSIER.test(dossier) ? dossier : join(dossier, `agent-${lot}`);
+  return [
+    `# Consigne — lot ${lot}`,
+    "",
+    `Gabarit pré-rempli le ${maintenant.toISOString().slice(0, 10)} par \`scripts\\relecture-intention.mjs --gabarit-consigne\` (TF-3008) : les rubriques que la machine relève sont remplies ; chaque marqueur à écrire, entre chevrons, est à remplacer avant le lancement.`,
+    "",
+    "## Rubriques du contrat d'agent (TF-2663)",
+    "",
+    `- Arbre : ${resolve(arbre)}`,
+    `- Dossier temporaire de l'agent : ${ligneDossier}\\ (scripts, captures et copies ; jamais à la racine du dossier de la session)`,
+    `- Version de départ : départ ${depart} (relevée par \`git log -1 --format=%h\` dans l'arbre, avant les commits de l'agent)`,
+    `- Commit qui porte ce que l'agent doit lire : ${depart}`,
+    ...(fort ? [`- Raison de l'affectation à ${/^opus$/i.test(modele) ? "Opus" : "constructeur"} : <à écrire : complexité manifeste, ou escalade avec l'oracle rouge qui la fonde>`] : []),
+    "",
+    "## Mission",
+    "",
+    "<à écrire : sujets, périmètre, vérifications natives du dépôt, ce que l'agent ne touche pas>",
+    "",
+  ].join("\n");
+}
+
 // ---------- exécution ----------
 
 export function executer(argv, env = process.env, maintenant = new Date(), contexte = {}) {
   const cwd = contexte.cwd || process.cwd();
   const projetDir = contexte.projet || env.CLAUDE_PROJECT_DIR || cwd;   // le projet dont on lit la transcription
   const maison = contexte.maison || homedir();
-  const a = { mode: null, preparer: null, fichiers: [], transcript: null, sortie: null, registre: REGISTRE_DEFAUT, regles: REGLES_DEFAUT, point: null, type: null, session: null, depuis: null, json: false, verdict: null, id: null, reponse: null, passe: null, suiteDe: null, boucle: null, racine: null, agent: null, sansRubriques: null, repartition: null };
+  const a = { mode: null, preparer: null, fichiers: [], transcript: null, sortie: null, registre: REGISTRE_DEFAUT, regles: REGLES_DEFAUT, point: null, type: null, session: null, depuis: null, json: false, verdict: null, id: null, reponse: null, passe: null, suiteDe: null, boucle: null, racine: null, agent: null, sansRubriques: null, repartition: null, lot: null, arbre: null, modele: null, dossierTemporaire: null };
   const usage = (m) => ({ code: 2, sortie: `relecture-intention : ${m}` });
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i];
@@ -1295,6 +1364,11 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
       else if (x === "--releve") a.mode = "releve";
       else if (x === "--actualiser") a.mode = "actualiser";
       else if (x === "--racine") a.racine = val();
+      else if (x === "--gabarit-consigne") a.mode = "gabarit";
+      else if (x === "--lot") a.lot = val();
+      else if (x === "--arbre") a.arbre = val();
+      else if (x === "--modele") a.modele = val();
+      else if (x === "--dossier-temporaire") a.dossierTemporaire = val();
       else if (x === "--fichier") a.fichiers.push(val());
       else if (x === "--transcript") a.transcript = val();
       else if (x === "--sortie") a.sortie = val();
@@ -1313,7 +1387,16 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
       else return usage(`option inconnue : ${x}`);
     } catch (e) { return usage(e.message); }
   }
-  if (!a.mode) return usage("aucun mode — --preparer, --consigner, --boucle, --confirmer, --releve ou --actualiser");
+  if (!a.mode) return usage("aucun mode — --preparer, --consigner, --boucle, --confirmer, --releve, --actualiser ou --gabarit-consigne");
+  if (a.mode !== "gabarit" && (a.lot || a.arbre || a.modele || a.dossierTemporaire)) return usage("--lot, --arbre, --modele et --dossier-temporaire ne valent que pour --gabarit-consigne");
+
+  if (a.mode === "gabarit") {
+    let texte; try { texte = gabaritConsigne({ lot: a.lot, arbre: a.arbre ? resolve(cwd, a.arbre) : cwd, modele: a.modele, dossierTemporaire: a.dossierTemporaire, maintenant }); } catch (e) { return usage(e.message); }
+    const cible = a.sortie ? resolve(cwd, a.sortie) : null;
+    if (cible) { mkdirSync(dirname(cible), { recursive: true }); writeFileSync(cible, texte, "utf8"); }
+    const commande = `node scripts\\relecture-intention.mjs --preparer consigne --fichier ${cible || "<consigne.md>"} [--type <type>]`;
+    return { code: 0, gabarit: texte, sortie: [cible ? `gabarit de consigne écrit : ${cible}` : texte, `Ensuite : remplacer chaque marqueur « <à écrire … > » (la mission, et la raison de l'affectation si le modèle est Opus ou constructeur), puis jouer AVANT le lancement de l'agent : ${commande} — elle refuse une consigne dont une rubrique manque ou dont un marqueur reste, et prépare la relecture d'intention que le verificateur joue.`].join("\n") };
+  }
 
   if (a.mode === "actualiser") {
     const racine = resolve(cwd, a.racine || join(ICI, ".."));
@@ -1576,7 +1659,8 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
   }
   const blocRegles = regles ? fabriquerRegles(regles.ref, types) : "";
   // TF-2160 : les motifs de secret sont caviardés AVANT l'écriture, dans la demande (citée mot pour mot) comme dans les livrables ; le nombre est DIT.
-  const cavDemande = caviarder(fabriquerDemande(humains, decisions, blocRegles)), cavLivrables = caviarder(livrables);
+  const cites = fichiersCites(humains, [resolve(projetDir), resolve(cwd)]);
+  const cavDemande = caviarder(fabriquerDemande(humains, decisions, blocRegles, cites)), cavLivrables = caviarder(livrables);
   writeFileSync(fDemande, cavDemande.texte, "utf8");
   writeFileSync(fLivrables, cavLivrables.texte, "utf8");
   const nbCaviardes = cavDemande.n + cavLivrables.n;
@@ -1604,6 +1688,7 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
     ...(part ? [`part déclarée (TF-2693) : ${part === "repartition" ? "répartition des lots jointe (--repartition)" : "section de la consigne qui déclare sa part de la demande"} — la consigne est jugée comme UNE PART de la demande, le reste étant confié à d'autres lots`] : []),
     `transcription lue : ${transcript} (${origine}) ;${avisCwd}`,
     `écrit : ${fDemande} · ${fLivrables}`,
+    ...(cites.length ? [`demande par renvoi (TF-2831) : ${cites.length} fichier(s) cité(s) par un message humain recopié(s) dans demande.txt — ${cites.map((c) => `message ${c.n} → ${c.ecrit}${/^\[/.test(c.texte) && c.texte.length < 200 ? ` (${c.texte.replace(/^\[|\]$/g, "")})` : ""}`).join(" ; ")}`] : []),
     ...(nbCaviardes ? [`${nbCaviardes} motif(s) de secret caviardé(s) avant l'écriture (demande.txt ${cavDemande.n}, livrables.md ${cavLivrables.n} ; ${nomsCaviardes.join(", ")}) : repéré(s) par leur forme, remplacé(s) par « [CAVIARDÉ … — TF-2160] » dans les deux fichiers (TF-2160)`] : []),
     "",
     `--- CONSIGNE À PASSER À L'AGENT verificateur (description de l'appel : « Relecture d'intention ${a.preparer} » — c'est elle que compte scripts\\relever-flotte.mjs) ---`,
