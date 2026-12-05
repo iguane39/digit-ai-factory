@@ -1284,6 +1284,28 @@ try {
       if (!/rubriques de consigne NON contrôlées/.test(r.sortie) || !/consigne commune relue une fois/.test(r.sortie)) throw new Error(`l'exemption n'est pas dite : ${r.sortie.slice(0, 300)}`);
       egal(jouer("commune-court", "x\n", ["--sans-rubriques", "court"]).r.code, 2, "motif trop court");
     });
+    // TF-2991 (01/12/2026, Produit-82, RT-95) : une consigne qui demande la recette d'un produit dit si elle appelle des fournisseurs payants et comment les masquer.
+    check("rouge (TF-2991) — `make test` demandé sans rubrique des appels payants : refusée, la rubrique et son remède nommés ; avec la rubrique, elle passe", () => {
+      refuse("payants-absents", base({ affectation: "Joue make test en série complète avant chaque commit." }), "appels-payants", /fournisseurs payants/);
+      const { r } = jouer("payants-dits", base({ affectation: "Joue make test en série complète avant chaque commit. Appels payants : possibles, les clés fournisseurs sont retirées de l'environnement de la commande." }));
+      egal(r.code, 0, `la rubrique écrite ne passe pas : ${r.sortie.slice(0, 300)}`);
+      const { r: aucun } = jouer("payants-aucun", base({ affectation: "Lance pytest. Appels payants : aucun, la recette est simulée." }));
+      egal(aucun.code, 0, `« aucun » ne passe pas : ${aucun.sortie.slice(0, 300)}`);
+    });
+    check("vert (TF-2991) — une consigne sans recette de produit n'a rien à dire des appels payants : la rubrique n'est pas exigée, et la note le dit", () => {
+      const r = rubriquesDeConsigne(`Dossier : C:\\t\\agent-x\\ ; départ abcdef12 ; commit abcdef12.\nCorrige la liste.\n`, { depot: null });
+      egal(r.manquantes.length, 0, "manquantes");
+      if (!r.notes.some((n) => /appels payants non exigés/.test(n))) throw new Error(`la note est absente : ${JSON.stringify(r.notes)}`);
+    });
+    check("pur (TF-2991) — rubriquesDeConsigne : chaque commande de recette de produit exige la rubrique, le mot « payants » seul ne la remplit pas", () => {
+      const tete = "Dossier : C:\\t\\agent-x\\ ; départ abcdef12 ; commit abcdef12.\n";
+      for (const cmd of ["make test", "pytest -q", "npm test", "npm run test", "pnpm test", "vitest run", "jest", "npx playwright test", "go test ./...", "cargo test", "dotnet test"]) {
+        const r = rubriquesDeConsigne(`${tete}Vérification : ${cmd}.\n`, { depot: null });
+        if (!r.manquantes.some((m) => m.id === "appels-payants")) throw new Error(`« ${cmd} » n'exige pas la rubrique`);
+      }
+      const trop = rubriquesDeConsigne(`${tete}Vérification : make test. Pas de paiement sur ce lot, les payants sont à la charge de la session.\n`, { depot: null });
+      if (!trop.manquantes.some((m) => m.id === "appels-payants")) throw new Error("une phrase qui ne dit aucun état des appels payants remplit la rubrique");
+    });
     check("pur (TF-2663) — rubriquesDeConsigne : une consigne vide manque dossier et départ ; sans dépôt, la vérification dans git est dite non faite", () => {
       const r = rubriquesDeConsigne("Corrige les listes.\n");
       egal(r.manquantes.map((m) => m.id).sort().join(), "commit-porteur,dossier-temporaire,version-depart", "manquantes");
