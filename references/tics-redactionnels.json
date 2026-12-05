@@ -1,6 +1,7 @@
 {
   "format": "pilot/tics-redactionnels@1",
-  "version": "1.9.0",
+  "version": "1.10.0",
+  "evolution_1_10_0": "TF-2812 (retour factory-digit-ai-fr du 14/11/2026, lot p2b de la campagne du 05/12/2026) : la famille annonce-vide lit désormais les phrases méta d'une page de site que le créateur a refusées (« au sens précis suivant », « voici ce que », « les faits ci-dessous sont », « le tableau suivant range ») ; un texte de 2 464 mots qui en portait 4 rendait PASS parce que la famille n'avait aucun de ces motifs et que son seuil d'avertissement (2 pour mille) ne tombait qu'à 5 occurrences. Le seuil d'avertissement passe de 2 à 1 pour mille : mesuré le 05/12/2026 sur 778 textes suivis du pilot (output/03-etudes, output/04-plans, references, gabarits, docs), aucun ne dépasse 1 pour mille avec les motifs neufs (0 avertissement avant, 0 après, 6 occurrences en tout), donc le corpus reste PASS à 100 %. La famille est relue le 05/12/2026 contre ses sources (EC-13). Reste à décider, rendu à la session : juger EC-14 sur un texte de site, avec un budget de mots par section.",
   "evolution_1_9_0": "D-230 (b) du 22/11/2026 (étude output/03-etudes/Digit-AI - Étude - Statuts courts et ASD-STE100 - 20261122a.md) : le plancher se resserre vers les seuils de l'ASD-STE100, l'anglais technique simplifié des manuels de maintenance aéronautique. Nouvelle clé `plancher_ste`, jouée par 3 règles en AVERTISSEMENT seulement : EC-19, une phrase de plus de 25 mots ; EC-20, un paragraphe de plus de 6 phrases ; EC-21, une consigne qui ne commence pas par un verbe (cellule d'une colonne « Action », élément numéroté sous un titre d'étapes). Le fait : sur les 10 dernières synthèses, 16 % des phrases (84 sur 524) dépassaient 25 mots ; sur 1 891 cellules « Action » d'output/, 240 (13 %) ne commençaient pas par un verbe.",
   "evolution_1_8_0": "TF-2259 (06/11/2026, décision R-58 de la campagne « Traite les retours et TODOs ») : le jugement par défaut d'EC-14 sous output/ (1.7.0) ne vaut plus que pour les écrits NEUFS (nouvelle clé `ecrit_a_un_tiers.dossiers_juges_par_defaut_depuis`, AAAA-MM-JJ : 2026-11-06, jour de l'entrée de la règle). Le fait : 179 écrits sur 193 rendaient A_REJOUER (5 817 passages, 92,7 %) ; un contrôle qui accuse presque tout le corpus se fait désactiver (leçon N4), et la règle 5 interdit de réécrire l'existant. Un écrit dont le nom porte une date antérieure au seuil est écarté, le motif est dit au verdict et l'antériorité au non_juge ; un nom sans date reste jugé (rien ne prouve son antériorité). Les écrits à en-tête `destinataire:` tiers et ceux dont le type de nom désigne un tiers (courriel, proposition…) restent jugés à toute date. Le seuil est une donnée : le reculer rejuge le corpus, l'avancer l'exempte davantage.",
   "evolution_1_7_0": "TF-2189 (RT-48 de Produit-84, 05/11/2026, décision du 06/11/2026) : EC-14 juge par défaut tout écrit sous output/, avec ou sans en-tête `destinataire:` (nouvelle clé `ecrit_a_un_tiers.dossiers_juges_par_defaut`). Le fait : une synthèse en un paragraphe de 5 phrases denses rendait PASS, EC-14 en SKIP faute d'en-tête ; avec l'en-tête, EC-14 relevait 1 énumération et 3 phrases trop longues. Un en-tête `destinataire:` interne (humain, orchestrateur…) reste l'exception déclarée, et les index régénérés (README, LISEZMOI) rejoignent `exclusions_de_nom`.",
@@ -24,12 +25,12 @@
   "familles": [
     {
       "cle": "annonce-vide",
-      "derniere_lecture": "2026-09-12",
-      "revue_prevue": "2026-11-16",
+      "derniere_lecture": "2026-12-05",
+      "revue_prevue": "2027-02-05",
       "libelle": "Annonce ou méta-commentaire qui dit qu'on va dire au lieu de dire",
       "ce_que_le_lecteur_paie": "une phrase lue pour rien avant l'information ; en série, l'impression d'un texte qui se regarde écrire",
       "remede": "supprimer l'annonce et commencer par le fait ; un chapitre ouvre par ce que le lecteur apprend (M7, L7)",
-      "seuil_avertissement": 2,
+      "seuil_avertissement": 1,
       "seuil_echec": 5,
       "motifs": [
         {
@@ -61,6 +62,18 @@
           "langue": "en",
           "source": "Wikipédia EN « superficial analysis »",
           "depuis": "2026-09-12"
+        },
+        {
+          "motif": "(?:au|dans le) sens (?:précis )?suivant|voici (?:ce que|ce qui)",
+          "langue": "fr",
+          "source": "TF-2812 : phrases méta lues par le visiteur d'une page de site, refusées par le créateur (retour du 14/11/2026)",
+          "depuis": "2026-12-05"
+        },
+        {
+          "motif": "(?:les|ces) (?:faits|chiffres|constats|points|éléments) (?:ci-dessous|suivants) (?:sont|montrent|donnent|rangent)|(?:le|ce) (?:tableau|schéma|graphique) (?:suivant|ci-dessous) (?:range|classe|présente|liste|donne|résume|montre|détaille)",
+          "langue": "fr",
+          "source": "TF-2812 : phrases méta lues par le visiteur d'une page de site, refusées par le créateur (retour du 14/11/2026)",
+          "depuis": "2026-12-05"
         }
       ]
     },

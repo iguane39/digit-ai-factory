@@ -1624,6 +1624,28 @@ function selfTest() {
   if (!(verte.j?.mots >= 300)) casse.push(`verte : ${verte.j?.mots} mots de prose, attendu >= 300`);
   if (/oracle-ecriture-cite/.test(verte.brut || "")) casse.push("verte : sortie inattendue");
 
+  // 2 bis (TF-2812, retour factory-digit-ai-fr du 14/11/2026) — LES PHRASES MÉTA D'UNE PAGE DE SITE. Le créateur rejetait « au sens précis suivant », « voici ce que », « les faits
+  // ci-dessous sont » et « le tableau suivant range » ; l'oracle rendait annonce-vide 0 sur 2 464 mots, PASS. Quatre phrases sur ~2 400 mots font 1,6 pour mille : au-dessus du seuil
+  // d'avertissement abaissé à 1 (données 1.10.0), sous celui d'échec. Rouge : le texte avec les quatre phrases avertit et les compte ; verte : le même sans elles, et avec une seule.
+  {
+    const paragraphe = (debut) => Array.from({ length: 10 }, (_, i) => `Le lot ${debut + i} compte ${((debut + i) * 7) % 90 + 10} lignes de plus que le lot précédent.`).join(" ");
+    const corps = Array.from({ length: 20 }, (_, k) => paragraphe(k * 10 + 1));
+    const PHRASES = ["Ce terme s'entend au sens précis suivant : une page publiée.", "Voici ce que montre le graphique des visites.", "Les faits ci-dessous sont datés et sourcés.", "Le tableau suivant range les lots par année."];
+    const avec = (phrases) => corps.map((p, k) => (k % 5 === 2 && phrases[(k - 2) / 5] ? `${phrases[(k - 2) / 5]}\n\n${p}` : p)).join("\n\n") + "\n";
+    const famille = (r) => (r.j?.findings || []).find((f) => f.regle === "EC-1:annonce-vide");
+    const meta = jouer("tf2812-meta.md", avec(PHRASES));
+    const f4 = famille(meta);
+    if (f4?.statut !== "AVERT" || !/4 occurrence\(s\) sur \d+ mots/.test(f4?.message || "")) casse.push(`TF-2812 : quatre phrases méta sur ~2 400 mots ne sont pas comptées et avertissées : ${JSON.stringify(f4)}`);
+    for (const [i, phrase] of PHRASES.entries()) {
+      const seule = famille(jouer(`tf2812-forme-${i}.md`, avec([phrase])));
+      if (!/1 occurrence\(s\)/.test(seule?.message || "")) casse.push(`TF-2812 : la phrase méta « ${phrase} » n'est pas lue par annonce-vide : ${JSON.stringify(seule)}`);
+    }
+    const sans = jouer("tf2812-sans.md", avec([]));
+    const f0 = famille(sans);
+    if (f0?.statut !== "PASS" || !/0 occurrence\(s\)/.test(f0?.message || "")) casse.push(`TF-2812 : le même texte sans phrase méta n'est pas PASS à 0 occurrence : ${JSON.stringify(f0)}`);
+    const unique = famille(jouer("tf2812-une.md", avec([PHRASES[1]])));
+    if (unique?.statut !== "PASS") casse.push(`TF-2812 : une seule phrase méta sur ~2 400 mots est avertie (bruit) : ${JSON.stringify(unique)}`);
+  }
   // 3. COURTE — sous le minimum, les densites ne sont pas jugees et le texte passe.
   const courte = jouer("courte.md", FIXTURE_COURTE);
   if (courte.statut !== 0) casse.push(`courte : exit ${courte.statut}, attendu 0`);
