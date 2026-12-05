@@ -86,6 +86,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Étude - Fiche d entreprise dans ChatGPT pour la Factory - 20261130i.md` | fichier | 23,3 Ko | Étude d'opportunité — fiche d'entreprise dans ChatGPT pour digit-ai-forge-seo-geo — 202611 |
 | `Digit-AI - Étude - Huit outils de motion design pour la Factory - 20261102t.md` | fichier | 25,3 Ko | Étude d'opportunité — huit outils de motion design pour la Factory — 20261102t |
 | `Digit-AI - Étude - Intégration des compétences de clip vidéo dans la Factory - 20261110c.md` | fichier | 12,7 Ko | Étude d'opportunité — Intégration des compétences de clip vidéo dans la Factory — 20261110 |
+| `Digit-AI - Étude - Methode Harness2 pour la Factory - 20261205a.md` | fichier | 30,0 Ko | Étude d'opportunité — méthode Harness² pour la Factory — 20261205a |
 | `Digit-AI - Étude - Modern Web Guidance pour la Factory - 20261130h.md` | fichier | 24,6 Ko | Étude d'opportunité — Modern Web Guidance pour la Factory — 20261130h |
 | `Digit-AI - Étude - Oeil critique global des process - 20261020a.md` | fichier | 30,6 Ko | Étude — un œil critique global sur les process de la Factory, des forges et des produits ( |
 | `Digit-AI - Etude - Opportunite plateforme pentest autorise automatise - 20261102p.md` | fichier | 36,8 Ko | Étude d'opportunité — Plateforme de pentest autorisé automatisé (CDC v1.1) : adoption par  |
@@ -171,4 +172,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md` | fichier | 20,0 Ko | Revue — prompt de tri des sujets TikTok et de skill, passé au crible L99 — 02/11/2026 |
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` | fichier | 9,2 Ko | JSON |
 
-_151 fichier(s), 3 sous-dossier(s)_
+_152 fichier(s), 3 sous-dossier(s)_
