@@ -37,7 +37,16 @@ Les 24 exécutions de solveur ont duré de 50 à 94 s chacune, 1 646 s au total.
 
 **Le compositeur a refusé d'en tirer une leçon.** Il a classé les 4 modifications `confondu`, parce que le retrait d'un paragraphe coexistait avec chaque ajout et qu'une seule exécution portait l'effet. Il a écrit `NO_ENTRY` à la place de la leçon. La garde reprise de Harness² a fonctionné comme prévu.
 
-**Le compositeur a trouvé un vrai défaut, hors du critère.** Dans 8 exécutions sur 9 de l'apprentissage, le solveur écrit son fichier de valeurs par un heredoc, que Claude Code refuse. Dans 9 sur 9, une commande `echo $?` accolée attend une approbation. Chaque fois, 1 ou 2 appels sont perdus. La variante composée ajoute une consigne pour l'éviter. L'oracle ne voit pas ce coût, et l'essai ne l'a pas mesuré : c'est une piste, pas un résultat.
+**Le compositeur a trouvé un vrai défaut, hors du critère.** Recompté dans les trajectoires : dans 11 exécutions d'apprentissage sur 12, le solveur écrit son fichier de valeurs par un heredoc, que Claude Code refuse. Dans 12 sur 12, une commande `echo $?` accolée attend une approbation. La variante composée ajoute une consigne pour l'éviter. L'oracle ne voit pas ce coût.
+
+**Sur ce point, la variante composée change le comportement.** Mesure faite après coup, sur les 12 exécutions des tâches réservées, et non préenregistrée :
+
+| Bras | Exécutions avec un appel refusé | Appels refusés | Appels d'outil | Durée totale |
+|---|---|---|---|---|
+| Référence | 6 sur 6 | 12 | 66 | 408 s |
+| Composée | 0 sur 6 | 0 | 50 | 378 s |
+
+L'écart est net sur les appels refusés, mais il n'était pas le critère de l'essai : il fonde un candidat au registre, pas une adoption.
 
 **Le classement aveugle s'est abstenu à bon droit.** Codex et Gemini ont reçu, pour chaque tâche réservée, les valeurs relues des 2 sorties, anonymisées. Les 2 sorties étaient identiques : les 2 relecteurs se sont abstenus 3 fois sur 3, en citant les valeurs, ce qui concorde avec l'oracle. Le test est faible, faute de sorties différentes. La première consigne de Codex lui interdisait toute commande : il n'a pas pu lire le fichier et s'est abstenu sans le lire. Relancé avec le droit de lire, il a rendu le même verdict, motivé.
 
@@ -51,5 +60,5 @@ Les 24 exécutions de solveur ont duré de 50 à 94 s chacune, 1 646 s au total.
 ## Suites
 
 - La note de méthode s'applique, comme prévu sans gain : taxonomie des 8 composants d'un harness et séparation entre composants déclaratifs et exécutables, dans `references/agent-def.md` de `digit-ai-forge-agents`.
-- Le défaut des heredocs et des `echo $?` accolés est un constat sur l'usage des scripts par un solveur sans réglages ; il entre au registre comme candidat, à mesurer avant toute règle.
+- Le défaut des heredocs et des `echo $?` accolés entre au registre comme candidat (TF-3060), avec la mesure ci-dessus. L'adopter dans `digit-ai-pdf` est un geste simple. La mesure porte déjà sur des tâches qui n'ont pas servi à trouver le défaut, mais elle n'était pas préenregistrée : la décision revient à la revue du registre.
 - Un second essai n'a de sens que sur un skill dont la référence rate des tâches réelles, mesurées dans les retours des produits, et non sur des tâches écrites pour l'essai.
