@@ -23,13 +23,17 @@
  * HORLOGE : `FORGE_SUIVI_MINUTE_MS` (défaut 60000) accélère la minute pour les bancs UNITAIRES seulement (déclaré).
  */
 import { existsSync, readdirSync, readFileSync, statSync, openSync, readSync, closeSync } from "node:fs";
-import { join, basename } from "node:path";
+import { join, basename, dirname, isAbsolute } from "node:path";
 
 export const MINUTE = Number(process.env.FORGE_SUIVI_MINUTE_MS || 60000);
 export const SEUIL_POINT_MIN = 15;     // un point est dû toutes les 15 minutes
 export const ENTREE_POINT_MIN = 14;    // un agent entre dans les points à 14 min de course
 export const ACTIF_MIN = 5;
 export const ARRETE_MIN = 15;
+// TF-3058 (05/12/2026) : au-delà de 90 min de course, un agent rend la main avec ses faits et ses restants et
+// l'orchestrateur relance un agent neuf (`gabarits/AGENT-CAMPAGNE.md`, « Taille et durée d'un agent »). Le point de
+// suivi le dit sur la ligne de l'agent. Le fait : 4 constructeurs de 7 à 9 sujets ont tourné plus de 6 h, sans borne.
+export const BORNE_COURSE_MIN = 90;
 export const ETATS = ["actif", "silencieux", "commande longue", "présumé arrêté", "fini"];
 /** Début de la consigne que le hook injecte quand un point est dû ; la même chaîne, relue au transcript, date la demande (TF-2958). */
 export const MARQUEUR_DEMANDE = "[suivi-agents] Un point de suivi est dû";
@@ -168,20 +172,69 @@ export function nommeUnAvancement(consigne) {
   return /avancement[^\s"'`]*\.jsonl/i.test(t) || /avancement[^\n]{0,80}?\.jsonl/i.test(t);
 }
 
+// TF-3059 (05/12/2026) : une consigne nomme souvent le journal par un chemin RELATIF à la copie de travail de l'agent, et
+// parfois avec un paramètre (`forge\etapes\<étape>\avancement-<lot>.jsonl`). Le suivi ne lisait qu'un chemin absolu : il
+// déclarait « non déclaré par l'agent » 4 constructeurs qui avaient écrit 28 à 44 lignes. Il lisait aussi le transcript
+// encore échappé en JSON : `\n` y est un texte, et la fin d'une ligne de `git status` (« …avancement.jsonl\n M
+// forge/couts-….jsonl ») passait pour un chemin absolu « /couts-….jsonl ».
+const MOTIF_RELATIF = /(?<![\w:\\/.<>-])((?:[\w.<>-]+[\\/])+[^\s"'`|*?\\/]*avancement[^\s"'`|*?\\/]*\.jsonl)/gi;
+const MOTIF_ABSOLU = /(?<![\w.\\/-])(?:[A-Za-z]:[\\/]|\/[a-z]\/)[^\s"'`<>|*?]+/gi;
+const FENETRE_DEBUT = 1024 * 1024; // le premier journal écrit par un agent de lot est apparu à 591 Ko de son transcript
+
+const deJson = (t) => t.replace(/\\r\\n|\\n|\\r/g, "\n").replace(/\\t/g, " ").replace(/\\"/g, '"').replace(/\\\\/g, "\\");
+const versWindows = (p) => (/^\/[a-z]\//i.test(p) ? `${p[1]}:${p.slice(2)}` : p); // /c/… (Git Bash) → c:/…
+
+/** Fichiers qui répondent à un chemin à paramètre (`avancement-<lot>.jsonl`) : le paramètre vaut n'importe quel nom. */
+function selonGabarit(chemin) {
+  if (!/<[^<>]*>/.test(chemin)) return existsSync(chemin) ? [chemin] : [];
+  const dossier = dirname(chemin);
+  if (/<[^<>]*>/.test(dossier) || !existsSync(dossier)) return [];
+  const motif = new RegExp(`^${basename(chemin).split(/<[^<>]*>/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[^\\\\/]+")}$`, "i");
+  try { return readdirSync(dossier).filter((f) => motif.test(f)).map((f) => join(dossier, f)); } catch { return []; }
+}
+
+/** Les dossiers contre lesquels un chemin relatif se résout : le `cwd` du transcript, et chaque ancêtre d'un chemin absolu cité. */
+function basesDe(texte) {
+  const bases = new Set();
+  for (const m of texte.matchAll(/"cwd"\s*:\s*"([^"]+)"/g)) bases.add(versWindows(m[1].replace(/\\\\/g, "\\")));
+  for (const m of texte.matchAll(MOTIF_ABSOLU)) {
+    let d = versWindows(m[0].replace(/[.,;:)\]]+$/, ""));
+    for (let i = 0; i < 6 && d && dirname(d) !== d; i++) { bases.add(d); d = dirname(d); }
+  }
+  return [...bases];
+}
+
 /** Le chemin d'avancement nommé dans la consigne de l'agent ou dans ses premières écritures (le premier qui existe). */
 export function cheminAvancement(cheminAgent) {
-  let debut = "";
-  try { debut = lireDebut(cheminAgent); } catch { return null; }
+  let brut = "";
+  try { brut = lireDebut(cheminAgent, FENETRE_DEBUT); } catch { return null; }
+  const debut = deJson(brut);
   const vus = new Set();
-  const trouves = [...[...debut.matchAll(MOTIF_ETIQUETTE)].map((m) => m[1]), ...[...debut.matchAll(MOTIF_AVANCEMENT)].map((m) => m[0])];
-  for (const m of trouves.map((x) => [x])) {
-    const brut = m[0].replace(/\\\\/g, "\\");
-    if (vus.has(brut)) continue;
-    vus.add(brut);
-    const p = /^\/[a-z]\//i.test(brut) ? `${brut[1]}:${brut.slice(2)}` : brut; // /c/… (Git Bash) → c:/…
-    if (existsSync(p)) return p;
+  const absolus = [...[...debut.matchAll(MOTIF_ETIQUETTE)].map((m) => m[1]), ...[...debut.matchAll(MOTIF_AVANCEMENT)].map((m) => m[0])]
+    .filter((x) => /^(?:[A-Za-z]:[\\/]|\/[a-z]\/)/i.test(x));
+  for (const x of absolus) {
+    const p = versWindows(x);
+    if (vus.has(p)) continue;
+    vus.add(p);
+    const trouves = selonGabarit(p);
+    if (trouves.length) return plusRecent(trouves);
   }
-  return vus.size ? [...vus][0] : null;
+  const relatifs = [...new Set([...debut.matchAll(MOTIF_RELATIF)].map((m) => m[1]))];
+  if (relatifs.length) {
+    const candidats = new Set();
+    const bases = basesDe(debut);
+    for (const r of relatifs) for (const b of bases) for (const f of selonGabarit(join(b, r))) candidats.add(f);
+    if (candidats.size) return plusRecent([...candidats]);
+  }
+  const absolusVus = [...vus].filter((p) => isAbsolute(p) || /^[A-Za-z]:/.test(p));
+  return absolusVus.length ? absolusVus[0] : null;
+}
+
+/** Le plus récemment écrit de plusieurs fichiers candidats (une copie de travail par agent : en pratique, un seul existe). */
+function plusRecent(fichiers) {
+  let meilleur = fichiers[0], t = -1;
+  for (const f of fichiers) { try { const m = statSync(f).mtimeMs; if (m > t) { t = m; meilleur = f; } } catch { /* disparu */ } }
+  return meilleur;
 }
 
 const enListe = (v) => {
@@ -307,7 +360,10 @@ export function ligneDe(a, maintenant = Date.now()) {
   else etat = `${a.etat} (preuve de vie il y a ${age} min)`;
   const faits = a.aAvancement ? couper(a.faits ?? "non déclaré par l'agent") : "non déclaré par l'agent";
   const restants = a.aAvancement ? couper(a.restants ?? "non déclaré par l'agent") : "non déclaré par l'agent";
-  return `- ${a.nom} · ${etat} · faits : ${faits} · restants : ${restants}`;
+  const borne = a.etat !== "fini" && a.courseMin > BORNE_COURSE_MIN
+    ? ` · borne de ${BORNE_COURSE_MIN} min dépassée (${Math.round(a.courseMin)} min de course) : l'agent rend la main avec ses faits et ses restants, un agent neuf reprend (TF-3058)`
+    : "";
+  return `- ${a.nom} · ${etat} · faits : ${faits} · restants : ${restants}${borne}`;
 }
 
 /**

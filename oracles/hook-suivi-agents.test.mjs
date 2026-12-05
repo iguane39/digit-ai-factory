@@ -79,6 +79,36 @@ verifier("sans avancement : « non déclaré par l'agent »", /non déclaré par
 const cmdApres = Object.fromEntries(agentsDeSession(s1.transcript, T0 + 36 * M).map((a) => [a.nom.split(",")[0], a]));
 verifier("commande longue échue → plus « commande longue »", cmdApres.commande?.etat === "présumé arrêté", cmdApres.commande?.etat);
 
+// 2 bis. TF-3059 : journal nommé par un chemin RELATIF à paramètre, résolu contre la copie de travail citée ; une fin de
+// ligne de `git status` échappée en JSON n'est jamais prise pour un chemin absolu. TF-3058 : borne de 90 min de course.
+{
+  const { cheminAvancement, ligneDe, BORNE_COURSE_MIN } = await import("./lib-suivi-agents.mjs");
+  const s = session("s-relatif");
+  const copie = join(s.dir, "copie-wpa");
+  const etape = join(copie, "forge", "etapes", "v1");
+  mkdirSync(etape, { recursive: true });
+  writeFileSync(join(etape, "CONSIGNE-WP-A.md"), "consigne");
+  writeFileSync(join(etape, "avancement-wpa.jsonl"), JSON.stringify({ ts: iso(T0 + 3 * M), faits: ["IU-01"], restants: ["IU-02"] }) + "\n");
+  const consigne = `Ta consigne est le fichier \`${join(etape, "CONSIGNE-WP-A.md")}\`. Journal d'avancement : \`forge\\etapes\\v1\\avancement-<lot>.jsonl\`.`;
+  const sortieGit = " M forge/avancement.jsonl\\n M forge/couts-poste.jsonl";
+  const f = join(s.sub, "agent-rel0001.jsonl");
+  writeFileSync(f, [
+    JSON.stringify({ type: "user", timestamp: iso(T0), cwd: s.dir, message: { role: "user", content: consigne } }),
+    JSON.stringify({ type: "user", timestamp: iso(T0 + M), message: { role: "user", content: [{ type: "tool_result", content: sortieGit }] } }),
+  ].join("\n") + "\n");
+  const trouve = cheminAvancement(f);
+  verifier("TF-3059 : chemin relatif à paramètre résolu contre la copie citée", trouve && trouve.replace(/\\/g, "/").endsWith("copie-wpa/forge/etapes/v1/avancement-wpa.jsonl"), trouve);
+  verifier("TF-3059 : la fin de ligne de git status n'est pas un chemin", !/couts-poste/.test(String(trouve)), trouve);
+  const sansJournal = join(s.sub, "agent-rel0002.jsonl");
+  writeFileSync(sansJournal, JSON.stringify({ type: "user", timestamp: iso(T0), cwd: s.dir, message: { role: "user", content: sortieGit } }) + "\n");
+  verifier("TF-3059 : sortie git seule → aucun journal inventé", cheminAvancement(sansJournal) === null, cheminAvancement(sansJournal));
+  const base = { nom: "lot", etat: "actif", ageVieMin: 1, aAvancement: true, faits: "a", restants: "b" };
+  const long = ligneDe({ ...base, courseMin: BORNE_COURSE_MIN + 5 });
+  verifier("TF-3058 : au-delà de 90 min, la ligne dit la borne et le relais", /borne de 90 min dépassée/.test(long) && estPointDeSuivi(`Suivi agents\n${long}`), long);
+  verifier("TF-3058 : sous 90 min, aucune mention de borne", !/borne/.test(ligneDe({ ...base, courseMin: 80 })));
+  verifier("TF-3058 : un agent fini n'est pas relancé", !/borne/.test(ligneDe({ ...base, etat: "fini", finA: T0, courseMin: 200 }, T0 + M)));
+}
+
 // 3. Cadence : premier point à 15 min, puis 15 min après le dernier point couvrant ; agent court jamais montré.
 const s2 = session("s-cadence");
 agent(s2, "e2e0001", { lance: T0, derniere: T0 + 1 * M, av: [{ ts: iso(T0 + 13 * M), faits: ["a"], restants: ["b"] }] });

@@ -425,6 +425,41 @@ par sondage en avant-plan, l'autre n'a rien émis.
   contrat de l'agent (TF-0094). Deux silences ne se lisent pas comme un blocage : celui d'une
   commande longue dont la dernière ligne donne une fin attendue non échue, et celui qu'une ligne
   de reprise explique par une compaction.
+- **chemin relatif ou à paramètre (TF-3059, 05/12/2026)** : le suivi résout aussi un chemin relatif
+  à la copie de travail que la consigne cite, et un paramètre de lot (`avancement-<lot>.jsonl`)
+  contre les fichiers du dossier. Un chemin absolu, propre à chaque agent, reste la forme sûre :
+  deux agents qui citent la même copie et le même gabarit se confondent. Le fait : 4 constructeurs
+  ont écrit 28 à 44 lignes d'avancement, et le suivi les a déclarés muets pendant 6 h.
+
+## Taille et durée d'un agent (TF-3058, 05/12/2026)
+
+**Le fait.** Le 05/12/2026, chez un produit, 4 constructeurs lancés à 09:04 portaient chacun 7 à
+9 sujets, puis la critique de rendu et la recette de leur lot. Ils tournaient encore à 15:41, avec
+des contextes de 346 k à 676 k tokens. L'un avait commité son dernier code à 12:42 et passait
+3 h en critique de rendu ; un autre n'a rien commité pendant 5 h 40. La livraison attendait le plus
+long des 4, et chaque tour relisait un contexte qui ne cessait de grossir.
+
+**La règle, pour la session qui découpe une campagne :**
+
+- **un agent porte un sujet**, ou un groupe de sujets qui touchent les mêmes fichiers. Sa durée
+  visée est de 60 minutes. Une consigne de plus de 3 sujets dit pourquoi ils ne se séparent pas ;
+- **6 à 8 agents simultanés au plus**, et moins quand une ressource partagée plafonne : 2 lanceurs
+  de rendu tiennent ensemble (au-delà, `render_page` rend SKIP), et tous les agents partagent le
+  débit de l'abonnement ;
+- **la critique de rendu et la recette d'une vague** se jouent dans un agent séparé, sur les
+  commits déjà faits, et non dans chaque agent de construction ;
+- **chaque sujet fini se commite** : un agent qui n'a rien commité après 60 minutes le dit dans sa
+  ligne d'avancement, avec la raison.
+
+**La règle, pour l'agent :** au-delà de 90 minutes de course, tu termines le sujet en cours ou tu
+le laisses dans un état commité, tu émets une ligne d'avancement `relais` avec tes `faits` et tes
+`restants`, et tu rends ton rapport. La session relance un agent neuf sur les restants, avec une
+consigne qui cite ton rapport. Le point de suivi le rappelle sur la ligne de l'agent : « borne de
+90 min dépassée » (`BORNE_COURSE_MIN` de `oracles/lib-suivi-agents.mjs`).
+
+**Ce que cette règle ne mesure pas** : la taille du contexte d'un agent n'est pas lue par le suivi,
+et le nombre de sujets d'une consigne n'est compté par aucun contrôle. Seule la durée de course est
+jugée.
 
 ## Rendre la main : jamais sur une attente, jamais sur un arbre sale (TF-1132)
 
