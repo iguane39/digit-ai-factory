@@ -263,6 +263,38 @@ try {
     att(r.code === 0 && r.sortie.exiges[0].trouve === recent, `exit ${r.code} ${r.brut.slice(0, 300)}`);
   });
 
+  // TF-2840 (RT-144 de Produit-02, 02/11/2026) : un verdict de format récent qui juge un fichier écrit AVANT la demande ne prouve rien de la demande.
+  // Le verdict d'août 2026 était déjà périmé par TF-2136 ; reste le verdict neuf posé sur un fichier ancien.
+  check("rouge → vert — TF-2840 : un verdict de format récent sur un fichier d'AVANT la demande manque ; le fichier réécrit, ou un 2e verdict sur un fichier neuf, le rend présent", () => {
+    const d = produit("verdict-sur-ancien");
+    const v = verdictsSansRien(); v.design = { verdict: "mobilisee", motif: "document à la marque, verdict de format attendu (1 note)" };
+    const juge = deposer(d, "output/04-plans/note.md", 2 * JOUR);
+    att(lancer(d, ["--type", "document", "--verdicts", ecrireVerdicts(d, v)]).code === 0, "écriture de la trace");
+    deposer(d, ".oracles/output/04-plans/note.md.oracles.json"); // verdict d'aujourd'hui, sur la note d'avant la demande
+    const r = lancer(d, ["--verifier"]);
+    att(r.code === 1 && r.sortie.manquants.length === 1 && /note\.md/.test(r.sortie.manquants[0]) && /périmé/.test(r.sortie.manquants[0]), `verdict sur fichier ancien : exit ${r.code} ${r.brut.slice(0, 400)}`);
+    att(r.sortie.exiges[0].perime === true && r.sortie.exiges[0].trouve === juge, `le fichier cité doit être le fichier jugé : ${JSON.stringify(r.sortie.exiges[0])}`);
+    // remède 1 : le fichier jugé est réécrit après la demande
+    writeFileSync(juge, "y", "utf8");
+    att(lancer(d, ["--verifier"]).code === 0, "le fichier réécrit après la demande doit rendre le verdict présent");
+    // remède 2 : un verdict d'aujourd'hui sur un fichier d'aujourd'hui passe avant un verdict PLUS récent sur le fichier ancien
+    const e = produit("verdict-deux-fichiers");
+    att(lancer(e, ["--type", "document", "--verdicts", ecrireVerdicts(e, v)]).code === 0, "écriture de la trace (2e produit)");
+    deposer(e, "output/04-plans/neuve.md");
+    const neuf = deposer(e, ".oracles/output/04-plans/neuve.md.oracles.json");
+    deposer(e, "output/04-plans/vieille.md", 2 * JOUR);
+    deposer(e, ".oracles/output/04-plans/vieille.md.oracles.json", -5_000); // verdict PLUS récent, sur le fichier ancien
+    const r2 = lancer(e, ["--verifier"]);
+    att(r2.code === 0 && r2.sortie.exiges[0].trouve === neuf, `le verdict sur le fichier neuf doit l'emporter : exit ${r2.code} ${r2.brut.slice(0, 400)}`);
+  });
+  check("vert — TF-2840 : un verdict dont le fichier jugé est introuvable garde son seul âge (le lien ne se prouve pas)", () => {
+    const d = produit("verdict-sans-fichier");
+    const v = verdictsSansRien(); v.design = { verdict: "mobilisee", motif: "document à la marque, verdict de format attendu (1 note)" };
+    att(lancer(d, ["--type", "document", "--verdicts", ecrireVerdicts(d, v)]).code === 0, "écriture de la trace");
+    deposer(d, ".oracles/output/04-plans/absente.md.oracles.json");
+    att(lancer(d, ["--verifier"]).code === 0, "un verdict récent sans fichier jugé retrouvable ne doit pas manquer");
+  });
+
   // TF-2221 (RP-41 de Produit-86, 05/11/2026) : une évolution qui pose un composant sur les jetons EXISTANTS recevait MANQUE « jetons périmé ».
   // Remède : la ligne de trace déclare le livrable INCHANGÉ avec son motif (`livrables_inchanges` du verdict de la forge) ; le fichier doit
   // exister (un livrable absent n'est pas « inchangé »), le motif dit quelque chose, la forge est mobilisée et le livrable est exigé d'elle.
