@@ -184,5 +184,35 @@ check("hook en ligne de commande : exit 2 et motif sur stderr au refus, exit 0 m
   }
 });
 
+// ---- TF-3020 (01/12/2026) : un `mv` sous un `output/` qui existe hors de tout dépôt git n'est pas refusé ----
+// Le fait : le hook refusait un `mv` sous un dossier `output/` du bloc-notes d'un agent délégué, hors dépôt, où rien n'est à tracer. Rouge : le même `mv` dans un dépôt (un `.git` à la racine ou plus haut)
+// et sur un chemin qui n'existe pas (le texte seul : refus prudent, comme avant). Vert : la racine existe et ni elle ni un parent ne porte `.git`.
+{
+  const base = mkdtempSync(join(tmpdir(), "bloc-notes-"));
+  try {
+    const seul = join(base, "agent-lot").split(String.fromCharCode(92)).join("/");
+    mkdirSync(join(seul, "output"), { recursive: true });
+    writeFileSync(join(seul, "output", "rapport.md"), "x\n");
+    const mvSeul = `mv ${seul}/output/rapport.md ${seul}/old/rapport.md`;
+    check("vert (TF-3020) — un `mv` sous un `output/` qui existe hors de tout dépôt git est laissé passer", () => {
+      att(refuse(mvSeul).decision === "laisse", `refusé à tort : ${refuse(mvSeul).motif?.slice(0, 120)}`);
+      att(livrableSousOutput(`${seul}/output/rapport.md`, CWD) === null, "livrableSousOutput voit un livrable hors dépôt");
+    });
+    check("rouge (TF-3020) — le même `mv` dès qu'un `.git` est à la racine ou plus haut : refusé, le script nommé", () => {
+      const depot = join(base, "depot").split(String.fromCharCode(92)).join("/");
+      mkdirSync(join(depot, ".git"), { recursive: true });
+      mkdirSync(join(depot, "sous", "output"), { recursive: true });
+      for (const racine of [depot, `${depot}/sous`]) {
+        const v = refuse(`mv ${racine}/output/rapport.md ${racine}/old/rapport.md`);
+        att(v.decision === "refuse" && /renommer-livrable\.mjs/.test(v.motif), `laissé passer sous ${racine}`);
+      }
+    });
+    check("rouge (TF-3020) — un chemin qui n'existe pas sur le disque reste refusé (le texte seul ne prouve pas qu'on est hors dépôt)", () => {
+      att(refuse(`mv ${seul}-absent/output/rapport.md ${seul}-absent/old/rapport.md`).decision === "refuse", "chemin inexistant laissé passer");
+      att(refuse("mv output/04-plans/a.md output/04-plans/old/a.md").decision === "refuse", "chemin relatif du dépôt laissé passer");
+    });
+  } finally { rmSync(base, { recursive: true, force: true }); }
+}
+
 console.log(`\nhook-renommage-livrable (TF-2737, D-236 (a)) : ${pass} PASS, ${fail} FAIL — cas rouges : mv, git mv, Move-Item, Rename-Item, tuyaux, codes en ligne, shells imbriqués, chemins absolus, dossier de travail sous output/`);
 process.exit(fail ? 1 : 0);

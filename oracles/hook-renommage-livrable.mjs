@@ -15,20 +15,20 @@
  * Le message de refus nomme le script de remplacement avec la commande exacte, construite sur la source et la destination de la commande refusée :
  *   `node scripts\renommer-livrable.mjs --de "<source>" --vers "<destination>" --motif "<pourquoi>"`.
  *
- * CE QUE LE HOOK LAISSE PASSER : `mv`, `git mv`, `Move-Item` hors `output/` ; un fichier DÉPOSÉ sous `output/` (la source est ailleurs) ; le script lui-même ; un message de commit,
+ * CE QUE LE HOOK LAISSE PASSER : `mv`, `git mv`, `Move-Item` hors `output/` ; un fichier DÉPOSÉ sous `output/` (la source est ailleurs) ; un `output/` qui existe hors de tout dépôt git, bloc-notes d'un agent (TF-3020) ; le script lui-même ; un message de commit,
  * un `echo`, un `grep` ou un document ici qui CITE « mv output/… » ; un dossier (nom sans extension : le texte d'une commande ne le distingue pas d'un fichier sans extension).
  *
  * NON JUGÉ (déclaré) : un dossier entier renommé ; un renommage par copie puis suppression (`cp` puis `rm`) ; `robocopy /MOV`, `find -exec mv`, `xargs mv` dont la source vient d'un
  * tuyau ; une source portée par une variable AVANT `output/` sans que le texte nomme `output/` (`mv "$F" …`) ; un script dont le texte n'est pas dans la commande ; une commande encodée
- * (`-EncodedCommand`, `base64 -d | sh`) ; un explorateur de fichiers ou tout autre outil que Bash et PowerShell. Le hook décide sur le texte de la commande, il ne lit aucun fichier.
+ * (`-EncodedCommand`, `base64 -d | sh`) ; un explorateur de fichiers ou tout autre outil que Bash et PowerShell. Le hook décide sur le texte de la commande ; il ne lit aucun fichier, hormis un test d'existence de la racine d'un `output/` et de son `.git` (TF-3020).
  *
  * Hook `PreToolUse` sur `Bash` et `PowerShell`. Chez un produit : `node forge\hooks\factory.mjs renommage-livrable` (héritage 1.82.0), le script est celui du pilot.
  * Usage : node oracles\hook-renommage-livrable.mjs      (stdin : JSON du hook PreToolUse)
  * Exit : 0 laisse passer · 2 refuse (motif sur stderr).
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { posix } from "node:path";
-import { dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { decouper } from "./hook-fichiers-env.mjs";
 import { sansHeredoc } from "./hook-gardes-commande.mjs";
@@ -70,6 +70,21 @@ function resoudre(chemin, cwd) {
 }
 const NOM_NON_LIVRABLE = /^(?:README|LISEZMOI)\.md$/i;
 /**
+ * TF-3020 (01/12/2026) : un `output/` qui EXISTE sur le disque hors de tout dépôt git (le dossier temporaire d'un agent, un bloc-notes) n'a aucun livrable à tracer : le refus y bloquait un `mv` sans rien
+ * protéger. Seul cas lu sur le disque, par un simple test d'existence : la racine (ce qui précède le premier `output/`) existe, et ni elle ni un de ses parents ne porte `.git`. Un chemin qui
+ * n'existe pas, ou qu'on ne peut pas lire (variable, chemin Git Bash que Windows ne résout pas), reste refusé, comme avant.
+ */
+function horsDepotGit(resolu) {
+  const m = /^(.*?)\/output\//i.exec(`${resolu}/`);
+  if (!m || !m[1]) return false;
+  const racine = process.platform === "win32" ? m[1].replace(/^\/([A-Za-z])(?=\/|$)/, "$1:") : m[1];
+  if (/[$%`]/.test(racine) || !existsSync(racine)) return false;
+  for (let d = resolve(racine); ; d = dirname(d)) {
+    if (existsSync(join(d, ".git"))) return false;
+    if (dirname(d) === d) return true;
+  }
+}
+/**
  * Le chemin relatif sous `output/` d'une source qui est un livrable, ou null. Un livrable est un fichier : nom à extension, motif de fichiers ou variable ; un nom sans extension
  * (un dossier) n'en est pas un à la lecture du texte.
  */
@@ -77,6 +92,7 @@ export function livrableSousOutput(chemin, cwd) {
   const r = resoudre(chemin, cwd);
   const rel = r && relatifSousOutput(r);
   if (!rel || rel.toLowerCase() === "output/") return null;
+  if (horsDepotGit(r)) return null;
   const nom = rel.split("/").pop();
   if (!nom || NOM_NON_LIVRABLE.test(nom)) return null;
   return /\.[A-Za-z0-9]{1,8}$/.test(nom) || /[*?[{$]/.test(nom) ? rel : null;
