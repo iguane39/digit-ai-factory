@@ -45,6 +45,8 @@
  *                a rendu PASS pendant que 2 clés que le produit cite manquaient ; avertissement, jamais un blocage).
  *                Avec `secrets` ou `memoire`, RP3, RP4 et RP6 jugent aussi le coffre et la mémoire : un constat
  *                de plus par flux, préfixé « coffre : » ou « mémoire : », champ `flux`.
+ *   --renormaliser  le remède de RP11 en un geste (TF-2836, TF-2843) : index renormalisé et arbre réécrit en LF pour les seuls
+ *                fichiers intacts ; les fichiers modifiés sont épargnés. Le `.gitattributes` du socle doit déjà être posé ; ne commite rien ;
  *   Options : --racine <produit> (défaut : dossier courant), --budget <secondes>, --etat <dossier>,
  *   --profil <dossier de configuration Claude> (défaut : CLAUDE_CONFIG_DIR, sinon ~/.claude, lib-config-installee).
  *
@@ -106,7 +108,7 @@ import { empreinteBinaire } from "../scripts/lib-empreinte.mjs";
 import { analyser, fusionner, clesPerdues, refusGit, dansLePilot } from "../scripts/fusionner-env.mjs";
 import { racineConfigInstallee } from "../scripts/lib-config-installee.mjs";
 
-export const VERSION = "1.7.0";
+export const VERSION = "1.8.0";
 export const MANIFESTE = join("forge", "REPRISE.json");
 
 // Un motif par ligne : `*` vaut n'importe quel nom sans séparateur, et un motif sans « / » juge le
@@ -390,6 +392,78 @@ export function comparerClone(racine, opt = {}) {
   } finally {
     try { rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* verrou toléré : le dossier est dans le temporaire du poste */ }
   }
+}
+
+/**
+ * LE GESTE DE RENORMALISATION (TF-2836, TF-2843, 05/12/2026) — le remède de RP11, en un seul geste. Le fait (Produit-61, 23/11/2026,
+ * `core.autocrlf=true`) : `git add --renormalize .` ne touche que l'INDEX ; l'arbre de travail garde ses CRLF (265 fichiers), le clone
+ * neuf extrait du LF et RP11 reste rouge, d'où une vingtaine de commandes et deux refus de hook. Chez Produit-12, le remède « réextraire »
+ * visait 1 814 fichiers dont certains modifiés. Ce geste ne traite que les fichiers que git tient pour intacts (ni modifiés, ni supprimés) :
+ *   1. l'index : `git add --renormalize` des seuls fichiers dont l'index porte des CRLF (à commiter ensuite) ;
+ *   2. l'arbre : les fichiers intacts dont l'arbre porte des CRLF sont réécrits depuis l'index (`git checkout-index -f`), donc en LF.
+ * Un fichier modifié (travail en cours) n'est ni réécrit ni indexé : il reste tel quel, nommé dans `epargnes`, et RP11 ne le compare pas.
+ * Le `.gitattributes` doit déjà fixer `eol=lf` (socle du pilot) : sans lui, le geste refuse, il ne devine rien.
+ * Rend { etat: "fait", index_renormalise, arbre_reecrit, epargnes, a_commiter } | { etat: "refuse", raison } — jamais une exception.
+ */
+export function renormaliser(racine) {
+  const env = { ...process.env };
+  for (const k of ["GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"]) delete env[k];
+  const git = (args, input) => spawnSync("git", ["-C", racine, ...args], { encoding: "utf8", env, input, maxBuffer: 256 * 1024 * 1024 });
+  const refus = (raison) => ({ etat: "refuse", raison });
+  const dedans = git(["rev-parse", "--is-inside-work-tree"]);
+  if (dedans.status !== 0 || dedans.stdout.trim() !== "true") return refus("produit hors dépôt git");
+  if (git(["rev-parse", "--verify", "-q", "HEAD"]).status !== 0) return refus("dépôt sans commit : rien à renormaliser");
+  const eol = git(["ls-files", "--eol", "-z"]);
+  const modifies = git(["diff", "--name-only", "-z", "HEAD", "--"]);
+  const supprimes = git(["ls-files", "-d", "-z"]);
+  if (eol.status !== 0 || modifies.status !== 0 || supprimes.status !== 0) return refus("l'état des fichiers suivis est illisible");
+  const supprimesListe = new Set(supprimes.stdout.split("\0").filter(Boolean));
+  const lignes = eol.stdout.split("\0").filter(Boolean).map((l) => /^i\/(\S+)\s+w\/(\S+)\s+attr\/(.*?)\s*\t(.+)$/s.exec(l)).filter(Boolean)
+    .map((m) => ({ i: m[1], w: m[2], attr: m[3], rel: m[4] }));
+  const fixeLf = lignes.filter((x) => /\beol=lf\b/.test(x.attr));
+  if (!fixeLf.length) return refus("aucun fichier suivi ne porte `eol=lf` : poser d'abord le `.gitattributes` du socle (`* text=auto eol=lf`, `node <PILOT_ROOT>/scripts/recopier-heritage.mjs .`) et le commiter");
+  const avecCr = (v) => v === "crlf" || v === "mixed";
+  // Un fichier que git liste modifié mais dont HEAD et l'arbre ne diffèrent que par les CR n'est pas un travail en cours : il se renormalise.
+  const sansCr = (b) => b.toString("latin1").replace(/\r\n/g, "\n");
+  const memeAuxCrPres = (rel) => {
+    const h = spawnSync("git", ["-C", racine, "show", `HEAD:${rel}`], { env, maxBuffer: 256 * 1024 * 1024 });
+    if (h.status !== 0) return false;
+    try { return sansCr(h.stdout) === sansCr(readFileSync(join(racine, rel))); } catch { return false; }
+  };
+  const ecartes = new Set(supprimesListe);
+  for (const rel of modifies.stdout.split("\0").filter(Boolean)) {
+    const x = fixeLf.find((y) => y.rel === rel);
+    if (x && (avecCr(x.i) || avecCr(x.w)) && memeAuxCrPres(rel)) continue;
+    ecartes.add(rel);
+  }
+  const epargnes = fixeLf.filter((x) => ecartes.has(x.rel) && (avecCr(x.i) || avecCr(x.w))).map((x) => x.rel);
+  const intacts = fixeLf.filter((x) => !ecartes.has(x.rel));
+  const pourIndex = intacts.filter((x) => avecCr(x.i)).map((x) => x.rel);
+  if (pourIndex.length) {
+    const a = git(["add", "--renormalize", "--pathspec-from-file=-", "--pathspec-file-nul"], pourIndex.join("\0") + "\0");
+    if (a.status !== 0) return refus(`git add --renormalize échoue : ${String(a.stderr || "").trim().split(/\r?\n/)[0].slice(0, 160)}`);
+  }
+  // Après l'index : un fichier dont l'index vient d'être renormalisé se relit dans l'arbre, ses CRLF d'arbre aussi sont à réécrire.
+  const pourArbre = intacts.filter((x) => avecCr(x.w) || avecCr(x.i)).map((x) => x.rel);
+  if (pourArbre.length) {
+    // `git checkout-index -f` ne réécrit pas un fichier dont la date et la taille correspondent à l'index, et `git add --renormalize` vient
+    // de les y reporter : l'extraction va donc dans un dossier à part, puis chaque fichier est recopié sur celui de l'arbre (mesuré le 05/12/2026).
+    const tmp = mkdtempSync(join(tmpdir(), "reprise-renorm-"));
+    try {
+      const c = git(["checkout-index", `--prefix=${tmp.replaceAll("\\", "/")}/`, "-f", "-z", "--stdin"], pourArbre.join("\0") + "\0");
+      if (c.status !== 0) return refus(`git checkout-index échoue : ${String(c.stderr || "").trim().split(/\r?\n/)[0].slice(0, 160)}`);
+      for (const rel of pourArbre) {
+        try { copyFileSync(join(tmp, rel), join(racine, rel)); }
+        catch (e) { return refus(`${rel} n'a pas pu être réécrit : ${String(e.code || e.message).slice(0, 100)}`); }
+      }
+    } finally {
+      try { rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* verrou toléré : le dossier est dans le temporaire du poste */ }
+    }
+    // L'arbre porte maintenant les octets de l'index : `git add` ne stage rien de plus, il remet à jour la date que l'index retient (sans lui,
+    // `git status` garde un « M » sans contenu, constaté le 05/12/2026 comme chez Produit-61).
+    git(["add", "--pathspec-from-file=-", "--pathspec-file-nul"], pourArbre.join("\0") + "\0");
+  }
+  return { etat: "fait", index_renormalise: pourIndex.length, arbre_reecrit: pourArbre.length, epargnes, a_commiter: pourIndex.length > 0 };
 }
 
 /**
@@ -803,7 +877,7 @@ export function verifier(racine, opt = {}) {
       + (clone.gitattributes
         ? "Le `.gitattributes` suivi ne fixe pas ces fins de ligne : y poser `* text=auto eol=lf` (socle du pilot, gabarits/gitattributes-produit), "
         : "Le dépôt ne suit aucun `.gitattributes` : poser celui du socle (`* text=auto eol=lf`, `node <PILOT_ROOT>/scripts/recopier-heritage.mjs .`), ")
-      + "`git add .gitattributes`, puis `git add --renormalize .` pour les fichiers déjà suivis dont l'index porterait des CRLF, et un commit");
+      + "`git add .gitattributes` et le commiter, puis jouer `node <PILOT_ROOT>/oracles/oracle-reprise.mjs --renormaliser` : il renormalise l'index et réécrit en LF l'arbre des seuls fichiers intacts (les fichiers modifiés sont épargnés et nommés), puis un commit des fichiers qu'il a indexés");
   } else if (clone.etat === "ok") ok("RP11", `un clone neuf de ce poste extrait les mêmes octets que l'arbre du poste (${clone.total} fichier(s) suivi(s) comparés)`);
   else if (clone.raison !== "produit hors dépôt git") findings.push({ regle: "RP11", statut: "AVERT", message: `essai du clone neuf non joué : ${clone.raison}` });
   // RP12 (TF-2793) : ce que le produit déclare « à fournir » se compare à ce que le coffre exige ; un nom jamais exigé n'est jugé par aucune règle.
@@ -946,6 +1020,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const racine = resolve(opt("--racine") || process.cwd());
   const o = { budget: opt("--budget") ? Number(opt("--budget")) : undefined, etat: opt("--etat"), profil: opt("--profil") };
   const sens = process.argv.includes("--restaurer") ? "restaurer" : process.argv.includes("--pousser") ? "pousser" : null;
+  if (process.argv.includes("--renormaliser")) {
+    const r = renormaliser(racine);
+    console.log(JSON.stringify({ outil: "oracle-reprise", version: VERSION, mode: "renormaliser", racine, ...r }, null, 1));
+    process.exit(r.etat === "fait" ? 0 : 1);
+  }
   if (process.argv.includes("--prefere")) {
     // Le choix humain qui tranche un conflit sans base (garde D-208) : seulement avec un sens, et sous une forme lisible.
     o.prefere = sens ? lirePrefere(opt("--prefere")) : null;

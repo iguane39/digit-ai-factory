@@ -18,7 +18,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { verifier, synchroniser, estExclu, goVersDossierSynchronise, dossierMemoireLocal, resoudreCanal, resoudreDossier, cheminsConvention, avecConvention } from "./oracle-reprise.mjs";
+import { verifier, synchroniser, renormaliser, estExclu, goVersDossierSynchronise, dossierMemoireLocal, resoudreCanal, resoudreDossier, cheminsConvention, avecConvention } from "./oracle-reprise.mjs";
 import { analyser } from "../scripts/fusionner-env.mjs";
 
 const HOOK = join(fileURLToPath(new URL(".", import.meta.url)), "hook-reprise.mjs");
@@ -732,7 +732,7 @@ check("TF-2697 rouge — sans .gitattributes, un clone neuf extrait d'autres oct
   egal(statut(v, "RP11"), "FAIL", "RP11 sans .gitattributes sous core.autocrlf=true");
   egal(v.verdict, "FAIL", "verdict");
   const m = v.findings.find((f) => f.regle === "RP11").message;
-  for (const attendu of [/pages\/index\.html/, /fins de ligne/, /text=auto eol=lf/, /--renormalize/, /ne suit aucun `\.gitattributes`/])
+  for (const attendu of [/pages\/index\.html/, /fins de ligne/, /text=auto eol=lf/, /--renormaliser/, /fichiers modifiés sont épargnés/, /ne suit aucun `\.gitattributes`/])
     if (!attendu.test(m)) throw new Error(`le constat ne dit pas ${attendu} : ${m}`);
 });
 
@@ -771,6 +771,103 @@ check("TF-2697 — un fichier que git tient pour modifié (travail en cours) n'e
   const r = verifier(v.produit, v.opt);
   egal(statut(r, "RP11"), "AVERT", "RP11 sur un dépôt sans commit");
   egal(r.verdict, "PASS", "un essai non joué ne bloque pas");
+});
+
+// ---- TF-2836, TF-2843 (05/12/2026) : le remède de RP11 en un geste. Le fait (Produit-61, Produit-12, 23/11/2026) : `git add --renormalize .`
+// ne touche que l'index ; l'arbre garde ses CRLF (265 et 1 814 fichiers), le clone neuf extrait du LF et RP11 reste rouge. Le geste
+// `--renormaliser` réécrit l'arbre des seuls fichiers intacts et épargne ceux qu'un travail en cours a modifiés. Le banc reproduit le
+// poste `core.autocrlf=true` : un dépôt sans `.gitattributes`, un arbre en CRLF, le socle posé et commis ensuite.
+const gitDe = (b) => (...a) => execFileSync("git", a, { cwd: b.produit, env: sansGit(), encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+const octets = (b, rel) => readFileSync(join(b.produit, rel));
+const crlf = (s) => s.replace(/\n/g, "\r\n");
+/** Un produit dont l'index est en LF et l'arbre en CRLF (poste autocrlf=true), puis le socle des fins de ligne posé et commis. */
+function bancTf2836(fichiers) {
+  const b = sousAutocrlf("true", () => bancSansAttributs(fichiers));
+  const git = gitDe(b);
+  for (const [rel, contenu] of Object.entries(fichiers)) writeFileSync(join(b.produit, rel), crlf(contenu));
+  writeFileSync(join(b.produit, ".gitattributes"), SOCLE_ATTRIBUTS, "utf8");
+  sousAutocrlf("true", () => { git("add", ".gitattributes"); git("commit", "-q", "-m", "socle des fins de ligne"); });
+  b.g = git;
+  return b;
+}
+const LOT = { "pages/a.html": "<p>a</p>\n<p>b</p>\n", "pages/b.html": "<p>c</p>\n", "src/c.txt": "un\ndeux\n" };
+
+check("TF-2836 rouge — le remède d'avant (git add --renormalize .) laisse l'arbre en CRLF : RP11 reste FAIL, et le message cite le geste", () => {
+  const b = bancTf2836(LOT);
+  const v = sousAutocrlf("true", () => verifier(b.produit, b.opt));
+  egal(statut(v, "RP11"), "FAIL", "RP11 avec l'arbre en CRLF et le socle commis");
+  const m = v.findings.find((f) => f.regle === "RP11").message;
+  if (!/--renormaliser/.test(m)) throw new Error("le message ne cite pas le geste : " + m);
+  sousAutocrlf("true", () => b.g("add", "--renormalize", "."));
+  egal(statut(sousAutocrlf("true", () => verifier(b.produit, b.opt)), "RP11"), "FAIL", "RP11 après l'ancien remède : l'index était déjà en LF, l'arbre n'a pas bougé");
+  if (!octets(b, "pages/a.html").includes(13)) throw new Error("fixture : l'arbre devait rester en CRLF après l'ancien remède");
+});
+
+check("TF-2836 vert — le geste réécrit l'arbre des fichiers intacts, épargne le fichier modifié (octets et contenu inchangés), n'indexe rien : RP11 PASS", () => {
+  const b = bancTf2836(LOT);
+  const enCours = crlf("un\ndeux\ntrois en cours\n");
+  writeFileSync(join(b.produit, "src", "c.txt"), enCours);
+  const avant = octets(b, "src/c.txt");
+  const r = sousAutocrlf("true", () => renormaliser(b.produit));
+  egal(r.etat, "fait", "état du geste");
+  egal(r.arbre_reecrit, 2, "fichiers intacts réécrits");
+  egal(r.index_renormalise, 0, "index déjà en LF : rien à renormaliser");
+  egal(r.a_commiter, false, "rien à commiter");
+  egal(JSON.stringify(r.epargnes), JSON.stringify(["src/c.txt"]), "fichiers épargnés");
+  for (const rel of ["pages/a.html", "pages/b.html"]) if (octets(b, rel).includes(13)) throw new Error(`${rel} garde ses CRLF`);
+  if (!octets(b, "src/c.txt").equals(avant)) throw new Error("le fichier modifié a été touché");
+  egal(b.g("diff", "--cached", "--name-only").trim(), "", "rien n'est indexé par le geste");
+  egal(b.g("status", "--porcelain").trim(), "M src/c.txt", "seul le travail en cours reste modifié");
+  egal(statut(sousAutocrlf("true", () => verifier(b.produit, b.opt)), "RP11"), "PASS", "RP11 après le geste");
+  // le geste est rejouable sans effet
+  const encore = sousAutocrlf("true", () => renormaliser(b.produit));
+  egal(encore.arbre_reecrit, 0, "second passage : rien à réécrire");
+});
+
+check("TF-2843 — un index en CRLF : le geste renormalise ses seuls fichiers intacts (à commiter), épargne le modifié non indexé ; RP11 PASS après le commit", () => {
+  const b = sousAutocrlf("false", () => {
+    const x = bancSansAttributs({});
+    const git = gitDe(x);
+    for (const [rel, contenu] of Object.entries(LOT)) { ecrire(join(x.produit, rel), crlf(contenu)); }
+    git("add", "-A"); git("commit", "-q", "-m", "fichiers en CRLF dans l'index");
+    writeFileSync(join(x.produit, ".gitattributes"), SOCLE_ATTRIBUTS, "utf8");
+    git("add", ".gitattributes"); git("commit", "-q", "-m", "socle des fins de ligne");
+    x.g = git;
+    return x;
+  });
+  egal(b.g("ls-files", "--eol", "pages/a.html").slice(0, 7), "i/crlf ", "fixture : l'index porte des CRLF");
+  writeFileSync(join(b.produit, "src", "c.txt"), crlf("un\ndeux\ntrois en cours\n"));
+  // `text=auto` ne convertit pas un fichier dont l'index porte déjà des CRLF : le clone les extrait tels quels, RP11 ne voit pas d'écart
+  // (mesuré par ce banc) ; le geste n'est donc pas son remède ici, il rend l'index conforme au socle sans toucher au travail en cours.
+  egal(statut(sousAutocrlf("true", () => verifier(b.produit, b.opt)), "RP11"), "PASS", "RP11 avant le geste : index et arbre en CRLF extraient les mêmes octets");
+  const r = sousAutocrlf("true", () => renormaliser(b.produit));
+  egal(r.etat, "fait", "état du geste");
+  egal(r.index_renormalise, 2, "fichiers intacts dont l'index est renormalisé");
+  egal(r.a_commiter, true, "l'index renormalisé est à commiter");
+  egal(JSON.stringify(r.epargnes), JSON.stringify(["src/c.txt"]), "fichier épargné");
+  egal(b.g("diff", "--cached", "--name-only").trim().split("\n").sort().join(","), "pages/a.html,pages/b.html", "seuls les fichiers intacts sont indexés");
+  if (!/^i\/crlf /.test(b.g("ls-files", "--eol", "src/c.txt"))) throw new Error("le fichier modifié ne devait pas être renormalisé");
+  sousAutocrlf("true", () => b.g("commit", "-q", "-m", "fins de ligne renormalisées"));
+  egal(statut(sousAutocrlf("true", () => verifier(b.produit, b.opt)), "RP11"), "PASS", "RP11 après le geste et son commit");
+});
+
+check("TF-2836 — le geste refuse sans .gitattributes qui fixe eol=lf, hors dépôt git et sans commit, sans rien écrire ; la CLI rend 0 puis 1", () => {
+  const b = bancSansAttributs({ "pages/a.html": "<p>a</p>\n" });
+  writeFileSync(join(b.produit, "pages", "a.html"), crlf("<p>a</p>\n"));
+  const r = sousAutocrlf("true", () => renormaliser(b.produit));
+  egal(r.etat, "refuse", "sans .gitattributes");
+  if (!/eol=lf/.test(r.raison)) throw new Error("la raison ne nomme pas eol=lf : " + r.raison);
+  if (!octets(b, "pages/a.html").includes(13)) throw new Error("le refus a écrit dans l'arbre");
+  egal(renormaliser(banc({ elements: ["input"] }).produit).etat, "refuse", "hors dépôt git");
+  const v = banc({ elements: ["input"] });
+  execFileSync("git", ["init", "-q"], { cwd: v.produit, env: sansGit() });
+  egal(renormaliser(v.produit).etat, "refuse", "dépôt sans commit");
+  const ko = spawnSync(process.execPath, [ORACLE, "--racine", b.produit, "--renormaliser"], { encoding: "utf8", env: sansGit() });
+  egal(ko.status, 1, "CLI sans .gitattributes");
+  const c = bancTf2836(LOT);
+  const ok = spawnSync(process.execPath, [ORACLE, "--racine", c.produit, "--renormaliser"], { encoding: "utf8", env: { ...sansGit(), GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "core.autocrlf", GIT_CONFIG_VALUE_0: "true" } });
+  egal(ok.status, 0, "CLI après le socle posé");
+  if (!/"arbre_reecrit": 3/.test(ok.stdout)) throw new Error("sortie de la CLI : " + ok.stdout);
 });
 
 check("D-238 (a) — un manifeste écrit avant le rangement suit le dossier rangé : dev/<Produit>/donnees, coffre, memoire-claude passent avant l'ancien chemin", () => {
