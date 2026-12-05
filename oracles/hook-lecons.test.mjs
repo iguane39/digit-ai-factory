@@ -145,6 +145,19 @@ try {
     if (l.session !== "S-test" || l.statut !== "rappel" || l.outil !== "Bash" || !/^\d{4}-\d{2}-\d{2}T/.test(l.ts)) throw new Error(JSON.stringify(l));
     if (lignes.some((x) => x.geste.length > 160)) throw new Error("un geste dépasse 160 caractères");
   });
+  // TF-2819 (14/11/2026) : la ligne d'un rappel servi à un sous-agent porte son agent, à côté de la session parente (le harnais donne `agent_id` et
+  // `agent_type` à un hook déclenché par un sous-agent) ; sans eux, elle se lisait comme un appel de la session. Rouge sur l'ancien code : 6 champs seulement.
+  check("rouge (TF-2819) — l'appel d'un sous-agent : la ligne du journal porte agent_id et agent à côté de la session ; l'appel de la session reste à 6 champs", () => {
+    const p = racineProduit("produit-sous-agent");
+    const r = jouer({ ...bash("git push 2>&1 | tail -3"), agent_id: "a1b2c3d4e5f6", agent_type: "constructeur" }, p);
+    if (r.code !== 0 || !lecons(r.contexte).includes("L-002")) throw new Error(`exit ${r.code} ${r.contexte.slice(0, 120)} ${r.err.slice(0, 200)}`);
+    const l = readFileSync(join(p, "forge", "lecons-rappels.jsonl"), "utf8").trim().split("\n").map((x) => JSON.parse(x)).find((x) => x.lecon === "L-002");
+    if (l.session !== "S-test" || l.agent_id !== "a1b2c3d4e5f6" || l.agent !== "constructeur") throw new Error(JSON.stringify(l));
+    const q = racineProduit("produit-session-seule");
+    jouer(bash("git push 2>&1 | tail -3"), q);
+    const m = readFileSync(join(q, "forge", "lecons-rappels.jsonl"), "utf8").trim().split("\n").map((x) => JSON.parse(x)).find((x) => x.lecon === "L-002");
+    if ("agent_id" in m || "agent" in m) throw new Error(`l'appel de la session porte un agent : ${JSON.stringify(m)}`);
+  });
   check("rouge — chez un produit, la table du pilot est servie et le journal s'écrit sous forge/", () => {
     const p = racineProduit("produit-reel");
     const r = jouer(bash("git push 2>&1 | tail -3"), p);

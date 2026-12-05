@@ -22,7 +22,7 @@
  *     AVERTISSEMENT seulement en v1, dans le même contexte : câbler un refus chez un produit est une règle neuve
  *     opposable, avertissement d'abord (même raisonnement que `hook-puits-windows.mjs`) ;
  *   · il écrit une ligne par leçon servie au journal `lecons-rappels.jsonl` (`.claude/` au pilot, `forge/` chez un
- *     produit) : `{ts, session, lecon, statut, outil, geste}`, le geste coupé à 160 caractères. `scripts/lecons.mjs
+ *     produit) : `{ts, session, lecon, statut, outil, geste}` (+ `agent_id` et `agent` quand l'appel vient d'un sous-agent, TF-2819), le geste coupé à 160 caractères. `scripts/lecons.mjs
  *     --recidives` croise ce journal avec `frictions.jsonl` (TF-2141) ; `--appliquer` passe en barrière la leçon
  *     qui récidive après son rappel (« barrière dès la 2e fois », BOUCLE-AMELIORATION.md, section T1).
  *
@@ -342,6 +342,8 @@ export function juger(entree, { pilot = PILOT, env = process.env, maintenant = n
   const sujet = (l) => String(sujetDuGeste(entree, l.declencheur?.sur) || "");
   const ligne = (l) => ({
     ts: maintenant.toISOString(), session: entree?.session_id ?? null, lecon: l.id, statut: l.statut, outil,
+    // TF-2819 : un appel d'un sous-agent porte `agent_id` et `agent_type` (harnais 2.1.322) ; il n'est pas celui de la session parente.
+    ...(entree?.agent_id ? { agent_id: String(entree.agent_id), agent: entree?.agent_type ?? null } : {}),
     geste: sujet(l).replace(/\s+/g, " ").trim().slice(0, PLAFOND_GESTE),
   });
   const journal = cheminJournal(racine, auPilot);
