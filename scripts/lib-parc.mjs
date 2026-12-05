@@ -76,6 +76,10 @@ export const FORGES = [
 // troisième graphie a été inscrite à la table des pseudonymes le 16/11 à 13:46, et la porte de publication a refusé
 // le pilot sur 3 fichiers déjà publiés.
 export const PRODUITS_DE_L_ECOSYSTEME = new Set(["digit-ai-marketing", "digit-ai-prospection", "factory-digit-ai-fr", "forge-digit-ai-fr", "factory.digit-ai.fr"]);
+// TF-2682 (05/12/2026) : un nom d'une graphie que la liste ne porte pas (points, tirets, soulignés, espaces, casse : « Factory.Digit-AI.FR », « digit_ai_marketing ») est le MÊME produit déclaré. La liste ne
+// s'étend plus graphie par graphie après coup, comme le 16/11/2026 où la troisième graphie, absente, a été inscrite à la table des pseudonymes et a fait refuser la publication du pilot.
+const FORME_NORMALISEE = (nom) => String(nom).toLowerCase().replace(/[.\-_\s]+/g, "");
+export const estNomPublicDeLEcosysteme = (nom) => { const f = FORME_NORMALISEE(nom); return f !== "" && [...PRODUITS_DE_L_ECOSYSTEME].some((n) => FORME_NORMALISEE(n) === f); };
 
 // LE PILOT ET SES NOMS D'HIER (TF-0525, mesuré le 25/08/2026). Le pilot n'est pas une forge et ne
 // figure pas dans `FORGES` : son nom s'écrivait donc en littéral à chaque endroit qui en avait
