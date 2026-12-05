@@ -51,7 +51,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { cheminsTables, pseudoDe, formesDe } from "../scripts/lib-confidentiel.mjs";
-import { PRODUITS_DE_L_ECOSYSTEME } from "../scripts/lib-parc.mjs";
+import { PRODUITS_DE_L_ECOSYSTEME, estNomPublicDeLEcosysteme } from "../scripts/lib-parc.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const RACINE = process.env.FORGE_ROOT || join(ICI, "..", "..");
@@ -299,7 +299,8 @@ export function pseudoProduit(nom, { racine = null } = {}) {
   // l'aurait réinscrit sous Produit-79, et la porte de publication aurait rendu bloquante chacune de ses
   // occurrences suivies. Règle humaine du 01/10, mot pour mot : « Les dépôts privés peuvent conserver
   // des données de type nom. » La liste se lit donc ICI, au point de passage, comme les forges.
-  if (PRODUITS_DE_L_ECOSYSTEME.has(nom)) return nom;
+  // TF-2682 (05/12/2026) : une AUTRE GRAPHIE d'un produit déclaré (points, tirets, casse) ne s'inscrit pas non plus : la table n'en reçoit aucune clé.
+  if (PRODUITS_DE_L_ECOSYSTEME.has(nom) || estNomPublicDeLEcosysteme(nom)) return nom;
   // UN NOM COURT NE SE REFUSE PLUS (TF-1457, 28/09/2026) : « PROD », nom de fixture d'une recette
   // non isolée, inscrit comme produit, substitué par INCLUSION réécrivait « PRODUCTION » en
   // « Produit-13UCTION » (02/09) — le refus traitait alors la LONGUEUR comme si elle était la
@@ -698,6 +699,21 @@ if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase().replaceAll("
     if (readFileSync(process.env.FORGE_PRODUITS_PSEUDO, "utf8") !== avant) casse.push("TF-1505 : la table s'est étendue pour un produit déclaré de l'écosystème");
     const p6 = pseudoProduit("digit-ai-produit-non-declare");
     if (!/^Produit-\d{2,}$/.test(String(p6))) casse.push(`TF-1505 : un nom en digit-ai- que la liste ne déclare pas n'est plus pseudonymisé (${p6}) — la liste ouvrirait la table à tout préfixe`);
+  }
+
+  // 3 nonies bis) TF-2682 (05/12/2026) — UNE AUTRE GRAPHIE D'UN PRODUIT DÉCLARÉ NE S'INSCRIT PAS. Le fait : le 16/11/2026 à 13:46, « factory.digit-ai.fr », troisième graphie d'un produit
+  //               public déclaré sous deux autres, a été inscrite à la table des pseudonymes hors de tout enregistrement ; la porte de publication a refusé le pilot sur 3 fichiers déjà publiés.
+  //               Sens vert : points, tirets, soulignés, espaces et casse ne changent pas le produit — le nom revient tel quel et la table n'a aucune clé de plus. Sens rouge : un nom voisin
+  //               qu'aucune graphie de la liste ne couvre (« .com » pour « .fr ») reçoit toujours son pseudonyme, sans quoi la normalisation ouvrirait la table à tout préfixe.
+  {
+    const avantGraphies = readFileSync(process.env.FORGE_PRODUITS_PSEUDO, "utf8");
+    for (const graphie of ["Factory.Digit-AI.FR", "FACTORY_DIGIT_AI_FR", "Digit AI Marketing", "digit.ai.prospection"]) {
+      const pg = pseudoProduit(graphie);
+      if (pg !== graphie) casse.push(`TF-2682 : la graphie « ${graphie} » d'un produit déclaré de l'écosystème reçoit ${pg} — inscrite à la table, la porte de publication refuserait le pilot (16/11/2026)`);
+    }
+    if (readFileSync(process.env.FORGE_PRODUITS_PSEUDO, "utf8") !== avantGraphies) casse.push("TF-2682 : la table s'est étendue pour une autre graphie d'un produit déclaré");
+    const pVoisin = pseudoProduit("Factory.Digit-AI.Com");
+    if (!/^Produit-\d{2,}$/.test(String(pVoisin))) casse.push(`TF-2682 : un nom voisin que la liste ne couvre sous aucune graphie (« Factory.Digit-AI.Com ») n'est plus pseudonymisé (${pVoisin})`);
   }
 
   // 3 bis) un nom qui EST déjà un pseudonyme n'est jamais réinscrit ni décalé (02/09)

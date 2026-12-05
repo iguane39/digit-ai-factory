@@ -99,6 +99,14 @@ modèle (refusé tant qu'il n'est pas rempli) et les messages de refus de l'orac
 déclarations — l'oracle ne vérifie ni qu'un lot est réellement un seul traitement, ni que la décision citée existe ;
 il refuse l'absence de citation et la rend lisible au diff (fichier suivi, daté).
 
+**Alinéa INDICE (décision du porteur du 15/11/2026, TF-2829, TF-2681, TF-2685).** L'indice de `AAAAMMJJ<indice>` est une lettre `a` à `z`,
+puis `za` à `zz` : 52 noms au plus par jour et par dossier, dans l'ordre de tri (`a` < … < `z` < `za` < … < `zz`). Le jour où les 26
+lettres d'un dossier étaient prises (15/11/2026, le 28ᵉ lot d'un produit), l'allocateur refusait, l'oracle de nommage refusait un indice de
+deux lettres et le juge de lot refusait un lot daté d'un autre jour que celui de son écriture : trois contrôles qui se contredisaient.
+**Câblé** : `scripts\allouer-indice.mjs` (rend `za` après `z`, échoue quand les 52 sont pris), `oracles\lib-indice-nom.mjs` (l'expression
+unique, lue par R-4, le juge de lot, la boîte d'entrée et l'accueil), `gabarits\oracle-lot-retours.mjs` (copie de la même expression) ;
+`oracle-nommage.mjs` de `digit-ai-forge-agents` doit lire la même expression (TF-2815, non vérifié ici : autre dépôt). Un indice de trois lettres n'est pas un indice (`dateDuLot` ne le lit pas comme un lot).
+
 **Alinéa paramétrage (TF-0322, décidé le 17/08 — étude 20260817f, verdict O1 : refus
 instruit d'un système de paramètres).** 3 classes de conventions ne se négocient pas,
 chacune pour un motif mesuré : les **identifiants stables** (ids TF, ids de schéma §3 bis —

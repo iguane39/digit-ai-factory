@@ -31,7 +31,8 @@
  *         node scripts/pre-commit-index.mjs [--depot <dossier>]
  * Exit : toujours 0.
  */
-import { dirname, join, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
@@ -78,4 +79,36 @@ for (const [script, extra] of [["generer-lisezmoi-output.mjs", [join(DEPOT, "out
   reindexes.push(...lot);
 }
 if (reindexes.length) signaler(`${reindexes.length} index régénéré(s) et ré-indexé(s) avec l'enregistrement : ${reindexes.join(" · ")}`);
+
+// TF-2932 (30/11/2026) — LE SCEAU D'UN LIVRABLE DÉJÀ ENREGISTRÉ VOYAGE AVEC LE PROCHAIN ENREGISTREMENT D'output\. Mesuré le 30/11 : 40 sceaux `<livrable>.jugement.json` posés du 30/10 au 30/11/2026 et jamais
+// enregistrés, alors que chacun de leurs livrables l'était. Cause mesurée le 05/12/2026 (date du fichier de chaque sceau contre le dernier commit de son livrable) : le hook de fin de tour pose
+// le sceau (`verifier-jugement.mjs --sceller`) APRÈS le tour, donc après l'enregistrement du livrable que la session a fait pendant ce tour — 34 sceaux sur 40 ont été posés de 0 à 12 minutes
+// APRÈS le dernier commit de leur livrable ; les 6 autres existaient avant ce commit, qui ne nommait que le livrable. Dans les deux cas la session n'indexe que ses chemins (`commit --only`), et
+// aucun enregistrement suivant n'a pris les sceaux. Un sceau non enregistré ne protège le livrable que sur ce poste : l'autre poste et le circuit hébergé lisent « non scellé ». Ici, chaque
+// enregistrement qui touche `output\` emporte les sceaux LISIBLES dont le livrable est déjà au dépôt (ou dans cet enregistrement). Un sceau illisible n'est pas emporté, il est dit.
+const sceaux = git("ls-files", "--others", "--exclude-standard", "-z", "--", "output").stdout.split("\0").filter((p) => /\.jugement\.json$/.test(p));
+// Un enregistrement PARTIEL (chemins nommés, `commit --only` ou `-a`) joue le hook sur un index temporaire : ce que le hook y ajoute entre au commit mais pas à l'index réel, qui montre ensuite une
+// suppression indexée et un fichier non suivi (même limite que les index README ci-dessus, mesurée le 05/12/2026). Les sceaux ne sont donc emportés que par un enregistrement sur l'index réel ; un
+// enregistrement partiel les DIT et ne les touche pas.
+const partiel = !!process.env.GIT_INDEX_FILE && !/^index$/i.test(basename(process.env.GIT_INDEX_FILE));
+if (sceaux.length && partiel) {
+  signaler(`${sceaux.length} sceau(x) de livrable non enregistré(s) NON emporté(s) par cet enregistrement partiel (TF-2932) : ils partent avec le prochain enregistrement sur l'index réel (« git add » de leurs chemins puis « git commit » sans chemin nommé) :${sceaux.slice(0, 5).join(" · ")}${sceaux.length > 5 ? ` · et ${sceaux.length - 5} autre(s)` : ""}`);
+} else if (sceaux.length) {
+  const suivis = new Set(git("ls-files", "-z", "--", "output").stdout.split("\0").filter(Boolean));
+  const emportes = [], illisibles = [];
+  for (const s of sceaux) {
+    if (!suivis.has(s.slice(0, -".jugement.json".length))) continue; // le livrable n'est pas enregistré : le sceau l'attend
+    try {
+      const j = JSON.parse(readFileSync(join(DEPOT, s), "utf8"));
+      if (!j || typeof j.empreinte !== "string" || !j.empreinte) throw new Error("sans empreinte");
+      emportes.push(s);
+    } catch { illisibles.push(s); }
+  }
+  if (emportes.length) {
+    const ajout = git("add", "--", ...emportes);
+    if (ajout.status !== 0) signaler(`sceaux non indexés : ${String(ajout.stderr).trim()}`);
+    else signaler(`${emportes.length} sceau(x) de livrable déjà enregistré, posé(s) après son enregistrement, emporté(s) avec celui-ci (TF-2932) : ${emportes.join(" · ")}`);
+  }
+  if (illisibles.length) signaler(`${illisibles.length} sceau(x) illisible(s) NON emporté(s) (supprimer puis rejouer \`node scripts/verifier-jugement.mjs <livrable> --sceller\` si le livrable est réputé bon) : ${illisibles.join(" · ")}`);
+}
 process.exit(0);

@@ -87,5 +87,70 @@ check("vert — avec la garde au pre-commit : l'index enregistré nomme la synth
   if (sale) throw new Error(`arbre sale après régénération : ${sale}`);
 });
 
+// ---- TF-2932 (30/11/2026) : le sceau d'un livrable déjà enregistré, posé après son enregistrement, voyage avec le prochain enregistrement d'output\.
+// Scénario mesuré (34 sceaux sur 40 le 05/12/2026) : le livrable est enregistré pendant le tour, le hook de fin de tour pose ensuite `<livrable>.jugement.json`, la session
+// enregistre plus tard un autre livrable en nommant ses seuls chemins (`commit --only`). Rouge — sans la garde : le sceau reste non suivi. Vert — avec elle : il entre au commit.
+const PLAN_A = "output/04-plans/Marque - Synthese Mandat - Plan A - 20261201a.md";
+const PLAN_B = "output/04-plans/Marque - Synthese Mandat - Plan B - 20261201b.md";
+const SCEAU_A = `${PLAN_A}.jugement.json`;
+const sceau = (D, livrable, contenu = null) => writeFileSync(join(D, `${livrable}.jugement.json`), contenu ?? JSON.stringify({ format: "pilot/jugement@1", fichier: livrable.split("/").pop(), empreinte: "a".repeat(64), methode: "sha256/lf" }) + "\n", "utf8");
+const scenarioSceaux = (avecGarde, preparer = () => {}, partiel = false) => {
+  const D = mkdtempSync(join(tmpdir(), "index-precommit-sceaux-"));
+  const g = (...a) => spawnSync("git", ["-C", D, "-c", "user.name=recette", "-c", "user.email=recette@exemple.invalid", "-c", "core.quotepath=false", ...a], { encoding: "utf8" });
+  g("init", "-q", "-b", "main"); g("config", "core.autocrlf", "false");
+  mkdirSync(join(D, "output", "04-plans"), { recursive: true });
+  writeFileSync(join(D, PLAN_A), "# Plan A\n", "utf8");
+  regenerer(D);
+  g("add", "."); g("commit", "-q", "-m", "plan A enregistré pendant le tour");
+  if (avecGarde) writeFileSync(join(D, ".git", "hooks", "pre-commit"), `#!/bin/sh\nnode "${GARDE}" --depot "$(git rev-parse --show-toplevel)" || exit $?\n`, { encoding: "utf8", mode: 0o755 });
+  sceau(D, PLAN_A);                       // posé APRÈS l'enregistrement du livrable, par le hook de fin de tour
+  preparer(D);
+  writeFileSync(join(D, PLAN_B), "# Plan B\n", "utf8");
+  regenerer(D);
+  g("add", "--", PLAN_B);
+  const c = partiel ? g("commit", "-q", "--only", "-m", "plan B, chemins nommés", "--", PLAN_B) : g("commit", "-q", "-m", "plan B, index réel");
+  return { D, g, c, suivis: g("ls-files").stdout.split(/\r?\n/), statut: g("status", "--porcelain").stdout };
+};
+check("TF-2932 rouge — sans la garde, le sceau posé après l'enregistrement de son livrable reste NON SUIVI après un enregistrement qui nomme d'autres chemins", () => {
+  const { D, suivis, c } = scenarioSceaux(false, () => {}, true);
+  rmSync(D, { recursive: true, force: true });
+  if (c.status !== 0) throw new Error(`enregistrement refusé : ${c.stderr}`);
+  if (suivis.includes(SCEAU_A)) throw new Error("le scénario ne reproduit pas le défaut : le sceau est déjà suivi");
+});
+check("TF-2932 vert — avec la garde, un enregistrement sur l'index réel qui touche output\\ emporte le sceau lisible dont le livrable est déjà enregistré, et le dit", () => {
+  const { D, suivis, c, statut } = scenarioSceaux(true);
+  rmSync(D, { recursive: true, force: true });
+  if (c.status !== 0) throw new Error(`enregistrement refusé : ${c.stderr}`);
+  if (!suivis.includes(SCEAU_A)) throw new Error("le sceau du livrable enregistré n'est pas entré au commit");
+  if (!/TF-2932/.test(c.stderr)) throw new Error(`la garde ne dit pas ce qu'elle emporte : ${c.stderr}`);
+  if (/jugement\.json/.test(statut)) throw new Error(`le sceau reste en diff après l'enregistrement : ${statut}`);
+});
+check("TF-2932 borne — un sceau ILLISIBLE n'est pas emporté (il est nommé), et le sceau d'un livrable NON enregistré attend son livrable", () => {
+  const { D, suivis, c } = scenarioSceaux(true, (R) => {
+    sceau(R, "output/04-plans/Marque - Synthese Mandat - Plan Z - 20261201z.md", "{ pas du json");   // livrable absent du dépôt : attend
+    writeFileSync(join(R, "output", "04-plans", "Marque - Plan Y - 20261130a.md"), "# Plan Y\n", "utf8");
+    spawnSync("git", ["-C", R, "-c", "user.name=recette", "-c", "user.email=recette@exemple.invalid", "add", "--", "output/04-plans/Marque - Plan Y - 20261130a.md"], { encoding: "utf8" });
+    // Le plan Y est enregistré sans le crochet de la recette (dossier de crochets vide) : le sceau de A doit rester en attente jusqu'à l'enregistrement jugé.
+    const sansCrochets = join(R, ".git", "crochets-vides"); mkdirSync(sansCrochets, { recursive: true });
+    spawnSync("git", ["-C", R, "-c", "user.name=recette", "-c", "user.email=recette@exemple.invalid", "-c", `core.hooksPath=${sansCrochets}`, "commit", "-q", "-m", "plan Y"], { encoding: "utf8" });
+    sceau(R, "output/04-plans/Marque - Plan Y - 20261130a.md", "{ pas du json");                    // livrable enregistré, sceau illisible
+  });
+  rmSync(D, { recursive: true, force: true });
+  if (c.status !== 0) throw new Error(`enregistrement refusé : ${c.stderr}`);
+  if (suivis.some((p) => /Plan Y.*jugement\.json$/.test(p))) throw new Error("un sceau illisible a été emporté");
+  if (suivis.some((p) => /Plan Z.*jugement\.json$/.test(p))) throw new Error("le sceau d'un livrable absent du dépôt a été emporté");
+  if (!suivis.includes(SCEAU_A)) throw new Error("le sceau lisible n'a pas été emporté malgré les autres");
+  if (!/illisible/.test(c.stderr) || !/Plan Y/.test(c.stderr)) throw new Error(`le sceau illisible n'est pas nommé : ${c.stderr}`);
+});
+check("TF-2932 borne — un enregistrement PARTIEL (chemins nommés) ne touche pas aux sceaux, les dit, et ne laisse aucune suppression indexée de sceau", () => {
+  const { D, suivis, c, statut } = scenarioSceaux(true, () => {}, true);
+  const arbre = spawnSync("git", ["-C", D, "ls-tree", "-r", "--name-only", "HEAD"], { encoding: "utf8" }).stdout;
+  rmSync(D, { recursive: true, force: true });
+  if (c.status !== 0) throw new Error(`enregistrement refusé : ${c.stderr}`);
+  if (suivis.includes(SCEAU_A) || arbre.includes("jugement.json")) throw new Error("un commit partiel a emporté le sceau : l'index réel montrerait une suppression indexée");
+  if (!/partiel/.test(c.stderr) || !/TF-2932/.test(c.stderr)) throw new Error(`l'enregistrement partiel ne dit pas qu'il laisse le sceau : ${c.stderr}`);
+  if (/^D .*jugement\.json/m.test(statut)) throw new Error(`suppression indexée d'un sceau : ${statut}`);
+});
+
 console.log(`\npre-commit-index (TF-1325) : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

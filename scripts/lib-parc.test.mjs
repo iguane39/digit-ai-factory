@@ -5,7 +5,7 @@
  * `oracle-empreintes`, parce que le périmètre se lisait au seul préfixe du nom.
  * Joué par `oracles\self-tests.mjs` (I2).
  */
-import { FORGES, PILOT, PRODUITS_DE_L_ECOSYSTEME, estDepotEcosysteme } from "./lib-parc.mjs";
+import { FORGES, PILOT, PRODUITS_DE_L_ECOSYSTEME, estDepotEcosysteme, estNomPublicDeLEcosysteme } from "./lib-parc.mjs";
 
 let pass = 0, fail = 0;
 const check = (nom, fn) => { try { fn(); console.log(`  [PASS] ${nom}`); pass++; } catch (e) { console.error(`  [FAIL] ${nom} — ${e.message}`); fail++; } };
@@ -26,6 +26,18 @@ check("vert — un dossier hors de l'écosystème n'est pas balayé", () => {
 });
 check("borne — une forge FICTIVE de banc reste balayée (les bancs jouent des parcs jetables)", () => {
   if (!estDepotEcosysteme("digit-ai-forge-jouet")) throw new Error("un banc de forge fictive deviendrait aveugle");
+});
+
+// TF-2682 (05/12/2026) : une autre graphie d'un produit déclaré est le même produit (rouge d'origine : « factory.digit-ai.fr », le 16/11/2026).
+check("TF-2682 vert — points, tirets, soulignés, espaces et casse ne changent pas le produit déclaré", () => {
+  for (const nom of ["Factory.Digit-AI.FR", "FACTORY_DIGIT_AI_FR", "factory digit ai fr", "Digit-AI-Marketing", "digit.ai.prospection", "forge-digit-ai-fr"]) {
+    if (!estNomPublicDeLEcosysteme(nom)) throw new Error(`« ${nom} » n'est pas reconnu comme produit déclaré`);
+  }
+});
+check("TF-2682 rouge — un nom voisin que la liste ne couvre sous aucune graphie n'est PAS reconnu (la normalisation n'ouvre pas la liste)", () => {
+  for (const nom of ["Factory.Digit-AI.Com", "digit-ai-produit-non-declare", "digit-ai", "", "-", "Produit-12"]) {
+    if (estNomPublicDeLEcosysteme(nom)) throw new Error(`« ${nom} » est pris pour un produit déclaré`);
+  }
 });
 
 console.log(`\nlib-parc (TF-1327) : ${pass} PASS, ${fail} FAIL`);
