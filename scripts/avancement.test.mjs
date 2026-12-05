@@ -13,7 +13,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { jugerLigne } from "./avancement.mjs";
+import { instantAvecFuseau, jugerLigne } from "./avancement.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = join(ICI, "avancement.mjs");
@@ -41,7 +41,7 @@ try {
     const r = lancer(["--vers", dest, "--ligne", f]);
     att(r.status === 0 && /AVANCEMENT : ligne ajoutée/.test(r.stdout), `${r.status} ${r.stdout} ${r.stderr}`);
     const l = lignes(dest);
-    att(l.length === 1 && l[0].faits[0] === `lecture de ${CHEMIN_WINDOWS}` && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(l[0].ts) && l[0].restants[0] === "recette", JSON.stringify(l));
+    att(l.length === 1 && l[0].faits[0] === `lecture de ${CHEMIN_WINDOWS}` && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/.test(l[0].ts) && Math.abs(Date.parse(l[0].ts) - Date.now()) < 60000 && l[0].restants[0] === "recette", JSON.stringify(l));
   });
   check("vert — la ligne donnée par l'ENTRÉE STANDARD (`--ligne -`) s'ajoute à la suivante sans réécrire la première ; un `ts` donné est gardé", () => {
     const r = lancer(["--vers", dest, "--ligne", "-"], JSON.stringify({ ts: "2026-12-05T10:00:00", faits: [], restants: ["x"] }));
@@ -80,7 +80,19 @@ try {
   });
   check("la bibliothèque : `jugerLigne` pose `ts` avant les clés de la ligne, accepte une marque d'ordre des octets en tête", () => {
     const j = jugerLigne(`${String.fromCharCode(0xfeff)}${LIGNE}`, new Date("2026-12-05T10:30:45Z"));
-    att(j.ligne?.ts === "2026-12-05T10:30:45" && j.ligne.faits.length === 1, JSON.stringify(j));
+    att(/^2026-12-05T\d{2}:\d{2}:45[+-]\d{2}:\d{2}$/.test(j.ligne?.ts) && Date.parse(j.ligne.ts) === Date.parse("2026-12-05T10:30:45Z") && j.ligne.faits.length === 1, JSON.stringify(j));
+  });
+  check("TF-3069 rouge puis vert — l'instant porte son fuseau : il désigne le même instant que l'UTC d'origine, jamais l'UTC nu lu comme heure locale (Paris, Kolkata, Terre-Neuve, UTC, New York)", () => {
+    const t = new Date("2026-12-05T10:30:45Z");
+    const attendu = [[60, "2026-12-05T11:30:45+01:00"], [330, "2026-12-05T16:00:45+05:30"], [-210, "2026-12-05T07:00:45-03:30"], [0, "2026-12-05T10:30:45+00:00"], [-300, "2026-12-05T05:30:45-05:00"]];
+    for (const [dec, texte] of attendu) {
+      const v = instantAvecFuseau(t, dec);
+      att(v === texte && Date.parse(v) === t.getTime(), `décalage ${dec} : ${v} au lieu de ${texte}`);
+    }
+    att(instantAvecFuseau(new Date("2026-12-05T23:59:59Z"), 60) === "2026-12-06T00:59:59+01:00", "le passage de minuit n'est pas porté");
+    const ancien = t.toISOString().slice(0, 19); // la forme d'avant : UTC nu
+    att(!/[+-]\d{2}:\d{2}$|Z$/.test(ancien), "témoin : la forme d'avant n'a pas de fuseau");
+    att(/[+-]\d{2}:\d{2}$/.test(instantAvecFuseau(t)), "le décalage de la machine n'est pas écrit");
   });
 } finally {
   try { rmSync(base, { recursive: true, force: true }); } catch { /* verrou toléré */ }

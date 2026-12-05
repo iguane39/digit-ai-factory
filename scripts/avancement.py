@@ -104,7 +104,7 @@ class Avancement:
         print("\n".join(lignes), file=sys.stderr, flush=True)
         with io.open(self.jsonl, "a", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps({
-                "ts": datetime.now().isoformat(timespec="seconds"),
+                "ts": datetime.now().astimezone().isoformat(timespec="seconds"),
                 "heure_demarrage": self._heure(self.debut), "heure_reporting": self._heure(),
                 "realise": len(self.faits), "en_cours": self.courant, "interne": self.interne,
                 "raf": list(self.raf), "cadence_par_min": round(cadence, 2) if cadence else None,
