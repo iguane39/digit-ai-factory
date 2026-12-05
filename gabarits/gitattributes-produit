@@ -12,8 +12,10 @@
 # que rien d'autre ne s'y trouve.
 #
 # APRÈS L'AVOIR POSÉ, un produit dont l'arbre porte déjà des CRLF le normalise une fois :
-# `git add .gitattributes`, `git add --renormalize .`, puis un commit. Sans cela, les fichiers
-# déjà suivis gardent leurs anciennes fins de ligne dans l'index.
+# `git add .gitattributes`, puis `node <pilot>/oracles/oracle-reprise.mjs --renormaliser`, qui
+# remet en LF l'index et l'arbre des seuls fichiers intacts et nomme les fichiers modifiés qu'il
+# épargne (TF-2836, TF-2843), puis un commit. Sans cela, les fichiers déjà suivis gardent leurs
+# anciennes fins de ligne dans l'index, et un poste en core.autocrlf=true garde des CRLF dans l'arbre.
 
 * text=auto eol=lf
 
