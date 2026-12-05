@@ -96,7 +96,8 @@ commit dit ce qui s'y ajoute :
 - référentiel (registre, table, catalogue, données de référence) : la recette entière, qui lit ces
   données, et le régénérateur de la vue dérivée quand il existe, diff vide ;
 - configuration (compose, CI, réglages, manifestes) : la vérification de syntaxe de l'outil qui la
-  lit (`docker compose config` pour un fichier compose), puis la recette entière.
+  lit (`docker compose config --quiet` pour un fichier compose : sans `--quiet` ni `--no-interpolate`, la commande affiche en clair les valeurs
+  des fichiers d'environnement que le compose charge, et le hook `fichiers-env` la refuse, TF-2996), puis la recette entière.
 
 Un commit qui mêle plusieurs natures passe la vérification de chacune. Le rapport cite, pour
 CHAQUE commit, sa nature, la commande jouée et son verdict. Le fait : le 10/11/2026, chez un

@@ -18,7 +18,8 @@
  *   · ligne vide → ligne vide ; ligne qui n'est pas une affectation → `<ligne non reconnue>`.
  * Avec `--cles` : les clés des affectations actives, sans les clés commentées.
  * Un fichier `.json`, `.config` ou `.publishsettings` se masque selon son format (TF-2971) : voir masquerJson et
- * masquerXml plus bas.
+ * masquerXml plus bas. Une fiche d'accès locale (`ACCES-*.local.md`, TF-2990) rend ses comptes et ses rôles, et masque les colonnes
+ * de mot de passe, secret, clé, jeton et mécanisme (masquerFiche) ; avec `--cles`, la liste des seuls identifiants.
  *
  * Jamais une valeur sur la sortie standard ni sur la sortie d'erreur : les messages d'erreur ne citent que le
  * chemin donné. Exit 0 rendu · 1 usage ou fichier illisible.
@@ -64,7 +65,63 @@ export function masquer(contenu, { cles = false } = {}) {
  *     texte, une ligne par nom distinct.
  */
 export const genreDe = (chemin) => /\.json(?:\.(?:example|sample|template))?$/i.test(chemin) ? "json"
-  : /\.(?:config|publishsettings)(?:\.(?:example|sample|template))?$/i.test(chemin) ? "xml" : "env";
+  : /\.(?:config|publishsettings)(?:\.(?:example|sample|template))?$/i.test(chemin) ? "xml"
+  : /(?:^|[\\/])acc[eè]s[\w\-]*\.local\.md(?:\.(?:example|sample|template))?$/i.test(chemin) ? "fiche" : "env";
+
+/**
+ * La fiche d'accès LOCALE d'un produit (`docs/projet/ACCES-TEST.local.md`, écrite par `generer-acces-local.mjs`, TF-2605) :
+ * des tableaux Markdown dont les colonnes d'accès portent les VALEURS en clair (TF-2990, 05/12/2026 : un agent qui y cherchait
+ * un compte de démonstration en a affiché 2 mots de passe). Se lit ici SANS valeur secrète : les comptes (colonne
+ * « identifiant ») et tout le reste du tableau (rôle, adresse, essai de connexion) restent lisibles ; les colonnes de mot de
+ * passe, secret, clé, jeton et mécanisme rendent `********` (`<vide>` quand la cellule est vide, la mention « non renseignée :
+ * NOM » telle quelle, qui ne porte qu'un nom de variable). Le reste du fichier (bannière, titres, prose) passe tel quel.
+ */
+export const COLONNE_SECRETE = /mot de passe|motdepasse|password|secret|(?<![a-zà-ÿ])cl[ée]s?(?![a-zà-ÿ])|jeton|token|m[ée]canisme/i;
+/** L'indice de la colonne du compte : « identifiant » ou « login » d'abord, « compte » ou « utilisateur » à défaut ; jamais une colonne de secret. */
+export const colonneIdentifiant = (entetes) => {
+  const sans = (re) => entetes.findIndex((e) => re.test(e) && !COLONNE_SECRETE.test(e));
+  const i = sans(/identifiant|login/i);
+  return i >= 0 ? i : sans(/compte|utilisateur/i);
+};
+const cellulesDe = (l) => l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+
+/** Les lignes de comptes d'une fiche : { entetes, cellules } par ligne de tableau (hors en-tête et séparateur). */
+export function lignesDeFiche(contenu) {
+  const lignes = [];
+  let entetes = null;
+  for (const l of String(contenu).replace(/^\uFEFF/, "").split(/\r?\n/)) {
+    if (!l.trim().startsWith("|")) { entetes = null; continue; }
+    const c = cellulesDe(l);
+    if (entetes === null) { entetes = c; continue; }
+    if (c.every((x) => /^:?-+:?$/.test(x))) continue;
+    lignes.push({ entetes, cellules: c });
+  }
+  return lignes;
+}
+
+export function masquerFiche(contenu, { cles = false } = {}) {
+  if (cles) {
+    const ids = [];
+    for (const { entetes, cellules } of lignesDeFiche(contenu)) {
+      const i = colonneIdentifiant(entetes);
+      if (i >= 0 && cellules[i] && !/^\(non renseign/i.test(cellules[i])) ids.push(cellules[i].replace(/`/g, ""));
+    }
+    return ids.join("\n") + (ids.length ? "\n" : "");
+  }
+  const sortie = [];
+  let entetes = null;
+  for (const l of String(contenu).replace(/^\uFEFF/, "").split(/\r?\n/)) {
+    if (!l.trim().startsWith("|")) { entetes = null; sortie.push(l); continue; }
+    const c = cellulesDe(l);
+    if (entetes === null) { entetes = c; sortie.push(l); continue; }
+    if (c.every((x) => /^:?-+:?$/.test(x))) { sortie.push(l); continue; }
+    const neuves = c.map((x, i) => (entetes[i] && COLONNE_SECRETE.test(entetes[i])
+      ? (x === "" ? "<vide>" : /^\(non renseign/i.test(x) ? x : "********") : x));
+    sortie.push(`| ${neuves.join(" | ")} |`);
+  }
+  while (sortie.length && sortie[sortie.length - 1] === "") sortie.pop();
+  return sortie.join("\n") + (sortie.length ? "\n" : "");
+}
 
 export function masquerJson(contenu, { cles = false } = {}) {
   let donnee;
@@ -113,5 +170,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     process.exit(1);
   }
   const genre = genreDe(fichiers[0]);
-  process.stdout.write(genre === "json" ? masquerJson(contenu, { cles }) : genre === "xml" ? masquerXml(contenu, { cles }) : masquer(contenu, { cles }));
+  process.stdout.write(genre === "json" ? masquerJson(contenu, { cles }) : genre === "xml" ? masquerXml(contenu, { cles })
+    : genre === "fiche" ? masquerFiche(contenu, { cles }) : masquer(contenu, { cles }));
 }

@@ -28,6 +28,14 @@
  * `rm` ; une recherche DE la chaîne « .env » (`grep -rn "\.env" docs/`) ; et la voie permise, le script
  * `scripts\env-masque.mjs` (valeurs masquées, ou liste des seules clés).
  *
+ * 05/12/2026 (campagne du lot p1a) :
+ *   · TF-2844 — un NOM cité n'est pas un fichier ouvert : un code en ligne ne vaut faute que si le nom est l'argument d'un appel de
+ *     lecture (`nomsLusParCode`), le corps d'un heredoc ou d'un here-string est de la donnée sauf pour un interpréteur ou un fichier
+ *     de script (`separerCorps`), et un accent grave ou `$( )` entre apostrophes est du texte (`dansApostrophes`) ;
+ *   · TF-2996 — `docker compose config` sans `--quiet`, `--no-interpolate` ni liste de noms rend les valeurs des `.env` : refusé ;
+ *   · TF-2990 — la fiche d'accès locale `ACCES-*.local.md` (mots de passe en clair) est gardée comme un `.env` ;
+ *   · TF-2861 — le refus cite `scripts\avec-env.mjs`, qui PASSE une clé à un processus sans l'afficher.
+ *
  * LA VOIE PERMISE. Le message de refus nomme `node scripts\env-masque.mjs <fichier>` (chaque valeur remplacée
  * par `********`) et `--cles` (les seules clés). Le script lit le fichier lui-même : la session ne voit que
  * le masqué. Le banc joue ce remède (TF-1013) : la commande proposée passe le hook, et le script ne rend
@@ -57,6 +65,8 @@ export const OUTILS = new Set(["Read", "Grep", "Bash", "PowerShell"]);
 const ICI = dirname(fileURLToPath(import.meta.url));
 /** Le script de masquage, chemin absolu depuis le pilot : atteignable de même depuis un produit. */
 export const SCRIPT_MASQUE = resolve(ICI, "..", "scripts", "env-masque.mjs");
+/** Le geste qui passe une clé à un processus sans l'afficher (TF-2861), même chemin absolu depuis le pilot. */
+export const SCRIPT_AVEC_ENV = resolve(ICI, "..", "scripts", "avec-env.mjs");
 
 // ---------------------------------------------------------------------------------------------------
 // Les noms
@@ -76,6 +86,14 @@ const NOM_ENV_DANS_TEXTE = /(?<![\w.\-])\.env(?:\.[\w.\-*?]*[\w*?])?(?![\w\-\/\\
  */
 const NOM_CONFIG = /^(?:local\.settings[\w.\-*?]*\.json|appsettings[\w.\-*?]*\.json|web(?:\.[\w\-*?]+)?\.config|[\w.\-*?]+\.publishsettings)(?:\.(?:example|sample|template))?$/i;
 const NOM_CONFIG_DANS_TEXTE = /(?<![\w.\-])(?:local\.settings[\w.\-*?]*\.json|appsettings[\w.\-*?]*\.json|web(?:\.[\w\-*?]+)?\.config|[\w\-*?][\w.\-*?]*\.publishsettings)(?:\.(?:example|sample|template))?(?![\w\-])/gi;
+/**
+ * La fiche d'accès LOCALE d'un produit (TF-2990, 05/12/2026) : `docs/projet/ACCES-TEST.local.md`, que
+ * `scripts/generer-acces-local.mjs` écrit avec les identifiants ET les mots de passe en clair (TF-2605). Le
+ * 01/12/2026, un agent qui y cherchait un compte de démonstration en a affiché 2 mots de passe dans sa transcription.
+ * Un modèle (`.example`, `.sample`, `.template` en dernier composant) reste exempt.
+ */
+const NOM_ACCES = /^acc[eè]s[\w\-*?]*\.local\.md(?:\.(?:example|sample|template))?$/i;
+const NOM_ACCES_DANS_TEXTE = /(?<![\w.\-])acc[eè]s[\w\-*?]*\.local\.md(?:\.(?:example|sample|template))?(?![\w\-])/gi;
 
 /**
  * Le nom `.env` que désigne un mot de commande, ou null. Rend { nom, exempt }. Un mot peut porter une
@@ -89,7 +107,7 @@ export function nomEnv(mot) {
     if (/^\\\./.test(m)) continue;                                  // `\.env` : échappement d'expression régulière
     m = m.replace(/^[A-Za-z0-9_.\-\/^~@]+:(?![\\/])/, "");         // `HEAD:.env` (mais pas `C:\…`)
     const base = m.split(/[\\/]/).pop();
-    if (NOM_ENV.test(base) || NOM_CONFIG.test(base)) return { nom: base, exempt: NOM_MODELE.test(base) };
+    if (NOM_ENV.test(base) || NOM_CONFIG.test(base) || NOM_ACCES.test(base)) return { nom: base, exempt: NOM_MODELE.test(base) };
   }
   return null;
 }
@@ -101,7 +119,133 @@ function nomsDansTexte(texte) {
   const trouves = [];
   for (const m of String(texte || "").matchAll(NOM_ENV_DANS_TEXTE)) if (!NOM_MODELE.test(m[0])) trouves.push(m[0]);
   for (const m of String(texte || "").matchAll(NOM_CONFIG_DANS_TEXTE)) if (!NOM_MODELE.test(m[0])) trouves.push(m[0]);
+  for (const m of String(texte || "").matchAll(NOM_ACCES_DANS_TEXTE)) if (!NOM_MODELE.test(m[0])) trouves.push(m[0]);
   return trouves;
+}
+
+/**
+ * Les appels qui OUVRENT un fichier dans un code en ligne ou un script d'entrée standard (TF-2844, 05/12/2026). Le
+ * 23/11/2026, trois commandes qui n'ouvraient aucun fichier d'environnement ont été refusées parce que leur TEXTE citait
+ * son nom : un script de remplacement dans des documents Markdown, un heredoc d'écriture de section, `ledger.py retour
+ * --resume` dont le texte nommait le fichier. Le nom ne vaut faute que s'il est l'argument d'un de ces appels.
+ */
+const APPELS_LECTURE = /\b(?:ReadAll(?:Text|Lines|Bytes)|ReadLines|OpenText|OpenRead|StreamReader|readFileSync|readFile|readTextFile|readTextFileSync|createReadStream|file_get_contents|fopen|read_text|read_bytes|readlines?|read|open|Path|File|Paths\.get|dotenv_values|load_dotenv|loadEnvFile|config)\s*\(/gi;
+
+/**
+ * Les appels qui LANCENT une commande depuis un code en ligne (`execSync('cat .env')`, `subprocess.run(['cat', '.env'])`, `os.system`).
+ * Leurs arguments se jugent autrement qu'un chemin de lecture : un littéral qui est à lui seul un nom de fichier d'environnement vaut
+ * faute, un littéral qui est une ligne de commande (avec des espaces) se juge comme une commande ; un texte de prose qui cite le nom
+ * ne vaut pas faute (`subprocess.run([... '--resume', 'le hook refuse .env'])`).
+ */
+const APPELS_LANCEUR = /\b(?:exec|execSync|execFile|execFileSync|spawn|spawnSync|system|popen|run|call|check_output|check_call|Popen|shell_exec|passthru|Invoke-Expression|iex)\s*\(/gi;
+
+/** Le texte entre la parenthèse ouvrante d'index `i` et sa fermante (borné à 400 caractères). */
+function argumentsDe(texte, i) {
+  let prof = 0;
+  for (let k = i; k < texte.length && k < i + 400; k++) {
+    if (texte[k] === "(") prof++;
+    else if (texte[k] === ")" && --prof === 0) return texte.slice(i + 1, k);
+  }
+  return texte.slice(i + 1, i + 400);
+}
+
+/**
+ * Les noms de fichiers à secrets qu'un CODE ouvre : le nom est dans les arguments d'un appel de lecture
+ * (`readFileSync('.env')`, `open(".env")`, `Path(".env.local").read_text()`, `[IO.File]::ReadAllText('.env')`), ou dans une
+ * variable que l'argument d'un appel reprend (`f = '.env'; open(f)`). Un nom cité dans une chaîne de texte, un
+ * `replace`, une liste ou un commentaire n'est pas une lecture.
+ */
+export function nomsLusParCode(code, profondeur = 0) {
+  const texte = String(code || "");
+  const trouves = [];
+  const appels = [];
+  for (const m of texte.matchAll(APPELS_LECTURE)) {
+    const args = argumentsDe(texte, m.index + m[0].length - 1);
+    appels.push(args);
+    trouves.push(...nomsDansTexte(args));
+  }
+  if (profondeur <= 3) {
+    for (const m of texte.matchAll(APPELS_LANCEUR)) {
+      const args = argumentsDe(texte, m.index + m[0].length - 1);
+      for (const l of args.matchAll(/(["'`])((?:\\.|(?!\1).)*)\1/g)) {
+        const n = nomEnv(l[2]);
+        if (n && !n.exempt) { trouves.push(n.nom); continue; }
+        if (/\s/.test(l[2]) && l[2].length < 400) {
+          const sous = fautesCommande(l[2], profondeur + 1);
+          if (sous.length) trouves.push(...nomsDansTexte(l[2]), sous[0]);
+        }
+      }
+    }
+  }
+  if (trouves.length) return trouves;
+  for (const m of texte.matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)\s*=(?![=>])\s*(["'`])([^"'`\s]+)\2/g)) {
+    const n = nomEnv(m[3]);
+    if (!n || n.exempt) continue;
+    const variable = new RegExp(`(?<![\\w$.])${m[1].replace(/\$/g, "\\$")}(?![\\w$])`);
+    if (appels.some((a) => variable.test(a))) trouves.push(n.nom);
+  }
+  return trouves;
+}
+
+/** Pour chaque caractère du texte : 1 s'il est dans une chaîne entre apostrophes (texte littéral, rien ne s'y exécute). */
+function dansApostrophes(texte) {
+  const drapeaux = new Uint8Array(texte.length);
+  let q = null;
+  for (let i = 0; i < texte.length; i++) {
+    const c = texte[i];
+    if (q === "'") { if (c === "'") q = null; else drapeaux[i] = 1; continue; }
+    if (q === '"') { if (c === "\\") i++; else if (c === '"') q = null; continue; }
+    if (c === "\\" && (texte[i + 1] === "'" || texte[i + 1] === '"')) { i++; continue; }
+    if (c === "'" || c === '"') q = c;
+  }
+  return drapeaux;
+}
+
+const SHELLS = /^(?:bash|sh|zsh|dash|ksh)$/;
+const INTERPRETES_DE_CODE = /^(?:node|nodejs|deno|bun|python|python3|py|ruby|perl|php|lua)$/;
+const FICHIER_DE_SCRIPT = /\.(?:sh|bash|zsh|mjs|cjs|js|py|rb|pl|php|ps1|cmd|bat)$/i;
+
+/** Ce que reçoit le corps d'un heredoc : "shell", "code", ou null (une donnée : `cat > doc.md`, `git commit -F -`, `ledger.py … <<EOF`). */
+function receveurDuCorps(avant) {
+  const segment = avant.split(/&&|\|\||[;|(`]/).pop();
+  const mots = segment.trim().split(/\s+/).filter(Boolean);
+  const i = indiceCommande(mots);
+  if (i >= mots.length) return null;
+  const cmd = base(mots[i]);
+  const reste = mots.slice(i + 1);
+  const sansScript = reste.every((a) => /^-/.test(a) && !/^-[a-z]*[ce]/i.test(a) || a === "-");
+  if (SHELLS.test(cmd)) return sansScript ? "shell" : null;
+  if (INTERPRETES_DE_CODE.test(cmd)) return sansScript ? "code" : null;
+  // Un corps écrit dans un fichier de script (`cat > x.sh <<EOF`, `tee x.py`) est du code que la même commande peut jouer ensuite.
+  const sortie = /(?:>>?|\btee(?:\s+-a)?)\s*["']?([^\s"'|;&]+)/.exec(avant);
+  if (sortie && FICHIER_DE_SCRIPT.test(sortie[1])) return /\.(?:sh|bash|zsh|ps1|cmd|bat)$/i.test(sortie[1]) ? "shell" : "code";
+  return null;
+}
+
+/**
+ * Sépare d'une commande les CORPS de heredoc (`<<'EOF'` … `EOF`) et de here-string PowerShell (`@'` … `'@`). Un corps est de la
+ * donnée tant que son receveur n'est pas un interpréteur ou un fichier de script : le texte d'un document, d'un message de
+ * commit, d'un rapport n'est pas une commande, et ses lignes ne se jugent pas comme telles (TF-2844). Rend le texte sans les
+ * corps et la liste des corps qui sont du code, à juger à part.
+ */
+export function separerCorps(texte) {
+  const lignes = String(texte || "").replace(/@(["'])[ \t]*\r?\n[\s\S]*?\r?\n\1@/g, "@$1$1@").split("\n");
+  const sortie = [], codes = [];
+  for (let i = 0; i < lignes.length; i++) {
+    sortie.push(lignes[i]);
+    const m = /(?<!<)<<(-?)[ \t]*(?:(["'])([\w.\-]+)\2|\\?([A-Za-z_][\w.\-]*))/.exec(lignes[i]);
+    if (!m) continue;
+    const delim = m[3] ?? m[4];
+    let fin = -1;
+    for (let j = i + 1; j < lignes.length; j++) if (lignes[j].replace(/\r$/, "").trim() === delim) { fin = j; break; }
+    if (fin < 0) continue;                                    // pas de délimiteur final : pas un heredoc (`1<<3`)
+    const apres = lignes[i].slice(m.index + m[0].length);
+    const tuyau = /\|\s*(?:sudo\s+)?(?:\S*[\\/])?(bash|sh|zsh|dash|ksh|node|nodejs|deno|bun|python3?|py|ruby|perl|php|lua)(?:\.exe)?\b/.exec(apres);
+    const genre = tuyau ? (SHELLS.test(tuyau[1]) ? "shell" : "code") : receveurDuCorps(lignes[i].slice(0, m.index));
+    if (genre) codes.push({ genre, corps: lignes.slice(i + 1, fin).join("\n") });
+    i = fin - 1;                                              // la ligne du délimiteur est ajoutée au tour suivant
+  }
+  return { texte: sortie.join("\n"), codes };
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -175,7 +319,13 @@ const INTERPRETEURS_EN_LIGNE = new Map([
   ["python", /^-c$/], ["python3", /^-c$/], ["py", /^-c$/],
   ["perl", /^-[a-zA-Z]*[eE][a-zA-Z]*$/], ["ruby", /^-[a-zA-Z]*e[a-zA-Z]*$/], ["php", /^-r$/], ["lua", /^-e$/],
 ]);
-const LECTURE_PAR_CODE = /\b(?:ReadAll(?:Text|Lines|Bytes)|ReadLines|OpenText|StreamReader|readFileSync|readFile|createReadStream|file_get_contents|read_text|read_bytes)\b/;
+/**
+ * Les options de `docker compose config` qui ne rendent aucune valeur : `--quiet` (valide, n'affiche rien), les listes de noms
+ * (`--services`, `--volumes`, `--profiles`, `--images`, `--hash`) et `--no-interpolate` (le compose tel qu'écrit : `${CLE}` reste
+ * `${CLE}` et un `env_file` reste son chemin). Mesuré le 05/12/2026 avec Docker Compose v5.1.3 sur un compose d'essai : sans
+ * option, les valeurs du `.env` voisin et de l'`env_file` s'écrivent en clair ; avec chacune de ces options, aucune.
+ */
+const COMPOSE_SANS_VALEUR = /^(?:-q|--quiet|--services|--volumes|--profiles|--images|--hash(?:=.*)?|--no-interpolate|-h|--help)$/;
 
 const base = (m) => String(m).split(/[\\/]/).pop().replace(/\.(?:exe|cmd|bat|ps1)$/i, "").toLowerCase();
 
@@ -239,20 +389,26 @@ function sansMotif(cmd, args) {
 export function fautesCommande(commande, profondeur = 0) {
   const fautes = [];
   if (profondeur > 3) return fautes;
-  const texte = String(commande || "");
-  // Un `.env` ou un fichier de configuration à secrets (TF-2971) doit apparaître quelque part ; sinon rien à juger
-  // (chemin rapide).
-  if (!/\.env|local\.settings|appsettings|\.config\b|\.publishsettings/i.test(texte)) return fautes;
-
-  // Les sous-commandes `$( … )` et les accents graves, y compris dans des guillemets doubles.
-  for (const m of texte.matchAll(/\$\(([^()]*)\)/g)) fautes.push(...fautesCommande(m[1], profondeur + 1));
-  for (const m of texte.matchAll(/`([^`]*)`/g)) fautes.push(...fautesCommande(m[1], profondeur + 1));
-
-  // Une lecture par code (`[IO.File]::ReadAllText('.env')`, `readFileSync`) qui nomme un `.env`.
-  if (LECTURE_PAR_CODE.test(texte)) {
-    const n = nomsDansTexte(texte);
-    if (n.length) fautes.push(`un code de lecture de fichier nomme \`${n[0]}\``);
+  // Les corps de heredoc et de here-string sont de la donnée, sauf ceux qu'un interpréteur ou un fichier de script reçoit (TF-2844).
+  const { texte, codes } = separerCorps(commande);
+  for (const c of codes) {
+    if (c.genre === "shell") fautes.push(...fautesCommande(c.corps, profondeur + 1));
+    else { const n = nomsLusParCode(c.corps, profondeur + 1); if (n.length) fautes.push(`un script reçu sur l'entrée standard ouvre \`${n[0]}\``); }
   }
+  // Un `.env`, un fichier de configuration à secrets (TF-2971), la fiche d'accès locale (TF-2990) ou un compose (TF-2996)
+  // doit apparaître quelque part ; sinon rien à juger (chemin rapide).
+  if (!/\.env|local\.settings|appsettings|\.config\b|\.publishsettings|\bcompose\b|acc[eè]s[\w\-]*\.local\.md/i.test(texte)) return fautes;
+
+  // Les sous-commandes `$( … )` et les accents graves, y compris dans des guillemets doubles. Entre apostrophes, c'est du
+  // texte littéral que Bash n'exécute pas (TF-2844 : `ledger.py retour --resume '… `cat .env` …'`).
+  const litteral = dansApostrophes(texte);
+  for (const m of texte.matchAll(/\$\(([^()]*)\)/g)) if (!litteral[m.index]) fautes.push(...fautesCommande(m[1], profondeur + 1));
+  for (const m of texte.matchAll(/`([^`]*)`/g)) if (!litteral[m.index]) fautes.push(...fautesCommande(m[1], profondeur + 1));
+
+  // Une lecture par code (`[IO.File]::ReadAllText('.env')`, `readFileSync('.env')`) dont l'argument est un `.env` ; un nom
+  // cité dans un texte ne vaut pas faute (TF-2844).
+  const lus = nomsLusParCode(texte, profondeur + 1);
+  if (lus.length) fautes.push(`un code de lecture de fichier ouvre \`${lus[0]}\``);
 
   for (const aplati of [false, true]) for (const etages of decouper(texte, aplati)) {
     for (let e = 0; e < etages.length; e++) {
@@ -291,8 +447,28 @@ export function fautesCommande(commande, profondeur = 0) {
         if (k >= 0) fautes.push(...fautesCommande(args.slice(k + 1).join(" "), profondeur + 1));
       } else if (INTERPRETEURS_EN_LIGNE.has(cmd)) {
         if (args.some((a) => INTERPRETEURS_EN_LIGNE.get(cmd).test(a))) {
-          const n = nomsDansTexte(args.join(" "));
-          if (n.length) fautes.push(`\`${cmd}\` avec code en ligne qui nomme \`${n[0]}\``);
+          // Le code ne vaut faute que s'il OUVRE le fichier (TF-2844) ; un fichier d'environnement donné en argument à
+          // l'interpréteur (`perl -ne 'print' .env`) reste une lecture.
+          const n = nomsLusParCode(args.join(" "), profondeur + 1);
+          const f = premierEnv(args);
+          if (n.length) fautes.push(`\`${cmd}\` avec code en ligne qui ouvre \`${n[0]}\``);
+          else if (f) fautes.push(`\`${cmd}\` avec code en ligne et \`${f.nom}\` en argument`);
+        }
+      }
+
+      // `docker compose config` rend le compose RÉSOLU : les valeurs des `.env` qu'il charge, et celles des `env_file`, s'y écrivent
+      // en clair (TF-2996 : un mot de passe réel d'une boîte d'envoi est entré dans une transcription le 01/12/2026).
+      if (cmd === "docker" || cmd === "docker-compose") {
+        const reste = cmd === "docker" ? (args.indexOf("compose") >= 0 ? args.slice(args.indexOf("compose") + 1) : null) : args;
+        if (reste) {
+          let sous = null, k = 0;
+          for (; k < reste.length; k++) {
+            if (/^(?:-f|--file|-p|--project-name|--profile|--env-file|--project-directory|--parallel|--ansi|--progress|--context|-H|--host|-c|--config)$/.test(reste[k])) { k++; continue; }
+            if (reste[k].startsWith("-")) continue;
+            sous = reste[k]; break;
+          }
+          if ((sous === "config" || sous === "convert") && !reste.slice(k + 1).some((a) => COMPOSE_SANS_VALEUR.test(a)))
+            fautes.push(`\`docker compose ${sous}\` sans \`--quiet\` ni \`--no-interpolate\` affiche en clair les valeurs des fichiers d'environnement que le compose charge`);
         }
       }
 
@@ -360,6 +536,7 @@ export function juger(entree) {
     if (typeof commande === "string") fautes = fautesCommande(commande);
   }
   if (!fautes.length) return { decision: "laisse" };
+  const compose = fautes.some((f) => /^`docker compose /.test(f));
   return {
     decision: "refuse",
     motif: `LECTURE DE .env REFUSÉE (D-106 (b)) — ${fautes.join(" ; ")}. Les .env ne transitent jamais : le 21/10/2026, une clé d'un `
@@ -367,7 +544,13 @@ export function juger(entree) {
       + `Voie permise : \`node ${SCRIPT_MASQUE} <fichier>\` (chaque valeur remplacée par ********) ou \`node ${SCRIPT_MASQUE} <fichier> --cles\` `
       + "(la liste des seules clés). Les modèles `.env.example`, `.env.sample` et `.env.template` se lisent librement. "
       + "Les fichiers de configuration à secrets (`local.settings*.json`, `appsettings*.json`, `web.config`, `*.publishsettings`) "
-      + "sont gardés de même (TF-2971) : le même script masque leurs valeurs JSON et XML.",
+      + "sont gardés de même (TF-2971) : le même script masque leurs valeurs JSON et XML. "
+      + "La fiche d'accès locale d'un produit (`ACCES-*.local.md`, TF-2990) l'est aussi : le même script en rend les comptes et les rôles, "
+      + "les mots de passe masqués. "
+      + (compose ? "Pour un compose : `docker compose config --quiet` valide sans rien afficher, `docker compose config --no-interpolate` rend le fichier tel qu'écrit (TF-2996). " : "")
+      + `Pour PASSER une clé à un processus sans l'afficher (banc, corpus d'évaluation, essai réel, TF-2861) : \`node ${SCRIPT_AVEC_ENV} <fichier> [--cles A,B] -- <commande>\` `
+      + "met la valeur dans l'environnement du processus, et masque dans sa sortie toute valeur qu'il rendrait ; pour un compte d'une fiche d'accès locale, "
+      + `\`node ${SCRIPT_AVEC_ENV} --fiche-acces <fiche> --compte <identifiant> -- <commande>\` pose ACCES_IDENTIFIANT et ACCES_MOT_DE_PASSE.`,
   };
 }
 
