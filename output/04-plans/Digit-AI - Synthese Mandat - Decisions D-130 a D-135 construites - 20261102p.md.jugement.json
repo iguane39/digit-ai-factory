@@ -1,0 +1,8 @@
+{
+ "format": "pilot/jugement@1",
+ "fichier": "Digit-AI - Synthese Mandat - Decisions D-130 a D-135 construites - 20261102p.md",
+ "empreinte": "501a1e99d84c50fb3a615f2a56cb712daf9669943bacefd735c9d22ed625ca58",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-02T15:25:22.031Z",
+ "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
+}

@@ -1,0 +1,8 @@
+{
+ "format": "pilot/jugement@1",
+ "fichier": "Digit-AI - Synthese Mandat - Parc et Drive synchronises - 20261115e.md",
+ "empreinte": "a4168a2e72f7218bd4c562cedbc8e5fa3b7fd6547ae015cec253401fc78f1e47",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-15T18:46:58.869Z",
+ "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
+}

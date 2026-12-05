@@ -1,0 +1,8 @@
+{
+ "format": "pilot/jugement@1",
+ "fichier": "Digit-AI - Synthese Mandat - Suivi des agents toutes les 15 minutes - 20261112j.md",
+ "empreinte": "675b7231a8260659900f93286fd750a5160fce94eabde5bd368206f24dfa7ea6",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-12T22:29:39.319Z",
+ "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
+}

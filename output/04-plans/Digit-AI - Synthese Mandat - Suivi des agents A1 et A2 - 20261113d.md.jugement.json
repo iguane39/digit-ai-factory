@@ -1,0 +1,8 @@
+{
+ "format": "pilot/jugement@1",
+ "fichier": "Digit-AI - Synthese Mandat - Suivi des agents A1 et A2 - 20261113d.md",
+ "empreinte": "39260e1e4e902acccecc8888d1d6cf92d477f660f4d4dedbca60f7b20b8ece8b",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-13T09:31:29.689Z",
+ "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
+}

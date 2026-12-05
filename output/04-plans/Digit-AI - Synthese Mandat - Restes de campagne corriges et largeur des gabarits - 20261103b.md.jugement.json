@@ -1,0 +1,8 @@
+{
+ "format": "pilot/jugement@1",
+ "fichier": "Digit-AI - Synthese Mandat - Restes de campagne corriges et largeur des gabarits - 20261103b.md",
+ "empreinte": "82a4364c3c2d79d64eeb9bac3508c8b26953cf4de310f0079787955755825a0d",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-03T08:32:25.478Z",
+ "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
+}

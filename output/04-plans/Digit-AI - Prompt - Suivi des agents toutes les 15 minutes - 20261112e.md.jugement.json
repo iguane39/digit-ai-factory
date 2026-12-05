@@ -1,0 +1,8 @@
+{
+ "format": "pilot/jugement@1",
+ "fichier": "Digit-AI - Prompt - Suivi des agents toutes les 15 minutes - 20261112e.md",
+ "empreinte": "be3bc565a63573f388c6e22621ed5fb339b1030de6cf863c686fef4e3abcbe02",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-12T18:24:15.531Z",
+ "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
+}

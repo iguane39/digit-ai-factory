@@ -1,0 +1,8 @@
+{
+ "format": "pilot/jugement@1",
+ "fichier": "Digit-AI - Synthese Mandat - Publication du pilot sur A1 - 20261109e.md",
+ "empreinte": "99c019dc37d14ae5ba8999dfebd59e29fb412601e84c9732e5a4bc5db256544b",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-09T16:10:08.461Z",
+ "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
+}

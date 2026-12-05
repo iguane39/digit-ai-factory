@@ -1,0 +1,8 @@
+{
+ "format": "pilot/jugement@1",
+ "fichier": "Digit-AI - Synthese Mandat - Essai unslop dans oracle-slop - 20261109b.md",
+ "empreinte": "cbf49fbcb749f5af97c99f4717e20cd7cbb80c376a3b20dfe229ed228b04574f",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-09T14:54:16.325Z",
+ "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
+}

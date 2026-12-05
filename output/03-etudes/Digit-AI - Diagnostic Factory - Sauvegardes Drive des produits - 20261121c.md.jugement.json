@@ -1,0 +1,8 @@
+{
+ "format": "pilot/jugement@1",
+ "fichier": "Digit-AI - Diagnostic Factory - Sauvegardes Drive des produits - 20261121c.md",
+ "empreinte": "8907fad68a8c1a5623f2b88e42d2d8a72436915ff49ddcf5448b0b4f84c864cf",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-21T10:34:43.844Z",
+ "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
+}

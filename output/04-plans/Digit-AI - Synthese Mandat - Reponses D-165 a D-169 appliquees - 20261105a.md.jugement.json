@@ -1,0 +1,8 @@
+{
+ "format": "pilot/jugement@1",
+ "fichier": "Digit-AI - Synthese Mandat - Reponses D-165 a D-169 appliquees - 20261105a.md",
+ "empreinte": "a2e0482f209e10f9b9a8da31c23d72f613757ffaee39d87c447fe0078b6a8b19",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-05T07:39:43.675Z",
+ "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
+}

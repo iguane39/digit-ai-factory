@@ -1,0 +1,8 @@
+{
+ "format": "pilot/jugement@1",
+ "fichier": "Digit-AI - Synthese Mandat - Revue D-114 a D-119 et restes de campagne - 20261102b.md",
+ "empreinte": "499f65a09b481360b0a2ecc8f90314046262f9d71bda2171076f6f538ed6e47e",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-02T07:52:51.365Z",
+ "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
+}

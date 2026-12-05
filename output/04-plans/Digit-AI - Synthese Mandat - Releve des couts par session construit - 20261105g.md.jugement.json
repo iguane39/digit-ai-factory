@@ -1,0 +1,8 @@
+{
+ "format": "pilot/jugement@1",
+ "fichier": "Digit-AI - Synthese Mandat - Releve des couts par session construit - 20261105g.md",
+ "empreinte": "273972f5037244fdfcac7e336d36ca4d4ea9309aef3f5eb711b4ad852aa97395",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-05T15:55:32.959Z",
+ "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
+}

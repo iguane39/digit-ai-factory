@@ -1,0 +1,8 @@
+{
+ "format": "pilot/jugement@1",
+ "fichier": "Digit-AI - Synthese Mandat - Skill clip de presentation integre - 20261110d.md",
+ "empreinte": "f275e012c76b80ba5b9e51f737c6002f0b227c77b099e1937bf40bc3a6ef8986",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-10T20:19:18.923Z",
+ "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
+}

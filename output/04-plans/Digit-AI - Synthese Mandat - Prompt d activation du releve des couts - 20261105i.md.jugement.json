@@ -1,0 +1,8 @@
+{
+ "format": "pilot/jugement@1",
+ "fichier": "Digit-AI - Synthese Mandat - Prompt d activation du releve des couts - 20261105i.md",
+ "empreinte": "6936f1a75ca6fed8093d4d40cded6b5f549d408f5d509ae2c9e7b802eaa0f160",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-05T16:38:44.433Z",
+ "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
+}

@@ -1,0 +1,8 @@
+{
+ "format": "pilot/jugement@1",
+ "fichier": "Digit-AI - Synthese Mandat - Largeur des gabarits de lecture corrigee - 20261103e.md",
+ "empreinte": "b4c280ec42f13d40b7937323c9837df3226ebee57b57b9dbabed30fb4863391f",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-03T10:48:58.639Z",
+ "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
+}

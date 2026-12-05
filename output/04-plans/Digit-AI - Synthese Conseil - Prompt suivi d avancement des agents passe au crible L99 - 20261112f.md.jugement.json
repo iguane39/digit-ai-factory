@@ -1,0 +1,8 @@
+{
+ "format": "pilot/jugement@1",
+ "fichier": "Digit-AI - Synthese Conseil - Prompt suivi d avancement des agents passe au crible L99 - 20261112f.md",
+ "empreinte": "e617520ac60db95806f7ddc0a1873aa0b9b9a0340e542d13bd56b7f90c3f95a5",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-12T18:24:15.100Z",
+ "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
+}

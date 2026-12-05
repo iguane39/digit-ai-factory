@@ -1,0 +1,8 @@
+{
+ "format": "pilot/jugement@1",
+ "fichier": "Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130e.md",
+ "empreinte": "3b3a6cbaeaf45bbe6c6febdefed8f6f4b33e2d14593aaa4c0374a3778fb3c858",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-30T15:15:45.439Z",
+ "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
+}

@@ -1,0 +1,8 @@
+{
+ "format": "pilot/jugement@1",
+ "fichier": "Digit-AI - Synthese Mandat - Tri des favoris TikTok du 30-11 - 20261130e.md",
+ "empreinte": "f7fe5a060ea8b78bbdb861d507ea8f0d182ef9d54604a8c368bfaa0696c0ea7a",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-30T15:15:45.279Z",
+ "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
+}

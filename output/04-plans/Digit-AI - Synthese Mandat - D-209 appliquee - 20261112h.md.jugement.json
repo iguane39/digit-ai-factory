@@ -1,0 +1,8 @@
+{
+ "format": "pilot/jugement@1",
+ "fichier": "Digit-AI - Synthese Mandat - D-209 appliquee - 20261112h.md",
+ "empreinte": "95c5db9224629ca759f89a2fab9736d3cf9648f03b095cede16c9117c378c956",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-12T18:55:29.162Z",
+ "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
+}

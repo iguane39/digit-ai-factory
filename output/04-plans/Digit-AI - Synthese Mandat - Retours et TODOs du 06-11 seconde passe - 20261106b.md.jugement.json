@@ -1,0 +1,8 @@
+{
+ "format": "pilot/jugement@1",
+ "fichier": "Digit-AI - Synthese Mandat - Retours et TODOs du 06-11 seconde passe - 20261106b.md",
+ "empreinte": "8b67cf789571f444df5fc9bfc1c54adde73b4f8c97b56a5df6b57c9ab14af95a",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-11-06T18:33:51.519Z",
+ "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
+}
