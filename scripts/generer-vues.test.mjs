@@ -239,6 +239,33 @@ try {
           ok(!r.bloquants.some((x) => /L10 /.test(x)), `L10 refuse encore : ${r.bloquants.filter((x) => /L10 /.test(x)).join(" | ").slice(0, 200)}`);
           ok(r.verdict === "PASS", `verdict ${r.verdict} — ${r.bloquants.slice(0, 3).map((x) => x.trim().slice(0, 140)).join(" | ")}`);
         });
+        // TF-3065 (05/12/2026) : le générateur du modèle de données joue check_html.py sur la vue qu'il écrit et nomme, pour chaque échec, le remède À LA SOURCE.
+        // Le fait (Produit-82, RT-130) : une vue en échec L7, L10 et L18 « avant comme après régénération », tenue pour un défaut permanent que le produit ne pouvait pas corriger.
+        // Le chapeau et l'exemple de lecture sont ÉCRITS, jamais générés (L7, TF-0423) : la source seule les lève, et le générateur le disait nulle part.
+        const lancerGenerateur = (source, ...options) => {
+          writeFileSync(join(dossier, "MODELE-DONNEES.md"), source, "utf8");
+          const r = spawnSync(process.execPath, [join(ICI, "generer-modele-donnees.mjs"), join(dossier, "MODELE-DONNEES.md"), ...options], { encoding: "utf8" });
+          return { code: r.status, sortie: r.stdout || "", erreur: r.stderr || "" };
+        };
+        const sansChapeau = `\n## Statuts sans chapeau\n\n| Valeur | Moment |\n|---|---|\n` + STATUTS.map((s) => `| ${s} | étape ${STATUTS.indexOf(s) + 1} du cycle |`).join("\n") + "\n";
+        cas("ROUGE — une source dont un chapitre n'a ni chapeau ni exemple de lecture : le générateur dit [VUE EN DÉFAUT], nomme L7 et L10 et leur remède à la SOURCE, sort 0 ; `--exiger-marquage` sort 1", () => {
+          const r = lancerGenerateur(SOURCE_MODELE + sansChapeau);
+          ok(r.code === 0 && /\[VUE EN DÉFAUT\]/.test(r.erreur) && !/marquage PASS/.test(r.sortie), `sortie ${r.code} : ${r.erreur.slice(0, 200)}`);
+          ok(/L7 chapitre #statuts-sans-chapeau/.test(r.erreur) && /L10 chapitre de données #statuts-sans-chapeau/.test(r.erreur), `L7 ou L10 non nommé : ${r.erreur.slice(0, 300)}`);
+          ok(/remède à la source : écrire, juste sous le titre `## …` du chapitre, une citation `> …`/.test(r.erreur) && /remède à la source : écrire, sous le tableau du chapitre, un paragraphe `Exemple de lecture : …`/.test(r.erreur), "le remède à la source n'est pas nommé pour L7 et L10");
+          const strict = lancerGenerateur(SOURCE_MODELE + sansChapeau, "--exiger-marquage");
+          ok(strict.code === 1, `--exiger-marquage sort ${strict.code} au lieu de 1`);
+        });
+        cas("VERT — le remède joué : la même source avec son chapeau et son exemple de lecture ÉCRITS passe le contrôle du générateur, sans [VUE EN DÉFAUT]", () => {
+          const remede = sansChapeau.replace("| Valeur | Moment |", "> Ce chapitre liste les huit statuts qu'une commande traverse, dans l'ordre de son cycle.\n\n| Valeur | Moment |")
+            + "\nExemple de lecture : la ligne « confirmée » dit qu'une commande est acceptée et pas encore payée.\n";
+          const r = lancerGenerateur(SOURCE_MODELE + remede, "--exiger-marquage");
+          ok(r.code === 0 && /marquage PASS/.test(r.sortie) && !/VUE EN DÉFAUT/.test(r.erreur), `sortie ${r.code} : ${r.sortie.slice(-120)} ${r.erreur.slice(0, 200)}`);
+        });
+        cas("VERT — la source conforme du banc : « marquage PASS » à la génération, aucun défaut dit", () => {
+          const r = lancerGenerateur(SOURCE_MODELE);
+          ok(r.code === 0 && /marquage PASS/.test(r.sortie) && !/VUE EN DÉFAUT|MARQUAGE NON JOUÉ/.test(r.erreur), `sortie ${r.code} : ${r.sortie.slice(-120)} ${r.erreur.slice(0, 200)}`);
+        });
       }
     }
 
