@@ -116,8 +116,8 @@
  *       et ne range pas quatre identifiants en code ou plus sur sa ligne (une énumération se met en liste) ; avertissante ;
  *   S89 UN ÉCART ENTRE DEUX RÉFÉRENCES GIT (29/10, TF-1984, gabarit 2.54.0) : des fichiers dits « absents de » ou « pas dans » une référence git exigent, dans le texte,
  *       `git diff --name-status`, `--diff-filter` ou un essai d'existence (`cat-file -e`, `ls-tree`) ; avertissante ;
- *   S93 UNE DÉCISION POSÉE SANS RÉPONSE SE RAPPELLE AU BLOC 3 (06/11, TF-2214, RP-34, gabarit 2.63.0) : chez un produit, chaque D-N que `forge\ledger.jsonl` pose (`question_humain`, depuis 14 jours au plus) sans `reponse_humain`
- *       postérieure qui la nomme est nommée au bloc 3 (`lib-decisions.mjs`, `decisionsSansReponse`) ; au PILOT (16/11, TF-2214), chaque D-N réservée à `decisions\REGISTRE.jsonl` depuis 14 jours au plus et
+ *   S93 UNE DÉCISION POSÉE SANS RÉPONSE SE REPOSE EN ENTIER AU BLOC 3 (06/11, TF-2214, RP-34, gabarit 2.63.0 ; reposée en entier avec son tableau et son lien depuis le 05/12, TF-2993, gabarit 2.76.0) : chez un produit, chaque D-N que `forge\ledger.jsonl` pose (`question_humain`, depuis 14 jours au plus) sans `reponse_humain`
+ *       postérieure qui la nomme est reposée au bloc 3 (`lib-decisions.mjs`, `decisionsSansReponse`) ; au PILOT (16/11, TF-2214), chaque D-N réservée à `decisions\REGISTRE.jsonl` depuis 14 jours au plus et
  *       depuis le 16/11/2026, sans entrée `reponse` (écrite par `hook-lexique.mjs` quand le porteur colle sa lettre au numéro), est nommée de même (`decisionsPiloteSansReponse`) ; SANS_OBJET ailleurs ; avertissante ;
  *   S94 UN LIVRABLE DÉJÀ LIÉ « LIVRÉ » ET RÉÉCRIT PREND L'INDICE SUIVANT (06/11, TF-2191, RT-50, gabarit 2.63.0) : rejoue `scripts/verifier-jugement.mjs` (J-1) sur chaque cible de la ligne « Livré : » portant un sceau, posé par le hook de fin
  *       de tour au PASS qui la lie ; un contenu changé depuis le sceau FAIL, l'indice suivant nommé ; BLOQUANTE au hook ;
@@ -147,6 +147,12 @@
  *       (decision, depense, irreversible) porte une commande d'un outil de plateforme distante que la session joue (az, gh, aws, gcloud, kubectl, terraform, cmdlets Az et Graph ; pas git, node ni npm, souvent demandés pour un autre poste), la même figure ailleurs dans le texte, et aucune ligne qui la porte ne montre un code de retour d'échec ;
  *       numéro pris au suivant libre (S105) plus 10, comme S103, pour ne pas heurter une règle qu'une autre session ajoute le même jour ; avertissante ;
  *   S91 UNE ACTION DIT CE QU'ELLE FAIT (30/10, gabarit 2.56.0) : un tableau d'actions A-N au bloc 8 porte une colonne « Action » et, sur chaque ligne, une phrase de 4 mots au moins hors code ; avertissante ;
+ *   S185 À PARTIR DU 18/10/2026, UNE DÉCISION SE POSE AU FORMAT B (05/12, TF-2847, gabarit 2.76.0) : des options (a), (b) sans décision en bloc de citation, une tête « Décision N », une colonne « Exclut » sans « Ce qui se passe » ; AVERT ;
+ *   S186 UN TABLEAU D'ACTIONS PORTE SA COLONNE « STATUT » (05/12, TF-2823, demande du porteur du 15/11) : `à lancer` ou `en cours (<agent ou commande>)` ; sans objet avant le 05/12/2026 ; AVERT ;
+ *   S187 LE VERDICT NE S'OUVRE PAS PAR UNE APPRÉCIATION (05/12, TF-2940) : « très bon », « excellent », « satisfaisant » en tête du bloc 2 ; S3 ne change pas ; AVERT ;
+ *   S188 UNE ACTION HUMAINE QUI REGROUPE DES VALEURS LES ÉNUMÈRE OU DIT OÙ LES LIRE (05/12, TF-2866) ; AVERT ;
+ *   S189 UN GESTE PRESCRIT À UN TIERS CITE LE DROIT ET LE RELEVÉ (05/12, TF-2808) : « cliquez sur Permit » dans un message à envoyer ou une action humaine ; AVERT ;
+ *   S8 (05/12, TF-3004) : « fait » ne compte que comme participe ou statut, et le message cite la puce en défaut ;
  *   S90 UN CHIFFRE SE RELÈVE (30/10, D-100 (a) du 29/10, gabarit 2.55.0) : une durée, un coût, un score, un volume ou un compte d'objets qu'aucune sortie du tour ne montre, et que la ligne
  *       ne dit pas non mesuré ; lue par `lib-chiffres-releves.mjs`, sur les nombres passés par le hook (`--nombres-tour`) ; avertissante ;
  *   S92 LA LIGNE « À ouvrir : » (03/11, TF-2077, RT-32, gabarit 2.59.0) : pendant de S87 — quand une action `manuelle_utilisateur` du bloc 8 porte une adresse http(s) hors
@@ -1257,9 +1263,9 @@ function juger(texte, cheminJuge = null) {
       && /\d{1,2}\s*[h:]\s*\d{2}|pos[ée]e|inchang/i.test(l) && !/\?/.test(l));
     ko("S4", "décision demandée sans choix fermé — l'humain tranche entre des options, il ne rédige pas la solution"
       + (tentative
-        ? `. Si cette décision a DÉJÀ été posée et n'a pas changé, elle se rappelle en une ligne, « D-N : <son sujet>, `
+        ? `. Si cette décision est seulement CITÉE, sans être demandée (répondue, exécutée), elle se rappelle en une ligne, « D-N : <son sujet>, `
           + `posée le JJ/MM à HH:MM, inchangée », sans option ni question ; il manque ici : ${manqueAuRappel(tentative).join(", ")} `
-          + `— « ${tentative.trim().slice(0, 90)} » (TF-1429). Une décision nouvelle garde son choix fermé.`
+          + `— « ${tentative.trim().slice(0, 90)} » (TF-1429). Une décision qui attend encore sa réponse se repose EN ENTIER, tête, tableau d'options et lien vers son fichier (TF-2993) ; une décision nouvelle garde son choix fermé.`
         : ""));
   }
 
@@ -1364,13 +1370,20 @@ function juger(texte, cheminJuge = null) {
   // Les blocs 5, 6 et 7 parlent par construction de ce qui n'a PAS été fait, de ce qui a divergé
   // et de ce qui pourrait casser : y chercher un ✓ sans preuve est une erreur de domaine. S8 juge
   // donc le verdict, le traité et les actions — là où la complétion se CLAIME.
+  // TF-3004 (05/12/2026, retour RT-108 de Produit-82) — « FAIT » N'EST UNE COMPLÉTION REVENDIQUÉE QUE COMME PARTICIPE. Le 01/12/2026, S8 a refusé une puce où « fait » est un NOM (« une forme d'un fait consigné ») :
+  // 4 préjugements et la lecture du code de l'oracle pour la trouver, parce que le message ne citait pas la puce. « fait » ne compte donc que (a) précédé d'un auxiliaire (« est fait », « a été fait », « a fait échouer »,
+  // « c'est fait », « tout est déjà fait »), (b) seul comme statut (« : fait », « — fait », « (fait) », en tête de puce) ; le nom (« un fait », « le fait que », « du fait », « en fait », « de fait ») n'affirme rien.
+  // Le message cite la puce, comme S35. Les autres jetons (✓, terminé, soldé, clos) ne changent pas.
+  const AUXILIAIRE_FAIT = "est|sont|[ée]tait|[ée]taient|sera|seront|soit|soient|serait|seraient|[ée]t[ée]|a|ai|as|ont|avons|avez|avait|avaient|aura|auront|c['’]est|y est";
+  const ADVERBE_FAIT = "d[ée]j[àa]|bien|enfin|aussi|[ée]galement|enti[èe]rement|presque|d[ée]sormais|maintenant|tout|bel et bien";
+  const AFFIRME_COMPLETION = uni(new RegExp(`(✓|(?:\\b(?:${AUXILIAIRE_FAIT})\\s+(?:(?:${ADVERBE_FAIT})\\s+)*fait\\b)|(?:^|[:—–(\\[|;]|^\\s*[-*]\\s+)\\s*fait\\b(?=\\s*(?:[.)\\]:;,|—–]|-|$))|\\btermin[ée]|\\bsold[ée]|\\bclos\\b)`, "im"));
   const zonesAffirmantes = [bloc(texte, BLOCS[1][0]) || "", bloc(texte, BLOCS[3][0]) || "", bloc(texte, BLOCS[7][0]) || ""].join(String.fromCharCode(10));
   const nus = puces(zonesAffirmantes).filter((l) => {
-    if (!uni(/(✓|\bfait\b|\btermin[ée]|\bsold[ée]|\bclos\b)/i).test(sansConditionnel(l))) return false;
+    if (!AFFIRME_COMPLETION.test(sansConditionnel(l))) return false;
     return !preuve(l);
   });
   nus.length
-    ? ko("S8", `${nus.length} affirmation(s) « fait » sans preuve citée — un ✓ sans oracle exécuté n'est pas un ✓`)
+    ? ko("S8", `${nus.length} affirmation(s) « fait » sans preuve citée — un ✓ sans oracle exécuté n'est pas un ✓. Ex. : « ${nus[0].replace(/\s+/g, " ").trim().slice(0, 110)} » (la puce en défaut, TF-3004)`)
     : ok("S8", "chaque élément déclaré fait porte sa preuve");
 
   // S9 (TF-0407) — la synthèse d'ouverture, en langage commanditaire. Le retour qui l'a fait
@@ -1469,16 +1482,39 @@ function juger(texte, cheminJuge = null) {
       const borne93 = Number.isFinite(fin93) && fin93 < Date.now() ? { maintenant: fin93, jusqua: fin93 } : {};
       const ouvertes93 = produit93 ? decisionsSansReponse(produit93) : decisionsPiloteSansReponse({ fichier: process.env.FORGE_REGISTRE_DECISIONS_PILOT || REGISTRE_PILOT, ...borne93 });
       const b3_93 = bloc(texte, BLOCS[2][0]) || "";
-      const manquantes93 = ouvertes93.filter((d) => !new RegExp(`\\b${d.n}\\b`).test(b3_93));
-      // TF-2266 : le remède se dit dans la forme que `manqueAuRappel` (S4) reconnaît — JJ/MM à HH:MM tirés de l'horodatage du ledger.
-      const horodate93 = (ts) => { const t = new Date(ts); if (Number.isNaN(t.getTime())) return "JJ/MM à HH:MM"; const p = (n) => String(n).padStart(2, "0"); return `${p(t.getDate())}/${p(t.getMonth() + 1)} à ${p(t.getHours())}:${p(t.getMinutes())}`; };
+      // TF-2993 et TF-2838 (05/12/2026, gabarit 2.76.0) : une décision encore demandée se REPOSE en entier (tête D-N avec son point d'interrogation, tableau d'options, lien vers son fichier) ; la nommer
+      // sans ses options, ou la rappeler en une ligne, ne suffit plus. Le porteur, le 01/12/2026 : « On me demande des décisions et je n'ai pas le détail des décisions qui s'est affiché il y a bien longtemps (...)
+      // Donc affiche le détail des décisions, avec les liens vers les fichiers pour que je puisse décider. » Rédigé avant le 05/12 ou non, un rappel d'une ligne d'une décision ouverte est signalé : avertissement, jamais un refus.
+      // « Reposée en entier » se lit sur la décision, quelle que soit sa mise en page : une tête (ou une puce) qui porte son D-N, puis au moins deux options (a), (b) ou une ligne de tableau d'options avant la décision suivante.
+      // Le lien vers son fichier est exigé d'une restitution dont la date du bloc 1 est le 05/12/2026 ou après (une règle neuve ne juge pas ce qui l'a précédée ; sans date lisible, le lien n'est pas exigé).
+      const TETE_93 = /^[ \t]*(?:[-*>][ \t]*)*\**[ \t]*(?:D[ \t]*-?[ \t]*(\d{1,4})|D[ée]cision[ \t]*(?:n[°ºo][ \t]*)?(\d{1,4}))(?![\p{L}\p{N}])/iu;
+      const lignes93 = b3_93.split("\n");
+      const debuts93 = lignes93.map((l, k) => ({ k, m: TETE_93.exec(l) })).filter((x) => x.m).map((x) => ({ k: x.k, n: `D-${Number(x.m[1] || x.m[2])}` }));
+      const segment93 = (n) => {
+        const i93 = debuts93.findIndex((x) => x.n === n);
+        if (i93 < 0) return null;
+        const fin93 = i93 + 1 < debuts93.length ? debuts93[i93 + 1].k : lignes93.length;
+        return lignes93.slice(debuts93[i93].k, fin93).join("\n");
+      };
+      const b1_93 = bloc(texte, BLOCS[0][0]) || "";
+      const dates93 = [...b1_93.matchAll(/\b(20\d{2})-(\d{2})-(\d{2})\b/g)].map((m) => `${m[1]}-${m[2]}-${m[3]}`)
+        .concat([...b1_93.matchAll(/\b(\d{1,2})\/(\d{1,2})\/(20\d{2})\b/g)].map((m) => `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`)).sort();
+      const lienExige93 = dates93.length > 0 && dates93[dates93.length - 1] >= "2026-12-05";
+      const etat93 = (d) => {
+        const seg = segment93(d.n);
+        if (seg === null) return new RegExp(`\\b${d.n}\\b`).test(b3_93) ? "nommée sans ses options (rappel d'une ligne)" : "absente";
+        if (((seg.match(/\((?:a|b|c|d)\)/g) || []).length < 2) && !/^\s*\|[^\n]*\(?[a-e]\)/m.test(seg)) return "rappelée sans ses options";
+        if (lienExige93 && !(seg.match(RE_LIEN_MARKDOWN) || []).length) return "reposée sans lien vers son fichier";
+        return null;
+      };
+      const manquantes93 = ouvertes93.map((d) => ({ d, etat: etat93(d) })).filter((x) => x.etat !== null);
       if (!ouvertes93.length) ok("S93", `aucune décision posée ${lieu93} depuis 14 jours n'attend de réponse`);
-      else if (!manquantes93.length) ok("S93", `${ouvertes93.length} décision(s) en attente de réponse, toutes nommées au bloc 3 (${ouvertes93.map((d) => d.n).join(", ")})`);
-      else ko("S93", `${manquantes93.length} décision(s) posée(s) ${lieu93} sans réponse nommée ne sont pas rappelées au bloc 3 : `
-        + manquantes93.slice(0, 5).map((d) => `${d.n} (posée le ${String(d.ts).slice(0, 10)}${d.seq != null ? `, ledger seq ${d.seq}` : ""}${d.question ? ` : « ${d.question.slice(0, 80)} »` : ""})`).join(" ; ")
-        + `${manquantes93.length > 5 ? ` (+${manquantes93.length - 5})` : ""}. Rappelle chacune en une ligne au bloc 3, dans la forme que S4 lit comme un rappel, sans option ni question : « ${manquantes93[0].n} : <son sujet, trois mots au moins>, posée le ${horodate93(manquantes93[0].ts)}, inchangée » (TF-2266 : la forme « > **D-N — <la question ?>** posée le <jour>, sans réponse » était refusée par S4), ou écris qu'elle est répondue `
+      else if (!manquantes93.length) ok("S93", `${ouvertes93.length} décision(s) en attente de réponse, toutes reposées en entier au bloc 3, avec leur lien (${ouvertes93.map((d) => d.n).join(", ")})`);
+      else ko("S93", `${manquantes93.length} décision(s) posée(s) ${lieu93} sans réponse ne sont pas reposées en entier au bloc 3 : `
+        + manquantes93.slice(0, 5).map(({ d, etat }) => `${d.n} ${etat} (posée le ${String(d.ts).slice(0, 10)}${d.seq != null ? `, ledger seq ${d.seq}` : ""}${d.question ? ` : « ${d.question.slice(0, 80)} »` : ""})`).join(" ; ")
+        + `${manquantes93.length > 5 ? ` (+${manquantes93.length - 5})` : ""}. Une décision qui attend encore sa réponse se repose au format B complet : sa tête « > **D-N — <la question ?>** », son tableau « | Option | Ce qui se passe | Coût | Retour arrière | », sa recommandation avec la source en lien vers le fichier qui porte les options (« [nom](chemin) ») ; le rappel d'une ligne ne vaut que pour une décision citée sans être demandée (TF-2993). Ou écris qu'elle est répondue `
         + (produit93 ? "et consigne la réponse au ledger (`reponse_humain`, avec son numéro)." : "et la réponse du porteur se consigne seule au registre quand il colle sa lettre au numéro (« 223a », `hook-lexique.mjs`).")
-        + " Le 03/11/2026, D-48 restée sans rappel a laissé des ressources facturées deux jours (TF-2214).");
+        + " Le 03/11/2026, D-48 restée sans rappel a laissé des ressources facturées deux jours (TF-2214) ; le 01/12/2026, 7 décisions rappelées en une ligne dans 4 restitutions de suite sont restées sans réponse (TF-2993).");
     }
   }
   // S178 (TF-2349, 03/12/2026) — UN CLIENT ABSENT DE LA TABLE DES NOMS INTERDITS, ÉCRIT AU LEDGER, SE POSE EN DÉCISION DANS LA RESTITUTION DU MÊME TOUR. LE FAIT : le 28/09/2026, la session d'une propale
@@ -3787,7 +3823,7 @@ function juger(texte, cheminJuge = null) {
       ];
       const enCitation78 = groupesLignes.filter((g) => /^\s*>\s*\*\*\s*D-\d{1,3}\b/.test(g[0]));
       if (!enCitation78.length) {
-        findings.push({ regle: "S78", statut: "SANS_OBJET", message: "aucune décision en bloc de citation (« > **D-N — … ?** ») — anatomie du format B non jugée" });
+        findings.push({ regle: "S78", statut: "SANS_OBJET", message: "aucune décision en bloc de citation (« > **D-N — … ?** ») — anatomie du format B non jugée ; S185 signale, depuis le 18/10/2026, des options sans décision en bloc de citation (TF-2847)" });
       } else {
         const fautes78 = enCitation78
           .map((g) => ({ g, manque: PIECES_78.filter(([, re]) => !g.some((l) => re.test(l))).map(([nom]) => nom) }))
@@ -4617,6 +4653,134 @@ function juger(texte, cheminJuge = null) {
       "l'exécution d'un choix rendu (R-29 point 4, voie automatique d'abord). Essayer la voie automatique et écrire " +
       "sa trace dans le même groupe — code de retour, essai à blanc, sortie de commande —, ou nommer le choix qui reste ouvert.",
       "chaque action humaine de motif `decision` arbitre un choix ouvert, ou porte la trace de la voie automatique essayée");
+  }
+
+  // ---- CINQ RÈGLES NEUVES DU LOT p2a DE LA CAMPAGNE DU 05/12/2026 (gabarit 2.76.0) — TOUTES AVERTISSANTES (statut AVERT : jamais un FAIL, jamais dans BLOQUANTES du hook) ----------------------
+  // Chacune est née d'un retour de produit, porte sa fixture rouge et sa fixture verte au self-test, et se mesure sur `output\04-plans\` (le chiffre de bruit est au rapport de la campagne). Les numéros
+  // sont les suivants libres après S178 ; à renuméroter à la fusion si un autre lot a pris le même.
+  const avert1 = (regle, message) => findings.push({ regle, statut: "AVERT", message });
+  const sansObjet1 = (regle, message) => findings.push({ regle, statut: "SANS_OBJET", message });
+  const dateBloc1 = (() => {
+    const b1 = bloc(texte, BLOCS[0][0]) || "";
+    const dates = [...b1.matchAll(/\b(20\d{2})-(\d{2})-(\d{2})\b/g)].map((m) => `${m[1]}-${m[2]}-${m[3]}`)
+      .concat([...b1.matchAll(/\b(\d{1,2})\/(\d{1,2})\/(20\d{2})\b/g)].map((m) => `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`)).sort();
+    return dates.length ? dates[dates.length - 1] : null;
+  })();
+
+  // S185 (TF-2847, retour RT-82 de Produit-64, 23/11/2026) — APRÈS LE 17/10/2026, UNE DÉCISION SE POSE AU FORMAT B. LE FAIT : trois restitutions d'un produit (RESTITUTION-20261123a, b, c), préjugées affichables, posaient
+  // des décisions en puce « Décision 1 » / « Décision 3 » avec un tableau « Option | Contenu ajouté | Coût | Exclut » ; S78 rendait SANS_OBJET (aucune décision en bloc de citation), S30 et S31 acceptaient la tête
+  // « Décision N » et la colonne « Exclut ». Le porteur a redemandé le format B deux fois. LA RÈGLE : pour une restitution datée du 18/10/2026 ou après, (a) des options (a), (b)… au bloc 3 sans aucune décision en bloc
+  // de citation « > **D-N — … ?** », (b) une tête « Décision N », (c) une colonne « Exclut » ou « Exclusions » sans « Ce qui se passe » sont signalées. Livrée en un contrôle NEUF et avertissant plutôt qu'en FAIL de S78, S30 et S31 :
+  // leur FAIL ferait échouer des synthèses déjà écrites. NON JUGÉ : la suffisance du contenu (S78), le numéro réservé (RÉSERVATION du hook), une décision citée sans être demandée.
+  {
+    if (dateBloc1 !== null && dateBloc1 < "2026-12-05") sansObjet1("S185", `restitution datée du ${dateBloc1} au bloc 1, antérieure au contrôle (2026-12-05 ; le format B date du 17/10/2026) — forme des décisions non jugée`);
+    else {
+      const options185 = (bDecisions.match(/\((?:a|b|c|d)\)|^\s*[-*]\s*\*\*\(?[a-d]\)?\*\*/gim) || []).length;
+      const enCitation185 = lignesDeDecisions(bDecisions).filter((g) => /^\s*>\s*\*\*\s*D\s*-?\s*\d{1,4}\b/.test(g[0]));
+      const defauts185 = [];
+      if (options185 >= 2 && !enCitation185.length) defauts185.push(`${options185} option(s) (a), (b)… sans aucune décision en bloc de citation « > **D-N — <la question ?>** » (format B, S78)`);
+      const teteDecisionN = bDecisions.split("\n").find((l) => /^\s*(?:[-*]\s+)?(?:>\s*)?\**\s*D[ée]cision\s*(?:n[°ºo]\s*)?\d{1,4}\b/i.test(l));
+      if (teteDecisionN) defauts185.push(`une tête « Décision N » au lieu du sélecteur « D-N » réservé (S30) — « ${teteDecisionN.replace(/\s+/g, " ").trim().slice(0, 70)} »`);
+      const enteteExclut = bDecisions.split("\n").find((l) => /^\s*\|/.test(l) && /\bexclu(?:t|ts|sions?)\b/i.test(l) && !/ce qui se passe/i.test(l));
+      if (enteteExclut) defauts185.push(`une colonne « Exclut » ou « Exclusions » sans « Ce qui se passe » (S31, format B) — « ${enteteExclut.replace(/\s+/g, " ").trim().slice(0, 80)} »`);
+      if (!defauts185.length) ok("S185", options185 >= 2 ? `${enCitation185.length} décision(s) en bloc de citation, tête D-N, sans colonne « Exclut »` : "aucune décision à options au bloc 3 : forme non jugée");
+      else avert1("S185", `les décisions ne suivent pas le format B retenu le 17/10/2026 : ${defauts185.join(" ; ")}. Pose chaque décision en bloc de citation « > **D-N — <la question ?>** » (numéro réservé), avec « De quoi s'agit-il », « Le problème », « Pourquoi vous », puis le tableau « | Option | Ce qui se passe | Coût | Retour arrière | » (TF-2847 : trois restitutions du 23/11/2026 l'ont ignoré, le porteur a redemandé le format deux fois).`);
+    }
+  }
+
+  // S186 (TF-2823, demande du porteur du 15/11/2026, retour de factory-digit-ai-fr) — UN TABLEAU D'ACTIONS DIT OÙ EN EST CHAQUE ACTION. LE FAIT : deux actions confiées à un agent déjà lancé (motif `dependance_externe`) ont été lues
+  // comme en attente d'un accord (« Pourquoi ça n'a pas été lancé automatiquement ? »). Le porteur : « Dans le tableau des actions, ajoute un statut à lancer ou en cours. Et remonte ce point à la Factory. » LA RÈGLE : le tableau
+  // du bloc 8 porte une colonne « Statut » ; sa valeur est `à lancer` ou `en cours` ; une action `en cours` nomme ce qui la porte (un agent, une tâche, une commande) dans la même cellule. Une action terminée n'est plus une prochaine action :
+  // elle se dit au bloc 4. NON JUGÉ : que le statut soit vrai, et un bloc 8 écrit en puces.
+  {
+    const lignes186 = bActions.split(/\r?\n/).map((l) => l.trim()).filter((l) => l.startsWith("|"));
+    const cellules186 = (l) => l.replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+    const actions186 = lignes186.filter((l) => /^\|\s*\**\s*A\s*-?\s*\d+/.test(l));
+    // Une règle neuve ne juge pas ce qui l'a précédée (comme S79 et S82) : un tableau daté d'avant le 05/12/2026 n'avait aucune colonne « Statut » à porter.
+    if (dateBloc1 !== null && dateBloc1 < "2026-12-05") sansObjet1("S186", `restitution datée du ${dateBloc1} au bloc 1, antérieure à la colonne « Statut » (2026-12-05) — non jugée`);
+    else if (!actions186.length) sansObjet1("S186", "aucun tableau d'actions A-N au bloc 8 : statut non jugé");
+    else {
+      const col186 = cellules186(lignes186[0]).findIndex((c) => /^\**\s*statut/i.test(c));
+      if (col186 < 0) avert1("S186", `le tableau du bloc 8 n'a pas de colonne « Statut » : ${actions186.length} action(s) ne disent pas si elles sont à lancer ou en cours. Ajoute-la juste après « Action », avec la valeur « à lancer » ou « en cours (<l'agent ou la commande qui la porte>) » (TF-2823 : deux actions déjà lancées ont été lues comme en attente d'un accord).`);
+      else {
+        const norme186 = (c) => String(c || "").replace(/[*`_]/g, " ").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+        const fautives186 = [];
+        for (const l of actions186) {
+          const v = norme186(cellules186(l)[col186]);
+          const nom = (cellules186(l)[0] || "").replace(/[*`]/g, "");
+          if (/^a lancer\b/.test(v)) continue;
+          if (/^en cours\b/.test(v)) { if (!/[a-z0-9]/.test(v.replace(/^en cours/, "").replace(/\b(?:par|avec|via|de|d|le|la|l|un|une)\b/g, ""))) fautives186.push(`${nom} « en cours » sans l'agent ni la commande qui la porte`); continue; }
+          fautives186.push(`${nom} statut « ${v.slice(0, 30) || "vide"} » hors du vocabulaire (« à lancer », « en cours »)`);
+        }
+        fautives186.length
+          ? avert1("S186", `${fautives186.length} action(s) sur ${actions186.length} sans statut valide dans la colonne « Statut » : ${fautives186.slice(0, 4).join(" ; ")}${fautives186.length > 4 ? ` (+${fautives186.length - 4})` : ""}. Valeurs : « à lancer » ou « en cours (<agent ou commande>) » ; une action terminée se dit au bloc 4 (TF-2823).`)
+          : ok("S186", `${actions186.length} action(s), chacune « à lancer » ou « en cours » avec son porteur`);
+      }
+    }
+  }
+
+  // S187 (TF-2940, rapport de l'agent du lot C du banc dur, 30/11/2026) — LE VERDICT NE S'OUVRE PAS PAR UNE APPRÉCIATION. LE FAIT : S3 cherche un fait mesurable dans le bloc 2 ; un verdict en une ligne qui commence par
+  // une appréciation (« Très bon résultat : 12 sur 12 ») le passe dès qu'il porte un chiffre, alors que le gabarit interdit toute règle de jugement (« la restitution rapporte ce que les oracles ont mesuré, elle ne le proclame pas »).
+  // LA RÈGLE : la première ligne du bloc 2 ne s'ouvre pas par un adjectif d'appréciation (très bon, excellent, satisfaisant, parfait, solide, convaincant, encourageant…), seul ou précédé d'un adverbe. Avertissante d'abord ;
+  // S3, bloquante, ne change pas. NON JUGÉ : une appréciation placée plus loin dans le bloc, un adjectif hors de la liste.
+  {
+    const b2 = bloc(texte, BLOCS[1][0]);
+    if (b2 === null) sansObjet1("S187", "bloc 2 absent : aucun verdict dont juger l'ouverture");
+    else {
+      const premiere187 = (b2.split("\n").slice(1).find((l) => l.trim()) || "").replace(/^[\s>*_•\-–—#✓✔]+/u, "");
+      const APPRECIATION = /^(?:(?:tr[èe]s|plut[ôo]t|vraiment|globalement|franchement|extr[êe]mement|dans l['’]ensemble)\s+)*(?:bon(?:ne)?s?|excellent(?:e)?s?|satisfaisant(?:e)?s?|parfait(?:e)?s?|super|g[ée]nial(?:e)?s?|remarquable|r[ée]ussi(?:e)?s?|solide|convaincant(?:e)?s?|encourageant(?:e)?s?|positif|positive|magnifique|impeccable|top)(?![\p{L}\p{N}_])/iu;
+      APPRECIATION.test(premiere187)
+        ? avert1("S187", `le bloc 2 s'ouvre par une appréciation (« ${premiere187.slice(0, 60)} ») : le verdict rapporte ce que les oracles ont mesuré, il ne le proclame pas. Ouvre par le fait mesuré (« 12/12 cas verts, exit 0 ») ; l'adjectif n'ajoute rien (TF-2940, S3 laissait passer « Très bon résultat : 12 sur 12 »).`)
+        : ok("S187", "le bloc 2 s'ouvre par un fait, pas par une appréciation");
+    }
+  }
+
+  // S188 (TF-2866, retour de Produit-81, 23/11/2026) — UNE ACTION LAISSÉE À L'HUMAIN QUI REGROUPE DES VALEURS LES ÉNUMÈRE OU DIT OÙ LES LIRE. LE FAIT : une restitution laissait au porteur « Choisir les valeurs encore ouvertes » :
+  // 17 valeurs non listées, sans destination ni motif, dont 5 que la session pouvait mesurer ; S61 refusait « Faire compléter », le mot « Choisir » l'a satisfaite ; coût, un tour de reprise (5 valeurs remplies après coup, 12 réécrites
+  // en 5 questions). LA RÈGLE : une action `manuelle_*` dont le verbe (choisir, compléter, renseigner, fournir…) porte sur un GROUPE de valeurs (un nombre, ou « encore ouvertes », « restantes », « manquantes », « à définir »)
+  // énumère ces valeurs en sous-puces (deux au moins) ou en liste après un deux-points (trois au moins), ou donne le fichier ou le lien qui les liste. NON JUGÉ : que l'énumération soit complète, que la session ne puisse pas en mesurer.
+  {
+    const VERBE_188 = "choisir|compl[ée]ter|renseigner|remplir|fournir|donner|d[ée]finir|fixer|trancher|saisir|pr[ée]ciser|indiquer";
+    const NOM_188 = "valeurs?|param[èe]tres?|champs?|r[ée]glages?|seuils?|variables?|libell[ée]s?|r[ée]ponses?|options?|choix|[ée]l[ée]ments?|points?|cases?|entr[ée]es?|informations?";
+    const COLLECTIF_188 = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${VERBE_188})(?![\\p{L}\\p{N}_])[^.|;\\n]{0,40}?(?<![\\p{L}\\p{N}_])(?:(?:les|ces|toutes\\s+les|des)\\s+)?(?:(?:\\d{2,}|[2-9])\\s+)?(?:${NOM_188})(?![\\p{L}\\p{N}_])`, "iu");
+    const GROUPE_188 = /(?:\b\d{2,}\s+(?:valeurs?|param[èe]tres?|champs?|r[ée]glages?|seuils?|variables?|libell[ée]s?|r[ée]ponses?|options?|choix|[ée]l[ée]ments?|points?|cases?|entr[ée]es?|informations?)\b|(?:encore\s+(?:ouvert|vide|[àa]\s+\w+)|restant|manquant|[àa]\s+(?:d[ée]finir|compl[ée]ter|renseigner|choisir))\w*)/iu;
+    const ETIQUETTE_188 = /^\s*[-*]\s+\**\s*(?:pourquoi pas l['’]ia|o[ùu]|si rien n['’]est fait|motif|preuve|co[ûu]t|comment|r[ée]sultat|ordre|priorit[ée]|engage|raison)\b/i;
+    const concernees188 = groupes8.filter((g) => HUMAINS.test(g) && COLLECTIF_188.test(horsCode(g)) && GROUPE_188.test(horsCode(g)));
+    if (!concernees188.length) sansObjet1("S188", "aucune action humaine ne regroupe un ensemble de valeurs à fournir");
+    else {
+      const sousPuces188 = (g) => g.split("\n").slice(1).filter((l) => /^\s+[-*]\s+\S/.test(l) && !ETIQUETTE_188.test(l)).length;
+      const listeInline188 = (g) => { const m = horsCode(g).match(/:\s*([^\n]+)/); return m ? m[1].split(/\s*[;,]\s*|\s+et\s+/).filter((x) => x.trim().length > 1).length : 0; };
+      const destination188 = (g) => (g.match(RE_LIEN_MARKDOWN) || []).length > 0 || /[\w.\-\\\/]+\.(?:md|jsonl?|ya?ml|csv|txt|xlsx|html|env)\b/i.test(g);
+      const fautives188 = concernees188.filter((g) => sousPuces188(g) < 2 && listeInline188(g) < 3 && !destination188(g));
+      fautives188.length
+        ? avert1("S188", `${fautives188.length} action(s) humaine(s) sur ${concernees188.length} regroupent des valeurs sans les énumérer ni dire où les lire. Liste-les en sous-puces (une par valeur, avec ce qui est attendu), ou donne le fichier ou le lien qui les liste, et retire celles que la session peut mesurer elle-même (TF-2866 : « Choisir les valeurs encore ouvertes », 17 valeurs non listées, un tour de reprise). Ex. : ${fautives188[0].replace(/\s+/g, " ").trim().slice(0, 110)}`)
+        : ok("S188", `${concernees188.length} action(s) humaine(s) qui regroupent des valeurs, chacune énumérée ou renvoyée à son fichier`);
+    }
+  }
+
+  // S189 (TF-2808, retour RT-78 de Produit-64, 23/11/2026) — UN GESTE PRESCRIT À UN TIERS CITE LE DROIT QUI LE PERMET ET LE RELEVÉ QUI MONTRE QU'IL LE DÉTIENT. LE FAIT : un texte de mail proposé par la session disait au demandeur
+  // d'une connexion de service qu'il lui suffisait de cliquer sur « Permit » ; seul le rôle Administrator de la connexion le permet, il a 3 titulaires, et le compte du demandeur n'est dans aucun. La restitution était PASS : S13
+  // se contente d'un libellé d'écran, S52 ne vise que `manuelle_utilisateur`. LA RÈGLE : dans un message à envoyer (bloc de code ou citation de 20 mots au moins) ou une action humaine du bloc 8, un verbe de geste adressé à
+  // quelqu'un (« il vous suffit de cliquer sur Permit », « approuvez la demande »…) porte, dans la même zone, le droit qui le permet (rôle, permission, titulaire) ET le relevé qui montre que ce tiers le détient (commande
+  // jouée, titulaires lus). NON JUGÉ : que le relevé soit exact, un geste hors de la liste des verbes, un geste que la session fait elle-même.
+  {
+    const GESTE_189 = /il\s+(?:vous|te)\s+suffit\s+d['’e]\s*(?:de\s+)?(?:cliquer|appuyer|approuver|valider|autoriser|accepter|accorder)|(?:cliquez|clique|cliquer|appuyez|appuyer)\s+sur\s+[«"`'“]?\s*(?:permit|allow|approve|approuver|autoriser|grant|authorize|accept(?:er)?|valider|confirm\w*)(?![\p{L}])|(?<![\p{L}])(?:approuvez|autorisez|accordez|validez)\s+(?:la|le|l['’]|cette|ce|les)\s+(?:demande|connexion|acc[èe]s|autorisation|permission|pipeline|d[ée]ploiement|ex[ée]cution)(?![\p{L}])/iu;
+    const DROIT_189 = /(?<![\p{L}])(?:r[ôo]le|droits?|permissions?|titulaires?|administrat\w+|administrator|propri[ée]taires?|owner|attribu\w+|assignments?|membres?)(?![\p{L}])/iu;
+    const RELEVE_189 = /relev[ée]|`(?:az|gh|aws|gcloud|kubectl|curl|Get-\w+)\s[^`]*`|checkMemberGroups|role\s*assignments?|roleassignments|titulaires?\s+(?:lus|relev|list)|code de retour|exit\s*\d|HTTP\s*\d{3}/iu;
+    const zones189 = [];
+    for (const m of texte.matchAll(/```[^\n]*\n([\s\S]*?)```/g)) zones189.push(m[1]);
+    { let courante = null; const fermer = () => { if (courante !== null && courante.split(/\s+/).filter((x) => /[\p{L}\d]/u.test(x)).length >= 20 && !RE_SELECTEUR_DECISION.test(courante.slice(0, 40))) zones189.push(courante); courante = null; };
+      for (const l of texte.split("\n")) { if (/^\s*>/.test(l)) courante = (courante === null ? "" : courante + "\n") + l.replace(/^\s*>\s?/, ""); else fermer(); }
+      fermer(); }
+    for (const g of groupes8) if (HUMAINS.test(g)) zones189.push(g);
+    const concernees189 = zones189.filter((z) => GESTE_189.test(z));
+    if (!concernees189.length) sansObjet1("S189", "aucun geste prescrit à un tiers (« cliquez sur Permit », « approuvez la demande ») dans un message à envoyer ni dans une action humaine");
+    else {
+      const sans189 = concernees189.filter((z) => !(DROIT_189.test(z) && RELEVE_189.test(z)));
+      sans189.length
+        ? avert1("S189", `${sans189.length} geste(s) prescrit(s) à un tiers sur ${concernees189.length} sans le droit qui le permet et le relevé qui montre qu'il le détient (« ${(sans189[0].match(GESTE_189) || [""])[0].trim().slice(0, 60)} »). Avant d'écrire ce geste, lis les titulaires du droit (commande jouée, code de retour) et cite le rôle et le relevé dans le même texte ; si le tiers ne le détient pas, nomme qui le détient (TF-2808 : « cliquez sur Permit » demandé à quelqu'un qui n'a pas le rôle Administrator).`)
+        : ok("S189", `${concernees189.length} geste(s) prescrit(s) à un tiers, chacun avec son droit et son relevé`);
+    }
   }
 
   // S62 (TF-1262, 12/10/2026) — UN VERDICT CITÉ SUR UN PÉRIMÈTRE RÉDUIT DIT SA RESTRICTION.
@@ -6391,7 +6555,7 @@ Aucun écart : la demande a été suivie à la lettre.
   // S8 (TF-1125) — l'IRREEL DU PASSE decrit un evenement qui n'a PAS eu lieu ; le passe compose
   // de l'indicatif revendique une completion. La preuve vit en SOUS-PUCE dans les deux cas, donc
   // hors de la puce jugee : seule la tournure les separe.
-  if (veut(8, 1125)) {
+  if (veut(8, 1125, 3004)) {
   const s8v = verte.replace(B4, B4 +
     "\n- La liaison du rapport au modèle est traitée dans le client, là où elle aurait fait échouer la publication." +
     "\n  - preuve : \`pbi-deploy --check\` exit 0.");
@@ -6411,6 +6575,26 @@ Aucun écart : la demande a été suivie à la lettre.
   if (!/"S8"[^}]*FAIL/.test(r8r.stdout))
     casse.push("S8 : la MÊME phrase au PASSÉ COMPOSÉ — « a fait échouer » —, sans preuve dans sa puce, passe : " +
       "la soustraction de l'irréel a emporté l'indicatif avec elle");
+  // TF-3004 (05/12/2026) — « fait » NOM n'est pas une complétion revendiquée ; « fait » participe l'est, et le message cite la puce.
+  const s8nom = verte.replace(B4, B4 + "\n- Le registre garde une forme d'un fait consigné, et le fait que la garde s'active tient du fait de la recette.");
+  const s8aux = verte.replace(B4, B4 + "\n- La migration des pages est faite et tout est fait côté gabarit.");
+  const s8auxFait = verte.replace(B4, B4 + "\n- La migration du gabarit est enfin fait.");
+  const s8statut = verte.replace(B4, B4 + "\n- Migration des pages : fait.");
+  const f8n = join(dir, "s8-fait-nom.md"), f8a = join(dir, "s8-est-fait.md"), f8s = join(dir, "s8-statut-fait.md");
+  writeFileSync(f8n, s8nom, "utf8"); writeFileSync(f8a, s8auxFait, "utf8"); writeFileSync(f8s, s8statut, "utf8");
+  if (s8nom === verte || s8auxFait === verte || s8statut === verte || s8aux === verte) casse.push("S8 (TF-3004) : l'ancre B4 n'a pas été trouvée — le cas ne prouve plus rien");
+  const r8n = spawnSync(process.execPath, [moi, f8n], { encoding: "utf8" });
+  const r8a = spawnSync(process.execPath, [moi, f8a], { encoding: "utf8" });
+  const r8s = spawnSync(process.execPath, [moi, f8s], { encoding: "utf8" });
+  if (!/"S8"[^}]*PASS/.test(r8n.stdout))
+    casse.push("S8 (TF-3004) : « un fait consigné », « le fait que », « du fait de » — « fait » NOM — sont lus comme une complétion revendiquée sans preuve : " +
+      (/"S8"[\s\S]{0,260}/.exec(r8n.stdout) || [""])[0].replace(/\s+/g, " "));
+  if (!/"S8"[^}]*FAIL/.test(r8a.stdout))
+    casse.push("S8 (TF-3004) : « est enfin fait », sans preuve dans sa puce, passe : la restriction au participe a emporté le vrai positif");
+  if (!/"S8"[^}]*FAIL/.test(r8s.stdout))
+    casse.push("S8 (TF-3004) : « Migration des pages : fait. », le statut seul, sans preuve dans sa puce, passe : la restriction au participe a emporté le vrai positif");
+  if (!/Ex\. : « [^»]*fait/.test(String((JSON.parse(r8a.stdout).findings || []).find((f) => f.regle === "S8")?.message || "")))
+    casse.push("S8 (TF-3004) : le constat ne cite pas la puce en défaut : " + ((/"S8"[\s\S]{0,260}/.exec(r8a.stdout) || [""])[0]).replace(/\s+/g, " "));
   }
   // 16/09 — S44 ET S45 DANS LEURS DEUX SENS (TF-0988, TF-1127).
   //
@@ -7865,6 +8049,121 @@ Aucun écart : la demande a été suivie à la lettre.
   ]) if (!new RegExp(`"S77"[^}]*${statut}`).test(r.stdout))
     casse.push(`S77 (TF-1736) : ${quoi} — attendu ${statut} : ` + ((/"S77"[\s\S]{0,200}/.exec(r.stdout) || ["sortie illisible"])[0]).replace(/\s+/g, " "));
   }
+  // 05/12/2026 — LES CINQ RÈGLES NEUVES DU LOT p2a (S185 à S189), chacune dans ses sens : une fixture ROUGE (le défaut du retour) et une VERTE (le remède joué), toutes avertissantes (statut AVERT).
+  if (veut(185, 186, 187, 188, 189, 2847, 2823, 2940, 2866, 2808)) {
+  const recente = (s) => s.replace("terminée le 2026-08-14 à 15h48", "terminée le 2026-12-05 à 15h48");
+  const verteRecente = recente(verte);
+  const statutDe = (r, regle) => constatDe(r, regle).statut;
+  const aMessage = (r, regle, motif) => motif.test(String(constatDe(r, regle).message || ""));
+  // S185 (TF-2847) — le format B après le 17/10/2026.
+  const FORMAT_B_185 = [
+    "> **D-7 — Publie-t-on maintenant la version corrigée de la forge de tests ?**", ">",
+    "> - **De quoi s'agit-il** : la version 1.12.0 de la forge de tests, qui corrige la garde de précondition du pan qualif.",
+    "> - **Le problème** : elle attend sur ce poste avec 26 commits ; les autres projets gardent l'ancienne garde tant qu'elle n'est pas publiée.",
+    "> - **Pourquoi vous** : publier hors du poste vous revient.",
+    "> - **Recommandation : (a)**, le banc rouge ne porte aucun défaut ouvert. Source consultée : `recette-S01.md`.",
+    "", "| Option | Ce qui se passe | Coût | Retour arrière |", "|---|---|---|---|",
+    "| (a) Publier maintenant | La version part avec son tag | Faible × court | Possible, par une version suivante |",
+    "| (b) Attendre le prochain lot | Les 26 commits restent sur ce poste | Nul | Sans objet |", "",
+    "> **Sans réponse** : (b), rien n'est publié."].join(nl);
+  const bloc3_185 = (s, decision) => s.replace(/## 3\. Décisions attendues[\s\S]*?(?=## 4\.)/, `## 3. Décisions attendues${nl}${nl}${decision}${nl}${nl}`);
+  const s185Bonne = bloc3_185(verteRecente, FORMAT_B_185);
+  const s185Exclut = bloc3_185(verteRecente, FORMAT_B_185.replace("| Option | Ce qui se passe | Coût | Retour arrière |", "| Option | Contenu ajouté | Coût | Exclut |"));
+  if (s185Bonne === verteRecente || s185Exclut === s185Bonne) casse.push("S185 (TF-2847) : une fixture n'a pas été modifiée — le cas ne prouve plus rien");
+  const r185Rouge = jouerPe("s185-decision-en-puce.md", verteRecente);
+  const r185Bonne = jouerPe("s185-format-b.md", s185Bonne);
+  const r185Exclut = jouerPe("s185-colonne-exclut.md", s185Exclut);
+  const r185Ancienne = jouerPe("s185-avant-le-format-b.md", verte);
+  for (const [r, statut, quoi] of [
+    [r185Rouge, "AVERT", "des options (a), (b) en puce sous une tête « Décision 1 », sans décision en bloc de citation, datées du 05/12/2026, passent : c'est le défaut des restitutions du 23/11 (TF-2847)"],
+    [r185Bonne, "PASS", "la décision au format B, datée du 05/12/2026, est accusée"],
+    [r185Exclut, "AVERT", "la colonne « Exclut » sans « Ce qui se passe » passe sous une tête D-N"],
+    [r185Ancienne, "SANS_OBJET", "la même décision en puce, datée du 14/08/2026 (avant le format B), devrait être déclarée hors de portée"],
+  ]) if (statutDe(r, "S185") !== statut)
+    casse.push(`S185 (TF-2847) : ${quoi} — attendu ${statut} : ` + String(constatDe(r, "S185").message || "sortie illisible").slice(0, 200));
+  if (!aMessage(r185Rouge, "S185", /Décision N/) || !aMessage(r185Rouge, "S185", /bloc de citation/)) casse.push("S185 : le constat doit nommer la tête « Décision N » et l'absence de bloc de citation : " + String(constatDe(r185Rouge, "S185").message || "").slice(0, 240));
+
+  // S186 (TF-2823) — la colonne « Statut » du tableau d'actions.
+  const TETE_186 = "| Sélecteur | Action | Statut | Item | Acteur | Motif | Chemin ou commande | Coût de ne pas la faire |";
+  const SEP_186 = "|---|---|---|---|---|---|---|---|";
+  const L186 = (st) => [
+    `| A-1 | Lancer la relecture du lot par un agent indépendant |${st ? ` ${st[0]} |` : ""} TF-0220 | auto_ia | dependance_externe | \`node scripts/relire.mjs\` | le lot reste sans relecture |`,
+    `| A-2 | Publier la version corrigée après votre accord |${st ? ` ${st[1]} |` : ""} TF-0221 | manuelle_utilisateur | decision | \`git tag v1.12.0\` | la version reste locale |`];
+  const bloc8_186 = (tete, sep, lignes) => verteRecente.replace(/## 8\. Prochaines actions[\s\S]*$/, `## 8. Prochaines actions${nl}${[tete, sep, ...lignes].join(nl)}${nl}`);
+  const s186Bonne = bloc8_186(TETE_186, SEP_186, L186(["en cours (agent p2a, fichier avancement.jsonl)", "à lancer"]));
+  const s186SansColonne = bloc8_186("| Sélecteur | Action | Item | Acteur | Motif | Chemin ou commande | Coût de ne pas la faire |", "|---|---|---|---|---|---|---|", L186(null));
+  const s186EnCoursNu = bloc8_186(TETE_186, SEP_186, L186(["en cours", "à lancer"]));
+  const s186Hors = bloc8_186(TETE_186, SEP_186, L186(["bientôt", "à lancer"]));
+  if (s186Bonne === verteRecente || s186SansColonne === s186Bonne) casse.push("S186 (TF-2823) : une fixture n'a pas été modifiée — le cas ne prouve plus rien");
+  const r186Bonne = jouerPe("s186-statut-valide.md", s186Bonne);
+  const r186SansColonne = jouerPe("s186-sans-colonne.md", s186SansColonne);
+  const r186EnCoursNu = jouerPe("s186-en-cours-sans-porteur.md", s186EnCoursNu);
+  const r186Hors = jouerPe("s186-statut-hors-vocabulaire.md", s186Hors);
+  const r186Puces = jouerPe("s186-bloc-8-en-puces.md", verteRecente);
+  const r186Ancienne = jouerPe("s186-avant-la-regle.md", s186SansColonne.replace("terminée le 2026-12-05 à 15h48", "terminée le 2026-11-20 à 15h48"));
+  for (const [r, statut, quoi] of [
+    [r186Bonne, "PASS", "un tableau dont les statuts sont « en cours (agent …) » et « à lancer » est accusé"],
+    [r186SansColonne, "AVERT", "un tableau d'actions sans colonne « Statut » passe : c'est le tableau du 15/11 (TF-2823)"],
+    [r186EnCoursNu, "AVERT", "« en cours » sans l'agent ni la commande qui la porte passe"],
+    [r186Hors, "AVERT", "un statut hors du vocabulaire (« bientôt ») passe"],
+    [r186Puces, "SANS_OBJET", "un bloc 8 en puces devrait être déclaré hors de portée"],
+    [r186Ancienne, "SANS_OBJET", "le même tableau sans colonne « Statut », daté du 20/11/2026 (avant la règle), devrait être déclaré hors de portée"],
+  ]) if (statutDe(r, "S186") !== statut)
+    casse.push(`S186 (TF-2823) : ${quoi} — attendu ${statut} : ` + String(constatDe(r, "S186").message || "sortie illisible").slice(0, 200));
+
+  // S187 (TF-2940) — le verdict ne s'ouvre pas par une appréciation.
+  const V187 = "Recette S-01 (banc rouge de la forge de tests) TENU — 19/19 défauts détectés au banc rouge, pytest 365.";
+  const s187Rouge = verte.replace(V187, "Très bon résultat : 12 sur 12 cas verts.");
+  const s187Excellent = verte.replace(V187, "Excellent : 19/19 défauts détectés au banc rouge, pytest 365.");
+  const s187SansBloc2 = verte.replace(/## 2\. Verdict[\s\S]*?(?=## 3\.)/, "");
+  if (s187Rouge === verte || s187Excellent === verte) casse.push("S187 (TF-2940) : l'ancre du verdict de la verte n'a pas été trouvée — le cas ne prouve plus rien");
+  const r187Rouge = jouerPe("s187-tres-bon-resultat.md", s187Rouge);
+  const r187Excellent = jouerPe("s187-excellent.md", s187Excellent);
+  const r187Verte = jouerPe("s187-verte.md", verte);
+  const r187SansBloc2 = jouerPe("s187-sans-bloc-2.md", s187SansBloc2);
+  for (const [r, regle, statut, quoi] of [
+    [r187Rouge, "S187", "AVERT", "« Très bon résultat : 12 sur 12 » passe : c'est la phrase du banc dur du 30/11 (TF-2940)"],
+    [r187Rouge, "S3", "PASS", "S3 (bloquante) ne doit pas changer : elle voit un chiffre, la fixture reste son cas vert"],
+    [r187Excellent, "S187", "AVERT", "« Excellent : 19/19 … » passe"],
+    [r187Verte, "S187", "PASS", "la verte, dont le verdict ouvre par un fait, est accusée"],
+    [r187SansBloc2, "S187", "SANS_OBJET", "un bloc 2 absent devrait être déclaré hors de portée"],
+  ]) if (statutDe(r, regle) !== statut)
+    casse.push(`${regle} (TF-2940) : ${quoi} — attendu ${statut} : ` + String(constatDe(r, regle).message || "sortie illisible").slice(0, 200));
+
+  // S188 (TF-2866) — une action humaine qui regroupe des valeurs les énumère ou dit où les lire.
+  const A3_188 = (suite) => `\n- **A-3** — TF-0222 (manuelle_utilisateur) — Choisir les valeurs encore ouvertes.${suite}\n  - pourquoi pas l'IA : decision — arbitrage métier sur les seuils ;\n  - où : le portail de configuration.\n  - si rien n'est fait : le service reste sur ses valeurs par défaut.`;
+  const FIN_8 = "  - si rien n'est fait : les 19 citations continuent de pointer une version non publiée.";
+  const s188Rouge = verteRecente.replace(FIN_8, FIN_8 + A3_188(""));
+  const s188Liste = verteRecente.replace(FIN_8, FIN_8 + A3_188("\n  - seuil d'alerte : 80 % ou 90 % ;\n  - durée de rétention : 30 ou 90 jours ;\n  - canal de notification : courriel ou messagerie."));
+  const s188Fichier = verteRecente.replace(FIN_8, FIN_8 + A3_188(" Les valeurs sont listées dans `valeurs-ouvertes.md`."));
+  if (s188Rouge === verteRecente || s188Liste === s188Rouge) casse.push("S188 (TF-2866) : l'ancre de la fin du bloc 8 n'a pas été trouvée — le cas ne prouve plus rien");
+  const r188Rouge = jouerPe("s188-valeurs-non-listees.md", s188Rouge);
+  const r188Liste = jouerPe("s188-valeurs-listees.md", s188Liste);
+  const r188Fichier = jouerPe("s188-valeurs-renvoyees.md", s188Fichier);
+  const r188Verte = jouerPe("s188-verte.md", verteRecente);
+  for (const [r, statut, quoi] of [
+    [r188Rouge, "AVERT", "« Choisir les valeurs encore ouvertes », sans liste ni fichier, passe : c'est l'action du 23/11 (TF-2866)"],
+    [r188Liste, "PASS", "la même action avec trois valeurs en sous-puces est accusée"],
+    [r188Fichier, "PASS", "la même action qui renvoie au fichier qui liste les valeurs est accusée"],
+    [r188Verte, "SANS_OBJET", "la verte, sans action qui regroupe des valeurs, devrait être déclarée hors de portée"],
+  ]) if (statutDe(r, "S188") !== statut)
+    casse.push(`S188 (TF-2866) : ${quoi} — attendu ${statut} : ` + String(constatDe(r, "S188").message || "sortie illisible").slice(0, 200));
+
+  // S189 (TF-2808) — un geste prescrit à un tiers cite le droit et le relevé.
+  const MAIL_189 = (corps) => "\n\n```\nBonjour, " + corps + "\n```";
+  const s189Rouge = verteRecente.replace(B4, B4 + MAIL_189("pour lancer le pipeline, il vous suffit de cliquer sur Permit dans l'écran de la connexion de service."));
+  const s189Verte = verteRecente.replace(B4, B4 + MAIL_189("pour lancer le pipeline, il vous suffit de cliquer sur Permit dans l'écran de la connexion de service. Seul le rôle Administrator de la connexion le permet : le relevé `az devops security role-assignments list` joué le 05/12 (code de retour 0) donne trois titulaires, dont votre compte."));
+  if (s189Rouge === verteRecente || s189Verte === s189Rouge) casse.push("S189 (TF-2808) : l'ancre du bloc 4 n'a pas été trouvée — le cas ne prouve plus rien");
+  const r189Rouge = jouerPe("s189-permit-sans-droit.md", s189Rouge);
+  const r189Verte = jouerPe("s189-permit-avec-droit.md", s189Verte);
+  const r189Sans = jouerPe("s189-verte.md", verteRecente);
+  for (const [r, statut, quoi] of [
+    [r189Rouge, "AVERT", "« il vous suffit de cliquer sur Permit », sans droit ni relevé dans le mail, passe : c'est le mail du 23/11 (TF-2808)"],
+    [r189Verte, "PASS", "le même mail qui cite le rôle Administrator et le relevé des titulaires est accusé"],
+    [r189Sans, "SANS_OBJET", "la verte, sans geste prescrit à un tiers, devrait être déclarée hors de portée"],
+  ]) if (statutDe(r, "S189") !== statut)
+    casse.push(`S189 (TF-2808) : ${quoi} — attendu ${statut} : ` + String(constatDe(r, "S189").message || "sortie illisible").slice(0, 200));
+  }
   // 17/10 — S78, LE FORMAT B, DANS SES QUATRE SENS. (a) La décision au format B — trois lignes titrées,
   // recommandation sourcée, tableau « Option | Ce qui se passe | Coût | Retour arrière », « Sans réponse »
   // — passe S78 ET les règles qu'elle aurait pu heurter : S15 (le numéro de sujet en fin de titre), S16,
@@ -8464,13 +8763,38 @@ Aucun écart : la demande a été suivie à la lettre.
     const pDeuxFormes = produit93("s93-decision-singulier"); ledger93(pDeuxFormes, [{ seq: 1, ts: il93(1), type: "question_humain", decision: "D-90", question: "Supprime-t-on le réseau vide ?" }]);
     const rS93Rouge = jouerRacine(pOuverte, "s93-ouverte-non-rappelee.md", verte);
     const rS93Rappel = jouerRacine(pOuverte, "s93-ouverte-rappelee.md", rappel93);
-    const rS93Repondue = jouerRacine(pRepondue, "s93-repondue.md", verte);
+    // TF-2993 (05/12/2026) : une décision encore demandée se REPOSE en entier — tête, tableau d'options, lien vers son fichier ; le rappel d'une ligne ne suffit plus.
+    const REPOSE_90 = [
+      "> **D-90 — Supprime-t-on le réseau vide créé en Europe du Nord ?**", ">",
+      "> - **De quoi s'agit-il** : un réseau virtuel vide, créé le 03/11 en Europe du Nord, qui reste facturé.",
+      "> - **Le problème** : il coûte 12 € par jour depuis deux jours et aucun service ne s'en sert.",
+      "> - **Pourquoi vous** : supprimer une ressource facturée est un geste irréversible qui vous revient.",
+      "> - **Recommandation : (a)**, aucun service ne l'utilise. Source consultée : [le relevé des ressources](output/04-plans/releve-reseau.md).",
+      "", "| Option | Ce qui se passe | Coût | Retour arrière |", "|---|---|---|---|",
+      "| (a) Supprimer | Le réseau disparaît et la facture s'arrête | Faible × court | Impossible, il faut le recréer |",
+      "| (b) Le garder | La facture continue | 12 € par jour | Sans objet |", "",
+      "> **Sans réponse** : (b), le réseau reste facturé."].join(nl);
+    const bloc3Repose = (decision) => verte.replace(/## 3\. Décisions attendues[\s\S]*?(?=## 4\.)/, `## 3. Décisions attendues${nl}${nl}${decision}${nl}${nl}`);
+    const repose93 = bloc3Repose(REPOSE_90);
+    const SANS_LIEN_90 = REPOSE_90.replace("[le relevé des ressources](output/04-plans/releve-reseau.md)", "`releve-reseau.md`");
+    const reposeSansLien93 = bloc3Repose(SANS_LIEN_90).replace("terminée le 2026-08-14 à 15h48", "terminée le 2026-12-05 à 15h48");   // le lien n'est exigé que d'une restitution du 05/12/2026 ou après
+    const reposeSansLienAvant93 = bloc3Repose(SANS_LIEN_90);
+    const reposeSansTableau93 = bloc3Repose(REPOSE_90.split(nl).filter((l) => !/^\|/.test(l)).join(nl).replace("**Recommandation : (a)**", "**Recommandation : supprimer**").replace("**Sans réponse** : (b), le réseau", "**Sans réponse** : le réseau"));   // sans tableau, et sans aucune option étiquetée (a), (b)
+    if (repose93 === verte || reposeSansLien93 === repose93 || reposeSansTableau93 === repose93) casse.push("S93 (TF-2993) : une fixture n'a pas été modifiée — le cas ne prouve plus rien");
+    const rS93Repose = jouerRacine(pOuverte, "s93-ouverte-reposee.md", repose93);
+    const rS93SansLien = jouerRacine(pOuverte, "s93-reposee-sans-lien.md", reposeSansLien93);
+    const rS93SansLienAvant = jouerRacine(pOuverte, "s93-reposee-sans-lien-avant-la-regle.md", reposeSansLienAvant93);
+    const rS93SansTableau = jouerRacine(pOuverte, "s93-reposee-sans-tableau.md", reposeSansTableau93);    const rS93Repondue = jouerRacine(pRepondue, "s93-repondue.md", verte);
     const rS93Ancienne = jouerRacine(pAncienne, "s93-ancienne.md", verte);
     const rS93Singulier = jouerRacine(pDeuxFormes, "s93-decision-singulier.md", verte);
     const rS93Hors = jouerPe("s93-hors-produit.md", verte);
     for (const [r, statut, quoi] of [
       [rS93Rouge, "FAIL", "une décision posée au ledger il y a 2 jours, sans réponse, absente du bloc 3 (le cas D-48 du 03/11) passe"],
-      [rS93Rappel, "PASS", "la MÊME décision rappelée au bloc 3 (le remède) est accusée"],
+      [rS93Rappel, "FAIL", "la MÊME décision rappelée en une ligne au bloc 3 passe : une décision encore demandée se repose en entier (TF-2993)"],
+      [rS93Repose, "PASS", "la MÊME décision reposée en entier (tête, tableau d'options, lien vers son fichier : le remède) est accusée"],
+      [rS93SansLien, "FAIL", "une décision reposée sans lien vers son fichier, dans une restitution du 05/12/2026, passe (TF-2993, « avec les liens vers les fichiers »)"],
+      [rS93SansLienAvant, "PASS", "la même décision sans lien, dans une restitution datée d'avant le 05/12/2026, est accusée : une règle neuve ne juge pas ce qui l'a précédée"],
+      [rS93SansTableau, "FAIL", "une décision nommée par sa tête mais sans tableau d'options passe (TF-2993)"],
       [rS93Repondue, "PASS", "une décision répondue (reponse_humain qui la nomme) est accusée"],
       [rS93Ancienne, "PASS", "une décision posée il y a 20 jours, hors de la fenêtre de 14 jours, est accusée"],
       [rS93Singulier, "FAIL", "la forme `decision: \"D-N\"` d'une question_humain n'est pas lue"],
@@ -8491,6 +8815,7 @@ Aucun écart : la demande a été suivie à la lettre.
       ecrireReg(entreeReg(90, 0.01));
       const rPiloteRouge = jouerPilote("s93-pilot-non-rappelee.md", verte);
       const rPiloteRappel = jouerPilote("s93-pilot-rappelee.md", rappel93);
+      const rPiloteRepose = jouerPilote("s93-pilot-reposee.md", repose93);
       ecrireReg(entreeReg(90, 0.01), JSON.stringify({ type: "reponse", n: 90, lettres: ["a"], date: il93(0).slice(0, 10), ts: il93(0), origine: "hook-lexique" }));
       const rPiloteRepondue = jouerPilote("s93-pilot-repondue.md", verte);
       // TF-2883 (25/11/2026) : « il y a 5 jours » tombait avant le 16/11 le jour où le cas est né, et après depuis le 21/11 : le cas échouait sur l'horloge,
@@ -8499,7 +8824,8 @@ Aucun écart : la demande a été suivie à la lettre.
       const rPiloteAvantEcrivain = jouerPilote("s93-pilot-avant-ecrivain.md", verte);
       for (const [r, statut, quoi] of [
         [rPiloteRouge, "FAIL", "une décision réservée au registre du pilot, sans réponse consignée, absente du bloc 3 (le cas D-48 du 03/11, au pilot) passe"],
-        [rPiloteRappel, "PASS", "la MÊME décision rappelée au bloc 3 (le remède) est accusée"],
+        [rPiloteRappel, "FAIL", "la MÊME décision rappelée en une ligne au bloc 3 passe : au pilot aussi, une décision encore demandée se repose en entier (TF-2993)"],
+        [rPiloteRepose, "PASS", "la MÊME décision reposée en entier, avec son lien, est accusée"],
         [rPiloteRepondue, "PASS", "une décision dont le registre porte l'entrée `reponse` est accusée"],
         [rPiloteAvantEcrivain, "PASS", "une décision réservée avant l'entrée en service de l'écrivain (16/11/2026) est accusée"],
       ]) if (constatDe(r, "S93").statut !== statut)
@@ -8507,16 +8833,11 @@ Aucun écart : la demande a été suivie à la lettre.
       if (!/au registre du pilot/.test(String(constatDe(rPiloteRouge, "S93").message || "")) || !/D-90/.test(String(constatDe(rPiloteRouge, "S93").message || "")))
         casse.push("S93 (TF-2214, pilot) : le constat doit nommer D-90 et le registre du pilot : " + String(constatDe(rPiloteRouge, "S93").message || "").slice(0, 200));
     }
-    // TF-2266 (06/11/2026) — LE REMÈDE DE S93 SE JOUE AVEC S4. Rouge d'origine : S93 prescrivait « > **D-N — <la question ?>** posée le <jour>, sans réponse », que S4 (bloquante) refusait
-    // (question, pas d'heure, pas de « inchangée »). Ici la ligne est EXTRAITE du message de S93, son sujet rempli, puis posée seule au bloc 3 : S93 et S4 doivent passer ensemble.
-    const ligne93 = (String(constatDe(rS93Rouge, "S93").message || "").match(/« (D-90 : <son sujet, trois mots au moins>, posée le \d{2}\/\d{2} à \d{2}:\d{2}, inchangée) »/) || [])[1];
-    if (!ligne93) casse.push("S93 (TF-2266) : le message ne prescrit pas la ligne « D-N : <sujet>, posée le JJ/MM à HH:MM, inchangée » que S4 lit comme un rappel : " + String(constatDe(rS93Rouge, "S93").message || "").slice(0, 260));
-    else {
-      const remede93 = verte.replace(/## 3\. Décisions attendues[\s\S]*?(?=## 4\.)/, `## 3. Décisions attendues\n\n- ${ligne93.replace("<son sujet, trois mots au moins>", "suppression du réseau vide")}\n\n`);
-      const rS93Remede = jouerRacine(pOuverte, "s93-remede-prescrit.md", remede93);
-      for (const regle of ["S93", "S4"]) if (constatDe(rS93Remede, regle).statut !== "PASS")
-        casse.push(`S93 (TF-2266) : la ligne que S93 prescrit (« ${ligne93} ») est refusée par ${regle} — le remède se heurte à une règle : ` + String(constatDe(rS93Remede, regle).message || "sortie illisible").slice(0, 220));
-    }
+    // TF-2266 (06/11/2026), repris par TF-2993 (05/12/2026) — LE REMÈDE DE S93 SE JOUE AVEC S4. Le remède est désormais la décision reposée en entier : elle doit passer S93 ET S4 ensemble.
+    for (const regle of ["S93", "S4"]) if (constatDe(rS93Repose, regle).statut !== "PASS")
+      casse.push(`S93 (TF-2266, TF-2993) : la décision reposée en entier est refusée par ${regle} — le remède se heurte à une règle : ` + String(constatDe(rS93Repose, regle).message || "sortie illisible").slice(0, 220));
+    if (!/reposée en entier|EN ENTIER|lien/.test(String(constatDe(rS93Rouge, "S93").message || "")))
+      casse.push("S93 (TF-2993) : le constat ne dit pas que la décision se repose en entier, avec son lien : " + String(constatDe(rS93Rouge, "S93").message || "").slice(0, 260));
     const ancien93 = verte.replace(/## 3\. Décisions attendues[\s\S]*?(?=## 4\.)/, "## 3. Décisions attendues\n\n> **D-90 — Supprime-t-on le réseau vide créé en Europe du Nord ?** posée le 03/11, sans réponse\n\n");
     if (constatDe(jouerRacine(pOuverte, "s93-ancien-remede.md", ancien93), "S4").statut !== "FAIL")
       casse.push("S93 (TF-2266) : l'ancienne forme « Rappel : D-90 — <question ?>, posée il y a deux jours, sans réponse » doit rester refusée par S4 (c'est la raison du changement de remède)");

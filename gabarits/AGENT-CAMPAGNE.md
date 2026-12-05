@@ -80,6 +80,8 @@ l'idiome du fichier touché (langue des commentaires, conventions de nommage exi
 Pas de refactor opportuniste, pas de reformatage, pas d'amélioration non demandée —
 un constat hors périmètre se note au rapport, il ne se corrige pas.
 
+**Une décision en attente n'arrête aucun traitement qui peut continuer (TF-2999, règle du porteur D-86 (b), 01/12/2026).** Quand un item dépend d'une décision que la consigne dit posée, tu traites tous les items et toutes les parts d'item qui n'en dépendent pas : tu ne t'arrêtes pas, tu ne rends pas la main pour l'attendre. Le rapport nomme l'item ou la part en attente, la décision dont elle dépend et l'état où tu l'as laissée. Une consigne de campagne qui fait attendre un agent sur une décision non bloquante est en défaut : la session lance ce qui peut l'être. Le fait : le 01/12/2026, une vague de travail a attendu D-82 à D-84 de 12:19 à 15:55, soit 1 h 05 de chemin critique perdue.
+
 **Vérification native avant commit.** Chaque dépôt a ses vérifications propres (recette,
 self-test, oracles, pytest, ruff — ton prompt les nomme). Elles passent AVANT chaque
 commit, VERTES. Interdiction absolue (G-2) d'assouplir une assertion, requalifier un

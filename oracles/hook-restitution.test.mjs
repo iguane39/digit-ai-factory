@@ -2871,7 +2871,7 @@ try {
     const sansPose80 = hook80("aucune-pose", [["humain", "fais le travail"], ["assistant", RAPPEL80]]);
     if (/RÉAFFICHAGE/.test(sansPose80?.systemMessage || "")) echecs.push(`80 quater : aucune décision posée plus tôt dans la session → attendu aucun avertissement RÉAFFICHAGE, obtenu ${JSON.stringify(sansPose80).slice(0, 300)}`);
     const etape80 = hook80("point-d-etape", [posee, posee80, suite, ["assistant", POINT_ETAPE80]]);
-    if (/RÉAFFICHAGE/.test(etape80?.systemMessage || "")) echecs.push(`80 quinquies : un point d'étape garde le rappel d'une ligne → attendu aucun avertissement RÉAFFICHAGE, obtenu ${JSON.stringify(etape80).slice(0, 300)}`);
+    if (!/RÉAFFICHAGE/.test(etape80?.systemMessage || "")) echecs.push(`80 quinquies (TF-2993, 05/12/2026 : le point d'étape n'exempte plus) : un point d'étape qui rappelle D-1 en une ligne → attendu l'avertissement RÉAFFICHAGE, obtenu ${JSON.stringify(etape80).slice(0, 300)}`);
     // Le préjugement (`--prejuger`) joue le même contrôle sur le brouillon, avant l'affichage : le rappel d'une ligne est un avertissement non motivé (affichable: false), la décision reposée est affichable.
     const prejuger80 = (nom, brouillon) => {
       const t = join(base, `tour-80-pj-${nom}.jsonl`); writeFileSync(t, tour80([posee, posee80, suite]), "utf8");
@@ -2900,8 +2900,8 @@ try {
     const fermees = decisionsOuvertesDeLaSession(entrees80([posee, posee80, ["humain", "décision D-1 : (a)"], ["assistant", RAPPEL80]])).map((d) => d.n);
     if (JSON.stringify(ouvertes) !== '["1"]' || fermees.length) echecs.push(`80 sexies : décisions ouvertes → attendu ["1"] puis aucune une fois « décision D-1 » nommée, obtenu ${JSON.stringify(ouvertes)} puis ${JSON.stringify(fermees)}`);
     const c = (texte, opts = {}) => controlerReaffichage({ decisionsOuvertes: [{ n: "1" }, { n: "2" }], dernierTexte: texte, ...opts });
-    if (c(BON).verdict !== "FAIL" || !/D-2 absente/.test(c(BON).ecarts[0]) || c(BON, { pointEtape: true }).verdict !== "SANS_OBJET" || controlerReaffichage({ decisionsOuvertes: [], dernierTexte: BON }).verdict !== "SANS_OBJET")
-      echecs.push(`80 septies : le contrôle pur → attendu FAIL qui nomme D-2 absente quand seule D-1 est reposée, SANS_OBJET pour un point d'étape et sans décision ouverte, obtenu ${JSON.stringify(c(BON)).slice(0, 300)}`);
+    if (c(BON).verdict !== "FAIL" || !/D-2 absente/.test(c(BON).ecarts[0]) || c(BON, { pointEtape: true }).verdict !== "FAIL" || controlerReaffichage({ decisionsOuvertes: [], dernierTexte: BON }).verdict !== "SANS_OBJET")
+      echecs.push(`80 septies : le contrôle pur → attendu FAIL qui nomme D-2 absente quand seule D-1 est reposée, FAIL aussi pour un point d'étape (TF-2993 : il n'exempte plus), SANS_OBJET sans décision ouverte, obtenu ${JSON.stringify(c(BON)).slice(0, 300)}`);
     // 80 octies à duodecies — TF-2779 (RS-52 de Produit-12, 22/11/2026) : UNE DÉCISION RÉPONDUE AU LEDGER DU PRODUIT NE SE RÉCLAME PLUS. Le fait : D-83, répondue au ledger (seq 417), a été réclamée
     // à chaque restitution de la session (6 fois), le porteur l'ayant tranchée par un message qui ne la nommait pas. ROUGE : D-1 posée, rappelée en une ligne, sans réponse au ledger → RÉAFFICHAGE (inchangé).
     // VERTS : la même avec une `reponse_humain` qui nomme D-1 après sa `question_humain` → aucun avertissement ; reposée APRÈS sa réponse, elle est de nouveau réclamée.
@@ -3218,7 +3218,7 @@ try {
       if (/RÉAFFICHAGE/.test(nommee85?.systemMessage || "")) echecs.push(`85 quinquies : « Décision 1 » nommée depuis par l'humain (« ${reponse} ») → attendu aucun avertissement RÉAFFICHAGE, obtenu ${JSON.stringify(nommee85).slice(0, 300)}`);
     }
     const etape85 = hook85("point-d-etape", [pose, posee, suite, ["assistant", POINT_ETAPE85]]);
-    if (/RÉAFFICHAGE/.test(etape85?.systemMessage || "")) echecs.push(`85 sexies : un point d'étape garde le rappel d'une ligne → attendu aucun avertissement RÉAFFICHAGE, obtenu ${JSON.stringify(etape85).slice(0, 300)}`);
+    if (!/RÉAFFICHAGE/.test(etape85?.systemMessage || "")) echecs.push(`85 sexies (TF-2993, 05/12/2026 : le point d'étape n'exempte plus) : un point d'étape qui rappelle « Décision 1 » en une ligne → attendu l'avertissement RÉAFFICHAGE, obtenu ${JSON.stringify(etape85).slice(0, 300)}`);
     const sans85 = decisionsOuvertesDeLaSession(entrees85([pose, ["assistant", SANS_NUMERO85], suite, ["assistant", RAPPEL85]]));
     if (sans85.length) echecs.push(`85 septies : un rappel « **Décision 2** : …, inchangée » et « **Décision :** aucune… » posés plus tôt ne sont pas des décisions ouvertes → attendu aucune, obtenu ${JSON.stringify(sans85)}`);
     // RÉSERVATION reste inchangée : « Décision 1 » reste refusée, la tête se lit par la même fonction (une seule définition du motif)

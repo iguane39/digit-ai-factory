@@ -432,3 +432,35 @@ export function controlerFrictions({ frictions = [], texte = "", racine = "", re
       + (forme === "reste au produit" ? " (« reste au produit » garde le retour au produit : un retour qui reste s'y écrit au ledger, que la clôture du run compile)"
         : forme === "rien de neuf" ? " (« rien de neuf » dit la même chose que « rien à remonter »)" : "")] };
 }
+
+// ---- PORTÉE (TF-3001, retour RT-105 de Produit-82, 01/12/2026) — UNE RÈGLE DU PORTEUR SE JUGE D'ABORD SUR SA PORTÉE ----------------------
+//
+// LE FAIT. Le 01/12/2026, la session d'un produit a rangé la règle D-86 b du porteur (« une décision en attente non bloquante n'arrête aucun traitement ») et ses principes de test dans la
+// mémoire du produit, et a écrit « rien de neuf » à la ligne de remontée ; le porteur l'a relevé, un aller-retour pour faire remonter 2 règles génériques. La classe est celle de
+// FRICTIONS : « rien à remonter » dit après un geste qui en portait un. Ici le geste est la règle posée, et l'erreur est de ne pas poser la question de portée.
+// LA RÈGLE (avertissante). Chez un produit, quand le message qui ouvre le tour pose une règle (« règle du porteur », « à partir de maintenant », « désormais », « pour tous les produits », « retiens que… »),
+// que la ligne « Remontée à la factory » dit « rien à remonter » ou « rien de neuf » sans lot nommé, et qu'aucun retour n'est consigné depuis ce message, le contrôle signale l'écart. Le remède : trancher la
+// PORTÉE — propre à ce produit (la ligne le dit : « reste au produit, parce que <motif> »), ou générique (la Factory et tous ses produits) : une règle générique part en LOT dans le tour.
+// NON JUGÉ : qu'une règle ait été posée sans l'un de ces mots (le vocabulaire est lexical), que la portée dite soit la bonne, une règle rangée sans qu'aucun message ne la pose.
+const REGLE_DU_PORTEUR = /(?<![\p{L}\p{N}_])(?:r[èe]gle\s+(?:du\s+porteur|g[ée]n[ée]rique|g[ée]n[ée]rale|permanente|nouvelle)|(?:nouvelle|cette)\s+r[èe]gle|[àa]\s+partir\s+de\s+maintenant|d[ée]sormais|dor[ée]navant|pour\s+tous\s+les\s+produits|retiens\s+(?:bien\s+)?(?:que|ceci)|je\s+pose\s+(?:la|une|cette)\s+r[èe]gle|c['’]est\s+une\s+r[èe]gle)(?![\p{L}\p{N}_])/iu;
+/** Le message du porteur pose-t-il une règle ? Ce qu'il cite ou colle (code, guillemets, ligne citée) ne compte pas (même nettoyage que les corrections). */
+export const reglePoseeParLePorteur = (message) => (texteHumainNettoye(message).match(/[^.!?\n]+[.!?]*/g) || []).some((phrase) => !/\?\s*$/.test(phrase) && REGLE_DU_PORTEUR.test(phrase));   // une question (« valable pour tous les produits ? ») ne pose rien
+export const RAPPEL_PORTEE = "Une règle nouvelle du porteur se juge d'abord sur sa PORTÉE : propre à ce produit, ou générique (valable pour la Factory et tous ses produits) ? "
+  + "Une règle générique part en lot de retours DANS LE TOUR (`gabarits\\RETOURS-FORGES.md`, ligne « Remontée à la factory » qui nomme le lot) ; la mémoire ou le CLAUDE.md du produit seuls ne la remontent pas. "
+  + "Une règle propre au produit se dit telle : « reste au produit, parce que <motif> ».";
+/**
+ * Le contrôle. `dernierHumain` : le message humain qui ouvre le tour ; `texte` : la restitution jugée ; `racine` : le projet ; `retourConsigne` : un retour est consigné depuis ce message.
+ * Rend { applicable, verdict: SANS_OBJET | PASS | FAIL, ecarts }.
+ */
+export function controlerPortee({ dernierHumain = "", texte = "", racine = "", retourConsigne = false } = {}) {
+  const sans = () => ({ applicable: false, verdict: "SANS_OBJET", ecarts: [] });
+  if (!racine || !existsSync(join(racine, "forge", "retours"))) return sans();
+  if (!reglePoseeParLePorteur(dernierHumain)) return sans();
+  const ligne = (String(texte || "").match(LIGNE_REMONTEE) || [])[0] || null;
+  if (!ligne) return sans();
+  if (!(declareRienARemonter(ligne) || declareRienDeNeuf(ligne))) return { applicable: true, verdict: "PASS", ecarts: [] };
+  if (retourConsigne) return { applicable: true, verdict: "PASS", ecarts: [] };
+  const extrait = (texteHumainNettoye(dernierHumain).match(REGLE_DU_PORTEUR) || [""])[0];
+  return { applicable: true, verdict: "FAIL",
+    ecarts: [`« ${resserrer(ligne, 100)} » alors que le message du porteur pose une règle (« ${extrait} ») et qu'aucun retour n'est consigné depuis : la portée de cette règle n'est pas dite`] };
+}
