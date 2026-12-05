@@ -53,10 +53,30 @@ Chaque famille se justifie par l'effet, pas par l'outil. Source : `oracles\hook-
 | Politiques (D-196 (b)) | `az repos policy … create\|update`, `az policy assignment\|exemption create\|update`, `New-AzPolicyAssignment`, `New-AzPolicyExemption` ; requête POST, PUT ou PATCH sur `policy/configurations` d'Azure DevOps ou sur `policyAssignments\|policyExemptions` d'Azure ; le retrait (`delete`, DELETE) était déjà jugé | une politique levée ou exemptée laisse passer ce qu'elle arrêtait ; le fait des 2 droits de contournement du 04/11 |
 | Production par un secret du dépôt (D-196 (b)) | un client de base (`psql`, `pg_dump`, `sqlcmd`, `Invoke-Sqlcmd`, `mysql`, `mongosh`, `redis-cli`…) ou une chaîne de connexion, alimentés par une variable ou un fichier d'environnement dont le nom porte PROD ou PRODUCTION, ou vers un hôte non local nommé prod | une mesure « en lecture seule » reste une connexion à la production avec un secret ; le fait du 31/10 |
 | Arrêt de processus par nom (D-196 (b)) | `taskkill /IM` ou `/FI`, `Stop-Process -Name`, `Get-Process x \| Stop-Process`, `pkill`, `killall`, `kill $(pgrep …)`, `… \| xargs kill` après une recherche par nom, `wmic process … delete` ; l'arrêt par PID reste libre | tous les processus de ce nom s'arrêtent, ceux des autres sessions compris ; le fait du 04/11 |
+| Création ou déploiement sur un service hébergé (TF-2837, R-38) | `railway` : `init`, `up`, `deploy`, `redeploy`, `add`, `environment new`, `volume add`, `domain` sans `list` ni `delete` (sans argument il crée une adresse publique) ; `vercel` seul, `deploy`, `promote`, `redeploy` ; `netlify` `deploy`, `init`, `sites:create` ; `supabase` `projects create`, `functions deploy`, `branches create` | un projet, un déploiement ou une adresse publique naît sans que personne l'ait décidé : le fait du 23/11/2026, un `node -e` aux accents graves a créé un projet Railway de production, 4 déploiements et une adresse ouverte |
 | Exception (TF-2128, D-168 (a)) | `az … delete\|remove` ou `Remove-Az*` d'une ressource créée par la même session, consignée à sa création avec son identifiant, sans aucune dépendance consignée | passe sans décision groupée : la session retire ce qu'elle a elle-même créé ; conditions et limites ci-dessous |
 
 Hors liste : les lectures (`az group show`, `az role assignment list`, `terraform plan`, `gh api` en GET), les
 déploiements ordinaires (`terraform apply`, `az deployment … create`) et `git push` simple.
+
+## Créer ou déployer sur un service hébergé (TF-2837, 05/12/2026)
+
+Le fait du 23/11/2026 : une commande `node -e "…"` entre guillemets doubles portait des passages entre accents graves, que Bash a
+exécutés. Résultat relevé par `railway list --json` : un projet Railway neuf, le dossier du produit lié à lui, 4 déploiements en 2 minutes
+dont le dernier en succès, puis une adresse publique créée par `railway domain` sans argument. Aucune garde ne couvrait la création :
+ce hook ne jugeait que la suppression et les droits, `hook-publication-hebergee.mjs` que l'outil Artifact.
+
+**Le complément, pas un second hook.** La famille « Création ou déploiement sur un service hébergé » de la liste fermée se juge par le
+même hook, avec la même lecture des commandes (accents graves, `bash -c`, `eval`, alias, variables) et le même lot d'accord : le GO
+humain consigné est le lot (`--poser`), cité mot pour mot d'un message tapé par l'humain. Le refus a son propre en-tête, « CRÉATION OU
+DÉPLOIEMENT HÉBERGÉ REFUSÉ (TF-2837, R-38) ». Les lectures passent : `railway status`, `list`, `logs`, `variables`, `whoami`, `link`,
+`domain list`, l'aide d'une commande ; le retrait aussi (`railway domain delete`, R-38 §2).
+
+**Non jugé, déclaré.** `wrangler` (`deploy`, `pages deploy`, `r2 bucket create`), jugé seulement par le registre des gestes en cours :
+l'ajouter au refus change le comportement que `hook-gestes-en-cours.test.mjs` fixe aujourd'hui, et cette décision n'est pas prise ici ;
+`railway variables --set` (qui redéploie), `railway service`, `railway scale` ; `fly`, `heroku`, `aws`, `gcloud`, `kubectl` ; un
+déploiement par une API HTTP (`curl` vers l'API GraphQL de Railway) ; un geste joué par un script dont le texte n'est pas dans la commande.
+Recette : `oracles\hook-gestes-distants.test.mjs`, cas « TF-2837 » (21 rouges dont le cas du 23/11, 16 verts, le remède joué).
 
 ## Limites du hook
 

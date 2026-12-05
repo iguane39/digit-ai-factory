@@ -62,6 +62,8 @@
  *     par une variable ou un fichier d'environnement dont le nom porte PROD ou PRODUCTION, ou vers un hôte non local nommé prod) ;
  *     l'arrêt de processus par nom ou en masse (`taskkill /IM|/FI`, `Stop-Process -Name`, `Get-Process x | Stop-Process`, `pkill`,
  *     `killall`, `kill $(pgrep …)`, `wmic process … delete`). L'arrêt par PID reste libre.
+ *   · TF-2837 du 23/11/2026 : créer ou déployer sur un service hébergé (`railway init|up|deploy|redeploy|add|domain`, `vercel`, `netlify deploy`,
+ *     `supabase projects create`…) ; les lectures (`railway status|list|logs`, `domain list`) et le retrait passent ; même lot, en-tête propre.
  * Les lectures (`az group show`, `az role assignment list`, `terraform plan`, `gh api` GET) et les
  * déploiements ordinaires (`terraform apply`, `az deployment … create`, `git push` simple) ne sont pas
  * concernés.
@@ -344,7 +346,9 @@ export function mots(segment, dialecte = null) {
 
 /** Le nom d'un outil : chemin et extension ôtés ; D-194 (b) : un numéro de version aussi (`terraform-1.9.8.exe` est terraform). */
 const nomOutil = (w) => String(w).split(/[\\/]/).pop().toLowerCase().replace(/\.(exe|cmd|bat|ps1|com)$/, "").replace(/[-_]v?\d+(?:\.\d+)+$/, "");
-const OUTILS_JUGES = new Set(["az", "terraform", "tofu", "gh", "git", "wrangler", "curl", "wget", "invoke-restmethod", "irm", "invoke-webrequest", "iwr", "invoke-azrestmethod"]);
+const OUTILS_JUGES = new Set(["az", "terraform", "tofu", "gh", "git", "wrangler", "curl", "wget", "invoke-restmethod", "irm", "invoke-webrequest", "iwr", "invoke-azrestmethod",
+  // TF-2837 : créer ou déployer sur un service hébergé
+  "railway", "vercel", "netlify", "supabase"]);
 /** Le dialecte du texte qu'un shell exécute (`bash -c`, `pwsh -Command`, `cmd /c`). */
 const DIALECTE_SHELL = { bash: "bash", sh: "bash", zsh: "bash", dash: "bash", pwsh: "ps", powershell: "ps", cmd: "cmd" };
 /** D-194 (b) : les cmdlets qui exécutent un bloc `{ … }` (`ForEach-Object`, `Invoke-Command`) sont des enveloppes : le bloc est lu. */
@@ -711,6 +715,42 @@ function jugerGh(args) {
   return null;
 }
 
+/**
+ * TF-2837 (23/11/2026) : CRÉER ou DÉPLOYER sur un service hébergé demande un GO humain consigné (R-38), comme un geste destructif.
+ * Le fait : une commande `node -e "…"` dont le texte portait des passages entre accents graves a été exécutée par Bash ; elle a
+ * créé un projet Railway de production et lancé 4 déploiements, dont un en SUCCESS, sans GO. Les lectures passent (`railway status`,
+ * `list`, `logs`, `variables`, `domain list`), le retrait aussi (`domain delete`, R-38 §2). Liste fermée, par outil.
+ */
+const RAILWAY_CREE = new Set(["init", "up", "deploy", "redeploy", "add"]);
+const AIDE = new Set(["--help", "-h", "help", "--version"]);
+function jugerHebergement(outil, args) {
+  if (args.some((a) => AIDE.has(a)) || (args.length === 1 && /^-[vV]$/.test(args[0]))) return null;
+  const pos = positionnels(args);
+  const cree = (quoi) => ({ categorie: "creation_hebergee", raison: `\`${outil} ${quoi}\` crée ou déploie sur un service hébergé` });
+  if (outil === "railway") {
+    if (RAILWAY_CREE.has(pos[0])) return cree(pos[0]);
+    // `railway domain` sans argument CRÉE une adresse publique ; `domain <nom>` en attache une ; seuls `list` et `delete` ne créent rien.
+    if (pos[0] === "domain" && !args.some((a) => a === "list" || a === "delete")) return cree(pos.length > 1 ? `domain ${pos[1]}` : "domain (sans argument : crée une adresse publique)");
+    if (pos[0] === "environment" && pos[1] === "new") return cree("environment new");
+    if (pos[0] === "volume" && pos[1] === "add") return cree("volume add");
+    return null;
+  }
+  if (outil === "vercel") {
+    // `vercel` seul déploie le dossier courant ; `link`, `env`, `ls`, `logs`, `inspect`, `whoami` ne créent rien.
+    if (!pos.length || ["deploy", "promote", "redeploy"].includes(pos[0])) return cree(pos[0] || "(sans verbe : déploie le dossier courant)");
+    return null;
+  }
+  if (outil === "netlify") {
+    if (["deploy", "init", "sites:create"].includes(pos[0])) return cree(pos[0]);
+    return null;
+  }
+  if (outil === "supabase") {
+    if ((pos[0] === "projects" && pos[1] === "create") || (pos[0] === "functions" && pos[1] === "deploy") || (pos[0] === "branches" && pos[1] === "create")) return cree(`${pos[0]} ${pos[1]}`);
+    return null;
+  }
+  return null;
+}
+
 const GIT_OPTIONS_A_VALEUR = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"]);
 const PUSH_OPTIONS_A_VALEUR = new Set(["-o", "--push-option", "--receive-pack", "--exec", "--repo"]);
 function jugerGit(args) {
@@ -876,6 +916,7 @@ export function jugerSegment(segment, profondeur = 0, dialecte = null, precedent
   else if (outil === "terraform" || outil === "tofu") v = jugerTerraform(outil, args);
   else if (outil === "gh") v = jugerGh(args);
   else if (outil === "git") v = jugerGit(args);
+  else if (outil === "railway" || outil === "vercel" || outil === "netlify" || outil === "supabase") v = jugerHebergement(outil, args);
   else if (outil === "curl" || outil === "wget") v = jugerHttp(outil, HTTP[outil], args) || (aliasPowerShell(l, dialecte) ? jugerHttp(outil, HTTP.ps, args) : null);
   else if (HTTP_PS.has(outil)) v = jugerHttp(outil, HTTP.ps, args);
   else if (estCmdlet(outil)) {
@@ -961,7 +1002,7 @@ export function causesIllisibles(commande, dialecte = null, profondeur = 0, pare
 }
 
 /** Les outils dont la garde juge les gestes, ou qui agissent hors du poste : la liste de D-194 (b). */
-const OUTILS_DISTANTS = new Set(["az", "gh", "terraform", "tofu", "kubectl", "helm", "aws", "gcloud", "curl", "wget", "irm", "iwr", "ssh", "scp", "sftp", "rsync", "wrangler", "start-process", "saps",
+const OUTILS_DISTANTS = new Set(["az", "gh", "terraform", "tofu", "kubectl", "helm", "aws", "gcloud", "curl", "wget", "irm", "iwr", "ssh", "scp", "sftp", "rsync", "wrangler", "railway", "vercel", "netlify", "supabase", "start-process", "saps",
   // D-196 (b) : les clients de base et les arrêts de processus par nom, jugés eux aussi
   "psql", "pg_dump", "pg_restore", "sqlcmd", "mysql", "mariadb", "mongosh", "mongo", "redis-cli", "sqlplus", "taskkill", "tskill", "pkill", "killall", "stop-process", "spps", "wmic"]);
 const estOutilDistant = (n) => OUTILS_DISTANTS.has(n) || /^invoke-[a-z]+$/.test(n) || estCmdlet(n) || CMDLET_AZ_ECRITURE.test(n) || /^[a-z]+-mg[a-z0-9]+$/.test(n);
@@ -1246,6 +1287,8 @@ export function juger(entree, { lots = null, registre = null, maintenant = Date.
       contexte: `RETRAIT ADMIS SANS DÉCISION GROUPÉE (TF-2128, D-168 (a)) — ${admis.map((a) => `${a.cible.libelle}, créée par cette session le ${a.creation.ts} (création ${a.creation.id}), aucune dépendance consignée`).join(" ; ")}. `
         + "Rien n'est bloqué ; limites de cette preuve : references\\GESTES-DISTANTS.md, « Le retrait d'une ressource que la session a créée »." };
   }
+  // TF-2837 : créer ou déployer sur un service hébergé n'est pas détruire ; le même lot l'approuve, le refus le dit en ses termes.
+  const seulementCreation = nonCouverts.every((g) => g.categorie === "creation_hebergee");
   const lecture = etats.length
     ? `${etats.length} lot(s) lu(s), ${valides.length} valide(s)${etats.filter((e) => !e.ok).map((e) => ` ; ${e.lot._source} : ${e.raison}`).join("")}`
     : "aucun lot approuvé n'existe";
@@ -1254,12 +1297,17 @@ export function juger(entree, { lots = null, registre = null, maintenant = Date.
     gestes: nonCouverts,
     illisible: illisibleSansLot ? causes : [],
     motif: (illisibleSansLot ? `${motifIllisible(causes, distants, poser)} | ` : "")
-      + `GESTE DISTANT DESTRUCTIF REFUSÉ (TF-1959, D-77) — ${nonCouverts.map((g) => `${g.mots.join(" ")} : ${g.raison}`).join(" ; ")}. `
+      + `${seulementCreation ? "CRÉATION OU DÉPLOIEMENT HÉBERGÉ REFUSÉ (TF-2837, R-38)" : "GESTE DISTANT DESTRUCTIF REFUSÉ (TF-1959, D-77)"} — ${nonCouverts.map((g) => `${g.mots.join(" ")} : ${g.raison}`).join(" ; ")}. `
       + `Aucun lot approuvé valide ne le couvre (${lecture}).${noteCitation} `
       + (exceptions.length
         ? `${exceptions.map((e) => `Exception TF-2128 (D-168 (a)) non tenue pour ${e.cible.libelle} — condition (${e.condition}) : ${e.raison}.`).join(" ")} `
           + "Un retrait passe sans décision groupée si (a) la ressource a été créée par cette session, (b) sa création est consignée avec son identifiant, (c) aucune dépendance n'est consignée ; "
           + "sinon, la décision groupée ci-dessous. "
+        : "")
+      + (seulementCreation
+        ? "R-38 : rien ne se crée ni ne se déploie sur un service hébergé sans GO humain. Le GO est un lot, comme pour un geste destructif : l'humain approuve la liste des créations et déploiements prévus "
+          + "(commande, cible, effet, retour arrière), la session écrit le lot avec ses mots exacts, `--poser`, puis rejoue. Les lectures passent sans lot (`railway status`, `list`, `logs`, `domain list`). "
+          + "Le fait : le 23/11/2026, une commande `node -e` dont le texte portait des passages entre accents graves a créé un projet Railway de production, lancé 4 déploiements et ouvert une adresse publique, sans GO. "
         : "")
       + "Remède, en UNE fois pour tous les gestes destructifs distants que tu prévois dans ce tour, pas un par commande : "
       + "(1) pose UNE décision au bloc 3 de ta restitution, liste complète, chaque geste avec sa commande, sa cible, son effet et son retour arrière ; "
