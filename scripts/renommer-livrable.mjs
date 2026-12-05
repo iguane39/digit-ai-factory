@@ -21,6 +21,12 @@
  * Usage : node scripts\renommer-livrable.mjs --de <chemin> --vers <chemin | dossier\> [--motif <texte>] [--racine <dossier>] [--sec]
  *         node scripts\renommer-livrable.mjs --plan <fichier.tsv> [--motif <texte>] [--racine <dossier>] [--sec]
  *         node scripts\renommer-livrable.mjs --suivre <ancien chemin> [--racine <dossier>]
+ *         node scripts\renommer-livrable.mjs --reproduire <arbre> [--de <ancien chemin>] [--racine <dossier>] [--sec]
+ *   `--sans-ledger` (TF-3020) : chez un produit, la trace va au repli `forge\renommages-livrables.jsonl` au lieu du ledger, et le script dit la commande de ledger à jouer ; pour l'agent délégué
+ *   à qui son contrat interdit le ledger. Le renvoi se lit des deux (`--suivre`, hook de restitution) ; la session porte l'entrée au ledger. Au pilot, la trace est déjà un fichier : sans effet.
+ *   `--reproduire <arbre>` (TF-2807) : rejoue, dans un AUTRE arbre du même dépôt (un worktree propre où l'on commite), les renommages déjà tracés de `--racine` (par défaut le dépôt de
+ *   l'appel) : pour chaque renvoi dont l'ancien chemin existe dans `<arbre>` et le nouveau non, le livrable et ses compagnons y sont déplacés (`git mv`, la voie que le hook refuse à la main),
+ *   sans nouvelle trace dans la racine. Au pilot, les lignes absentes du journal de `<arbre>` y sont ajoutées, pour que le commit porte déplacement et trace. `--de` n'en reproduit qu'un.
  *   `--plan` (TF-2924) : une ligne « source<TAB>destination[<TAB>motif] » par livrable, CRLF admis ; toutes les lignes sont jugées avant le premier déplacement, une trace par livrable.
  *   Tout chemin reçu se rogne de ses blancs et de son retour chariot de fin (TF-2924) ; un caractère de contrôle au milieu est refusé.
  *   `--vers` terminé par une barre oblique, ou qui désigne un dossier existant : le livrable garde son nom (`--vers output\04-plans\old\` pour une version remplacée, R-7 bis).
@@ -35,7 +41,7 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { homedir } from "node:os";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { JOURNAL_PILOT, JOURNAL_PRODUIT, LEDGER_PRODUIT, estPilot, suivreRenommage } from "../oracles/lib-renommages-livrables.mjs";
+import { JOURNAL_PILOT, JOURNAL_PRODUIT, LEDGER_PRODUIT, cleDeRenvoi, estPilot, lireRenvois, relatifSousOutput, suivreRenommage } from "../oracles/lib-renommages-livrables.mjs";
 
 const NOM_NON_LIVRABLE = /^(?:README|LISEZMOI)\.md$/i;
 const versSlash = (p) => String(p || "").replace(/\\/g, "/");
@@ -51,14 +57,15 @@ export function cheminPropre(valeur, option) {
   if (!v) throw new Error(`${option} est vide`);
   return v;
 }
-const OPTIONS_CHEMIN = new Set(["--de", "--vers", "--racine", "--suivre", "--plan"]);
+const OPTIONS_CHEMIN = new Set(["--de", "--vers", "--racine", "--suivre", "--plan", "--reproduire"]);
 
 function lireArguments(argv) {
   const sortie = { sec: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--sec") sortie.sec = true;
-    else if (["--de", "--vers", "--motif", "--racine", "--suivre", "--plan"].includes(a)) {
+    else if (a === "--sans-ledger") sortie.sansLedger = true;
+    else if (["--de", "--vers", "--motif", "--racine", "--suivre", "--plan", "--reproduire"].includes(a)) {
       const v = argv[++i];
       if (v === undefined) throw new Error(`${a} sans valeur`);
       sortie[a.slice(2)] = OPTIONS_CHEMIN.has(a) ? cheminPropre(v, a) : v;
@@ -125,8 +132,10 @@ const suivis = (racine, fichiers) => {
 };
 
 /** Le canal de trace, jugé AVANT le déplacement. */
-function canalDeTrace(racine) {
+function canalDeTrace(racine, { sansLedger = false } = {}) {
   if (estPilot(racine)) return { type: "journal-pilot", fichier: join(racine, JOURNAL_PILOT), libelle: `journal du pilot ${JOURNAL_PILOT}` };
+  // TF-3020 : un agent délégué n'écrit pas au ledger (son contrat le lui interdit) ; la trace va au repli, que le renvoi lit, et la session porte l'entrée au ledger.
+  if (sansLedger) return { type: "journal-produit", fichier: join(racine, JOURNAL_PRODUIT), libelle: `repli ${JOURNAL_PRODUIT} (--sans-ledger : la session porte l'entrée au ledger)`, sansLedger: true };
   const ledger = join(racine, LEDGER_PRODUIT);
   let rempli = false;
   try { rempli = existsSync(ledger) && readFileSync(ledger, "utf8").trim().length > 0; } catch { /* illisible : repli */ }
@@ -178,6 +187,78 @@ function suivre(args) {
   return estFichier(r.complet) ? 0 : 1;
 }
 
+/**
+ * TF-2807 (23/11/2026, Produit-64) : rejouer, dans un autre arbre du dépôt, un renommage déjà tracé. Le fait : une version remplacée déplacée vers `output/old` par ce script, trace au ledger ;
+ * le commit se fait dans un worktree propre tiré de l'origine, où le fichier est encore à l'ancien chemin ; le hook refuse `git mv`, le script n'offrait aucune voie, et la session a contourné par
+ * `cp` puis `git rm`, que le hook ne voit pas. Ici le déplacement est refait par la voie du script, à partir des renvois que la racine porte : rien ne se déplace sans trace.
+ */
+function reproduire(args) {
+  const arbre = resolve(args.reproduire);
+  if (!estDossier(arbre)) throw new Error(`l'arbre à rejouer n'est pas un dossier existant : ${args.reproduire}`);
+  const racine = args.racine ? resolve(args.racine) : racineDe(join(process.cwd(), "x"));
+  if (racine.toLowerCase() === arbre.toLowerCase()) throw new Error("l'arbre à rejouer est la racine qui porte les traces : rien à reproduire (c'est l'arbre où le renommage a eu lieu)");
+  const lignesTrace = (d) => (estPilot(d) ? lignesJournal(join(d, JOURNAL_PILOT)) : []);
+  let renvois = [...lireRenvois(racine).values()].sort((a, b) => String(a.ts || "").localeCompare(String(b.ts || "")));
+  if (args.de) {
+    const voulu = cleDeRenvoi(relatifSousOutput(versSlash(args.de)) || versSlash(args.de));
+    renvois = renvois.filter((r) => cleDeRenvoi(r.ancien) === voulu);
+    if (!renvois.length) throw new Error(`aucun renvoi tracé ne part de « ${args.de} » dans ${racine} : rien ne se reproduit sans trace`);
+  }
+  const faits = [], sautes = [], emportes = new Set();
+  for (const r of renvois) {
+    const de = join(arbre, ...r.ancien.split("/")), vers = join(arbre, ...r.nouveau.split("/"));
+    if (emportes.has(de.toLowerCase())) continue;   // un compagnon déjà emporté avec son livrable : sa ligne de trace n'a rien à rejouer
+    if (!/^output\//i.test(r.ancien) || !/^output\//i.test(r.nouveau) || r.ancien.includes("..") || r.nouveau.includes("..")) { sautes.push(`${r.ancien} : hors output/, jamais rejoué ici`); continue; }
+    if (!estFichier(de)) { sautes.push(`${r.ancien} : absent de l'arbre (déjà déplacé, ou jamais livré là)`); continue; }
+    if (existsSync(vers)) { sautes.push(`${r.ancien} : la destination ${r.nouveau} existe déjà dans l'arbre — un livrable n'en écrase jamais un autre`); continue; }
+    const paires = [{ de, vers }, ...compagnonsDe(arbre, de, vers).filter((c) => !existsSync(c.vers))];
+    for (const p of paires) emportes.add(p.de.toLowerCase());
+    faits.push({ r, paires });
+    if (args.sec) continue;
+    const suivi = suivis(arbre, paires.map((p) => p.de));
+    const defaits = [];
+    try {
+      for (const p of paires) {
+        mkdirSync(dirname(p.vers), { recursive: true });
+        const git = suivi.has(relatif(arbre, p.de).toLowerCase());
+        if (git) execFileSync("git", ["-C", arbre, "mv", "--", relatif(arbre, p.de), relatif(arbre, p.vers)], { stdio: "pipe" });
+        else renameSync(p.de, p.vers);
+        defaits.push({ ...p, git });
+      }
+    } catch (e) {
+      for (const d of defaits.reverse()) { try { if (d.git) execFileSync("git", ["-C", arbre, "mv", "--", relatif(arbre, d.vers), relatif(arbre, d.de)], { stdio: "ignore" }); else renameSync(d.vers, d.de); } catch { /* défaire au mieux */ } }
+      throw new Error(`${r.ancien} : ${e.message} — ce déplacement est défait`);
+    }
+    console.log(`REPRODUIT : ${r.ancien} → ${r.nouveau}${paires.length > 1 ? ` (+ ${paires.length - 1} compagnon${paires.length > 2 ? "s" : ""})` : ""}`);
+  }
+  if (args.de && !faits.length) throw new Error(`rien à reproduire pour « ${args.de} » : ${sautes.join(" ; ")}`);
+  if (args.sec) {
+    console.log(`À BLANC — ${faits.length} renommage(s) à reproduire dans ${arbre}`);
+    for (const f of faits) console.log(`  ${f.r.ancien} → ${f.r.nouveau} (+ ${f.paires.length - 1} compagnon(s))`);
+    for (const x of sautes.slice(0, 5)) console.log(`  sauté : ${x}`);
+    return 0;
+  }
+  // Au pilot, la trace est un fichier suivi : le commit de l'arbre porte déplacement ET trace. Chez un produit, le ledger est celui de la session, il n'est pas copié.
+  if (estPilot(arbre) && estPilot(racine) && faits.length) {
+    const deja = new Set(lignesTrace(arbre).map((e) => `${cleDeRenvoi(e.ancien)}>${cleDeRenvoi(e.nouveau)}`));
+    const manque = lignesJournal(join(racine, JOURNAL_PILOT)).filter((e) => e.ancien && e.nouveau && faits.some((f) => f.paires.some((p) => relatif(arbre, p.de).toLowerCase() === cleDeRenvoi(e.ancien)))
+      && !deja.has(`${cleDeRenvoi(e.ancien)}>${cleDeRenvoi(e.nouveau)}`));
+    if (manque.length) {
+      mkdirSync(dirname(join(arbre, JOURNAL_PILOT)), { recursive: true });
+      appendFileSync(join(arbre, JOURNAL_PILOT), manque.map((e) => JSON.stringify(e)).join("\n") + "\n", "utf8");
+      console.log(`TRACE : ${manque.length} ligne(s) ajoutée(s) à ${JOURNAL_PILOT} de l'arbre`);
+    }
+  }
+  console.log(`REPRODUCTION : ${faits.length} livrable(s) rejoué(s) dans ${arbre}${sautes.length ? `, ${sautes.length} renvoi(s) sauté(s)` : ""} ; aucune trace nouvelle côté ${racine}.`);
+  return 0;
+}
+
+const lignesJournal = (fichier) => {
+  let t = "";
+  try { t = readFileSync(fichier, "utf8"); } catch { return []; }
+  return t.split(/\r?\n/).filter((l) => l.trim()).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+};
+
 /** Juge un renommage sans rien toucher ; rend ce qu'il faut pour l'exécuter, ou lève. */
 function preparer(args) {
   if (!args.de || !args.vers) throw new Error("--de et --vers sont exigés (usage en tête du script)");
@@ -198,7 +279,7 @@ function preparer(args) {
   const pris = compagnons.filter((c) => existsSync(c.vers));
   if (pris.length) throw new Error(`la place d'un compagnon est prise : ${pris.map((c) => relatif(racine, c.vers)).join(" ; ")} — rien n'est déplacé`);
   const motif = (args.motif || "").trim() || "renommage d'un livrable par scripts/renommer-livrable.mjs";
-  const canal = canalDeTrace(racine);
+  const canal = canalDeTrace(racine, { sansLedger: args.sansLedger });
   const paires = [{ de: source, vers: destination }, ...compagnons];
   const deplaces = paires.map((p) => ({ ancien: relatif(racine, p.de), nouveau: relatif(racine, p.vers) }));
   return { racine, canal, paires, deplaces, motif };
@@ -222,7 +303,7 @@ function renommerLot(args) {
   const plan = lirePlan(args.plan, (args.motif || "").trim());
   const preps = [], refus = [];
   for (const l of plan) {
-    try { preps.push({ ligne: l.ligne, ...preparer({ de: l.de, vers: l.vers, motif: l.motif, racine: args.racine }) }); }
+    try { preps.push({ ligne: l.ligne, ...preparer({ de: l.de, vers: l.vers, motif: l.motif, racine: args.racine, sansLedger: args.sansLedger }) }); }
     catch (e) { refus.push(`ligne ${l.ligne} : ${e.message}`); }
   }
   // Deux lignes qui visent la même destination, ou déplacent le même fichier, se contrediraient : le jugement ligne par ligne ne le voit pas.
@@ -262,12 +343,16 @@ function executer({ racine, canal, paires, deplaces, motif }) {
   }
   console.log(`RENOMMÉ : ${deplaces[0].ancien} → ${deplaces[0].nouveau}${deplaces.length > 1 ? ` (+ ${deplaces.length - 1} compagnon${deplaces.length > 2 ? "s" : ""})` : ""}`);
   console.log(`TRACE : ${canal.libelle}`);
+  if (canal.sansLedger) {
+    const compagnons = deplaces.slice(1);
+    console.log(`À PORTER AU LEDGER (par la session) : python forge/ledger.py deplacement_effectue --ancien ${JSON.stringify(deplaces[0].ancien)} --nouveau ${JSON.stringify(deplaces[0].nouveau)} --motif ${JSON.stringify(motif)} --compagnons ${JSON.stringify(JSON.stringify(compagnons))} --par scripts/renommer-livrable.mjs`);
+  }
 }
 
 if (process.argv[1] && resolve(process.argv[1]).toLowerCase() === resolve(fileURLToPath(import.meta.url)).toLowerCase()) {
   try {
     const args = lireArguments(process.argv.slice(2));
-    process.exit(args.suivre ? suivre(args) : args.plan ? renommerLot(args) : renommer(args));
+    process.exit(args.suivre ? suivre(args) : args.reproduire ? reproduire(args) : args.plan ? renommerLot(args) : renommer(args));
   } catch (e) {
     console.error(`renommer-livrable : ${e.message}`);
     process.exit(1);
