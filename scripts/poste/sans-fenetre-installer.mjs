@@ -86,7 +86,7 @@ async function selfTest(temoin) {
     ["spawnSync(cmd, args, opts)", ["node", ["-v"], { cwd: "x" }], (a) => a[2].cwd === "x" && a[2].windowsHide === true],
     ["spawn(cmd, opts)", ["node", { cwd: "x" }], (a) => a[1].cwd === "x" && a[1].windowsHide === true && a.length === 2],
     ["spawn(cmd, undefined, opts)", ["node", undefined, { cwd: "x" }], (a) => a[2].cwd === "x" && a[2].windowsHide === true && a.length === 3],
-    ["windowsHide:false respecté", ["node", [], { windowsHide: false }], (a) => a[2].windowsHide === false],
+    ["rouge — windowsHide:false explicite respecté, le masque ne l écrase pas", ["node", [], { windowsHide: false }], (a) => a[2].windowsHide === false],
     ["exec(cmd, cb)", ["dir", f], (a) => a[1].windowsHide === true && a[2] === f],
     ["execFile(file, args, cb)", ["node", ["-v"], f], (a) => a[2].windowsHide === true && a[3] === f],
     ["execFile(file, args, opts, cb)", ["node", ["-v"], { env: {} }, f], (a) => a[2].windowsHide === true && a[3] === f],
