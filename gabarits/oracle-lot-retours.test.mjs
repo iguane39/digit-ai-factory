@@ -660,7 +660,7 @@ check("la casse et les accents du titre de section ne changent pas le verdict", 
 // que ce juge ne regardait pas — le produit avait rendu PASS. Chaque règle rejouée a son cas rouge ET
 // son cas vert ; la règle est entrée en AVERTISSEMENT (D-70 (b)), puis en ÉCHEC le 22/11/2026 (TF-2761).
 {
-  const { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, readdirSync } = await import("node:fs");
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, readdirSync, chmodSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
   const { join, dirname } = await import("node:path");
   const { fileURLToPath } = await import("node:url");
@@ -765,6 +765,17 @@ check("la casse et les accents du titre de section ne changent pas le verdict", 
     writeFileSync(`${ok}.tf.jsonl`, ligne() + "\n", "utf8");
     if (verifier(`${ok}.md`, lotMd(), { aujourdhui: AUJ }).refus_predit) throw new Error("refus prédit sur un sidecar conforme");
   });
+  // TF-2851 (2) (22/11/2026, réponse « A1 & A2 » du porteur) : 17 lignes de 11 lots portaient une clé de FAMILLE comme classe ; la porte nomme l'erreur
+  // depuis TF-2764 (« est une FAMILLE du référentiel, pas une clé de classe », avec les classes de la famille), le juge de lot disait seulement « inconnue ».
+  check("TF-2851 (2) rouge/vert — une FAMILLE portée comme classe : refus FAIL qui nomme l'erreur et liste les classes de la famille ; une de ces classes passe", () => {
+    const membres = REF.classes.filter((k) => k.famille === FAMILLE).map((k) => k.cle);
+    if (REF.classes.some((k) => k.cle === FAMILLE)) throw new Error("la famille d'essai est aussi une clé de classe : le cas ne reproduit rien");
+    refuse(jouer([ligne({ classe: FAMILLE })]), new RegExp(`« ${FAMILLE} » est une FAMILLE du référentiel, pas une clé de classe — choisir l'une des ${membres.length} classe\\(s\\) de cette famille : .*${membres[0]}`));
+    passe(jouer([ligne({ classe: membres[0] })]));
+  });
+  check("TF-2851 (2) vert — une clé vraiment inconnue (ni classe ni famille) garde son message « inconnue du référentiel »", () => {
+    refuse(jouer([ligne({ classe: "ni-classe-ni-famille" })]), /inconnue du référentiel/);
+  });
   // TF-2314 (10/11/2026, RT-58 de Produit-84) — LA COPIE AU SAS SE LIE AU VERDICT. Fautif : un lot qui rend FAIL est copié au sas dans la même commande (2 fois, 04/11 et 09/11).
   // `--remettre` joue le juge puis copie : un lot FAIL ne laisse RIEN au sas et la sortie est 1 ; un lot conforme est copié avec son sidecar, sortie 0 ; la remise rejouée est
   // sans effet ; un fichier déjà au sas avec un autre contenu, un sidecar absent et un sas introuvable sont refusés.
@@ -795,7 +806,22 @@ check("la casse et les accents du titre de section ne changent pas le verdict", 
       const r = remettre(conforme);
       if (r.status !== 0 || !/déjà au sas/.test(r.stderr || "")) throw new Error(`sortie ${r.status} : ${(r.stderr || "").slice(0, 200)}`);
     });
+    // TF-2821 et TF-2997 (05/12/2026) : un lot REMIS ne s'inscrit plus. L'écriture ordinaire échoue ; le contournement délibéré (`chmod`) la rend, et le refus
+    // de la remise sur un AUTRE contenu (cas suivant) reste jugé pour ce contournement.
+    check("TF-2997 rouge/vert — après la remise, le lot et son sidecar sont en LECTURE SEULE : une écriture ordinaire est refusée ; le lot non remis reste inscriptible", () => {
+      const md = join(D, "PROD - RETOURS - 20261013s.md"), sc = join(D, "PROD - RETOURS - 20261013s.tf.jsonl");
+      for (const f of [md, sc]) {
+        let refuse = null;
+        try { writeFileSync(f, "écrasement ordinaire", "utf8"); } catch (e) { refuse = e.code; }
+        if (!["EPERM", "EACCES"].includes(refuse)) throw new Error(`${f} : l'écriture ordinaire d'un lot remis n'est pas refusée (${refuse})`);
+      }
+      if (readFileSync(md, "utf8") !== lotMd()) throw new Error("le contenu du lot remis a changé");
+      const nonRemis = poser("PROD - RETOURS - 20261013y", lotMd());
+      writeFileSync(nonRemis, lotMd("\nretouche d'un lot non remis\n"), "utf8");
+    });
     check("TF-2314 rouge — un fichier déjà au sas avec un AUTRE contenu est refusé (R-49), sortie 2, sas intact", () => {
+      // Le contournement DÉLIBÉRÉ du verrou de TF-2997 : le lot remis est rendu inscriptible pour rejouer la réécriture que la remise doit refuser.
+      chmodSync(join(D, "PROD - RETOURS - 20261013s.md"), 0o666);
       writeFileSync(join(D, "PROD - RETOURS - 20261013s.md"), lotMd("\nUne ligne ajoutée après la remise.\n"), "utf8");
       const avant = auSas();
       const r = remettre(conforme);
@@ -899,6 +925,113 @@ check("la casse et les accents du titre de section ne changent pas le verdict", 
       if (readdirSync(sas).length !== 0) throw new Error(`le sas contient ${readdirSync(sas).join(", ")}`);
     } finally { rmSync(D_O, { recursive: true, force: true }); }
   });
+}
+
+// ---- TF-2997, TF-2821, TF-2922 (05/12/2026) : UN NOM DE LOT PRIS PAR UNE AUTRE SESSION SE REFUSE ---------------------------------------------------
+// Le fait : le 15/11 (deux sessions, le premier indice libre pris deux fois, le lot remis écrasé), le 27/11 (un second « 20261127c » au sas, ses RT-64 à RT-66
+// déjà définis) et le 01/12 (un lot écrit à un indice choisi à la main, déjà pris par une autre session, remplacé sans avertissement). Un pilot jetable est posé
+// dans un parc jetable, avec ses tables de pseudonymes jetables : le produit « CalculatriceZorglubZAP » y est « Produit-01 ». Rouge : le nom pris au sas par un autre
+// contenu, le nom ingéré sous sa graphie pseudonymisée, les identifiants définis par un lot du sas. Vert : le remède joué (l'indice suivant), le lot identique déjà
+// remis, le nom libre.
+{
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { createHash } = await import("node:crypto");
+  const T = mkdtempSync(join(tmpdir(), "lot-nom-pris-"));
+  const avant = { c: process.env.FORGE_NOMS_INTERDITS, p: process.env.FORGE_PRODUITS_PSEUDO, r: process.env.FORGE_ROOT, g: process.env.FORGE_REGISTRE };
+  writeFileSync(join(T, "_noms.json"), JSON.stringify({ noms: ["Zorglub"], identifiants: [], sigles: [], pseudonymes: { Zorglub: "Client-A" } }), "utf8");
+  writeFileSync(join(T, "_prod.json"), JSON.stringify({ produits: { "CalculatriceZorglubZAP": "Produit-01" } }), "utf8");
+  process.env.FORGE_NOMS_INTERDITS = join(T, "_noms.json");
+  process.env.FORGE_PRODUITS_PSEUDO = join(T, "_prod.json");
+  process.env.FORGE_ROOT = join(T, "parc");
+  const pilot = join(T, "parc", "digit-ai-factory"), boite = join(pilot, "input", "00-retours"), sas = join(boite, "_arrivee");
+  mkdirSync(join(boite, "old"), { recursive: true }); mkdirSync(sas, { recursive: true }); mkdirSync(join(pilot, "todo"), { recursive: true });
+  const retours = join(T, "parc", "CalculatriceZorglubZAP", "forge", "retours");
+  mkdirSync(retours, { recursive: true });
+  const registre = join(T, "REGISTRE.jsonl");
+  writeFileSync(registre, "", "utf8");
+  process.env.FORGE_REGISTRE = registre;
+  const AUJ = "20261201";
+  const REEL = "CalculatriceZorglubZAP", PSEUDO = "Produit-01";
+  const CORPS = (ids, extra = "") => `# lot\n\n| Réf | gravité | retour |\n|---|---|---|\n${ids.map((i) => `| ${i} | majeur | un retour |`).join("\n")}\n\n${R45}\n${R46}\n${extra}`;
+  const poser = (dossier, prefixe, cle, ids, sidecar) => {
+    const base = join(dossier, `${prefixe} - RETOURS - ${cle}`);
+    writeFileSync(`${base}.md`, CORPS(ids), "utf8");
+    writeFileSync(`${base}.tf.jsonl`, sidecar + "\n", "utf8");
+    return `${base}.md`;
+  };
+  const SC_AUTRE = '{"schema":1,"titre":"le lot de l autre session"}', SC_MIEN = '{"schema":1,"titre":"mon lot"}';
+  const juge = (chemin) => verifier(chemin, undefined, { aujourdhui: AUJ });
+  // L'autre session a remis son lot 20261201f au sas, sous le nom réel du produit.
+  poser(sas, REEL, "20261201f", ["RT-64"], SC_AUTRE);
+  const mien = poser(retours, REEL, "20261201f", ["RT-70"], SC_MIEN);
+
+  check("TF-2997 rouge — mon lot porte le nom d'un lot DÉJÀ au sas, d'un autre contenu : FAIL LOT-NOM-PRIS, le remède nomme l'indice libre et l'outil", () => {
+    const r = juge(mien);
+    const c = constat(r, "LOT-NOM-PRIS");
+    if (!c || c.statut !== "FAIL" || r.verdict !== "FAIL") throw new Error(`LOT-NOM-PRIS ${c && c.statut}, verdict ${r.verdict}`);
+    if (!/AUTRE contenu/.test(c.message) || !/20261201f\.md/.test(c.message)) throw new Error(`le message ne dit pas quel fichier est pris : ${c.message}`);
+    if (!/allouer-indice\.mjs/.test(c.remede) || !/--aussi/.test(c.remede) || !/--reserver/.test(c.remede) || !/reserver-identifiant/.test(c.remede)) throw new Error(`remède incomplet : ${c.remede}`);
+  });
+  check("TF-2997 vert — le remède joué : le même contenu, sous l'indice suivant (« g »), passe LOT-NOM-PRIS", () => {
+    const suivant = poser(retours, REEL, "20261201g", ["RT-70"], SC_MIEN);
+    const c = constat(juge(suivant), "LOT-NOM-PRIS");
+    if (!c || c.statut !== "PASS") throw new Error(`${c && c.statut} — ${c && c.message}`);
+  });
+  check("TF-2997 vert — le lot déjà remis à l'identique (fins de ligne CRLF comprises) n'est pas accusé : remise sans effet", () => {
+    const lotRemis = poser(retours, REEL, "20261201h", ["RT-71"], SC_MIEN);
+    writeFileSync(join(sas, `${REEL} - RETOURS - 20261201h.md`), CORPS(["RT-71"]).split("\n").join("\r\n"), "utf8");
+    writeFileSync(join(sas, `${REEL} - RETOURS - 20261201h.tf.jsonl`), SC_MIEN + "\r\n", "utf8");
+    const c = constat(juge(lotRemis), "LOT-NOM-PRIS");
+    if (!c || c.statut !== "PASS" || !/à l'identique/.test(c.message)) throw new Error(`${c && c.statut} — ${c && c.message}`);
+  });
+  check("TF-2997 borne — un lot déposé AU SAS lui-même, ou sans pilot à portée, rend SANS_OBJET et le dit", () => {
+    const auSas = constat(juge(join(sas, `${REEL} - RETOURS - 20261201f.md`)), "LOT-NOM-PRIS");
+    if (!auSas || auSas.statut !== "SANS_OBJET") throw new Error(`au sas : ${auSas && auSas.statut}`);
+    process.env.FORGE_ROOT = join(T, "nulle-part");
+    const sansPilot = constat(juge(mien), "LOT-NOM-PRIS");
+    process.env.FORGE_ROOT = join(T, "parc");
+    // Sans FORGE_ROOT valide, le pilot qui porte le module (ce dépôt) répond : le sas réel n'a aucun lot de ce nom, donc le nom est libre ou la règle est sans objet.
+    if (!sansPilot || !["SANS_OBJET", "PASS"].includes(sansPilot.statut)) throw new Error(`sans pilot : ${sansPilot && sansPilot.statut}`);
+  });
+
+  // TF-2922 — R-49 lit le nom ET l'empreinte sous leur graphie pseudonymisée : l'ingestion les consigne ainsi.
+  const sidecarIngere = `{"schema":1,"titre":"un lot de ${REEL}"}`;
+  const lotIngere = poser(retours, REEL, "20261127c", ["RT-64", "RT-65", "RT-66"], sidecarIngere);
+  const shaPseudo = createHash("sha256").update(`{"schema":1,"titre":"un lot de ${PSEUDO}"}\n`).digest("hex");
+  writeFileSync(registre, JSON.stringify({ ev: "ingestion", ts: "2026-11-27T10:00:00.000Z", lot_sha: shaPseudo, fichier: `input/00-retours/${PSEUDO} - RETOURS - 20261127c.tf.jsonl`, creations: 3 }) + "\n", "utf8");
+  check("TF-2922 vert — mon propre lot, déjà ingéré sous son nom pseudonymisé, est reconnu (empreinte du fichier pseudonymisé) : R-49 PASS", () => {
+    const c = constat(juge(lotIngere), "R-49");
+    if (!c || c.statut !== "PASS" || !/n'a pas été réécrit/.test(c.message)) throw new Error(`${c && c.statut} — ${c && c.message}`);
+  });
+  check("TF-2922 rouge — un AUTRE lot de même nom que le lot ingéré (autre session, autre contenu) : FAIL R-49, l'indice suivant et le renumérotage sont prescrits", () => {
+    const second = poser(retours, REEL, "20261127c", ["RT-64"], `{"schema":1,"titre":"le second lot du jour, d'une autre session"}`);
+    const r = juge(second);
+    const c = constat(r, "R-49");
+    if (!c || c.statut !== "FAIL" || r.verdict !== "FAIL") throw new Error(`${c && c.statut} / ${r.verdict} — le nom réel ne retrouve pas l'ingestion consignée sous le pseudonyme`);
+    if (!/AUTRE session/.test(c.remede) || !/INDICE SUIVANT/.test(c.remede)) throw new Error(`remède : ${c.remede}`);
+  });
+
+  // TF-2922 — LOT-IDS lit le sas : les RT-64 d'un lot remis et pas encore accueilli ne se redéfinissent pas.
+  check("TF-2922 rouge — un lot d'un indice plus tard reprend RT-90, défini par le lot d'une autre session posé AU SAS : FAIL LOT-IDS, premier libre donné", () => {
+    poser(sas, REEL, "20261201c", ["RT-90", "RT-91"], SC_AUTRE);
+    const posterieur = poser(retours, REEL, "20261201d", ["RT-90"], SC_MIEN);
+    const c = constat(juge(posterieur), "LOT-IDS");
+    if (!c || c.statut !== "FAIL" || !/20261201c\.md/.test(c.message)) throw new Error(`${c && c.statut} — ${c && c.message}`);
+    if (!/RT-92/.test(c.remede)) throw new Error(`premier libre attendu RT-92 : ${c.remede}`);
+  });
+  check("TF-2922 vert — le remède joué (RT-92) passe LOT-IDS ; un lot d'un indice PLUS TÔT que celui du sas n'est pas accusé", () => {
+    const corrige = poser(retours, REEL, "20261201e", ["RT-92"], SC_MIEN);
+    const c = constat(juge(corrige), "LOT-IDS");
+    if (!c || c.statut !== "PASS") throw new Error(`${c && c.statut} — ${c && c.message}`);
+    const plusTot = poser(retours, REEL, "20261201b", ["RT-90"], SC_MIEN);
+    const p = constat(juge(plusTot), "LOT-IDS");
+    if (!p || p.statut !== "PASS") throw new Error(`un lot antérieur au sas est accusé : ${p && p.statut} — ${p && p.message}`);
+  });
+
+  for (const [k, v] of [["FORGE_NOMS_INTERDITS", avant.c], ["FORGE_PRODUITS_PSEUDO", avant.p], ["FORGE_ROOT", avant.r], ["FORGE_REGISTRE", avant.g]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  try { rmSync(T, { recursive: true, force: true }); } catch { /* verrou toléré */ }
 }
 
 // ---- TF-1473 : un IMPORT sans fichier de script (node -e) ne doit pas exécuter la CLI ---------

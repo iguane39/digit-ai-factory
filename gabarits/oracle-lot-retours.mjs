@@ -92,12 +92,12 @@
  *   node oracle-lot-retours.mjs --murs <racine-produit>   (liste les documents mûrs mesurés)
  * Exit : 0 = forme tenue (ou lot antérieur aux règles) · 1 = forme en défaut · 2 = lot illisible.
  */
-import { readFileSync, existsSync, readdirSync, realpathSync, copyFileSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync, realpathSync, copyFileSync, chmodSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 
-export const VERSION = "1.11.0"; // 1.11.0 (22/11/2026) : LOT-SIDECAR passe de l'avertissement à l'ÉCHEC, un motif que la porte refuse rend FAIL et sortie 1, TF-2761 ; règle LOT-OCTETS, un caractère de contrôle dans le .md d'un lot est refusé, TF-2777 · 1.10.0 (16/11/2026) : `--remettre` ne copie pas un lot dont la porte REFUSERA le sidecar (LOT-SIDECAR), sortie 1, TF-2636 · 1.9.1 (16/11/2026) : un lot à double suffixe « za » à « zz » est jugé comme une lettre simple, TF-2681 · 1.9.0 (10/11/2026) : `--remettre [<sas>]` lie la copie au sas au verdict du juge, TF-2314 · 1.8.1 (15/10/2026) : le lancement direct se reconnaît par le chemin réel, un chemin à nom court Windows ne rend plus le module muet · 1.8.0 (15/10/2026) : LOT-IDS lit les copies reçues par le pilot (TF-1813), LOT-SIDECAR sans exemption de date et refus prédit dit au verdict (TF-1814), « gabarit non marqué » rattache en R-46 (TF-1752), règle LOT-RATTACHEMENT avertissante (TF-1757) · 1.7.0 (13/10/2026) : délai de grâce d'une règle neuve, TF-1570 · 1.6.0 (13/10/2026) : règle LOT-SIDECAR en avertissement, TF-1591 · 1.5.0 (02/10/2026) : règle GFP-LOT, TF-1526 · 1.4.1 (28/09/2026) : le remède nomme le gabarit canonique, TF-1430 · 1.4.0 (28/09/2026) : règles R-57 et LOT-MURS, TF-1413 · 1.3.0 (26/09/2026) : règle LOT-DATE, TF-1358
+export const VERSION = "1.12.0"; // 1.12.0 (05/12/2026) : LOT-NOM-PRIS refuse un nom de lot déjà porté au sas par un autre contenu, R-49 lit le nom et l'empreinte sous leur forme pseudonymisée, LOT-IDS lit le sas, un lot remis passe en lecture seule, une clé de famille portée comme classe est nommée, TF-2997, TF-2821, TF-2922, TF-2851 · 1.11.0 (22/11/2026) : LOT-SIDECAR passe de l'avertissement à l'ÉCHEC, un motif que la porte refuse rend FAIL et sortie 1, TF-2761 ; règle LOT-OCTETS, un caractère de contrôle dans le .md d'un lot est refusé, TF-2777 · 1.10.0 (16/11/2026) : `--remettre` ne copie pas un lot dont la porte REFUSERA le sidecar (LOT-SIDECAR), sortie 1, TF-2636 · 1.9.1 (16/11/2026) : un lot à double suffixe « za » à « zz » est jugé comme une lettre simple, TF-2681 · 1.9.0 (10/11/2026) : `--remettre [<sas>]` lie la copie au sas au verdict du juge, TF-2314 · 1.8.1 (15/10/2026) : le lancement direct se reconnaît par le chemin réel, un chemin à nom court Windows ne rend plus le module muet · 1.8.0 (15/10/2026) : LOT-IDS lit les copies reçues par le pilot (TF-1813), LOT-SIDECAR sans exemption de date et refus prédit dit au verdict (TF-1814), « gabarit non marqué » rattache en R-46 (TF-1752), règle LOT-RATTACHEMENT avertissante (TF-1757) · 1.7.0 (13/10/2026) : délai de grâce d'une règle neuve, TF-1570 · 1.6.0 (13/10/2026) : règle LOT-SIDECAR en avertissement, TF-1591 · 1.5.0 (02/10/2026) : règle GFP-LOT, TF-1526 · 1.4.1 (28/09/2026) : le remède nomme le gabarit canonique, TF-1430 · 1.4.0 (28/09/2026) : règles R-57 et LOT-MURS, TF-1413 · 1.3.0 (26/09/2026) : règle LOT-DATE, TF-1358
 
 /**
  * Le gabarit que le remède de R-45, R-46 et R-57 fait ouvrir, sous sa cible CANONIQUE chez le
@@ -254,7 +254,9 @@ export function idsEnDouble(cheminLot, texte) {
   // est devenu RT-58 au pilot, et le lot suivant a repris RT-58. La boîte du pilot (et son `old\`) se
   // lit donc à côté des copies du produit ; ses noms sont sous pseudonyme, d'où le préfixe comparable.
   const boite = boiteDuPilot(dossier);
-  if (boite) dossiers.push(...dossierEtArchives(boite));
+  // TF-2922 (27/11/2026) : le SAS compte aussi. Un lot d'une autre session du même produit, remis et pas encore accueilli, y définit déjà ses identifiants :
+  // 3 identifiants (RT-64 à RT-66) ont été définis deux fois parce que ce juge ne lisait que la boîte accueillie.
+  if (boite) dossiers.push(...dossierEtArchives(boite), join(boite, "_arrivee"));
   const vus = new Set();
   const comparables = new Map();
   const comparable = (n, brut) => {
@@ -287,6 +289,37 @@ export function idsEnDouble(cheminLot, texte) {
   const premierLibre = {};
   for (const { id } of doublons) { const fam = id.split("-")[0]; premierLibre[fam] = `${fam}-${(max[fam] || 0) + 1}`; }
   return { doublons, premierLibre, voisins, pilot: !!boite };
+}
+
+/**
+ * TF-2821 (05/12/2026) : le plus grand numéro de la famille `famille` (« RT », « RP »…) défini par TOUS les lots du produit dont `dossierRetours` est le `forge/retours` :
+ * ses propres lots et leur `old\`, les copies que le pilot a reçues (boîte et `old\`, sous pseudonyme) et les lots remis qu'il n'a pas encore accueillis (le sas). Même lecture que
+ * `idsEnDouble`, sans la borne de l'indice : c'est le plancher des numéros qu'une session peut réserver. Rend { max, voisins, pilot } ; `max` vaut 0 sans lot.
+ */
+export function plusGrandId(dossierRetours, famille) {
+  const dossier = resolve(String(dossierRetours));
+  const fam = String(famille).toUpperCase();
+  const propres = existsSync(dossier) ? readdirSync(dossier).filter((n) => NOM_DE_LOT.test(n)) : [];
+  const boite = boiteDuPilot(dossier);
+  if (!propres.length) return { max: 0, voisins: 0, pilot: !!boite };
+  const prefixe = prefixeComparable(propres[0], NOM_DE_LOT.exec(propres[0])[1]).toLowerCase();
+  const dossiers = [...dossierEtArchives(dossier), ...(boite ? [...dossierEtArchives(boite), join(boite, "_arrivee")] : [])];
+  const vus = new Set();
+  let max = 0, voisins = 0;
+  for (const d of dossiers) {
+    const cleD = resolve(d).toLowerCase();
+    if (vus.has(cleD) || !existsSync(d)) continue;
+    vus.add(cleD);
+    for (const n of readdirSync(d)) {
+      const v = NOM_DE_LOT.exec(n);
+      if (!v || prefixeComparable(n, v[1]).toLowerCase() !== prefixe) continue;
+      let t = "";
+      try { t = readFileSync(join(d, n), "utf8"); } catch { continue; }
+      voisins++;
+      for (const id of idsDefinis(t)) { const [f, num] = id.split("-"); if (f === fam) max = Math.max(max, Number(num)); }
+    }
+  }
+  return { max, voisins, pilot: !!boite };
 }
 
 /**
@@ -441,6 +474,12 @@ function jugerSidecar(cheminLot, texteMd, date) {
       return;
     }
     if (!REF) { sansReferentiel = true; return; }
+    // TF-2851 (2) : une clé de FAMILLE portée comme classe se dit comme la porte la dit (TF-2764), avec les classes de la famille.
+    if (!classes.has(String(c.classe)) && familles.has(String(c.classe))) {
+      const membres = [...classes.values()].filter((k) => k.famille === String(c.classe)).map((k) => k.cle);
+      motifs.push(`ligne ${n} : « ${c.classe} » est une FAMILLE du référentiel, pas une clé de classe — choisir l'une des ${membres.length} classe(s) de cette famille : ${membres.join(", ") || "(aucune)"} ; si aucune ne convient, porter "classe": "${CLE_A_CREER}" avec "classe_proposee": {"cle", "famille": "${c.classe}", "libelle"} et nommer la clé proposée dans le .md`);
+      return;
+    }
     if (!classes.has(String(c.classe))) motifs.push(`ligne ${n} : classe « ${c.classe} » inconnue du référentiel — si aucune clé ne convient, porter "classe": "${CLE_A_CREER}" avec "classe_proposee": {"cle", "famille", "libelle"} (TF-1128)`);
   });
   return { lignes, motifs, nonJugees, sansReferentiel };
@@ -677,22 +716,71 @@ export function verifier(cheminLot, texteFourni, { aujourdhui = jourLocal() } = 
   } else if (!existsSync(sidecar)) {
     ajouter("R-49", "SANS_OBJET", `sidecar « ${basename(sidecar)} » absent — aucune empreinte à confronter aux ingestions`, null);
   } else {
-    const empreinteActuelle = createHash("sha256").update(readFileSync(sidecar, "utf8").split("\r\n").join("\n")).digest("hex");
-    const cle = basename(sidecar).toLowerCase();
+    const brutSidecar = readFileSync(sidecar, "utf8").split("\r\n").join("\n");
+    const empreinteActuelle = createHash("sha256").update(brutSidecar).digest("hex");
+    // TF-2922 (27/11/2026) : l'ingestion consigne le nom PSEUDONYMISÉ du sidecar et l'empreinte du fichier pseudonymisé (`ingerer-lot.mjs`). Un produit au nom
+    // réel ne retrouvait donc jamais son lot déjà ingéré : le second lot du 27/11, de même nom, est arrivé au sas. Le nom se lit sous les deux graphies, l'empreinte aussi.
+    const cles = new Set([basename(sidecar).toLowerCase()]);
+    const empreintes = new Set([empreinteActuelle]);
+    if (anonymiserPilot) {
+      try {
+        cles.add(String(anonymiserPilot(basename(sidecar)).texte).toLowerCase());
+        empreintes.add(createHash("sha256").update(String(anonymiserPilot(brutSidecar).texte).split("\r\n").join("\n")).digest("hex"));
+      } catch { /* tables de pseudonymisation introuvables : le nom brut seul est lu */ }
+    }
     const ingestions = readFileSync(registre, "utf8").split("\n").filter((l) => l.trim())
       .map((l) => { try { return JSON.parse(l); } catch { return null; } })
       .filter((e) => e && e.ev === "ingestion" && typeof e.fichier === "string"
-        && basename(e.fichier.split("\\").join("/")).toLowerCase() === cle);
+        && cles.has(basename(e.fichier.split("\\").join("/")).toLowerCase()));
     if (!ingestions.length) {
       ajouter("R-49", "PASS", `« ${basename(String(cheminLot))} » n'a jamais été ingéré sous ce nom — la remise est une première`, null);
-    } else if (ingestions.some((e) => e.lot_sha === empreinteActuelle
-      || (e.reempreinte && e.reempreinte.lot_sha_avant === empreinteActuelle))) {
+    } else if (ingestions.some((e) => empreintes.has(e.lot_sha)
+      || (e.reempreinte && empreintes.has(e.reempreinte.lot_sha_avant)))) {
       ajouter("R-49", "PASS", `« ${basename(String(cheminLot))} » est ingéré, et son sidecar porte encore l'empreinte consignée — le lot n'a pas été réécrit`, null);
     } else {
       ajouter("R-49", "FAIL",
         `« ${basename(String(cheminLot))} » a DÉJÀ été ingéré (empreinte consignée ${String(ingestions[ingestions.length - 1].lot_sha).slice(0, 12)}, le ${String(ingestions[ingestions.length - 1].ts || "?").slice(0, 10)}) et son sidecar en porte une AUTRE (${empreinteActuelle.slice(0, 12)}) — `
         + "un lot remis ne se modifie JAMAIS : le registre porte les candidatures du texte d'origine, et son histoire vient de diverger du fichier",
-        `restaurer le lot d'origine (\`git checkout HEAD -- "${cheminLot}" "${sidecar}"\`) et remettre le nouveau texte sous l'INDICE SUIVANT — \`node scripts\\allouer-indice.mjs\` le donne`);
+        `restaurer le lot d'origine (\`git checkout HEAD -- "${cheminLot}" "${sidecar}"\`) et remettre le nouveau texte sous l'INDICE SUIVANT — \`node scripts\\allouer-indice.mjs\` le donne (avec \`--aussi\` vers le sas du pilot). Si ce lot n'est pas une réécriture mais le lot d'une AUTRE session qui a pris le même nom (TF-2922), ne rien restaurer : le renommer, lui et son sidecar, sous l'indice suivant et renuméroter ses identifiants à partir du premier libre`);
+    }
+  }
+
+  // ---- LOT-NOM-PRIS · UN NOM DE LOT DÉJÀ PORTÉ AU SAS PAR UN AUTRE CONTENU SE REFUSE (TF-2997, TF-2821, TF-2922 ; 05/12/2026) ------------------------
+  //
+  // Le fait, trois fois en 20 jours : le 15/11, deux sessions d'un même produit ont pris le premier indice libre, et la copie locale d'un lot déjà remis a été
+  // écrasée puis restaurée depuis le sas ; le 27/11, un second lot « 20261127c » est arrivé au sas alors qu'un lot du même nom, d'une autre session, était
+  // ingéré ; le 01/12, une session coordinatrice a écrit son lot à l'indice 20261201f, choisi à la main et déjà pris à 16:26 par une autre session, et le fichier
+  // a été remplacé sans avertissement. Ce juge laissait passer : R-49 ne regarde que le registre des ingestions, et un lot remis par une autre session n'y est
+  // pas encore. Le SAS du pilot est la seule trace du lot de l'autre session : un fichier de même nom, de contenu différent, est un lot qu'une remise remplacerait.
+  // Fins de ligne comparées en LF (une copie git ne change pas le contenu). Sans sas à portée (pilot introuvable), la règle rend SANS_OBJET et le dit ;
+  // la remise elle-même refuse déjà un fichier de même nom au sas qu'on lui désigne (`remettreAuSas`).
+  if (texteFourni === undefined && existsSync(cheminLot)) {
+    const dossierDuLotNP = dirname(resolve(String(cheminLot)));
+    const boiteNP = boiteDuPilot(dossierDuLotNP);
+    const sasNP = boiteNP ? join(boiteNP, "_arrivee") : null;
+    if (!sasNP || !existsSync(sasNP)) {
+      ajouter("LOT-NOM-PRIS", "SANS_OBJET", "sas du pilot hors de portée (copie du module chez un produit sans pilot voisin) — le nom se juge à la porte du pilot", null);
+    } else if (resolve(dossierDuLotNP).toLowerCase() === resolve(sasNP).toLowerCase()) {
+      ajouter("LOT-NOM-PRIS", "SANS_OBJET", "le lot est au sas lui-même — il n'y a pas de second fichier à comparer", null);
+    } else {
+      const lireLF = (f) => readFileSync(f, "utf8").split("\r\n").join("\n");
+      const autres = [], identiques = [];
+      for (const source of [cheminLot, sidecar]) {
+        const auSas = join(sasNP, basename(source));
+        if (!existsSync(source) || !existsSync(auSas)) continue;
+        let memeContenu = false;
+        try { memeContenu = lireLF(source) === lireLF(auSas); } catch { /* illisible : traité comme différent */ }
+        (memeContenu ? identiques : autres).push(basename(source));
+      }
+      if (autres.length) {
+        ajouter("LOT-NOM-PRIS", "FAIL",
+          `${autres.map((n) => `« ${n} »`).join(" et ")} existe(nt) déjà au sas du pilot avec un AUTRE contenu : c'est le lot d'une autre session du même produit, et la remise le REMPLACERAIT (un lot remis ne se réécrit jamais, R-49)`,
+          "ne pas écraser : demander l'indice libre en lisant le sas — `node scripts\\allouer-indice.mjs --dossier forge\\retours --prefixe \"<projet> - RETOURS - \" --extension .md --porte prefixe --aussi \"<sas du pilot>\" --reserver` — puis renommer ce lot ET son sidecar sous cet indice, et renuméroter ses identifiants à partir du premier libre (`node scripts\\reserver-identifiant.mjs`)");
+      } else if (identiques.length) {
+        ajouter("LOT-NOM-PRIS", "PASS", `${identiques.map((n) => `« ${n} »`).join(" et ")} déjà au sas à l'identique — la remise est sans effet`, null);
+      } else {
+        ajouter("LOT-NOM-PRIS", "PASS", "aucun fichier de ce nom au sas du pilot — le nom est libre", null);
+      }
     }
   }
 
@@ -805,7 +893,15 @@ export function remettreAuSas(cheminLot, verdict, sas, { refusPredit = false } =
     copyFileSync(source, destination);
     copies.push(basename(source));
   }
-  return { remis: true, raison: copies.length ? `copié au sas ${sas} : ${copies.join(", ")}` : `déjà au sas ${sas}, contenu identique`, copies };
+  // TF-2821 et TF-2997 (05/12/2026) : UN LOT REMIS NE S'INSCRIT PLUS. Le 15/11 et le 01/12, la copie locale d'un lot déjà remis a été écrasée par une écriture ordinaire (Write, Edit,
+  // `>`), puis restaurée depuis le sas. Le lot et son sidecar passent en lecture seule : une écriture ordinaire échoue (EPERM ou EACCES), et la correction passe par l'indice suivant.
+  // Ce n'est pas un coffre : un `chmod` délibéré ou un `git checkout` rend l'écriture. Il écarte l'écrasement par inadvertance, le seul constaté.
+  const verrouilles = [];
+  for (const source of [cheminLot, sidecar]) {
+    try { chmodSync(source, 0o444); verrouilles.push(basename(source)); } catch { /* système de fichiers sans droits : le lot reste remis, le verrou est dit absent */ }
+  }
+  const verrou = verrouilles.length ? ` ; lecture seule : ${verrouilles.join(", ")} (un lot remis ne se réécrit plus : la correction passe par l'indice suivant)` : " ; lecture seule NON posée (droits de fichier indisponibles)";
+  return { remis: true, raison: (copies.length ? `copié au sas ${sas} : ${copies.join(", ")}` : `déjà au sas ${sas}, contenu identique`) + verrou, copies, verrouilles };
 }
 
 // ---- CLI : le geste qui précède la remise ----------------------------------------------------
