@@ -1249,10 +1249,47 @@ poste. Quatre faits, une cause : le principe vivait dans la mémoire des session
   contrôle M-5 vérifie aussi que chaque base vit sous le point de montage de son volume
   (`docker exec <conteneur> ls <point de montage>`), et qu'aucun dossier `C:` n'est apparu sous
   le répertoire de l'application.
-- **Le CLI ne sert qu'à téléverser** (TF-0704). `railway service` ne sait ni renommer un
-  service ni corriger un domaine ; tout le reste passe par l'API GraphQL —
-  `https://backboard.railway.com/graphql/v2`, en-tête `Authorization: Bearer <jeton>` :
-  renommage de domaine, lecture d'état, vérification de disponibilité.
+- **Le CLI renomme un domaine ; l'API GraphQL reste le repli pour le reste** (TF-0704, mise à jour
+  TF-3100, RP-236 du 06/12/2026). Jusqu'au CLI 5.68.0, `railway service` ne savait ni renommer un
+  service ni corriger un domaine, et l'API passait pour la seule voie. Un produit a mesuré le
+  06/12/2026, sur le CLI 5.68.0 (rapporté, non rejoué par le pilot), que `railway domain update
+  <domaine> --domain <nom>` renomme un domaine (3 renommés) et que `railway api` interroge le
+  GraphQL avec la connexion du CLI. Un renommage de domaine ne se prescrit donc plus par l'API ;
+  celle-ci reste la voie du service à renommer, de la lecture d'état et de la vérification de
+  disponibilité — `https://backboard.railway.com/graphql/v2`, en-tête `Authorization: Bearer
+  <jeton>`. Le renommage reste un geste distant : le hook des gestes distants (TF-2837) le refuse
+  sans lot de GO (mesuré dans cet arbre : `railway domain update …` rend exit 2).
+- **`railway domain` sans sous-commande CRÉE une adresse publique** (TF-3100, RP-236 ; même
+  constat que TF-2837). Pour savoir quels domaines existent, `railway domain list` est la forme de
+  lecture que le hook des gestes distants laisse passer ; ne jamais lancer `railway domain` nu
+  « pour voir ».
+- **`DATABASE_PUBLIC_URL` n'existe plus dans le gabarit PostgreSQL** (TF-3100, RP-236, 06/12/2026 :
+  rapporté, non rejoué). Elle se compose après `railway tcp-proxy create` : l'hôte et le port
+  publics viennent du proxy que la commande crée, les identifiants des variables du service. Le
+  proxy ouvre un accès public à la base : un geste de création distante, avec son GO et son lot,
+  et l'URL composée ne s'écrit ni dans un fichier suivi ni dans une sortie de session.
+- **Un jeton rangé dans un `.env` se passe, il ne se lit pas** (TF-3099, RP-235). Le 06/12/2026,
+  `projectTokenCreate` a été refusé « Not Authorized » avec la connexion OAuth du CLI ; le repli
+  est le jeton de compte du `.env`, que le hook `fichiers-env` interdit de lire. La voie :
+  `node scripts\env-session.mjs --executer RAILWAY_API_TOKEN [--depuis <fichier>] --coque -- railway <commande>`
+  met cette seule variable dans l'environnement du processus et masque sa valeur dans la sortie
+  (`references\FICHIERS-ENV.md`).
+- **Trois pièges du poste Windows pour tout script de déploiement** (TF-3101, RP-237 ; chacun
+  mesuré le 06/12/2026 sur Node 24.16.0, Git tar 1.35, PowerShell 5.1.26100) :
+  1. le CLI installé par npm est un raccourci `railway.cmd`. `execFileSync('railway')` rend
+     ENOENT et `execFileSync('railway.cmd')` rend EINVAL (Node refuse un `.cmd` sans coque) ;
+     `execFileSync('railway', args, { shell: true })` passe, avec l'avertissement DEP0190 : les
+     arguments sont concaténés, donc fixes, jamais une saisie ;
+  2. un `.ps1` écrit sans BOM est lu en ANSI par PowerShell 5.1 : « café » sort « cafÃ© ». Le
+     script écrit son `.ps1` précédé de `\uFEFF` (UTF-8 avec BOM) ;
+  3. le `tar` de Git (GNU) prend `C:\…` pour un hôte distant (`tar -xzf C:\dossier\a.tgz` : « Cannot
+     connect to C: resolve failed », « Error is not recoverable »), et `tar` seul désigne l'un ou
+     l'autre exécutable selon le PATH (`where tar` rend celui de Git puis `C:\Windows\System32\tar.exe`).
+     Le plus sûr est de nommer celui du système, `%SystemRoot%\System32\tar.exe` (bsdtar), qui lit
+     `C:/…` sans option (exit 0) et refuse `--force-local`. Avec le tar de Git, `--force-local` et
+     des barres obliques dans les deux chemins passent (exit 0) ; avec des barres inverses, le
+     chemin de `-C` est mal lu.
+  Les trois sont repris au gabarit `gabarits\docs-projet\COMMANDES.md`.
 - **Le domaine se NOMME au premier déploiement** (TF-0705). Le domaine généré par défaut
   (`app-production-<hash>`) ne nomme ni le produit ni son environnement — une campagne a
   crawlé la mauvaise application à cause de lui. La MEP nomme le domaine à partir du nom de

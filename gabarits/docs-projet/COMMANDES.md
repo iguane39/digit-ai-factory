@@ -52,6 +52,17 @@ le bloque rend l'erreur 4551, alors que `uv run python -m pytest` lance `python.
 tests (338 réussis sur le poste mesuré le 16/11/2026). Même règle pour tout outil Python installé sous
 forme d'exécutable : `uv run python -m <module>`.
 
+## Scripts de déploiement sous Windows (TF-3101, RP-237)
+
+Trois pièges du poste, chacun mesuré le 06/12/2026 (Node 24.16.0, tar 1.35 de Git, PowerShell 5.1) ; un script qui appelle un CLI,
+écrit un `.ps1` ou décompresse une archive les traite dès sa première version :
+
+```js
+execFileSync("railway", args, { shell: process.platform === "win32" });   // le CLI installé par npm est un `railway.cmd` : sans coque, ENOENT, et `railway.cmd` seul, EINVAL ; arguments fixes
+writeFileSync("verifier-poste.ps1", "\uFEFF" + texte, "utf8");            // un .ps1 sans BOM est lu en ANSI par PowerShell 5.1 : « café » sort « cafÃ© »
+execFileSync(join(process.env.SystemRoot, "System32", "tar.exe"), ["-xzf", archive, "-C", dossier]);   // `tar` seul peut être celui de Git, qui prend `C:\…` pour un hôte distant (« Cannot connect to C: ») ; celui du système lit `C:/…` et refuse --force-local
+```
+
 ## Builder
 
 ```bash
