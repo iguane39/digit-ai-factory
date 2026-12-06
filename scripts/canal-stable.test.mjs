@@ -20,7 +20,7 @@ import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { comparerVersions, versionSuivante, plusRecente, depotsDuParc, lireCourante, DONNEES_VIVANTES } from "./lib-canal-stable.mjs";
+import { comparerVersions, versionSuivante, plusRecente, depotsDuParc, lireCourante, DONNEES_VIVANTES, rejouerLesRouges, ecrireRouges, facteurDeCharge } from "./lib-canal-stable.mjs";
 import { verifierVersion } from "./canal-stable.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -136,6 +136,52 @@ try {
   att(lancer("lexique").version === "stable-20261201a", "6 : après le retour, le lanceur doit lire a");
   const journal = readFileSync(join(poste, "_stable", "journal.jsonl"), "utf8").trim().split(/\r?\n/).map((l) => JSON.parse(l).geste);
   att(journal.join(",") === "bascule,bascule,echec,retour", `6 : le journal doit tracer bascule, bascule, echec, retour ; obtenu ${journal.join(",")}`);
+
+  // 7. TF-3083 : la porte rejoue deux fois seule une recette rouge, garde sa sortie entière et la charge de chaque rejeu ---------------------------------
+  // Le fait (RT-142 de Produit-82, 05/12/2026) : `hook-ouverture.test.mjs` rouge à la porte de stable-20261205a, 122 PASS rejouée seule au même commit ; la recette complète ne garde qu'une ligne.
+  {
+    const LIGNE = "[ECHEC ] oracles/hook-ouverture.test.mjs   122 PASS, 1 FAIL";
+    const LIGNE_PARC = "[ECHEC ] scripts/parc.test.mjs (parc réel) 3 FAIL";
+    // `scenario` : les statuts successifs des rejeux ; la charge monte à chaque mesure (80, 160, 240 ms de démarrage nu de Node).
+    const jouer = (echecsEntree, scenario) => {
+      let rejeux = 0, pauses = 0, mesures = 0;
+      const r = rejouerLesRouges({
+        echecs: echecsEntree,
+        rejouer: (recette) => { const s = scenario[rejeux++]; return { status: s, sortie: `sortie entière de ${recette}, rejeu ${rejeux}\nligne 2 : ${s === 0 ? "122 PASS, 0 FAIL" : "FAIL cas 77"}\n` }; },
+        mesurerCharge: () => ({ mediane: 80 * ++mesures, max: 90 * mesures }),
+        pause: () => { pauses++; },
+      });
+      return { ...r, rejeux, pauses };
+    };
+    const vertAuPremier = jouer([LIGNE], [0]);
+    att(vertAuPremier.instables.join() === "oracles/hook-ouverture.test.mjs" && !vertAuPremier.restants.length && vertAuPremier.rejeux === 1 && vertAuPremier.pauses === 0,
+      `7 : VERT — une recette verte au premier rejeu seul est instable, sans pause ni second rejeu, obtenu ${JSON.stringify({ i: vertAuPremier.instables, r: vertAuPremier.restants, n: vertAuPremier.rejeux, p: vertAuPremier.pauses })}`);
+    const vertAuSecond = jouer([LIGNE], [1, 0]);
+    att(vertAuSecond.instables.length === 1 && !vertAuSecond.restants.length && vertAuSecond.rejeux === 2 && vertAuSecond.pauses === 1,
+      `7 : VERT — rouge au premier rejeu, verte au second après UNE pause : instable (la charge du poste, pas le code), obtenu ${JSON.stringify({ i: vertAuSecond.instables, r: vertAuSecond.restants, n: vertAuSecond.rejeux, p: vertAuSecond.pauses })}`);
+    const deuxRouges = jouer([LIGNE], [1, 1]);
+    att(deuxRouges.restants.join() === LIGNE && !deuxRouges.instables.length && deuxRouges.rejeux === 2 && deuxRouges.pauses === 1 && deuxRouges.rouges[0].verdict === "rouge",
+      `7 : ROUGE — rouge aux deux rejeux seule : la recette reste accusée (le vrai positif n'est pas blanchi), obtenu ${JSON.stringify({ i: deuxRouges.instables, r: deuxRouges.restants, n: deuxRouges.rejeux })}`);
+    const parc = jouer([LIGNE_PARC], [0]);
+    att(parc.restants.join() === LIGNE_PARC && parc.rejeux === 0, `7 : un échec « parc réel » ne se rejoue pas, obtenu ${JSON.stringify({ r: parc.restants, n: parc.rejeux })}`);
+    const sansFichier = jouer(["[ECHEC ] oracles/oracle-x.mjs   --self-test 3 FAIL"], [0]);
+    att(sansFichier.restants.length === 1 && sansFichier.rejeux === 0, "7 : une ligne qui ne désigne pas un fichier `.test.mjs` reste accusée, sans rejeu");
+    // la charge et la sortie de chaque rejeu sont gardées
+    const d = deuxRouges.rouges[0];
+    att(d.rejeux.length === 2 && d.rejeux[0].charge_mediane_ms === 80 && d.rejeux[1].charge_mediane_ms === 160 && d.rejeux[0].facteur_de_charge === 2 && d.rejeux[1].facteur_de_charge === 4,
+      `7 : la charge mesurée avant chaque rejeu (80 puis 160 ms, facteurs 2 et 4) doit être gardée, obtenu ${JSON.stringify(d.rejeux.map((x) => [x.charge_mediane_ms, x.facteur_de_charge]))}`);
+    att(d.rejeux[0].sortie.includes("sortie entière de oracles/hook-ouverture.test.mjs, rejeu 1") && d.rejeux[0].sortie.includes("FAIL cas 77") && d.rejeux[1].sortie.includes("rejeu 2"),
+      "7 : la sortie ENTIÈRE de chaque rejeu doit être gardée, pas la seule ligne [ECHEC]");
+    att(facteurDeCharge(10) === 1 && facteurDeCharge(40) === 1 && facteurDeCharge(200) === 5, "7 : le facteur de charge ne descend jamais sous 1 et vaut médiane/40 ms (témoin de TF-2511)");
+    // l'écriture : un journal par rejeu, l'index sans les sorties, rien quand aucune recette n'a été rouge
+    const poste7 = join(base, "poste7");
+    att(ecrireRouges(poste7, "stable-20261206a", []) === null && !existsSync(join(poste7, "_stable")), "7 : aucune recette rouge, aucun fichier écrit");
+    const f7 = ecrireRouges(poste7, "stable-20261206a", deuxRouges.rouges, { chargeDepart: { mediane: 50, max: 70 }, chargeFin: { mediane: 120, max: 200 } });
+    const idx = JSON.parse(readFileSync(f7, "utf8"));
+    const log1 = join(poste7, "_stable", idx.rouges[0].rejeux[0].sortie_fichier);
+    att(existsSync(log1) && readFileSync(log1, "utf8") === d.rejeux[0].sortie && idx.rouges[0].rejeux[0].sortie === undefined && idx.charge_depart.mediane === 50 && idx.charge_fin.max === 200,
+      `7 : l'index doit pointer le journal entier de chaque rejeu et porter la charge de la recette complète, obtenu ${JSON.stringify(idx).slice(0, 300)}`);
+  }
 } catch (e) { echecs.push(`harnais : ${String(e && e.stack || e).slice(0, 400)}`); }
 finally { try { rmSync(base, { recursive: true, force: true }); } catch { /* jetable */ } }
 
