@@ -15,19 +15,37 @@
  *        arrête le processus (avec ses descendants si --arbre) puis VÉRIFIE par la liste des processus que ni lui ni ses descendants n'y figurent encore ;
  *   node scripts\processus-par-pid.mjs verifier (--pid <n> | --fichier-pid <fichier.json>)
  *        dit « présent » ou « absent » d'après la liste des processus (jamais d'après le statut d'une tâche).
- * Exit : 0 arrêt vérifié, ou lancement fait, ou « absent » · 1 un processus reste dans la liste (ou « présent ») · 2 usage, ou cible refusée (ce processus lui-même ou son parent).
- * Le code de sortie de la commande n'est pas recueilli : le processus lancé est la commande elle-même (son PID est celui noté), sans enveloppe qui survivrait pour l'écrire (TF-3081) ;
- * pour le connaître, la commande l'écrit elle-même (`sh -c "cmd; echo $? > code"`) ou on lit la liste avec `verifier`.
+ *   node scripts\processus-par-pid.mjs lister          les tâches lancées par `lancer` encore vivantes sur le poste (registre des tâches) ;
+ *   node scripts\processus-par-pid.mjs tout-arreter    arrête chacune avec ses descendants et le vérifie par la liste : l'arrêt d'urgence du poste.
+ * Exit : 0 arrêt vérifié, ou lancement fait, ou « absent » · 1 un processus reste dans la liste (ou « présent ») · 2 usage, ou cible refusée (ce processus lui-même ou son parent)
+ *        · 3 lancement refusé : le plafond de tâches simultanées du poste est atteint.
+ *
+ * LE RELAIS (06/12/2026). Le PID noté est celui d'un relais Node détaché, qui lance la commande et l'attend. Deux faits l'imposent :
+ * - FENÊTRES : un processus détaché (DETACHED_PROCESS) n'a PAS de console ; chaque programme console qu'il lance sans drapeau (python subprocess, py.exe,
+ *   bash de Git, cmd) en reçoit une NEUVE, que Windows Terminal affiche. Le 06/12/2026, 4 recettes lancées par ce script ont ouvert jusqu'à 4 fenêtres vides
+ *   par seconde. Le relais lance la commande avec `windowsHide` (CREATE_NO_WINDOW) : elle reçoit une console MASQUÉE, que tous ses descendants héritent.
+ * - EMBALLEMENT : les mêmes recettes tournaient encore 30 minutes après la fin de l'agent qui les avait lancées. Le relais coupe la commande et ses
+ *   descendants passé `--duree-max-min` (défaut FORGE_TACHE_DUREE_MAX_MIN, sinon 90), s'inscrit au registre des tâches du poste (FORGE_TACHES_DIR, sinon
+ *   %LOCALAPPDATA%\digit-ai\taches), et `lancer` refuse une tâche de plus que FORGE_TACHES_MAX (défaut 8) tâches vivantes.
+ * Le relais écrit à la fin, au fichier de PID, `fin`, `code_sortie` (null si la commande n'a pas démarré) et `arret: "duree_max"` quand il a coupé.
  * Le script ne vise JAMAIS un processus par son nom ni par sa ligne de commande : seulement un PID donné ou lu dans le fichier noté au lancement.
  * NON JUGÉ : la réutilisation d'un PID par un autre processus entre le lancement et l'arrêt (le fichier note la date de début ; un PID réutilisé se voit à une date de
  * création postérieure, que la liste de Windows donne et que ce script compare).
  */
 import { spawn, spawnSync } from "node:child_process";
-import { closeSync, existsSync, openSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const attendre = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+const SCRIPT = fileURLToPath(import.meta.url);
+const nombrePositif = (v) => /^\d+(\.\d+)?$/.test(String(v ?? "")) && Number(v) > 0;
+const entierPositif = (v, defaut) => (nombrePositif(v) ? Number(v) : defaut);
+/** Le registre des tâches du poste : un fichier <pid du relais>.json par tâche vivante. */
+export const dossierTaches = () => process.env.FORGE_TACHES_DIR || join(process.env.LOCALAPPDATA || join(homedir(), ".local", "state"), "digit-ai", "taches");
+export const tachesMax = () => entierPositif(process.env.FORGE_TACHES_MAX, 8);
+export const dureeMaxMinParDefaut = () => entierPositif(process.env.FORGE_TACHE_DUREE_MAX_MIN, 90);
 /** Relectures de la liste au moins, avant de conclure qu'un arrêt n'est pas vérifié, quel que soit le délai (TF-2900). */
 export const MIN_LECTURES = 3;
 
@@ -105,6 +123,56 @@ export function arreter(pid, { arbre = false, attenteS = 10, debut = null, liste
   return { code: 0, dits, cibles, restants };
 }
 
+/** Les tâches du registre dont le relais est encore dans la liste ; les inscriptions mortes (relais tué, PID réutilisé) sont effacées au passage. */
+export function tachesActives(lister = listerProcessus) {
+  const d = dossierTaches();
+  if (!existsSync(d)) return [];
+  const table = lister();
+  const vivantes = [];
+  for (const f of readdirSync(d).filter((x) => /^\d+\.json$/.test(x))) {
+    let j = null;
+    try { j = JSON.parse(readFileSync(join(d, f), "utf8")); } catch { /* inscription en cours d'écriture : comptée vivante par prudence */ vivantes.push({ pid: Number(f.slice(0, -5)), commande: "?" }); continue; }
+    if (Number.isInteger(j.pid) && present(table, j.pid, j.debut_systeme)) vivantes.push(j);
+    else { try { rmSync(join(d, f), { force: true }); } catch { /* repris au prochain passage */ } }
+  }
+  return vivantes;
+}
+
+/** Fusionne `ajout` dans le fichier de PID, une fois que `lancer` l'a écrit avec CE relais pour PID (au plus 15 s d'attente). */
+function completerFichierPid(chemin, pidRelais, ajout) {
+  for (let i = 0; i < 60; i++) {
+    try { const j = JSON.parse(readFileSync(chemin, "utf8")); if (j.pid === pidRelais) { writeFileSync(chemin, JSON.stringify({ ...j, ...ajout }, null, 1) + "\n"); return; } } catch { /* pas encore écrit */ }
+    attendre(250);
+  }
+}
+
+/** Le relais : lance la commande avec une console MASQUÉE, l'inscrit au registre, la coupe passé la durée maximale, note sa fin. Ne rend la main qu'à la fin de la commande. */
+function relais(argv) {
+  const sep = argv.indexOf("--");
+  const val = (nom) => { const i = argv.slice(0, sep).indexOf(nom); return i >= 0 ? argv[i + 1] : null; };
+  const fichierPid = val("--fichier-pid");
+  const dureeMin = entierPositif(val("--duree-max-min"), dureeMaxMinParDefaut());
+  const [cmd, ...args] = argv.slice(sep + 1);
+  const enfant = spawn(cmd, args, { stdio: "inherit", windowsHide: true, cwd: process.cwd() });
+  const d = dossierTaches();
+  const inscription = join(d, `${process.pid}.json`);
+  try {
+    mkdirSync(d, { recursive: true });
+    writeFileSync(inscription, JSON.stringify({ pid: process.pid, pid_commande: enfant.pid ?? null, commande: [cmd, ...args].join(" "), debut: new Date().toISOString(), debut_systeme: listerProcessus().get(process.pid)?.debut || null, duree_max_min: dureeMin, fichier_pid: fichierPid }, null, 1) + "\n");
+  } catch { /* registre inaccessible : la tâche tourne, sans compter au plafond */ }
+  let coupe = false, fini = false;
+  const minuteur = setTimeout(() => { coupe = true; if (enfant.pid) tuer(enfant.pid); }, dureeMin * 60000);
+  const finir = (code, erreur) => {
+    if (fini) return; fini = true;
+    clearTimeout(minuteur);
+    try { rmSync(inscription, { force: true }); } catch { /* effacée au prochain relevé du registre */ }
+    if (fichierPid) completerFichierPid(fichierPid, process.pid, { fin: new Date().toISOString(), code_sortie: code, ...(coupe ? { arret: "duree_max", duree_max_min: dureeMin } : {}), ...(erreur ? { erreur } : {}) });
+    process.exit(code ?? 127);
+  };
+  enfant.on("error", (e) => finir(null, `la commande « ${cmd} » n'a pas démarré : ${e.code || e.message}`));
+  enfant.on("exit", (code) => finir(code));
+}
+
 function lirePid(a) {
   const f = a.indexOf("--fichier-pid");
   if (f >= 0 && a[f + 1]) {
@@ -120,7 +188,15 @@ function lirePid(a) {
 
 export function principal(argv, sortie = (t) => process.stdout.write(t + "\n"), erreur = (t) => process.stderr.write(t + "\n")) {
   const mode = argv[0];
-  const usage = (m) => { erreur(`processus-par-pid : ${m}\nusage : lancer --fichier-pid <f> [--sortie <fichier>] -- <commande> | arreter (--pid <n> | --fichier-pid <f>) [--arbre] [--attente-s <n>] | verifier (--pid <n> | --fichier-pid <f>)`); return 2; };
+  const usage = (m) => { erreur(`processus-par-pid : ${m}\nusage : lancer --fichier-pid <f> [--sortie <fichier>] [--duree-max-min <n>] -- <commande> | arreter (--pid <n> | --fichier-pid <f>) [--arbre] [--attente-s <n>] | verifier (--pid <n> | --fichier-pid <f>) | lister | tout-arreter`); return 2; };
+  if (mode === "lister" || mode === "tout-arreter") {
+    const actives = tachesActives();
+    if (mode === "lister" || !actives.length) { sortie(actives.length ? actives.map((t) => `${t.pid} depuis ${t.debut || "?"} (coupée après ${t.duree_max_min ?? "?"} min) : ${String(t.commande).slice(0, 160)}`).join("\n") : "aucune tâche vivante au registre"); return 0; }
+    let code = 0;
+    for (const t of actives) { const r = arreter(t.pid, { arbre: true, debut: t.debut_systeme || null }); if (r.code) code = 1; for (const d of r.dits) (r.code === 0 ? sortie : erreur)(`${t.pid} : ${d}`); }
+    tachesActives(); // efface les inscriptions des relais arrêtés
+    return code;
+  }
   if (mode === "lancer") {
     const sep = argv.indexOf("--");
     const f = argv.indexOf("--fichier-pid");
@@ -137,11 +213,23 @@ export function principal(argv, sortie = (t) => process.stdout.write(t + "\n"), 
       sortieFichier = resolve(v);
       try { fd = openSync(sortieFichier, "w"); } catch (e) { return usage(`--sortie : fichier « ${sortieFichier} » non ouvrable (${e.code || e.message})`); }
     }
-    const enfant = spawn(cmd, args, { detached: true, stdio: fd === null ? "ignore" : ["ignore", fd, fd], windowsHide: true, cwd: c >= 0 ? resolve(argv[c + 1]) : process.cwd() });
+    const dm = argv.slice(0, sep).indexOf("--duree-max-min");
+    if (dm >= 0 && !nombrePositif(argv[dm + 1])) { if (fd !== null) closeSync(fd); return usage("--duree-max-min attend un nombre de minutes positif (0.5 = 30 s)"); }
+    const dureeMin = dm >= 0 ? Number(argv[dm + 1]) : dureeMaxMinParDefaut();
+    const actives = tachesActives();
+    if (actives.length >= tachesMax()) {
+      if (fd !== null) closeSync(fd);
+      erreur(`processus-par-pid : lancement REFUSÉ — ${actives.length} tâche(s) déjà vivante(s) au registre du poste, plafond ${tachesMax()} (FORGE_TACHES_MAX). Attendre leur fin, ou les voir par \`lister\` et les arrêter par \`arreter --pid <n> --arbre\` ou \`tout-arreter\`.\n${actives.map((t) => `  ${t.pid} : ${String(t.commande).slice(0, 140)}`).join("\n")}`);
+      return 3;
+    }
+    const fichierPid = resolve(argv[f + 1]);
+    // Le relais, détaché, survit à ce script ; la commande, lancée par lui avec windowsHide, a une console masquée que ses descendants héritent.
+    const enfant = spawn(process.execPath, [SCRIPT, "relais", "--fichier-pid", fichierPid, "--duree-max-min", String(dureeMin), "--", cmd, ...args],
+      { detached: true, stdio: fd === null ? "ignore" : ["ignore", fd, fd], windowsHide: true, cwd: c >= 0 ? resolve(argv[c + 1]) : process.cwd() });
     if (fd !== null) closeSync(fd);
-    if (!enfant.pid) return usage(`la commande « ${cmd} » n'a pas démarré`);
+    if (!enfant.pid) return usage(`le relais de la commande « ${cmd} » n'a pas démarré`);
     const table = listerProcessus();
-    writeFileSync(resolve(argv[f + 1]), JSON.stringify({ pid: enfant.pid, commande: [cmd, ...args].join(" "), debut: new Date().toISOString(), debut_systeme: table.get(enfant.pid)?.debut || null, ...(sortieFichier ? { sortie: sortieFichier } : {}) }, null, 1) + "\n");
+    writeFileSync(fichierPid, JSON.stringify({ pid: enfant.pid, commande: [cmd, ...args].join(" "), debut: new Date().toISOString(), debut_systeme: table.get(enfant.pid)?.debut || null, relais: true, duree_max_min: dureeMin, ...(sortieFichier ? { sortie: sortieFichier } : {}) }, null, 1) + "\n");
     enfant.unref();
     sortie(String(enfant.pid));
     return 0;
@@ -159,4 +247,7 @@ export function principal(argv, sortie = (t) => process.stdout.write(t + "\n"), 
   return usage(`mode inconnu « ${mode ?? ""} »`);
 }
 
-if (process.argv[1] && resolve(process.argv[1]).toLowerCase() === resolve(fileURLToPath(import.meta.url)).toLowerCase()) process.exit(principal(process.argv.slice(2)));
+if (process.argv[1] && resolve(process.argv[1]).toLowerCase() === resolve(SCRIPT).toLowerCase()) {
+  if (process.argv[2] === "relais") relais(process.argv.slice(3)); // rend la main par process.exit à la fin de la commande
+  else process.exit(principal(process.argv.slice(2)));
+}

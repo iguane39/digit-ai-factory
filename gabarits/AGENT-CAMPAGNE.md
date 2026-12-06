@@ -247,6 +247,11 @@ encore écrite à 18:10.
   La commande y est détachée sans sortie : pour une recette dont on lit le résultat, ajoute `--sortie <fichier>` avant le `--`, qui y redirige
   sortie standard et d'erreur (TF-3081 : un agent a perdu 8 minutes sur 10 fragments dont les fichiers de sortie ne contenaient que le PID).
 - **L'arrêt se vérifie par la liste des processus**, jamais par le statut de la tâche : `arreter --pid <n> --arbre` arrête le processus et ses enfants puis vérifie, `verifier` lit la liste.
+- **Une tâche de fond est bornée et sans fenêtre (06/12/2026).** Le 06/12/2026, 4 recettes lancées détachées ont ouvert jusqu'à 4 fenêtres vides par seconde
+  et tournaient encore 30 minutes après leur agent. `lancer` passe désormais par un relais : la commande reçoit une console masquée, elle est coupée passé
+  `--duree-max-min` (90 par défaut), et le poste refuse une 9e tâche vivante (exit 3, plafond `FORGE_TACHES_MAX`). Un refus d'exit 3 se lit comme un signal
+  d'emballement : attendre la fin d'une tâche, jamais contourner par `&`, `nohup`, `Start-Process` ou `start`. `lister` montre les tâches du poste,
+  `tout-arreter` les arrête toutes.
 
 **Une table de noms ne se sonde pas (TF-2725, 22/11/2026).** Le 15/11/2026, un agent à qui la consigne interdisait d'afficher les tables de `FORGE_NOMS_INTERDITS` et
 `FORGE_PRODUITS_PSEUDO` en a affiché les clés de sous-objets, qui sont des noms réels ; elles sont restées dans sa transcription. Toute consigne qui touche à une de ces tables cite

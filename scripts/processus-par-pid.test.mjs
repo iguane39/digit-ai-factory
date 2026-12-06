@@ -23,6 +23,8 @@ const jouer = (...args) => { const r = spawnSync(process.execPath, [SCRIPT, ...a
 const attendre = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 const base = mkdtempSync(join(tmpdir(), "processus-par-pid-"));
+process.env.FORGE_TACHES_DIR = join(base, "taches");   // registre des tâches du banc, jamais celui du poste
+delete process.env.FORGE_TACHES_MAX; delete process.env.FORGE_TACHE_DUREE_MAX_MIN;
 const aTuer = new Set();   // les PID que CE banc a lancés : nettoyés à la fin, par PID
 const ENFANT = join(base, "enfant.js"), PETIT = join(base, "petit-enfant.pid");
 writeFileSync(ENFANT, `
@@ -104,7 +106,8 @@ try {
     aTuer.add(Number(r.out.trim()));
     attendre(2000);
     const note = JSON.parse(readFileSync(pidN, "utf8"));
-    att(!("sortie" in note) && Object.keys(note).sort().join(",") === "commande,debut,debut_systeme,pid", `fichier de PID modifié : ${JSON.stringify(note)}`);
+    const permises = new Set(["commande", "debut", "debut_systeme", "pid", "relais", "duree_max_min", "fin", "code_sortie"]);
+    att(!("sortie" in note) && Object.keys(note).every((k) => permises.has(k)), `fichier de PID modifié : ${JSON.stringify(note)}`);
     att(!existsSync(piege), "un `--sortie` placé après `--` a été pris pour l'option de l'outil");
   });
   check("rouge — TF-3081 : `--sortie` sans valeur, ou vers un dossier qui n'existe pas, est refusé (exit 2) et ne lance rien", () => {
@@ -114,6 +117,57 @@ try {
     const dossierAbsent = jouer("lancer", "--fichier-pid", pidR, "--sortie", join(base, "absent", "s.log"), "--", process.execPath, BAVARD);
     att(dossierAbsent.code === 2 && /--sortie/.test(dossierAbsent.err), `dossier absent : exit ${dossierAbsent.code} ${dossierAbsent.err}`);
     att(!existsSync(pidR), "un lancement refusé a quand même écrit le fichier de PID");
+  });
+  // 06/12/2026 : le relais. Une commande détachée n'avait pas de console ; ses enfants console ouvraient une fenêtre chacun, et rien ne bornait sa durée.
+  const lireNote = (f, cle) => { for (let i = 0; i < 80; i++) { try { const j = JSON.parse(readFileSync(f, "utf8")); if (cle in j) return j; } catch { /* pas encore */ } attendre(250); } return existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : {}; };
+  if (process.platform === "win32") {
+    const consoles = () => { const r = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", "$a = Get-CimInstance Win32_Process; $s = @($a | ? { $_.Name -eq 'svchost.exe' } | % { $_.ProcessId }); @($a | ? { $_.Name -eq 'OpenConsole.exe' -and $s -contains $_.ParentProcessId } | % { $_.ProcessId }) -join ';'"], { encoding: "utf8", windowsHide: true }); return new Set(String(r.stdout || "").trim().split(";").filter(Boolean)); };
+    check("vert — 06/12/2026 : une commande lancée qui lance elle-même un programme console SANS le masquer n'ouvre AUCUNE fenêtre (console masquée héritée), et son code de sortie est noté", () => {
+      const pidF = join(base, "pid-fenetre.json");
+      const avant = consoles();
+      const r = jouer("lancer", "--fichier-pid", pidF, "--", "cmd.exe", "/d", "/c", "cmd.exe /d /c ping -n 3 127.0.0.1 >nul & exit 7");
+      att(r.code === 0, `exit ${r.code} : ${r.out}${r.err}`);
+      aTuer.add(Number(r.out.trim()));
+      attendre(1500);
+      const neuves = [...consoles()].filter((x) => !avant.has(x));
+      const note = lireNote(pidF, "code_sortie");
+      att(neuves.length === 0, `${neuves.length} fenêtre(s) de console neuve(s) pendant la commande (OpenConsole ${neuves.join(", ")})`);
+      att(note.code_sortie === 7 && note.relais === true, `fichier de PID : ${JSON.stringify(note)}`);
+    });
+  }
+  check("vert — 06/12/2026 : passé `--duree-max-min`, le relais coupe la commande ET ses descendants, et le note (`arret: duree_max`)", () => {
+    const pidD = join(base, "pid-duree.json"), petitD = join(base, "petit-duree.pid");
+    const enfantD = join(base, "enfant-duree.js");
+    writeFileSync(enfantD, `const p = require("node:child_process").spawn(process.execPath, ["-e", "setInterval(()=>{},1000)"], { stdio: "ignore" }); require("node:fs").writeFileSync(${JSON.stringify(petitD)}, String(p.pid)); setInterval(() => {}, 1000);\n`, "utf8");
+    const r = jouer("lancer", "--fichier-pid", pidD, "--duree-max-min", "0.05", "--", process.execPath, enfantD);
+    att(r.code === 0, `exit ${r.code} : ${r.out}${r.err}`);
+    const relaisPid = Number(r.out.trim()); aTuer.add(relaisPid);
+    for (let i = 0; i < 40 && !existsSync(petitD); i++) attendre(250);
+    const petitPid = Number(readFileSync(petitD, "utf8")); aTuer.add(petitPid);
+    const note = lireNote(pidD, "fin");
+    att(note.arret === "duree_max", `le relais n'a pas coupé la commande : ${JSON.stringify(note)}`);
+    attendre(1000);
+    const t = listerProcessus();
+    att(!present(t, relaisPid) && !present(t, petitPid), `encore dans la liste : relais ${present(t, relaisPid)}, petit-enfant ${present(t, petitPid)}`);
+  });
+  check("rouge — 06/12/2026 : au plafond de tâches vivantes (FORGE_TACHES_MAX), `lancer` refuse (exit 3) sans rien lancer ; `lister` les nomme, `tout-arreter` les arrête et le vérifie", () => {
+    const longue = (n) => jouer("lancer", "--fichier-pid", join(base, `pid-plafond-${n}.json`), "--", process.execPath, "-e", "setInterval(()=>{},1000)");
+    const a = longue(1), b = longue(2);
+    att(a.code === 0 && b.code === 0, `lancements : ${a.code} ${a.err} / ${b.code} ${b.err}`);
+    aTuer.add(Number(a.out.trim())); aTuer.add(Number(b.out.trim()));
+    attendre(2500); // les relais s'inscrivent au registre
+    process.env.FORGE_TACHES_MAX = "2";
+    try {
+      const c = longue(3);
+      att(c.code === 3 && /REFUSÉ/.test(c.err) && !existsSync(join(base, "pid-plafond-3.json")), `au plafond : exit ${c.code} ${c.err}`);
+    } finally { delete process.env.FORGE_TACHES_MAX; }
+    const l = jouer("lister");
+    att(l.code === 0 && l.out.includes(a.out.trim()) && l.out.includes(b.out.trim()), `lister : ${l.out}${l.err}`);
+    const s = jouer("tout-arreter");
+    att(s.code === 0 && /arrêt vérifié/.test(s.out), `tout-arreter : exit ${s.code} ${s.out}${s.err}`);
+    const t = listerProcessus();
+    att(!present(t, Number(a.out.trim())) && !present(t, Number(b.out.trim())), "une tâche survit à tout-arreter");
+    att(/aucune tâche vivante/.test(jouer("lister").out), "le registre garde une tâche arrêtée");
   });
   check("rouge — le script refuse de viser lui-même ou son parent (exit 2), un PID invalide, et un usage incomplet", () => {
     const parent = jouer("arreter", "--pid", String(process.pid));
