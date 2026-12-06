@@ -87,7 +87,9 @@ a déclaré « déploiement bloqué, geste humain requis » pendant que trois je
 sur le poste, documentés chacun dans le dépôt d'un AUTRE produit. Un principe qui ne vit que
 dans la mémoire des sessions se reperd à chaque session ; cette ligne est l'artefact qui le
 retient. Pour Railway : `RAILWAY_API_TOKEN` en variable d'environnement — le CLI l'honore SANS
-aucun `railway login`, qui ne se prescrit jamais en session agent (parcours OAuth navigateur).
+aucun `railway login`, qui ne se prescrit jamais en session agent (parcours OAuth navigateur). Un jeton rangé dans un `.env`
+ne se lit pas en session (hook `fichiers-env`) : `node <pilot>\scripts\env-session.mjs --executer RAILWAY_API_TOKEN --coque -- railway <commande>`
+le passe au seul sous-processus et masque sa valeur dans la sortie (TF-3099).
 
 | Environnement | Mécanisme |
 |---|---|
