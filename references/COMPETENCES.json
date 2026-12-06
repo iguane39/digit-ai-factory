@@ -1,6 +1,6 @@
 {
   "schema": "pilot/competences@1",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "date": "2026-12-06",
   "pourquoi": "Loi transverse n° 4 : une compétence de la Factory (corpus d'expert, référentiel, fichier de gestes) est une donnée volatile, et aucune ne portait de durée de validité. Plan de mise à jour des compétences du 21/11/2026 (TF-2743, lot L-01) : 27 skills et 4 corpus n'avaient aucune date ni source, le corpus AWS présentait App Runner comme le service canonique alors qu'AWS ne le propose plus aux nouveaux clients (page lue le 21/11/2026, rapporté par le plan, non relu ici). Ce registre dit, pour chaque compétence de domaine, son type, où elle vit, quelle forge la porte, combien de temps sa source reste valide et quand elle a été relue. oracle-peremption-competences en rend un verdict par entrée.",
   "decision": "D-229 (c) du 21/11/2026 : le contrôle de péremption avertit, il ne bloque rien. Le régime se règle ICI, par type, sans toucher au code : « avertissement » (défaut) ou « bloquant » (l'oracle rend alors FAIL pour une compétence périmée de ce type). Retour arrière = repasser le type en « avertissement ».",
@@ -414,6 +414,19 @@
       "forges": ["digit-ai-forge-agents"],
       "duree_jours": 60,
       "verifie_le": "2026-12-05",
+      "sources_citees": "oui"
+    },
+    {
+      "id": "pieges-developpement-web",
+      "nom": "pièges techniques du développement web",
+      "type": "technique",
+      "artefacts": [
+        { "forge": "digit-ai-forge-agents", "chemin": ".claude/skills/experts-forge/fiches/expert-pieges-developpement-web.md" },
+        { "forge": "digit-ai-forge-agents", "chemin": ".claude/skills/experts-forge/references/corpus-pieges-developpement-web.md" }
+      ],
+      "forges": ["digit-ai-forge-agents"],
+      "duree_jours": 60,
+      "verifie_le": "2026-12-06",
       "sources_citees": "oui"
     }
   ]

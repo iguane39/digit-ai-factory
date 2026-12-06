@@ -203,10 +203,14 @@ function selfTest() {
   const sansDepot = juger(base(), { racineParc: join(dossier, "parc-absent"), racinePilot: join(dossier, "pilote-absent") });
   cas("SKIP P4 : dépôts absents du parc, jamais FAIL ni PASS", "SKIP", sansDepot.findings.find((f) => f.regle === "P4").statut);
 
-  // le registre réel : 24 compétences, un verdict chacune, structure tenue (D-229 (c) : péremption en avertissement)
+  // le registre réel : un verdict chacune, structure tenue (D-229 (c) : péremption en avertissement).
+  // Jugé au jour de la recette, pas à la date figée LE des fixtures : une compétence vérifiée après LE
+  // passait pour datée du futur (P1) et perdait son verdict P5 — le registre grandit (24 le 22/11, 30 le 06/12/2026).
   const reel = JSON.parse(readFileSync(join(RACINE, "references", "COMPETENCES.json"), "utf8"));
-  const rReel = jugerRegistre(reel, { racinePilot: RACINE, racineParc: process.env.FORGE_ROOT || join(RACINE, ".."), le: LE });
-  cas("registre réel : 24 compétences, un verdict P5 chacune", "24 24", `${reel.competences.length} ${rReel.findings.filter((f) => f.regle === "P5").length}`);
+  const aujourdhui = new Date().toISOString().slice(0, 10);
+  const rReel = jugerRegistre(reel, { racinePilot: RACINE, racineParc: process.env.FORGE_ROOT || join(RACINE, ".."), le: aujourdhui });
+  const nReel = reel.competences.length;
+  cas("registre réel : 24 compétences au moins, un verdict P5 chacune", `oui ${nReel}`, `${nReel >= 24 ? "oui" : "non"} ${rReel.findings.filter((f) => f.regle === "P5").length}`);
   cas("registre réel : aucune règle de structure en échec, régime d'avertissement", "PASS", verdict(rReel));
   cas("registre réel : les trois types sont en avertissement (D-229 (c))", "avertissement", [...new Set(Object.values(reel.regime))].join(","));
 
