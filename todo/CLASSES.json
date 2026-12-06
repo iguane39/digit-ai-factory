@@ -1,6 +1,6 @@
 {
  "schema": "pilot/classes@1",
- "version": "1.84.0",
+ "version": "1.86.0",
  "date": "2026-12-06",
  "regle": "Tout retour remis dans un lot daté du 03/09/2026 ou après porte une `classe` prise dans ce référentiel. Une classe est UN DÉFAUT GÉNÉRALISÉ — la règle qui aurait évité le retour — jamais une famille. Une clé absente d'ici refuse le lot à l'ingestion, avec les clés proches ; une clé nouvelle se crée ICI, datée, sourcée, rattachée à sa famille, jamais dans un sidecar.",
  "pourquoi": "Mesure du 03/09/2026 (mandat d'amélioration continue, pas 0) sur les 788 items du registre. Cinquante items déclarent en toutes lettres une récidive (« déjà corrigé », « reproduit », « récidive ») — 6 % du registre, en hausse chaque semaine d'août (1, 11, 15, 19 par semaine). Aucun champ ne permettait de les compter : le mot était dans la prose. Et un classement AUTOMATIQUE par famille de mots-clés a été essayé avant celui-ci : il rendait 94 % de « récidives » sur les grandes familles, 321 items dans plusieurs familles à la fois, 196 dans aucune — inexploitable, parce qu'une famille (« page HTML ») n'est pas un défaut (« polices distantes chargées »). D'où les deux niveaux : la FAMILLE sert à lire, la CLASSE sert à compter. Et d'où l'obligation que le producteur DÉCLARE la classe : personne ne la devine à sa place.",
@@ -4642,6 +4642,98 @@
    ],
    "regle": "scripts/allouer-indice.mjs : un nom daté sans lettre compte comme l'indice a",
    "oracle": "cas TF-3087 de scripts/allouer-indice.test.mjs (pilot 4795ca8e)",
+   "voisines": []
+  },
+  {
+   "cle": "run-sans-mesure-de-ses-goulots",
+   "famille": "contrat-interface-forge",
+   "libelle": "Un run ne mesure pas où son temps se perd (décision en attente, recette lancée tard, agent bloqué) : les goulots se trouvent à la main, après coup. Retour Produit-82 du 01/12/2026 (7 goulots, 1 h 05 de chemin critique sur des décisions réversibles).",
+   "creee_le": "2026-12-06",
+   "fondee_par": [
+    "TF-3002"
+   ],
+   "regle": "REGLES-PROJET.md, R-68 (D-270 (a) du 06/12/2026) : revue des goulots à l'ouverture, à chaque vague et à la clôture",
+   "oracle": "scripts/revue-goulots.mjs ; recette scripts/revue-goulots.test.mjs (pilot 0f368e61)",
+   "voisines": [
+    "deploiement-differe-en-fin-de-run"
+   ]
+  },
+  {
+   "cle": "deploiement-differe-en-fin-de-run",
+   "famille": "contrat-interface-forge",
+   "libelle": "Un run à vagues ne part en recette qu'à la fin : une vague verte attend la dernière, et les décisions réversibles bloquent le chemin critique. Retour Produit-82 du 01/12/2026.",
+   "creee_le": "2026-12-06",
+   "fondee_par": [
+    "TF-2998"
+   ],
+   "regle": "REGLES-PROJET.md, R-68 points 2 à 5 : une recommandation sur une décision réversible s'applique d'elle-même après son délai déclaré",
+   "oracle": "scripts/revue-goulots.mjs (recette lancée tard, décision réversible échue) ; recettes revue-goulots.test.mjs et lib-decisions.test.mjs (pilot 0f368e61)",
+   "voisines": [
+    "run-sans-mesure-de-ses-goulots"
+   ]
+  },
+  {
+   "cle": "regles-de-rendu-contradictoires",
+   "famille": "page-html-socle",
+   "libelle": "Deux règles du contrôle de rendu se contredisent : lever l'une (NS1, navigation sans lien changée en section) fait sonner l'autre (V11, alignement des volets d'une grille). Retour Produit-82 du 05/12/2026.",
+   "creee_le": "2026-12-06",
+   "fondee_par": [
+    "TF-3090"
+   ],
+   "regle": "render_page.py, V11 : un volet bordé et plus de 4 fois haut que son premier contrôle n'entre pas dans une rangée",
+   "oracle": "fixtures ctrl-grille-de-volets et ctrl-cellules-bordees-desalignees du banc self_test.py (forge-agents b6f9c53)",
+   "voisines": [
+    "exemption-de-rendu-trop-large"
+   ]
+  },
+  {
+   "cle": "exemption-de-rendu-trop-large",
+   "famille": "page-html-socle",
+   "libelle": "Une exemption de rendu posée pour lever un faux positif couvre tout le sous-arbre de l'élément qui la porte et fait taire la règle pour des défauts réels plus bas. Retour Produit-82 du 05/12/2026 (data-alignement-ok et V11).",
+   "creee_le": "2026-12-06",
+   "fondee_par": [
+    "TF-3091"
+   ],
+   "regle": "render_page.py, V11 : data-alignement-ok ne vaut que sur la rangée ou l'un de ses enfants, jamais par un ancêtre",
+   "oracle": "fixtures ctrl-rangee-dispense-ancetre et ctrl-volets-dispense-rangee-imbriquee du banc self_test.py (forge-agents b6f9c53)",
+   "voisines": [
+    "regles-de-rendu-contradictoires"
+   ]
+  },
+  {
+   "cle": "type-agent-incompatible-avec-le-geste",
+   "famille": "contrat-interface-forge",
+   "libelle": "Un geste est confié à un type d'agent dont les droits l'interdisent : l'agent est refusé ou relancé pour rien. Retour Produit-82 du 05/12/2026 (critique sur instance servie confiée au verificateur, 19 s et 52 421 jetons).",
+   "creee_le": "2026-12-06",
+   "fondee_par": [
+    "TF-3088"
+   ],
+   "regle": "gabarits/flotte/verificateur.yaml : une critique sur instance servie va au constructeur",
+   "oracle": "scripts/compiler-flotte.test.mjs (flotte recompilée)",
+   "voisines": []
+  },
+  {
+   "cle": "moitie-forge-publiee-avant-le-pilot",
+   "famille": "contrat-interface-forge",
+   "libelle": "La moitié forge d'une évolution partagée avec le pilot part avant la moitié pilot : la recette publiée du pilot rougit contre la forge publiée. Retour Produit-82 du 05/12/2026 (ledger.mjs et gabarits/ledger.test.mjs).",
+   "creee_le": "2026-12-06",
+   "fondee_par": [
+    "TF-3086"
+   ],
+   "regle": "pre-push de forge-agents : porte-ledger-pilot-publie.mjs joue gabarits/ledger.test.mjs du pilot publié contre le ledger.mjs à pousser",
+   "oracle": "cas 20 du banc self-test-hamecon-publication.mjs (forge-agents 994b92c)",
+   "voisines": []
+  },
+  {
+   "cle": "police-de-repli-dans-la-copie-rendue",
+   "famille": "page-html-socle",
+   "libelle": "La copie d'une page servie, jugée au rendu, mesure avec une police de repli parce que ses polices ne la suivent pas : les largeurs divergent de la page servie. Retour Produit-82 du 05/12/2026 (en-tête à 667 px contre 649 px).",
+   "creee_le": "2026-12-06",
+   "fondee_par": [
+    "TF-3089"
+   ],
+   "regle": "run-oracles-design.mjs --rendu : la copie embarque les polices de la page servie, ou le verdict dit la police de repli",
+   "oracle": "bloc TF-3089 de oracles/self-test.mjs de forge-design (8791d6e)",
    "voisines": []
   }
  ],
