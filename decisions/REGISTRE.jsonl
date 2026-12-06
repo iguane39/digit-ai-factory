@@ -329,3 +329,4 @@
 {"type":"decision","n":276,"question":"Publie-t-on sur GitHub, avec le pilot, la note du second essai Harness² du 06/12/2026 ?","date":"2026-12-06","ts":"2026-12-06T12:10:10.714Z","session":"4a6a2037","session_source":"session_start","origine":"reservation"}
 {"type":"reponse","n":276,"lettres":["a"],"date":"2026-12-06","ts":"2026-12-06T13:06:27.757Z","session":"e68df609","session_source":"heritee_possible","origine":"hook-lexique"}
 {"type":"decision","n":277,"question":"Une vague verte d'un run part-elle en recette sur le service hébergé sans attendre la dernière vague, avec la série complète de tests jouée une fois par vague ?","date":"2026-12-06","ts":"2026-12-06T13:43:32.246Z","session":"da6bb639","session_source":"session_start","origine":"reservation"}
+{"type":"reponse","n":277,"lettres":["a"],"date":"2026-12-06","ts":"2026-12-06T16:30:46.275Z","session":"da6bb639","session_source":"heritee_possible","origine":"hook-lexique"}

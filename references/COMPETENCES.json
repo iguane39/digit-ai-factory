@@ -1,7 +1,7 @@
 {
   "schema": "pilot/competences@1",
-  "version": "1.0.0",
-  "date": "2026-11-22",
+  "version": "1.1.0",
+  "date": "2026-12-06",
   "pourquoi": "Loi transverse n° 4 : une compétence de la Factory (corpus d'expert, référentiel, fichier de gestes) est une donnée volatile, et aucune ne portait de durée de validité. Plan de mise à jour des compétences du 21/11/2026 (TF-2743, lot L-01) : 27 skills et 4 corpus n'avaient aucune date ni source, le corpus AWS présentait App Runner comme le service canonique alors qu'AWS ne le propose plus aux nouveaux clients (page lue le 21/11/2026, rapporté par le plan, non relu ici). Ce registre dit, pour chaque compétence de domaine, son type, où elle vit, quelle forge la porte, combien de temps sa source reste valide et quand elle a été relue. oracle-peremption-competences en rend un verdict par entrée.",
   "decision": "D-229 (c) du 21/11/2026 : le contrôle de péremption avertit, il ne bloque rien. Le régime se règle ICI, par type, sans toucher au code : « avertissement » (défaut) ou « bloquant » (l'oracle rend alors FAIL pour une compétence périmée de ce type). Retour arrière = repasser le type en « avertissement ».",
   "regime": {
@@ -90,7 +90,7 @@
       ],
       "forges": ["digit-ai-forge-agents"],
       "duree_jours": 180,
-      "verifie_le": "2026-07-23",
+      "verifie_le": "2026-12-06",
       "sources_citees": "aucune adresse"
     },
     {
@@ -197,7 +197,7 @@
       ],
       "forges": ["digit-ai-forge-agents"],
       "duree_jours": 60,
-      "verifie_le": "2026-07-23",
+      "verifie_le": "2026-12-05",
       "sources_citees": "aucune adresse"
     },
     {
@@ -210,7 +210,7 @@
       ],
       "forges": ["digit-ai-forge-agents"],
       "duree_jours": 60,
-      "verifie_le": "2026-07-23",
+      "verifie_le": "2026-12-05",
       "sources_citees": "aucune adresse"
     },
     {
@@ -237,7 +237,7 @@
       ],
       "forges": ["digit-ai-forge-agents"],
       "duree_jours": 60,
-      "verifie_le": "2026-08-11",
+      "verifie_le": "2026-12-05",
       "sources_citees": "oui"
     },
     {
@@ -349,6 +349,71 @@
       "duree_jours": 60,
       "verifie_le": "2026-09-24",
       "verifie_le_origine": "le plus ancien des 4 champs lu_le du fichier, mesuré le 22/11/2026 (le plan du 21/11/2026 disait « aucune date » ; la date du fichier est 2026-10-18)",
+      "sources_citees": "oui"
+    },
+    {
+      "id": "acquisition-payante-mesure",
+      "nom": "acquisition payante et mesure (Google Ads, GA4, Meta, Business Profile)",
+      "type": "technique",
+      "artefacts": [
+        { "forge": "digit-ai-forge-agents", "chemin": ".claude/skills/experts-forge/fiches/expert-acquisition-payante-mesure.md" },
+        { "forge": "digit-ai-forge-agents", "chemin": ".claude/skills/experts-forge/references/corpus-acquisition-payante-mesure.md" }
+      ],
+      "forges": ["digit-ai-forge-agents"],
+      "duree_jours": 60,
+      "verifie_le": "2026-12-06",
+      "sources_citees": "oui"
+    },
+    {
+      "id": "courriel-imap-smtp",
+      "nom": "courriel IMAP et SMTP, messagerie OVHcloud",
+      "type": "technique",
+      "artefacts": [
+        { "forge": "digit-ai-forge-agents", "chemin": ".claude/skills/experts-forge/fiches/expert-courriel-imap-smtp.md" },
+        { "forge": "digit-ai-forge-agents", "chemin": ".claude/skills/experts-forge/references/corpus-courriel-imap-smtp.md" }
+      ],
+      "forges": ["digit-ai-forge-agents"],
+      "duree_jours": 60,
+      "verifie_le": "2026-12-06",
+      "sources_citees": "oui"
+    },
+    {
+      "id": "channel-manager-beds24",
+      "nom": "gestionnaire de canaux Beds24",
+      "type": "technique",
+      "artefacts": [
+        { "forge": "digit-ai-forge-agents", "chemin": ".claude/skills/experts-forge/fiches/expert-channel-manager-beds24.md" },
+        { "forge": "digit-ai-forge-agents", "chemin": ".claude/skills/experts-forge/references/corpus-channel-manager-beds24.md" }
+      ],
+      "forges": ["digit-ai-forge-agents"],
+      "duree_jours": 60,
+      "verifie_le": "2026-12-05",
+      "sources_citees": "oui"
+    },
+    {
+      "id": "paiements-stripe",
+      "nom": "paiements Stripe",
+      "type": "technique",
+      "artefacts": [
+        { "forge": "digit-ai-forge-agents", "chemin": ".claude/skills/experts-forge/fiches/expert-paiements-stripe.md" },
+        { "forge": "digit-ai-forge-agents", "chemin": ".claude/skills/experts-forge/references/corpus-paiements-stripe.md" }
+      ],
+      "forges": ["digit-ai-forge-agents"],
+      "duree_jours": 60,
+      "verifie_le": "2026-12-05",
+      "sources_citees": "oui"
+    },
+    {
+      "id": "drones-photogrammetrie",
+      "nom": "drones et photogrammétrie",
+      "type": "technique",
+      "artefacts": [
+        { "forge": "digit-ai-forge-agents", "chemin": ".claude/skills/experts-forge/fiches/expert-drones-photogrammetrie.md" },
+        { "forge": "digit-ai-forge-agents", "chemin": ".claude/skills/experts-forge/references/corpus-drones-photogrammetrie.md" }
+      ],
+      "forges": ["digit-ai-forge-agents"],
+      "duree_jours": 60,
+      "verifie_le": "2026-12-05",
       "sources_citees": "oui"
     }
   ]
