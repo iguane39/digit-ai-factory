@@ -310,6 +310,15 @@ fournisseur d'identité central avec MFA, un compte local n'existant qu'avec sa 
 (CTL-D03-01). Un produit qui n'a ni environnement géré, ni donnée critique, ni accès humain le
 déclare au dossier de MEP avec son motif. Juges : M-16, M-17, M-18 de `ETAPE-MEP.md` § 3 terdecies.
 
+**Une carte du code, régénérée à chaque commit, se lit avant le code** (TF-3000, Produit-82 : chaque agent neuf relisait le
+code pendant 24 minutes, chiffre rapporté et non rejoué). `graphify update .` (installé sur le poste, extraction de code
+sans modèle) écrit `graphify-out\GRAPH_REPORT.md` et `graph.json` ; `graphify hook install` pose un hook post-commit qui les
+reconstruit en tâche de fond après chaque commit. Mesuré le 06/12/2026 sur un dépôt jetable de 2 fichiers : 3 s pour la
+première carte, 5 nœuds puis 6 après un commit qui ajoute une fonction, et `git status` vide après le commit à la condition
+que `graphify-out/` soit au `.gitignore` (suivie, la carte salit l'arbre à chaque commit). Le hook est un fichier de
+`.git\hooks` : il se pose par copie de travail, il ne se versionne pas. Un agent neuf lit la carte, puis seulement les
+fichiers qu'elle désigne. Non mesuré : le gain de temps sur un produit réel.
+
 **Valider** (gates rejoués) : les gates de l'écosystème du produit au vert ; chaque
 exigence MVP a ≥ 1 test qui la cite par son id (gate grep 100 %).
 
