@@ -415,6 +415,13 @@ sous la racine, ce qui se consigne et ne vaut pas PASS. Le contrôle lit les fic
 qu'un second passage sur la même base soit réellement jugé reste à la recette de forge-tests. Le verdict entre au
 ledger en `oracles_verdict`.
 
+**La même commande se joue à la clôture de toute étape qui touche au code (TF-3095, RT-153 de Produit-82, 06/12/2026).**
+Une étape close sur `make test` vert a échoué à la recette hébergée de qualif : 4 tests neufs lisaient la boîte de capture
+Mailpit ou le secret du portail, absents de l'instance, et le déploiement a coûté 28 minutes puis un second. Le contrôle exige
+désormais (RJ3, RJ4) que tout fichier de recette qui nomme un service propre à la pile locale porte la marque d'un SKIP motivé
+(`test.skip(cond, "<motif>")`, `@pytest.mark.skipif(cond, reason="<motif>")`, ou la ligne `Pile locale : SKIP motivé : <motif>`) ;
+l'exit 1 se corrige avant de clore l'étape, pas au déploiement (`references\CONVENTION-RECETTES.md`).
+
 **Corrigé le 15/08 (TF-0271)** : cette ligne prescrivait `etapes\tests\livrables\`, chemin
 qui — résolu depuis la racine produit — tombe DANS le projet audité. La garde **G-1** le
 refuse (l'auditeur n'écrit pas chez l'audité) et le refuse désormais **bruyamment**

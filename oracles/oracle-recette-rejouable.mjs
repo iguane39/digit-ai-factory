@@ -17,6 +17,16 @@
  *         « par jour/heure », plafond journalier…) porte aussi une déclaration de rejeu bien formée. Sinon FAIL, avec les deux remèdes.
  *   RJ2 · une ligne `Rejeu :` qui ne dit ni « état créé à chaque passage » ni une période chiffrée est refusée (une déclaration qui ne dit rien).
  *
+ * 06/12/2026 (TF-3095, RT-153 de Produit-82) — LA PILE LOCALE. Une étape close sur `make test` vert a échoué à la recette hébergée de qualif : 4 tests neufs
+ * lisaient la boîte de capture Mailpit ou le secret du portail, absents de l'instance (un déploiement de 28 minutes, puis un second).
+ *   RJ3 · un fichier de recette qui nomme un service PROPRE À LA PILE LOCALE (Mailpit, MailHog, MailCatcher, Inbucket, « secret du portail », une variable
+ *         PORTAIL_…SECRET) porte la marque d'un SKIP motivé : un skip dont la même parenthèse porte son motif (`test.skip(cond, "…")`,
+ *         `@pytest.mark.skipif(cond, reason="…")`), ou la ligne `Pile locale : SKIP motivé : <ce qui manque à l'instance hébergée>`. Sinon FAIL, avec les deux remèdes.
+ *   RJ4 · une ligne `Pile locale :` qui ne dit pas « SKIP motivé : <motif> » est refusée.
+ * Joué à la clôture de toute étape qui touche au code (`references\ETAPES-RUN.md`, étape 5) : un skip posé après coup, au déploiement, coûte le déploiement.
+ * NON JUGÉ : que le skip se déclenche vraiment sur l'instance hébergée (la condition n'est pas évaluée) ; un service local nommé autrement que par le vocabulaire
+ * ci-dessus ; un skip posé hors du fichier de recette (un fichier de configuration du lanceur de tests).
+ *
  * NON JUGÉ (déclaré). Que la déclaration soit VRAIE : « état créé à chaque passage » ne se lit pas dans un fichier, seul un second passage sur la même
  * base le prouve (c'est le cas rouge de la recette de forge-tests). Qu'une recette consomme un état borné SANS le vocabulaire ci-dessus : elle n'est
  * pas vue. Les fichiers qui ne sont pas des recettes (le code du produit). Le rejeu lui-même : cet oracle lit, il ne joue rien.
@@ -37,6 +47,34 @@ const SAUTES = new Set(["node_modules", ".git", ".venv", "__pycache__", "dist", 
 const ETAT_BORNE = /\bbudget(?:_exceeded)?\b|\bquotas?\b|\brate[ _-]?limit|\btoo many requests\b|(?<![\d.])429(?![\d.])|\bfen[êe]tre glissante\b|\b\d+\s?h glissantes?\b|\bglissantes?\b|\b(?:par|per)\s+(?:jour|heure|minute|mois|day|hour|minute|month)\b|\bplafond\s+(?:journalier|horaire|mensuel)\b|\b(?:daily|hourly|monthly) (?:limit|cap)\b/i;
 const DECLARATION = /^[\s#*>\/\-|]*Rejeu\s*:\s*(.*)$/im;
 const FORME_VALIDE = /^(?:[ée]tat cr[ée]{2} [àa] chaque passage|p[ée]riode\s*[:=]?\s*\d+(?:[.,]\d+)?\s*(?:s|min|h|j)\b)/i;
+
+// TF-3095 (06/12/2026) — un test qui lit un service PROPRE À LA PILE LOCALE (la boîte de capture des courriels, le secret d'un service voisin) échoue à la
+// recette hébergée de qualif, où ce service n'existe pas. Vocabulaire volontairement étroit, comme ETAT_BORNE : un faux positif oblige à écrire une ligne.
+const PILE_LOCALE = /\b(?:mailpit|mailhog|mailcatcher|inbucket)\b|\bsecret du portail\b|\bportal[ _-]secret\b|\b(?:PORTAIL|PORTAL)_[A-Z0-9_]*SECRET\b/i;
+const DECLARATION_PILE = /^[\s#*>\/\-|]*Pile locale\s*:\s*(.*)$/im;
+const FORME_PILE_VALIDE = /^SKIP motiv[ée]\s*[:\-—–]\s*\S.{4,}/i;
+// Une marque de SKIP dans le code : un appel de skip dont la même parenthèse porte un motif (chaîne de 8 caractères et plus, ou `reason=` / `reason:`).
+const APPEL_SKIP = /\b(?:skipif|skipunless|skip|xfail|importorskip|skiptest)\s*\(/gi;
+function skipAvecMotif(texte) {
+  for (const m of texte.matchAll(APPEL_SKIP)) {
+    const args = texte.slice(m.index + m[0].length, m.index + m[0].length + 300).split(/\)\s*(?:[;\n{]|$)/)[0];
+    if (/\breason\s*[=:]/.test(args) || /"[^"\n]{8,}"|'[^'\n]{8,}'|`[^`\n]{8,}`/.test(args)) return true;
+  }
+  return false;
+}
+
+/** RJ3, RJ4 : le fichier lit-il un service de la pile locale, et porte-t-il la marque d'un SKIP motivé ? Rend null quand il n'en nomme aucun. */
+export function jugerPile(fichier, texte) {
+  const m = PILE_LOCALE.exec(texte);
+  if (!m) return null;
+  const d = DECLARATION_PILE.exec(texte);
+  if (d && !FORME_PILE_VALIDE.test(d[1].trim())) return { regle: "RJ4", statut: "FAIL", ou: fichier, message: `la ligne « Pile locale : ${d[1].trim().slice(0, 60)} » ne dit pas « SKIP motivé : <motif> » (le motif nomme ce qui manque à l'instance hébergée)` };
+  if (d) return { regle: "RJ3", statut: "PASS", ou: fichier, message: `service de la pile locale (« ${m[0]} ») et SKIP motivé déclaré : ${d[1].trim().slice(0, 60)}` };
+  if (skipAvecMotif(texte)) return { regle: "RJ3", statut: "PASS", ou: fichier, message: `service de la pile locale (« ${m[0]} ») et skip avec motif dans le code` };
+  return { regle: "RJ3", statut: "FAIL", ou: fichier, message: `le fichier de recette lit un service propre à la pile locale (« ${m[0]} ») sans marque de SKIP motivé : à la recette hébergée de qualif ce service est absent et le test échoue `
+    + "(Produit-82, 06/12/2026 : 4 tests, un déploiement de 28 minutes rejoué). Ajoute un skip qui porte son motif (`test.skip(cond, \"Mailpit absent de l'instance hébergée\")`, `@pytest.mark.skipif(cond, reason=\"…\")`) "
+    + "ou la ligne « Pile locale : SKIP motivé : <ce qui manque à l'instance hébergée> »" };
+}
 
 export function juger(fichier, texte) {
   const m = ETAT_BORNE.exec(texte);
@@ -62,12 +100,12 @@ function fichiersDe(cible, profondeur = 0, out = []) {
 
 export function jugerCibles(cibles) {
   const fichiers = cibles.flatMap((c) => fichiersDe(c));
-  const findings = fichiers.map((f) => juger(f, readFileSync(f, "utf8")));
+  const findings = fichiers.flatMap((f) => { const t = readFileSync(f, "utf8"); return [juger(f, t), jugerPile(f, t)].filter(Boolean); });
   const verdict = !fichiers.length ? "SKIP" : findings.some((f) => f.statut === "FAIL") ? "FAIL" : "PASS";
   return { verdict, fichiers: fichiers.length, findings };
 }
 
-const NON_JUGE = ["que la déclaration soit vraie (« état créé à chaque passage » se prouve par un second passage sur la même base : cas rouge de la recette de forge-tests)",
+const NON_JUGE = ["que le skip de RJ3 se déclenche vraiment sur l'instance hébergée (sa condition n'est pas évaluée) ; un service local hors du vocabulaire de RJ3", "que la déclaration soit vraie (« état créé à chaque passage » se prouve par un second passage sur la même base : cas rouge de la recette de forge-tests)",
   "une recette qui consomme un état borné sans le vocabulaire de RJ1 : elle n'est pas vue", "les fichiers qui ne sont pas des recettes", "le rejeu lui-même : cet oracle lit, il ne joue rien"];
 
 const lanceEnDirect = process.argv[1] === fileURLToPath(import.meta.url);
@@ -97,6 +135,20 @@ if (lanceEnDirect && process.argv.includes("--self-test")) {
     const dossier = jugerCibles([join(racine, "a")]);
     attendu("9 un dossier se parcourt : la recette fautive qu'il contient est vue", dossier, "FAIL");
     attendu("10 un faux positif de nombre : 1429 ou 4,29 ne sont pas 429", verdictDe("i/prix.test.mjs", "assert.equal(prix, 1429);\nassert.equal(total, '4,29');\n"), "PASS", /rien à déclarer/);
+    // TF-3095 (06/12/2026) — RJ3 et RJ4 : un test qui lit un service PROPRE À LA PILE LOCALE porte la marque d'un SKIP motivé.
+    const LIT_MAILPIT = "test('le courriel de confirmation arrive', async () => {\n  const r = await fetch('http://localhost:8025/api/v1/messages'); // boîte de capture Mailpit\n  assert.ok((await r.json()).total > 0);\n});\n";
+    attendu("15 ROUGE (RJ3) — un test qui lit la boîte de capture Mailpit sans marque de SKIP motivé", verdictDe("pl/courriel.test.mjs", LIT_MAILPIT), "FAIL", /pile locale.*Mailpit/i);
+    attendu("15 bis — le message propose les remèdes : la ligne déclarée ET un skip avec motif", verdictDe("pl2/courriel.test.mjs", LIT_MAILPIT), "FAIL", /(?=[\s\S]*Pile locale : SKIP motivé)(?=[\s\S]*reason)/);
+    attendu("16 ROUGE (RJ3) — le secret du portail, variable d'un autre service, sans marque", verdictDe("pl3/portail.test.mjs", "assert.equal(entete('x-portail-secret'), process.env.PORTAIL_WEBHOOK_SECRET); // secret du portail\n"), "FAIL", /pile locale/i);
+    attendu("17 VERT — le remède joué : la ligne « Pile locale : SKIP motivé : … »", verdictDe("pl4/courriel.test.mjs", "// Pile locale : SKIP motivé : Mailpit n'existe pas sur l'instance de qualif\n" + LIT_MAILPIT), "PASS", /SKIP motivé déclaré/);
+    attendu("17 bis VERT — le remède joué : test.skip avec condition ET motif", verdictDe("pl5/courriel.test.mjs", "const hebergee = !process.env.MAILPIT_URL;\ntest.skip(hebergee, \"Mailpit absent de l'instance hébergée\");\n" + LIT_MAILPIT), "PASS", /skip avec motif/);
+    attendu("17 ter VERT — le remède joué : pytest.mark.skipif(..., reason=…)", verdictDe("pl6/test_courriel.py", "@pytest.mark.skipif(not os.environ.get('MAILPIT_URL'), reason=\"Mailpit absent de l'instance hébergée\")\ndef test_courriel():\n    r = requests.get('http://localhost:8025/api/v1/messages')  # Mailpit\n"), "PASS", /skip avec motif/);
+    attendu("18 ROUGE (RJ3) — un skip SANS motif n'est pas une marque : `test.skip(cond)` et `@pytest.mark.skip` nus", verdictDe("pl7/courriel.test.mjs", "test.skip(hebergee);\n" + LIT_MAILPIT), "FAIL", /sans marque de SKIP motivé/);
+    attendu("18 bis ROUGE (RJ3) — `@pytest.mark.skip` nu, sans reason", verdictDe("pl8/test_courriel.py", "@pytest.mark.skip\ndef test_courriel():\n    requests.get('http://localhost:8025/api/v1/messages')  # Mailpit\n"), "FAIL");
+    attendu("19 ROUGE (RJ4) — une ligne « Pile locale : » qui ne dit pas « SKIP motivé : <motif> » est refusée", verdictDe("pl9/courriel.test.mjs", "// Pile locale : ok\n" + LIT_MAILPIT), "FAIL", /ne dit pas/);
+    attendu("19 bis ROUGE (RJ4) — « SKIP motivé » sans motif est refusé", verdictDe("pl10/courriel.test.mjs", "// Pile locale : SKIP motivé :\n" + LIT_MAILPIT), "FAIL", /ne dit pas/);
+    attendu("20 VERT — une recette qui ne lit aucun service de la pile locale n'a rien à déclarer, même avec un mot voisin (mailpitoo, malipit)", verdictDe("pl11/autre.test.mjs", "assert.equal(mailpitoo, 1); // malipit\n"), "PASS", /rien à déclarer/);
+    attendu("21 le code du produit n'est pas une recette : Mailpit dans le serveur n'est pas jugé", jugerCibles([poser("pl12/serveur.js", LIT_MAILPIT)]), "SKIP");
     // TF-2466 (13/11/2026) — L'APPEL. Le contrôle n'avait aucun appelant : l'étape 5 de `references\ETAPES-RUN.md` le prescrit désormais,
     // sur la racine du produit. Ces cas prouvent l'appel : la commande est LUE dans le document, puis JOUÉE telle qu'écrite (processus
     // fils, codes de sortie 1, 0 et 2), sur une racine de produit jetable. Le document sans la prescription est le sens rouge de la sonde.
@@ -121,14 +173,14 @@ if (lanceEnDirect && process.argv.includes("--self-test")) {
     verifier("14 SKIP — la même commande sur un produit sans fichier de recette sort en 2, jamais en 0", vide.code === 2 && vide.verdict === "SKIP", `code ${vide.code}, verdict ${vide.verdict}`);
   } finally { rmSync(racine, { recursive: true, force: true }); }
   if (echecs.length) { console.error(`oracle-recette-rejouable --self-test : ${echecs.length} échec(s)\n  - ${echecs.join("\n  - ")}`); process.exit(1); }
-  console.log(`oracle-recette-rejouable --self-test : ${n} PASS, 0 FAIL — rouge sans déclaration, remèdes joués (état créé à chaque passage, période en h et en min), déclaration vide refusée, recette sans état borné, code non jugé, SKIP, dossier, faux positif de nombre, appel de l'étape 5 (commande lue dans ETAPES-RUN.md et jouée : exit 1, 0 et 2)`);
+  console.log(`oracle-recette-rejouable --self-test : ${n} PASS, 0 FAIL — pile locale (RJ3, RJ4 : Mailpit et secret du portail sans SKIP motivé refusés, remèdes joués), rouge sans déclaration, remèdes joués (état créé à chaque passage, période en h et en min), déclaration vide refusée, recette sans état borné, code non jugé, SKIP, dossier, faux positif de nombre, appel de l'étape 5 (commande lue dans ETAPES-RUN.md et jouée : exit 1, 0 et 2)`);
   process.exit(0);
 }
 
 if (lanceEnDirect) {
   const cibles = process.argv.slice(2).filter((a) => !a.startsWith("--"));
   const r = jugerCibles(cibles);
-  console.log(JSON.stringify({ oracle: "oracle-recette-rejouable", version: "1.0.1", regle: "TF-2438 (references/CONVENTION-RECETTES.md)", verdict: r.verdict, fichiers_jugés: r.fichiers,
+  console.log(JSON.stringify({ oracle: "oracle-recette-rejouable", version: "1.1.0", regle: "TF-2438, TF-3095 (references/CONVENTION-RECETTES.md)", verdict: r.verdict, fichiers_jugés: r.fichiers,
     findings: r.findings.filter((f) => f.statut !== "SANS_OBJET"), sans_objet: r.findings.filter((f) => f.statut === "SANS_OBJET").length,
     ...(r.verdict === "SKIP" ? { motif: "aucun fichier de recette (test, Makefile, script de recette, COMMANDES.md) sous la cible" } : {}), non_juge: NON_JUGE }));
   process.exit(r.verdict === "FAIL" ? 1 : r.verdict === "SKIP" ? 2 : 0);
