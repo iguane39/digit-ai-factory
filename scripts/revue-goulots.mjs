@@ -13,6 +13,10 @@
  *     RÉVERSIBLES dont le délai déclaré est échu sans réponse, rendues « à appliquer » avec la commande qui consigne l'application (R-68) ;
  *   · RECETTE LANCÉE TARD — chaque vague close (une revue `moment: vague` déjà consignée, ou une `etape_close` de development) qu'aucune recette n'a suivie :
  *     `oracles_verdict` de forge-tests, d'un smoke, d'une MEP ou d'un déploiement, `etape_open` de tests ou de MEP, `constat` ou `action_externe` de déploiement ;
+ *     et, depuis la décision D-277 (a) du 06/12/2026 (R-68, point 6), chaque vague verte restée sans RECETTE HÉBERGÉE : une recette jouée en local ne la remplace
+ *     pas. Une recette hébergée est un `constat` d'objet `recette_hebergee`, ou un déploiement (`action_externe`) ou un verdict de forge-tests, de smoke ou de MEP
+ *     dont le champ `environnement` nomme une instance hébergée (hébergé, qualif, recette, distant, préprod) ; un environnement de production ou local ne compte jamais :
+ *     la recette, jamais la production ;
  *   · AGENT BLOQUÉ — les fiches d'exécution (`forge/fiches-agents.jsonl` ; au pilot `todo/observabilite/fiches-agents.jsonl`) d'une course de plus de
  *     90 minutes ou d'une fin autre que `fini`, et, dans les fichiers d'avancement nommés par `--avancement`, chaque silence de plus de 15 minutes
  *     qu'aucune commande longue annoncée (`fin_attendue`) ni compaction ne couvre (les seuils de `oracles/lib-suivi-agents.mjs`).
@@ -28,7 +32,8 @@
  *   Exit : 0 aucun goulot et rien à appliquer ; 1 au moins un goulot ou une décision à appliquer ; 2 usage, ou aucune trace lisible (rien n'est jugé).
  *
  * NON JUGÉ (dit, non tu) : une attente que rien n'écrit (une question posée en prose sans D-N réservée, une recette jouée sans verdict consigné) ; la
- * durée d'une recette elle-même (aucune trace commune ne la porte) ; un agent dont ni la fiche ni l'avancement ne sont lus ; la justesse des seuils,
+ * durée d'une recette elle-même (aucune trace commune ne la porte) ; que la recette hébergée soit la série complète et qu'elle ne soit jouée qu'une fois par
+ * vague (aucune trace commune ne porte ni l'un ni l'autre) ; un déploiement consigné sans `environnement`, qui ne compte pas comme recette hébergée ; un agent dont ni la fiche ni l'avancement ne sont lus ; la justesse des seuils,
  * posés d'après le seul cas de Produit-82 (latence médiane de 216 minutes sur 11 décisions, rapportée par le produit).
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -38,7 +43,7 @@ import {
   DECISION_RETIREE, decisionsRetirees, reversibleDe, jugerApplication, echeanceDe, applicationsDuLedger, decisionsDuRegistrePilot, APPLICATION_PAR_DELAI, REPONSES_DEPUIS,
 } from "../oracles/lib-decisions.mjs";
 
-export const VERSION = "1.0.0";
+export const VERSION = "1.1.0";
 /** Une décision qui attend plus d'une heure est un goulot : le chemin critique d'une vague se compte en heures. */
 export const SEUIL_DECISION_MIN = 60;
 /** Une vague close depuis plus de 30 minutes sans recette est partie trop tard, ou pas partie. */
@@ -51,6 +56,9 @@ const FENETRE_DECISIONS_JOURS = 14;
 const CAUSES_ANORMALES = ["abandonne", "timeout", "erreur"];
 const RECETTE_ORACLE = /forge[-_ ]?tests|smoke|recette|\bmep\b|oracle-mep|deploi|staging/i;
 const ETAPE_RECETTE = /^(tests?|mep)\b/i;
+const ENV_HEBERGE = /h[ée]berg|qualif|recette|distant|pr[ée]-?prod/i;
+const ENV_PRODUCTION = /^\s*prod(uction)?\s*$/i;
+const ENV_LOCAL = /local|poste|localhost/i;
 
 const lireJsonl = (f) => {
   if (!f || !existsSync(f)) return [];
@@ -112,6 +120,22 @@ export function estUneRecette(e) {
   if (e.type === "oracles_verdict") return RECETTE_ORACLE.test(String(e.oracle || "")) || ETAPE_RECETTE.test(String(e.etape || e.etape_norme || ""));
   if (e.type === "etape_open") return ETAPE_RECETTE.test(String(e.etape_norme || e.etape || ""));
   if (e.type === "constat") return e.objet !== "revue_goulots" && /deploi|recette/i.test(String(e.objet || ""));
+  if (e.type === "action_externe") return /deploi/i.test(String(e.geste || ""));
+  return false;
+}
+
+/**
+ * Une entrée de ledger qui prouve qu'une recette a été lancée sur une instance HÉBERGÉE (D-277 (a), R-68 point 6) : un `constat` d'objet `recette_hebergee`, ou un
+ * déploiement (`action_externe`) ou un verdict de recette (`oracles_verdict` de forge-tests, smoke ou MEP) dont l'`environnement` nomme une instance hébergée.
+ * Un environnement de production ou local ne compte jamais : la recette, jamais la production.
+ */
+export function estUneRecetteHebergee(e) {
+  if (!e || typeof e !== "object") return false;
+  const env = String(e.environnement || "");
+  if (ENV_PRODUCTION.test(env) || ENV_LOCAL.test(env)) return false;
+  if (e.type === "constat") return e.objet === "recette_hebergee";
+  if (!ENV_HEBERGE.test(env)) return false;
+  if (e.type === "oracles_verdict") return RECETTE_ORACLE.test(String(e.oracle || ""));
   if (e.type === "action_externe") return /deploi/i.test(String(e.geste || ""));
   return false;
 }
@@ -193,17 +217,29 @@ export function revue({ racine, moment = "vague", vague = null, depuis = null, a
   else {
     const fins = entrees.filter((e) => estUneFinDeVague(e) && Number.isFinite(t(e.ts)) && t(e.ts) >= debut).sort((a, b) => t(a.ts) - t(b.ts));
     const recettes = entrees.filter((e) => estUneRecette(e) && Number.isFinite(t(e.ts))).map((e) => t(e.ts));
+    const hebergees = entrees.filter((e) => estUneRecetteHebergee(e) && Number.isFinite(t(e.ts))).map((e) => t(e.ts));
     if (!fins.length) nonJuge.push("recette lancée tard : aucune vague close dans la fenêtre (ni revue de vague consignée, ni etape_close de development)");
+    else nonJuge.push("recette hébergée : qu'elle soit la série complète, jouée une fois par vague (D-277), aucune trace commune ne le dit ; un déploiement consigné sans `environnement` ne compte pas comme recette hébergée");
     let precedente = debut;
     fins.forEach((f, k) => {
       const tf = t(f.ts);
       const suite = recettes.filter((x) => x > tf).sort((a, b) => a - b)[0];
-      vagues.push({ vague: k + 1, close: f.ts, duree_min: minutes(tf - precedente), recette_apres_min: suite ? minutes(suite - tf) : null });
+      const suiteH = hebergees.filter((x) => x > tf).sort((a, b) => a - b)[0];
+      vagues.push({ vague: k + 1, close: f.ts, duree_min: minutes(tf - precedente), recette_apres_min: suite ? minutes(suite - tf) : null, recette_hebergee_apres_min: suiteH ? minutes(suiteH - tf) : null });
       precedente = tf;
       const attente = suite ? minutes(suite - tf) : minutes(maintenant - tf);
       if (attente > SEUIL_RECETTE_MIN) goulots.push({ famille: "recette", objet: `vague ${k + 1}`, etat: suite ? "recette tardive" : "sans recette", attente_min: attente, seuil_min: SEUIL_RECETTE_MIN,
         constat: suite ? `la vague ${k + 1}, close à ${heure(f.ts)}, n'est partie en recette que ${attente} min plus tard` : `la vague ${k + 1}, close à ${heure(f.ts)}, n'est pas partie en recette depuis ${attente} min`,
-        remede: "lancer la recette de la vague dès qu'elle est verte, sans attendre la dernière vague (TF-2998) ; le déploiement suit les règles de l'étape MEP" });
+        remede: "lancer la recette hébergée de la vague dès qu'elle est verte, sans attendre la dernière vague, série complète une fois par vague (D-277, TF-2998) ; elle suit l'étape MEP et son GO, jamais la production" });
+      // Une recette jouée en local ne remplace pas la recette hébergée : la vague a une recette, mais aucune sur l'instance hébergée (D-277 (a), R-68 point 6).
+      // Une vague sans aucune recette est déjà nommée ci-dessus : un seul goulot dit les deux manques.
+      if (suite) {
+        const attenteH = suiteH ? minutes(suiteH - tf) : minutes(maintenant - tf);
+        const commande = `python forge/ledger.py constat --objet recette_hebergee --vague ${k + 1} --etat lancee --environnement qualif`;
+        if (attenteH > SEUIL_RECETTE_MIN) goulots.push({ famille: "recette", objet: `vague ${k + 1}`, etat: suiteH ? "recette hébergée tardive" : "sans recette hébergée", attente_min: attenteH, seuil_min: SEUIL_RECETTE_MIN, commande,
+          constat: suiteH ? `la vague ${k + 1}, close à ${heure(f.ts)}, n'est partie en recette hébergée que ${attenteH} min plus tard` : `la vague ${k + 1}, close à ${heure(f.ts)}, n'est pas partie en recette hébergée depuis ${attenteH} min (une recette locale a eu lieu)`,
+          remede: `lancer la recette hébergée de la vague, série complète une fois, sous le GO de l'étape MEP (D-277), puis la consigner (${commande}) ; jamais la production` });
+      }
     });
   }
 
@@ -245,7 +281,7 @@ function rapport(o) {
   const l = [`Revue des goulots — ${o.moment}${o.vague ? ` ${o.vague}` : ""} — ${o.verdict} (${o.source}, depuis le ${new Date(o.depuis).toLocaleDateString("fr-FR")} à ${heure(o.depuis)})`];
   const d = o.mesures.decisions;
   l.push(`Décisions : ${d.tranchees} tranchée(s), latence médiane ${d.latence_mediane_min ?? "—"} min, max ${d.latence_max_min ?? "—"} min ; ${d.ouvertes} ouverte(s) ; ${d.appliquees_par_delai} appliquée(s) par délai.`);
-  if (o.mesures.vagues.length) l.push(`Vagues : ${o.mesures.vagues.map((v) => `${v.vague} close à ${heure(v.close)} (${v.duree_min} min, recette ${v.recette_apres_min === null ? "non lancée" : `après ${v.recette_apres_min} min`})`).join(" ; ")}.`);
+  if (o.mesures.vagues.length) l.push(`Vagues : ${o.mesures.vagues.map((v) => `${v.vague} close à ${heure(v.close)} (${v.duree_min} min, recette ${v.recette_apres_min === null ? "non lancée" : `après ${v.recette_apres_min} min`}, hébergée ${v.recette_hebergee_apres_min === null ? "non lancée" : `après ${v.recette_hebergee_apres_min} min`})`).join(" ; ")}.`);
   l.push(`Agents : ${o.mesures.agents.fiches} fiche(s), ${o.mesures.agents.avancements} fichier(s) d'avancement lus.`);
   if (o.goulots.length) { l.push("", `Goulots (${o.goulots.length}) :`); for (const g of o.goulots) l.push(`- [${g.famille}] ${g.constat}. Remède : ${g.remede}.`); }
   else l.push("", "Aucun goulot au-dessus des seuils.");
