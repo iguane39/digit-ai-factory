@@ -18,6 +18,14 @@
  *       d'un run, et le prochain lot de retours le compile (`python forge/ledger.py --hors-run` le liste).
  *       TF-2704 : la sortie porte aussi `decisions_voisines_tranchees` — les décisions DÉJÀ RÉPONDUES dont le libellé ressemble à la question réservée, avec leur réponse — et `a_relire` : une option qu'une
  *       réponse a retirée ne se repropose pas, sauf motif écrit. Rien n'est refusé : ni le registre ni le ledger ne consignent l'option retirée.
+ *   R-68 (D-270 (a) du 06/12/2026, TF-2998) — UNE DÉCISION RÉVERSIBLE SE DÉCLARE À SA RÉSERVATION, ET SA RECOMMANDATION S'APPLIQUE APRÈS SON DÉLAI SANS RÉPONSE :
+ *   node scripts/reserver-decision.mjs --question "…" --reversible <délai> --recommandation <lettre> --retour-arriere "<comment la défaire>" --motifs <motifs R-58>
+ *       inscrit la déclaration sur l'entrée de réservation (`reversible` au registre du pilot, `reversibles` sur la `question_humain` d'un produit). Refus (exit 2,
+ *       rien n'est inscrit) : délai illisible ou de moins de 30 min, recommandation qui n'est pas une lettre, retour arrière absent ou « impossible », motif hors
+ *       de R-58, et tout motif `depense`, `publication` ou `irreversible` : ces décisions ne s'appliquent jamais d'office.
+ *   node scripts/reserver-decision.mjs --appliquer D-N     (pilot) le délai échu sans réponse, inscrit `application_par_delai` au registre avec l'option déclarée.
+ *       Refus (exit 1) : décision non déclarée réversible, déjà répondue ou appliquée, délai non échu. Chez un produit, l'application s'écrit au ledger par
+ *       `python forge/ledger.py constat --objet application_par_delai --decision D-N --option <lettre>` (`scripts/revue-goulots.mjs` donne la commande).
  *   node scripts/reserver-decision.mjs --prochain          lecture seule : le prochain numéro libre, sans rien inscrire.
  *   node scripts/reserver-decision.mjs --verifier          lecture seule : les numéros pris deux fois pour des questions différentes.
  *   node scripts/reserver-decision.mjs --reformuler D-N --question "<la question réécrite ?>"   (pilot) la MÊME décision, reposée avec un libellé réécrit : elle garde son numéro.
@@ -49,7 +57,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   REGISTRE_PILOT, lireRegistrePilot, reserverAuPilot, reformulerAuPilot, reserverChezProduit, estAuPilot, numerosDuLedger, doublonsDuRegistre,
-  lireRegistreCommun, prochainChezProduit, numerosDeLOrigine, decisionsVoisinesTranchees,
+  lireRegistreCommun, prochainChezProduit, numerosDeLOrigine, decisionsVoisinesTranchees, controlerReversible, appliquerAuPilot, APPLICATION_PAR_DELAI,
 } from "../oracles/lib-decisions.mjs";
 import { produitDe } from "../oracles/hook-restitution.mjs";
 
@@ -58,7 +66,7 @@ const valeur = (nom) => { const i = args.indexOf(nom); return i >= 0 && i + 1 < 
 const sortie = (o, code) => { console.log(JSON.stringify(o)); process.exit(code); };
 
 if (!args.length || args.includes("--aide") || args.includes("--help"))
-  sortie({ outil: "reserver-decision", usage: "node scripts/reserver-decision.mjs --question \"<la question ?>\" [--produit <dossier>] [--depuis <N>] | --prochain | --verifier" }, 2);
+  sortie({ outil: "reserver-decision", usage: "node scripts/reserver-decision.mjs --question \"<la question ?>\" [--produit <dossier>] [--depuis <N>] [--reversible <délai> --recommandation <lettre> --retour-arriere \"<…>\" --motifs <motifs R-58>] | --appliquer D-N | --prochain | --verifier" }, 2);
 
 const cwd = process.cwd();
 const registrePilot = valeur("--registre-pilot") || REGISTRE_PILOT;
@@ -107,6 +115,20 @@ try {
     const reg = lireRegistrePilot(registrePilot);
     sortie({ outil: "reserver-decision --prochain", cible: "pilot", prochain: "D-" + (Math.max(reg.max, plancher) + 1), registre: reg.fichier, existe: reg.existe, ecrit: false }, 0);
   }
+  // R-68 (D-270 (a)) : la recommandation d'une décision réversible s'applique d'elle-même, son délai échu sans réponse.
+  if (valeur("--appliquer")) {
+    if (produit) sortie({ outil: "reserver-decision --appliquer", verdict: "ERREUR", message: `chez un produit, l'application s'écrit au ledger : python forge/ledger.py constat --objet ${APPLICATION_PAR_DELAI} --decision ${valeur("--appliquer")} --option <lettre déclarée> ; node <pilot>/scripts/revue-goulots.mjs . donne la commande exacte` }, 2);
+    const a = appliquerAuPilot({ n: valeur("--appliquer"), fichier: registrePilot });
+    if (!a.appliquee) sortie({ outil: "reserver-decision --appliquer", verdict: "FAIL", message: a.motif }, 1);
+    sortie({ outil: "reserver-decision --appliquer", verdict: "PASS", applique: a.id, option: a.option, delai_min: a.delai_min, registre: a.registre,
+      a_faire: `exécuter l'option (${a.option}) de ${a.id} dans le tour et la rendre au bloc 4 pour information ; si le porteur répond autrement, sa réponse prime : défaire par le retour arrière déclaré (« ${a.retour_arriere} »)` }, 0);
+  }
+  let reversible = null;
+  if (valeur("--reversible") !== null || args.includes("--reversible")) {
+    const c = controlerReversible({ delai: valeur("--reversible"), recommandation: valeur("--recommandation"), retourArriere: valeur("--retour-arriere"), motifs: valeur("--motifs") });
+    if (!c.ok) sortie({ outil: "reserver-decision", verdict: "ERREUR", message: `déclaration de réversibilité refusée, rien n'est inscrit : ${c.raison}` }, 2);
+    reversible = c.reversible;
+  }
   const question = valeur("--question");
   if (valeur("--reformuler")) {
     if (produit) sortie({ outil: "reserver-decision", verdict: "ERREUR", message: "--reformuler ne vaut qu'au pilot : chez un produit le contrôle compare le sens au seul registre commun du poste (TF-1911), et un numéro qu'il juge pris pour une autre question se remplace par un numéro réservé (--question)" }, 2);
@@ -117,14 +139,15 @@ try {
   }
   if (!question) sortie({ outil: "reserver-decision", verdict: "ERREUR", message: "--question \"<la question posée ?>\" est exigée" }, 2);
   const r = produit
-    ? reserverChezProduit({ produit, question, plancher, etape, ...(sansFetch ? { fetch: false } : {}) })
-    : reserverAuPilot({ question, fichier: registrePilot, plancher });
+    ? reserverChezProduit({ produit, question, plancher, etape, reversible, ...(sansFetch ? { fetch: false } : {}) })
+    : reserverAuPilot({ question, fichier: registrePilot, plancher, reversible });
   // TF-2704 : les décisions déjà tranchées du même objet se relisent avant d'écrire les options ; une option qu'une réponse a retirée ne se repropose pas sans motif écrit.
   etape("décisions voisines déjà tranchées (lecture du ledger)");
   const voisines = decisionsVoisinesTranchees({ question: r.question, produit, registre: registrePilot }).filter((v) => v.id !== r.id);
   sortie({ outil: "reserver-decision", verdict: "PASS", reserve: r.id, n: r.n, cible: produit ? "produit" : "pilot", question: r.question, registre: r.registre, ecrit_par: r.ecrit_par,
     ...(produit ? { registre_commun: r.registre_commun, origine: r.origine, ...avertissementRetard(r.origine), ...(r.registre_commun_indisponible ? { registre_commun_indisponible: r.registre_commun_indisponible } : {}) } : {}),
     ...(voisines.length ? { decisions_voisines_tranchees: voisines, a_relire: `relire ${voisines.map((v) => v.id).join(", ")} AVANT d'écrire les options : une option qu'une de ces réponses a retirée ne se repropose pas, sauf motif écrit (TF-2704 : D-227 reproposait une clé d'API que D-73 (a) avait retirée)` } : {}),
+    ...(reversible ? { reversible, sans_reponse: `sans réponse ${reversible.delai_min} min après la pose, (${reversible.recommandation}) s'applique d'elle-même (R-68) : la ligne « Sans réponse » de la décision le dit` } : {}),
     a_faire: `afficher « > **${r.id} — ${r.question}** » tel quel (le libellé réservé est celui qu'on affiche)` }, 0);
 } catch (e) {
   sortie({ outil: "reserver-decision", verdict: "FAIL", message: e.message }, 1);

@@ -428,6 +428,46 @@ try {
     att(pilote.status === 0 && pilote.stderr === "", `13 : au pilot, rien ne doit s'écrire sur stderr, obtenu « ${pilote.stderr.slice(0, 160)} »`);
   }
   att(empreinte(REGISTRE_PILOT) === empreintePilot, "9 : le registre du pilot a été modifié par la recette (elle ne doit jamais l'écrire)");
+
+  // ---- 10. R-68 (D-270 (a) du 06/12/2026, TF-2998) : la déclaration de réversibilité à la réservation, et l'application après le délai
+  {
+    const RA = "rétablir l'ancienne règle par un commit qui annule le premier";
+    const DECL = (delai, motifs = "doctrine") => ["--reversible", delai, "--recommandation", "a", "--retour-arriere", RA, "--motifs", motifs];
+    const regR = nouveauRegistre("registre-r68.jsonl");
+    const r = lancer(["--question", "Garde-t-on la règle de nommage des lots proposée ?", ...DECL("4h"), "--registre-pilot", regR]);
+    const derniere = lignes(regR).at(-1);
+    att(r.code === 0 && r.o?.reversible?.delai_min === 240 && derniere?.reversible?.recommandation === "a" && /s'applique d'elle-même/.test(r.o?.sans_reponse || ""),
+      `10a : la réservation déclarée réversible doit inscrire la déclaration au registre, obtenu ${r.code} ${JSON.stringify(r.o || r.brut).slice(0, 260)}`);
+    const avantR = empreinte(regR);
+    for (const [cas, args] of [["10b publication", DECL("4h", "publication")], ["10c dépense", DECL("4h", "doctrine,depense")], ["10d délai de 10 min", DECL("10min")],
+      ["10e retour impossible", ["--reversible", "4h", "--recommandation", "a", "--retour-arriere", "Impossible, la donnée est supprimée", "--motifs", "doctrine"]]]) {
+      const x = lancer(["--question", "Garde-t-on la seconde règle de nommage proposée ?", ...args, "--registre-pilot", regR]);
+      att(x.code === 2 && /refusée/.test(x.o?.message || ""), `${cas} : la déclaration doit être refusée (exit 2), obtenu ${x.code} ${JSON.stringify(x.o || x.brut).slice(0, 200)}`);
+    }
+    att(empreinte(regR) === avantR, "10b-e : une déclaration refusée ne doit rien inscrire au registre");
+    const tot = lancer(["--appliquer", r.o?.reserve || "D-34", "--registre-pilot", regR]);
+    att(tot.code === 1 && /non échu/.test(tot.o?.message || "") && empreinte(regR) === avantR, `10f : une application avant l'échéance doit être refusée sans rien inscrire, obtenu ${tot.code} ${JSON.stringify(tot.o).slice(0, 200)}`);
+    const regE = join(base, "registre-r68-echu.jsonl");
+    const pose = new Date(Date.now() - 2 * 3600000).toISOString();
+    writeFileSync(regE, [{ type: "decision", n: 50, question: "Garde-t-on le gabarit de lot proposé hier ?", date: pose.slice(0, 10), ts: pose, origine: "reservation",
+      reversible: { delai_min: 60, recommandation: "b", retour_arriere: RA, motifs: ["arbitrage"] } },
+    { type: "decision", n: 51, question: "Supprime-t-on la base de recette inutilisée ?", date: pose.slice(0, 10), ts: pose, origine: "reservation" }].map((e) => JSON.stringify(e)).join("\n") + "\n", "utf8");
+    const ok = lancer(["--appliquer", "D-50", "--registre-pilot", regE]);
+    att(ok.code === 0 && ok.o?.applique === "D-50" && ok.o?.option === "b" && lignes(regE).at(-1)?.type === "application_par_delai" && /retour arrière/.test(ok.o?.a_faire || ""),
+      `10g : D-50, délai de 60 min échu depuis une heure, doit recevoir son application (option b), obtenu ${ok.code} ${JSON.stringify(ok.o || ok.brut).slice(0, 260)}`);
+    const non = lancer(["--appliquer", "D-51", "--registre-pilot", regE]);
+    att(non.code === 1 && /pas été déclarée réversible/.test(non.o?.message || ""), `10h : une décision non déclarée réversible ne doit jamais s'appliquer d'office, obtenu ${non.code} ${JSON.stringify(non.o).slice(0, 200)}`);
+    for (const sorte of sortes) {
+      const d = produit(sorte);
+      const p = lancer(["--question", "Garde-t-on la règle de nommage des lots proposée ?", ...DECL("90min", "arbitrage"), "--produit", d]);
+      const q = lignes(join(d, "forge", "ledger.jsonl")).find((x) => x.type === "question_humain");
+      att(p.code === 0 && q?.reversibles?.["D-1"]?.delai_min === 90 && q?.reversibles?.["D-1"]?.recommandation === "a",
+        `10i (${sorte}) : la question_humain du produit doit porter la déclaration sous son numéro, obtenu ${p.code} ${JSON.stringify(q || p.brut).slice(0, 240)}`);
+      const pa = lancer(["--appliquer", "D-1", "--produit", d]);
+      att(pa.code === 2 && /constat --objet application_par_delai/.test(pa.o?.message || ""), `10j (${sorte}) : chez un produit, --appliquer doit renvoyer à l'écriture au ledger, obtenu ${pa.code} ${JSON.stringify(pa.o).slice(0, 200)}`);
+    }
+  }
+  att(empreinte(REGISTRE_PILOT) === empreintePilot, "10 : le registre du pilot a été modifié par la recette (elle ne doit jamais l'écrire)");
 } catch (e) { echecs.push(`harnais : ${String(e).slice(0, 240)}`); }
 finally { try { rmSync(base, { recursive: true, force: true }); } catch { /* toléré */ } }
 
