@@ -439,7 +439,7 @@ try {
     att(r.code === 0 && r.o?.reversible?.delai_min === 240 && derniere?.reversible?.recommandation === "a" && /s'applique d'elle-même/.test(r.o?.sans_reponse || ""),
       `10a : la réservation déclarée réversible doit inscrire la déclaration au registre, obtenu ${r.code} ${JSON.stringify(r.o || r.brut).slice(0, 260)}`);
     const avantR = empreinte(regR);
-    for (const [cas, args] of [["10b publication", DECL("4h", "publication")], ["10c dépense", DECL("4h", "doctrine,depense")], ["10d délai de 10 min", DECL("10min")],
+    for (const [cas, args] of [["10b publication", DECL("4h", "publication")], ["10c dépense", DECL("4h", "doctrine,depense")], ["10c bis produit autonome", DECL("4h", "produit")], ["10d délai de 10 min", DECL("10min")],
       ["10e retour impossible", ["--reversible", "4h", "--recommandation", "a", "--retour-arriere", "Impossible, la donnée est supprimée", "--motifs", "doctrine"]]]) {
       const x = lancer(["--question", "Garde-t-on la seconde règle de nommage proposée ?", ...args, "--registre-pilot", regR]);
       att(x.code === 2 && /refusée/.test(x.o?.message || ""), `${cas} : la déclaration doit être refusée (exit 2), obtenu ${x.code} ${JSON.stringify(x.o || x.brut).slice(0, 200)}`);

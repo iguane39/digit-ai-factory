@@ -22,7 +22,7 @@
  *   node scripts/reserver-decision.mjs --question "…" --reversible <délai> --recommandation <lettre> --retour-arriere "<comment la défaire>" --motifs <motifs R-58>
  *       inscrit la déclaration sur l'entrée de réservation (`reversible` au registre du pilot, `reversibles` sur la `question_humain` d'un produit). Refus (exit 2,
  *       rien n'est inscrit) : délai illisible ou de moins de 30 min, recommandation qui n'est pas une lettre, retour arrière absent ou « impossible », motif hors
- *       de R-58, et tout motif `depense`, `publication` ou `irreversible` : ces décisions ne s'appliquent jamais d'office.
+ *       de R-58, et tout motif `depense`, `publication`, `irreversible` ou `produit` : ces décisions ne s'appliquent jamais d'office.
  *   node scripts/reserver-decision.mjs --appliquer D-N     (pilot) le délai échu sans réponse, inscrit `application_par_delai` au registre avec l'option déclarée.
  *       Refus (exit 1) : décision non déclarée réversible, déjà répondue ou appliquée, délai non échu. Chez un produit, l'application s'écrit au ledger par
  *       `python forge/ledger.py constat --objet application_par_delai --decision D-N --option <lettre>` (`scripts/revue-goulots.mjs` donne la commande).

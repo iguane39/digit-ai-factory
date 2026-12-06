@@ -142,7 +142,7 @@ veut(lettresDeReponse("oui, fais-le", 48).length === 0 && lettresDeReponse("il y
   veut(ok.ok && ok.reversible.delai_min === 240 && ok.reversible.recommandation === "a" && ok.reversible.motifs.join() === "doctrine", `G1 vert : une déclaration complète est acceptée (${JSON.stringify(ok)})`);
   veut(lireDelai("90min") === 90 && lireDelai("4 h") === 240 && lireDelai("1j") === 1440 && lireDelai("240") === 240 && Number.isNaN(lireDelai("bientôt")), "G2 : les délais 90min, 4 h, 1j, 240 se lisent en minutes, « bientôt » est illisible");
   veut(!controlerReversible({ delai: "10min", recommandation: "a", retourArriere: RA, motifs: "doctrine" }).ok, "G3 rouge : un délai de 10 min (sous le plancher de 30) est refusé");
-  for (const m of ["depense", "publication", "irreversible", "doctrine, depense"])
+  for (const m of ["depense", "publication", "irreversible", "produit", "doctrine, depense"])
     veut(!controlerReversible({ delai: "4h", recommandation: "a", retourArriere: RA, motifs: m }).ok, `G4 rouge : le motif « ${m} » exclut toute application d'office`);
   veut(!controlerReversible({ delai: "4h", recommandation: "a", retourArriere: "Impossible : la base est purgée", motifs: "doctrine" }).ok, "G5 rouge : un retour arrière « Impossible » n'est pas une décision réversible");
   veut(!controlerReversible({ delai: "4h", recommandation: "a", retourArriere: RA }).ok && !controlerReversible({ delai: "4h", recommandation: "a", retourArriere: RA, motifs: "confort" }).ok,

@@ -193,6 +193,54 @@ du même dossier — **versionné** (C1 tranché le 13/08, TF-0150 ; l'ancien li
 versionné » est caduc), et, tenu ouvert par une application, il attend un tour pendant que la
 nouvelle version sort (alinéa de la règle 7, TF-1503) ; le code, lui, n'est jamais daté — git est son seul magasin.
 
+## 1 bis. Revue des goulots — à l'ouverture, à chaque vague, à la clôture (R-68, D-270 (a) du 06/12/2026)
+
+**Le fait** (rapporté par Produit-82, RT-102 et RT-106, non remesuré ici). Le 01/12/2026, un run de 9 h 40
+n'avait rien en recette : la vague 1, verte à 14:46, attendait la dernière vague. 1 h 05 de chemin critique
+avaient attendu des décisions réversibles, et 7 goulots n'ont été trouvés qu'à la main, après une question du
+porteur. Aucune étape ne mesurait où le temps d'un run se perd.
+
+**Quand.** Une revue à l'ouverture, après le `run_open`. Une à la fin de chaque vague : une vague est un lot de
+travaux lancés ensemble dans une étape (agents, commits), close quand sa vérification est verte. Une à la
+clôture, avant `run_close` (étape 7). Un run sans vagues fait ses deux revues d'ouverture et de clôture. Tout
+type de run la joue : complet, version, mandat, conseil, ao, reseau.
+
+**Comment.** Depuis la racine du produit :
+`node <pilot>\scripts\revue-goulots.mjs . --moment ouverture|vague|cloture [--avancement <avancement.jsonl>]…`.
+L'outil ne lit que des traces déjà écrites. Ce sont le ledger (décisions posées et répondues, étapes closes,
+verdicts), les fiches d'exécution des agents (`forge\fiches-agents.jsonl`) et les fichiers d'avancement
+nommés. Il rend ALERTE (exit 1) et nomme chaque goulot avec son remède, ou PASS (exit 0). Il rend SKIP (exit 2)
+quand aucune trace n'est lisible, ce qui ne vaut pas PASS. Trois familles de goulots :
+- **attente d'une décision** : une décision tranchée après plus de 60 minutes, une décision ouverte depuis
+  plus de 60 minutes, une décision réversible dont le délai est échu, à appliquer (R-68, point 3) ;
+- **recette lancée tard** : une vague close sans recette depuis plus de 30 minutes (forge-tests, smoke,
+  déploiement ou MEP consignés) ;
+- **agent bloqué** : une course de plus de 90 minutes, une fin autre que `fini`, un silence d'avancement de
+  plus de 15 minutes sans commande longue annoncée.
+
+**Ce que la session en fait, dans le tour.** Elle écrit au ledger l'entrée que l'outil donne à sa ligne
+« Consigner » (`python forge/ledger.py constat --objet revue_goulots --moment … --verdict …`). Cette entrée
+marque la fin de la vague, et la revue suivante la lit. Elle applique les décisions réversibles échues, avec
+la commande que l'outil donne pour chacune (R-68, point 3). Elle lance la recette de la vague close sans
+attendre la dernière vague ; un déploiement sur un service hébergé suit l'étape MEP et ses GO (R-38). Elle
+relance un agent bloqué sur ses restants. La restitution du tour rend la revue au bloc 4 : verdict, goulots,
+remèdes ; un goulot sans remède dans le tour va au bloc 8. Au pilot, une campagne à vagues joue la même revue
+sur le registre des décisions (`node scripts\revue-goulots.mjs . --moment vague`) et la cite au bloc 4 : le
+pilot n'a pas de ledger de run.
+
+**Une décision réversible se déclare à sa réservation.** C'est le cas quand « Pourquoi vous » ne porte ni
+dépense, ni publication, ni geste irréversible, ni écriture chez un produit autonome, et que l'option
+recommandée a un retour arrière. La réservation
+porte alors son délai, sa recommandation et son retour arrière :
+`node <pilot>\scripts\reserver-decision.mjs --question "<la question ?>" --reversible 2h --recommandation a
+--retour-arriere "<comment la défaire>" --motifs arbitrage`. Sa ligne « Sans réponse » dit l'heure où (a)
+s'appliquera. Sans déclaration, la décision attend sa réponse, et tout ce qui n'en dépend pas continue
+(TF-2999).
+
+*Non jugé* : une attente qu'aucune trace n'écrit, comme une question posée sans D-N réservée ou une recette
+jouée sans verdict consigné, et la durée d'une recette elle-même. Les seuils viennent du seul cas de
+Produit-82 et se remesurent sur les runs suivants.
+
 ## 2. Étape conception (mode dégradé, cf. contrat §5)
 
 Appliquer les **4 verbes** documentés dans `<racine>\digit-ai-forge-conception\skills\` →
@@ -499,6 +547,10 @@ intégralement pendant son run — heuristique de largeurs, repli en cartes, cha
 lecture — alors que **trois livrables de même nature existaient déjà** dans l'écosystème, dont
 un gabarit complet et barré produit par un autre projet le 13/08. Sans canal sortant, le
 quatrième le referait.
+
+**Revue des goulots de clôture (R-68, D-270 (a) du 06/12/2026).** Avant `run_close`, la revue
+`--moment cloture` (section 1 bis) se joue, et son entrée de ledger précède `run_close`. Les décisions
+réversibles échues y sont appliquées, et la synthèse de clôture en cite le verdict.
 
 **Juger l'enclenchement, à titre INFORMATIF (D-18 (a), 26/09/2026 ; TF-1319).** Avant `run_close`,
 jouer `node <pilot>\oracles\oracle-enclenchement.mjs forge\ledger.jsonl` depuis la racine du produit :

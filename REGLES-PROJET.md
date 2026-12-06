@@ -1719,6 +1719,10 @@ que R-55 rendait déjà automatiques, 2 corrections du pilot réversibles et san
    04/11. Non mécanisable : distinguer une consigne d'un avis demande de lire l'échange ; la relecture
    d'intention (`references\RELECTURE-INTENTION.md`) classe déjà en `choix_humain` une décision humaine
    reposée.
+6. **Une décision posée et réversible n'attend pas sans fin** (décision du porteur D-270 (a) du 06/12/2026).
+   Déclarée réversible à sa réservation, sa recommandation s'applique d'elle-même après son délai sans
+   réponse. Dépense, publication, geste irréversible et écriture chez un produit autonome en restent exclus
+   (R-68).
 
 Contrôle exécutable : `todo\revue-hebdo.mjs`, tri par le champ `ressort` (recette `--self-test`, à
 double sens : une proposition hors du ressort humain n'est pas posée, une fiche sans ressort est
@@ -2099,3 +2103,58 @@ engagements d'un document cité au registre : ses lignes font foi. Une promesse 
 fermé d'EN3, et le texte d'un PDF. Le contenu de la revue jouée : la mention « faite le » se lit, la revue ne
 se juge pas. Un document produit par un script n'est jugé qu'à l'écriture suivante, à l'ouverture du produit
 et dans la revue de sa séance.
+
+## AW. R-68 — tout run revoit ses goulots, et la recommandation d'une décision réversible s'applique d'elle-même après son délai sans réponse (D-270 (a), 06/12/2026, TF-2998, TF-3002)
+
+Le fait, rapporté par Produit-82 (lots du 01/12/2026, RT-102 et RT-106, non remesuré au pilot). Le 01/12/2026,
+la vague 1 d'un run, verte et commitée à 14:46, n'était pas partie en recette à 19:48 : le déploiement attendait
+la dernière vague. 1 h 05 de chemin critique avaient attendu des décisions réversibles, et 7 goulots n'ont été
+trouvés qu'à la main, après une question du porteur. Décision du porteur D-270, mot pour mot : « La revue des
+goulots devient-elle une étape de tout run, et une recommandation sur une décision réversible s'applique-t-elle
+d'elle-même après un délai sans réponse ? » ; réponse « 270a », option (a) « Les deux : revue des goulots à
+chaque vague, à l'ouverture et à la clôture ; recommandation appliquée après le délai sur une décision
+réversible ».
+
+**R-68.**
+1. **La revue des goulots est une étape de tout run**, quel que soit son type (complet, version, mandat,
+   conseil, ao, reseau). Elle se joue à l'ouverture, à la fin de chaque vague et à la clôture, avant `run_close`.
+   Elle mesure où le temps se perd sur les traces déjà écrites : l'attente d'une décision, la recette lancée
+   tard, l'agent bloqué. Depuis la racine du produit : `node <pilot>\scripts\revue-goulots.mjs . --moment
+   ouverture|vague|cloture`. La session écrit au ledger l'entrée que l'outil donne (`constat`, objet
+   `revue_goulots`) et traite chaque goulot dans le tour, ou le rend au bloc 8. Mode opératoire :
+   `references\ETAPES-RUN.md`, section 1 bis.
+2. **Une décision se déclare réversible à sa réservation, avec son délai.** La commande est
+   `node <pilot>\scripts\reserver-decision.mjs --question "<la question ?>" --reversible <délai> --recommandation <lettre> --retour-arriere "<comment la défaire>" --motifs <motifs>`,
+   les motifs étant ceux de « Pourquoi vous » (R-58). Le délai est de 30 minutes au moins. La déclaration
+   vit sur l'entrée de réservation : au registre du pilot, au ledger du produit. La décision affichée le dit à sa
+   ligne « Sans réponse » : l'option qui s'appliquera et l'heure de son échéance (`gabarits\RESTITUTION.md`).
+3. **Le délai échu sans réponse, la session applique la recommandation.** Elle exécute l'option dans le tour où
+   elle constate l'échéance : à la revue des goulots, ou au premier tour qui suit. Elle la consigne, au pilot par
+   `node scripts\reserver-decision.mjs --appliquer D-N` (entrée `application_par_delai` du registre), chez un produit par
+   `python forge/ledger.py constat --objet application_par_delai --decision D-N --option <lettre>`. Elle la rend
+   au bloc 4, pour information, avec son retour arrière, et ne la repose plus au bloc 3. Une réponse donnée dans
+   la conversation et non consignée se consigne d'abord : elle prime, et rien ne s'applique.
+4. **Rien ne s'applique jamais d'office hors de cette règle.** Une décision dont « Pourquoi vous » porte
+   `depense`, `publication`, `irreversible` ou `produit` ne se déclare pas réversible : R-68 ne lève ni R-38,
+   ni R-29, ni la règle des produits autonomes (R-58, point 4). Celle dont l'option recommandée n'a pas de
+   retour arrière ne se déclare pas non plus : la déclaration est refusée. Une application hors règle ne sort pas la décision
+   des décisions sans réponse, qui reste reposée (S93). Sont hors règle : une décision non déclarée, une
+   application avant l'échéance, une autre option que la recommandation, une application après une réponse.
+5. **La réponse du porteur prime toujours** (R-58, point 4). Une réponse postérieure à l'application se
+   consigne comme toute réponse. Si elle choisit une autre option, la session défait l'option appliquée par
+   son retour arrière déclaré, puis applique la réponse.
+
+Contrôles exécutables. `scripts\revue-goulots.mjs` mesure les trois familles de goulots et donne les
+commandes d'application et de consignation ; sa recette `scripts\revue-goulots.test.mjs` rejoue le run du
+01/12/2026 en rouge et le même run remédié en vert, et joue le remède par `gabarits\ledger.py`. La déclaration,
+l'application et la sortie des décisions sans réponse vivent dans `oracles\lib-decisions.mjs` (recette
+`oracles\lib-decisions.test.mjs`, section G), lu par S93 d'`oracles\oracle-synthese.mjs`, par le relevé
+d'ouverture et par le contrôle RÉAFFICHAGE du hook de fin de tour. Le CLI est `scripts\reserver-decision.mjs`,
+recette `scripts\reserver-decision.test.mjs`, section 10. Aucun type de ledger n'est ajouté : la recette de
+forge-agents exige que `ledger.mjs` et `gabarits\ledger.py` gardent le même vocabulaire, d'où `constat`.
+
+Non jugé. Qu'une décision déclarée réversible le soit vraiment : seuls ses motifs et son retour arrière se
+lisent. Que l'option appliquée ait été exécutée : seule sa consignation se lit. Une attente qu'aucune trace
+n'écrit, comme une question posée sans D-N réservée ou une recette jouée sans verdict consigné. Les seuils de la
+revue (60 minutes pour une décision, 30 pour une recette, 90 de course et 15 de silence pour un agent) viennent
+du seul cas de Produit-82 et se remesurent sur les runs suivants.

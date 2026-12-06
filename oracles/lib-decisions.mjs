@@ -244,9 +244,10 @@ export function decisionsPiloteSansReponse({ fichier = REGISTRE_PILOT, maintenan
 export const APPLICATION_PAR_DELAI = "application_par_delai";
 /** Le plus court délai déclarable : en deçà, le porteur n'a pas eu le temps de répondre. */
 export const DELAI_PLANCHER_MIN = 30;
-/** Les six motifs de R-58, et les trois qui excluent toute application d'office : dépense, publication, geste irréversible. */
+/** Les six motifs de R-58, et les quatre qui excluent toute application d'office : dépense, publication, geste irréversible, et l'écriture chez un
+ *  produit autonome, parce que R-58 (point 4) ne lève pas la règle des produits autonomes et que R-68, qui la prolonge, ne le peut pas davantage. */
 export const MOTIFS_R58 = Object.freeze(["depense", "publication", "irreversible", "doctrine", "arbitrage", "produit"]);
-export const MOTIFS_EXCLUS = Object.freeze(["depense", "publication", "irreversible"]);
+export const MOTIFS_EXCLUS = Object.freeze(["depense", "publication", "irreversible", "produit"]);
 
 /** Un délai écrit « 90min », « 90 min », « 4h », « 1j » ou en minutes nues (« 240 ») ; rend des minutes entières, NaN s'il est illisible. */
 export function lireDelai(texte) {
@@ -272,7 +273,7 @@ export function controlerReversible({ delai, recommandation, retourArriere, moti
   const inconnus = liste.filter((x) => !MOTIFS_R58.includes(x));
   if (inconnus.length) return { ok: false, raison: `motif(s) hors de R-58 : ${inconnus.join(", ")} (attendus : ${MOTIFS_R58.join(", ")})` };
   const exclus = liste.filter((x) => MOTIFS_EXCLUS.includes(x));
-  if (exclus.length) return { ok: false, raison: `motif ${exclus.join(", ")} : une décision qui engage une dépense, une publication ou un geste irréversible ne s'applique jamais d'office (R-68)` };
+  if (exclus.length) return { ok: false, raison: `motif ${exclus.join(", ")} : une décision qui engage une dépense, une publication, un geste irréversible ou une écriture chez un produit autonome ne s'applique jamais d'office (R-68)` };
   return { ok: true, reversible: { delai_min, recommandation: reco, retour_arriere: ra, motifs: liste } };
 }
 
