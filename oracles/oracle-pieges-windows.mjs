@@ -14,13 +14,18 @@
  *       `spawn*`, `execa` (JS) ou `subprocess.*` (Python) SANS coque : ENOENT pour `railway`, EINVAL pour `railway.cmd` (Node
  *       refuse un `.cmd` sans coque). Remède : `{ shell: process.platform === "win32" }` (arguments fixes, jamais une saisie).
  *   W2  un `.ps1` écrit sans BOM : PowerShell 5.1 le lit en ANSI (« café » sort « cafÃ© »). Deux formes : un script qui ÉCRIT un
- *       `.ps1` sans `\uFEFF` ni `utf-8-sig` (W2a), et un `.ps1` versionné dont les octets sont hors ASCII sans BOM (W2b).
+ *       `.ps1` sans `\uFEFF` ni `utf-8-sig` (W2a), et un `.ps1` versionné dont le code (hors commentaires) porte un octet hors ASCII sans BOM (W2b).
  *       Remède : écrire `"\uFEFF" + texte` (Python : `encoding="utf-8-sig"`).
  *   W3  `tar` : un `tar` suivi d'un chemin `C:\…` ou `C:/…` sans `--force-local` (le tar de Git, GNU, lit `C:` comme un hôte : « Cannot
  *       connect to C: », W3a), ou un `tar` NU lancé par `execFile*`/`spawn*` dans un fichier qui ne nomme ni `System32`,
  *       ni `SystemRoot`, ni `tar.exe`, ni `--force-local` (selon le PATH, c'est celui de Git, W3b). Remède : nommer
  *       `join(process.env.SystemRoot, "System32", "tar.exe")` (bsdtar lit `C:/…` ; il refuse `--force-local`), ou garder le tar
- *       de Git avec `--force-local` et des barres obliques dans les deux chemins.
+ *       de Git avec `--force-local` et des barres obliques dans les deux chemins. W3 ne vise qu'un `tar` qui NOMME une archive (`-f`,
+ *       `-xzf`, `--file`) : un `tar -x` qui lit l'entrée standard, ou une archive en chemin relatif, n'a pas d'hôte à confondre.
+ *
+ * MESURÉ LE 06/12/2026 sur 8 dépôts du parc (1 130 scripts lus) : 4 constats, tous vrais et hors du périmètre de ce lot (2 `spawn('npx')`
+ * sans coque, 2 `.ps1` à chaînes accentuées sans BOM, chez forge-agents) ; trois faux positifs vus au premier essai (appel cité dans un
+ * commentaire, `tar -x` sur entrée standard, archive relative) sont devenus des cas verts. L'oracle ne se juge pas lui-même.
  *
  * EXEMPTION. Un commentaire `piege-windows-ok : <motif>` sur la ligne de l'appel (ou la précédente) l'écarte ; l'exemption est
  * COMPTÉE et NOMMÉE au rapport, jamais silencieuse.
@@ -43,6 +48,7 @@ import { fileURLToPath } from "node:url";
 import { execFileSync, spawnSync } from "node:child_process";
 
 export const VERSION = "1.0.0";
+const SOI = resolve(fileURLToPath(import.meta.url));
 const IGNORES = new Set(["node_modules", ".git", ".venv", "venv", "dist", "build", "output", "old", "__pycache__", "coverage"]);
 const EXT_JS = new Set([".mjs", ".js", ".cjs", ".ts", ".mts", ".cts"]);
 const EXT_SOURCES = new Set([...EXT_JS, ".py", ".sh", ".bash", ".ps1", ".psm1", ".cmd", ".bat"]);
@@ -84,7 +90,7 @@ export function premierArgument(args) {
     if (quote) { if (c === "\\") { i++; continue; } if (c === quote) quote = null; continue; }
     if (c === '"' || c === "'" || c === "`") { quote = c; continue; }
     if (c === "(" || c === "[" || c === "{") prof++;
-    else if (c === ")" || c === "]" || c === "}") prof--;
+    else if (c === ")" || c === "]" || c === "}") { prof--; if (prof < 0) return args.slice(0, i); }
     else if (c === "," && prof === 0) return args.slice(0, i);
   }
   return args;
@@ -111,6 +117,24 @@ const APPELS_PY = /\bsubprocess\.(run|call|check_call|check_output|Popen)\s*\(/g
 const ECRITURES_JS = /\b(writeFileSync|writeFile|appendFileSync|appendFile)\s*\(/g;
 const MARQUE_BOM = /\\u\{?feff|\\xef\\xbb\\xbf|0xfeff|utf-?8-?sig|utf8bom|\bbom\b/i;
 const LECTEUR_TAR_DE_GIT = /System32|SystemRoot|windir|tar\.exe|--force-local/i;
+/** Un indicateur de tar qui nomme une archive : `-f`, `-xzf`, `-cf`, `--file`. */
+const NOMME_ARCHIVE = /(?:^|[\s"'`,[])-[A-Za-z]*f[A-Za-z]*(?=[\s"'`,\]=]|$)|--file\b/;
+
+/** L'archive nommée par `-f` est-elle un chemin RELATIF écrit (« a.tgz », join("..", "a.tar")) ? Le remède des bancs du parc : sans lecteur `C:`, tar n'a pas d'hôte à confondre. */
+function archiveRelative(args) {
+  const mf = NOMME_ARCHIVE.exec(args);
+  if (!mf) return false;
+  const suite = args.slice(mf.index + mf[0].length).replace(/^["'`]?\s*,\s*/, "");
+  const arg = premierArgument(suite).trim();
+  return /^(["'`])(?![A-Za-z]:|[\\/])[^"'`$]*\1$/.test(arg) || /^join\(\s*(["'`])\.\.?\1/.test(arg);
+}
+
+/** L'index est-il dans un commentaire de ligne (`//`, `*`, `/*` ; Python : `#`) ? */
+function enCommentaire(texte, index, python) {
+  const debut = texte.lastIndexOf("\n", index - 1) + 1;
+  const avant = texte.slice(debut, index);
+  return python ? /(^|\s)#/.test(avant) : /^\s*(?:\*|\/\*)|(^|\s)\/\//.test(avant);
+}
 
 /** Juge un texte de source : rend les constats { regle, ou (ligne), message, exemption? }. Pur : aucune lecture. */
 export function jugerTexte(texte, nomFichier) {
@@ -129,6 +153,7 @@ export function jugerTexte(texte, nomFichier) {
     motif.lastIndex = 0;
     let m;
     while ((m = motif.exec(texte))) {
+      if (enCommentaire(texte, m.index, estPy)) continue;   // un appel cité dans un commentaire n'est pas joué (mesuré sur le parc : oracle-serveur-de-banc.mjs)
       const args = argumentsDe(texte, m.index + m[0].length - 1);
       const lit = litteralInitial(args);
       if (lit === null) continue;
@@ -140,10 +165,11 @@ export function jugerTexte(texte, nomFichier) {
         dire("W1", m.index, `\`${m[1]}("${lit}")\` sans coque : sous Windows, ${/\.(cmd|bat)$/.test(nu) ? "un `.cmd` sans coque rend EINVAL (Node le refuse)" : "le CLI est un raccourci `.cmd` que Node ne trouve pas sans coque (ENOENT)"}. Remède : ${estJs ? "`{ shell: process.platform === \"win32\" }` en dernier argument" : "`shell=True` (arguments fixes)"}, arguments fixes, jamais une saisie`);
       }
       // W3a (appel) : tar d'un chemin C: sans --force-local ; W3b : tar nu dans un fichier qui ne nomme pas celui du système
-      if (sansExe === "tar" && lit === "tar") {
+      // Seul un tar qui NOMME une archive (`-f`, `-xzf`, `--file`) est exposé : `tar -x -C <dossier>` qui lit son entrée standard n'a pas d'hôte à confondre (mesuré sur le parc : porte-ledger-pilot-publie.mjs).
+      if (sansExe === "tar" && lit === "tar" && NOMME_ARCHIVE.test(args)) {
         if (/[A-Za-z]:[\\/]/.test(args) && !/--force-local/.test(args)) {
           dire("W3a", m.index, `\`tar\` nu avec un chemin \`C:\\…\` sans \`--force-local\` : le tar de Git lit \`C:\` comme un hôte distant (« Cannot connect to C: »). Remède : \`%SystemRoot%\\System32\\tar.exe\`, ou \`--force-local\` et des barres obliques`);
-        } else if (!LECTEUR_TAR_DE_GIT.test(texte)) {
+        } else if (!LECTEUR_TAR_DE_GIT.test(texte) && !archiveRelative(args)) {
           dire("W3b", m.index, "`tar` nu : selon le PATH c'est le tar de Git, qui lit `C:\\…` comme un hôte distant. Remède : nommer `join(process.env.SystemRoot, \"System32\", \"tar.exe\")` (bsdtar lit `C:/…`) quand la plateforme est Windows");
         }
       }
@@ -180,7 +206,7 @@ export function jugerTexte(texte, nomFichier) {
       const m = TAR_COQUE.exec(l);
       if (m) {
         const apres = l.slice(m.index + m[0].length - 1);
-        if (LECTEUR.test(apres) && !/--force-local/.test(l) && !/System32|SystemRoot|tar\.exe/i.test(l.slice(0, m.index + 1))) {
+        if (NOMME_ARCHIVE.test(l.slice(m.index)) && LECTEUR.test(apres) && !/--force-local/.test(l) && !/System32|SystemRoot|tar\.exe/i.test(l.slice(0, m.index + 1))) {
           dire("W3a", offset + m.index, "`tar … C:\\…` sans `--force-local` : le tar de Git lit `C:` comme un hôte distant (« Cannot connect to C: »). Remède : `%SystemRoot%\\System32\\tar.exe`, ou `--force-local` et des barres obliques");
         }
       }
@@ -194,9 +220,15 @@ export function jugerTexte(texte, nomFichier) {
 export function jugerOctetsPs1(buf) {
   if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) return null;
   if (buf.length >= 2 && ((buf[0] === 0xff && buf[1] === 0xfe) || (buf[0] === 0xfe && buf[1] === 0xff))) return null;
-  for (let i = 0; i < buf.length; i++) if (buf[i] > 0x7f) {
-    const l = buf.subarray(0, i).toString("latin1").split("\n").length;
-    return { regle: "W2b", ligne: l, message: "`.ps1` non ASCII sans BOM : PowerShell 5.1 le lit en ANSI (« café » sort « cafÃ© »). Remède : l'enregistrer en UTF-8 avec BOM (EF BB BF en tête)" };
+  // Un accent dans un commentaire (`# …`, `<# … #>`) est lu de travers sans conséquence : seuls le code et ses chaînes cassent.
+  let bloc = false;
+  const lignes = buf.toString("utf8").split("\n");
+  for (let i = 0; i < lignes.length; i++) {
+    const l = lignes[i], t = l.trim();
+    if (bloc) { if (t.includes("#>")) bloc = false; continue; }
+    if (t.startsWith("<#")) { if (!t.includes("#>")) bloc = true; continue; }
+    if (t.startsWith("#")) continue;
+    if (/[^\x00-\x7f]/.test(l)) return { regle: "W2b", ligne: i + 1, message: "`.ps1` non ASCII sans BOM : PowerShell 5.1 le lit en ANSI (« café » sort « cafÃ© »). Remède : l'enregistrer en UTF-8 avec BOM (EF BB BF en tête)" };
   }
   return null;
 }
@@ -214,7 +246,8 @@ export function fichiersDe(chemins) {
         if (e.isDirectory() && IGNORES.has(e.name)) continue;
         visiter(join(p, e.name));
       }
-    } else if (EXT_SOURCES.has(extname(p).toLowerCase())) sortie.push(p);
+    // L'oracle ne se juge pas lui-même : ses fixtures citent les trois pièges, c'est leur raison d'être.
+    } else if (EXT_SOURCES.has(extname(p).toLowerCase()) && resolve(p).toLowerCase() !== SOI.toLowerCase()) sortie.push(p);
   };
   chemins.forEach(visiter);
   return sortie;
@@ -316,6 +349,8 @@ function autoTest() {
   att("W1 vert — Python shell=True", !a('subprocess.run(["railway", "up"], shell=True)', "d.py").includes("W1"));
   att("W1 vert — un CLI donné par une variable n'est pas jugé (déclaré)", a("execFileSync(CLI, [\"up\"]);").length === 0);
   att("W1 exemption — piege-windows-ok : l'appel est écarté, compté", jugerTexte('// piege-windows-ok : script réservé à Linux\nexecFileSync("npm", ["ci"]);', "x.mjs").every((c) => c.exemption));
+  // Mesuré le 06/12/2026 sur le parc (oracle-serveur-de-banc.mjs) : un appel CITÉ dans un commentaire n'est pas joué.
+  att("W1 vert — un appel cité dans un commentaire de ligne ou de bloc", a("// la commande se lit comme au clavier (spawn('npx', ['wrangler']))\n/**\n * execFileSync(\"railway\", [\"up\"])\n */").length === 0);
   att("W1 sans objet — un .sh qui lance railway n'est pas jugé en W1 (la coque le résout)", !a("railway up", "d.sh").includes("W1"));
 
   // W2a
@@ -331,6 +366,9 @@ function autoTest() {
   att("W2b rouge — un .ps1 non ASCII sans BOM", jugerOctetsPs1(avecAccent)?.regle === "W2b");
   att("W2b vert — le même .ps1 avec BOM (EF BB BF)", jugerOctetsPs1(Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), avecAccent])) === null);
   att("W2b vert — un .ps1 ASCII sans BOM : rien à relire de travers", jugerOctetsPs1(Buffer.from("Write-Output 'ok'\r\n")) === null);
+  // Mesuré le 06/12/2026 sur le parc (ocr-windows.ps1) : un accent dans un commentaire n'est pas un défaut, un accent dans une chaîne l'est toujours.
+  att("W2b vert — des accents seulement dans des commentaires (`# …` et `<# … #>`) sans BOM", jugerOctetsPs1(Buffer.from("param($x)\r\n# moteur livré avec Windows\r\n<#\r\n  écrit pour le poste\r\n#>\r\nWrite-Output 'ok'\r\n")) === null);
+  att("W2b rouge — l'accent d'une chaîne après un commentaire accentué : accusé à SA ligne (3)", jugerOctetsPs1(Buffer.from("param($x)\r\n# livré\r\nWrite-Output 'café'\r\n"))?.ligne === 3);
   att("W2b vert — un .ps1 en UTF-16 avec sa marque (FF FE)", jugerOctetsPs1(Buffer.from([0xff, 0xfe, 0x41, 0x00])) === null);
 
   // W3
@@ -341,6 +379,9 @@ function autoTest() {
   att("W3a vert — des chemins relatifs", a("tar -xzf archive.tgz -C dossier", "d.sh").length === 0);
   att("W3a vert — la ligne du gabarit COMMANDES.md : le tar du système par son chemin", a('execFileSync(join(process.env.SystemRoot, "System32", "tar.exe"), ["-xzf", archive, "-C", dossier]);').length === 0);
   att("W3a vert — le tar du système nommé par un chemin C:", a('execFileSync("C:\\\\Windows\\\\System32\\\\tar.exe", ["-xzf", "C:/d/a.tgz"]);').length === 0);
+  // Mesuré le 06/12/2026 sur le parc (porte-ledger-pilot-publie.mjs) : un tar qui lit son entrée standard ne nomme aucune archive, donc aucun hôte à confondre.
+  att("W3b vert — spawnSync(\"tar\", [\"-x\", \"-C\", dest], { input }) : entrée standard, aucune archive nommée", a('spawnSync("tar", ["-x", "-C", dest], { input: archive });').length === 0);
+  att("W3b vert — le remède des bancs du parc : l'archive en chemin RELATIF (join(\"..\", \"a.tar\") avec cwd)", a('spawnSync("tar", ["-xf", join("..", "a.tar")], { cwd: x });').length === 0 && a('execFileSync("tar", ["-xzf", "archive.tgz"]);').length === 0);
   att("W3b rouge — execFileSync(\"tar\", [\"-xzf\", archive]) nu, sans nom du tar du système", a('execFileSync("tar", ["-xzf", archive, "-C", dossier]);').includes("W3b"));
   att("W3b vert — le même appel dans un fichier qui choisit tar.exe du système", !a('const TAR = process.platform === "win32" ? join(process.env.SystemRoot, "System32", "tar.exe") : "tar";\nexecFileSync("tar", ["-xzf", a]);').includes("W3b"));
   att("W3b vert — le tar nu d'un script Python Linux exempté", jugerTexte('# piege-windows-ok : conteneur Linux\nsubprocess.run(["tar", "-xzf", a])', "d.py").every((c) => c.exemption));
@@ -369,6 +410,7 @@ function autoTest() {
     att("balayage — un dossier sans script rend SKIP, jamais un PASS creux", juger([join(tmp, "vert", "inexistant")]).verdict === "SKIP");
     const r1 = juger([join(tmp, "rouge", "deploy.mjs")]);
     att("balayage — un fichier nommé seul se juge", r1.verdict === "FAIL" && r1.lus === 1);
+    att("balayage — l'oracle ne se juge pas lui-même (le dossier des oracles ne le compte pas)", !fichiersDe([dirname(SOI)]).some((f) => resolve(f).toLowerCase() === SOI.toLowerCase()));
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 
   console.log(`\noracle-pieges-windows : ${pass} PASS, ${echecs.length} FAIL`);
