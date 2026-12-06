@@ -217,7 +217,10 @@ préexistent à ta campagne et ne concernent pas tes items : ils appartiennent p
 à une session vivante — les lister au rapport, ne pas les committer ni les nettoyer.
 
 **Environnement.** Aucun appel à une API tierce payante (seuls les modèles Claude via le
-harnais sont licites). Aucun `.env` lu, copié ou déplacé. Windows : écrire les fichiers
+harnais sont licites). Aucun `.env` lu, copié ou déplacé. Une tâche qui a besoin d'un jeton rangé dans un `.env`
+(API d'un hébergeur, CLI, banc réel) n'est pas rendue à l'humain : `node <pilot>\scripts\avec-env.mjs <fichier> --cles NOM -- <commande>`
+ou `node <pilot>\scripts\env-session.mjs --executer NOM -- <commande>` passe la valeur au seul processus lancé et la masque dans sa sortie
+(TF-3020, `references\FICHIERS-ENV.md`). Windows : écrire les fichiers
 via les outils du harnais (pas de heredoc shell pour du contenu accentué ; depuis TF-2828,
 05/12/2026, `oracles\hook-gardes-commande.mjs` le refuse chez un agent, exit 2, message de commit
 excepté), `PYTHONUTF8=1` pour tout script Python qui imprime.

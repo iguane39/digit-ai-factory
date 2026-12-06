@@ -42,7 +42,8 @@
  * TF-1926, décision D-48 (a) du 19/10/2026).
  * EC-14 concision d'un écrit destiné à un tiers (en-tête `destinataire:` autre que « humain », ou type de nom courriel,
  * courrier, lettre, fiche) : paragraphe de 3 phrases et 60 mots au plus, phrase de 25 mots au plus, aucune énumération de
- * plus de 3 éléments en prose. EC-15 langue : la langue dominante du texte est la langue attendue (`--langue`, sinon l'en-tête
+ * plus de 3 éléments en prose. Un texte de site déclaré `contenu: site` (TF-2812) est jugé de même, quel que soit son
+ * `destinataire:`, avec en plus EC-14-section : 150 mots au plus par section (`ecrit_a_un_tiers.contenu_site`). EC-15 langue : la langue dominante du texte est la langue attendue (`--langue`, sinon l'en-tête
  * `langue:`, sinon « fr »). Les deux rendent le statut A_REJOUER, jamais FAIL : le verdict reste PASS, la sortie porte
  * `a_rejouer` (passages, consigne, passe n sur 3) et la session productrice réécrit puis rejoue, 3 passes au plus (TF-1960,
  * D-78 (c) amendée du 26/10/2026 ; references\ECRITURE.md, « La boucle de réécriture »).
@@ -377,6 +378,8 @@ function objetDuNom(nomFichier) {
  */
 export function ecritATiers(texte, nomFichier, conf, cheminRelatif = "") {
   const interne = new Set((conf?.destinataires_internes || ["humain"]).map(replierMots));
+  // TF-2812 : un texte de site se déclare `contenu: site`. Son lecteur est le visiteur de la page, quoi que dise un `destinataire:` hérité d'un en-tête de travail.
+  if (replierMots(enTete(texte).contenu || "") === "site") return { concerne: true, site: true, raison: "en-tête « contenu: site »" };
   const dest = enTete(texte).destinataire;
   if (dest) {
     // Le PREMIER MOT décide : « humain (commanditaire du conseil) » est un humain de la maison, comme « humain ».
@@ -461,14 +464,31 @@ export function elementsEnumeres(phrase, conf) {
   return Math.max(meilleur, courant);
 }
 
+/** Le budget de mots d'une section de texte de site : la donnée (`ecrit_a_un_tiers.contenu_site.section_mots_max`), 150 à défaut. */
+export const budgetSection = (conf) => Number(conf?.contenu_site?.section_mots_max ?? 150);
+
 /** Le jugement de concision (EC-14) : les passages à réécrire, par sorte. */
-function passagesDeConcision(horsCode, proseLignes, conf) {
+function passagesDeConcision(horsCode, proseLignes, conf, site = false) {
   const maxPh = Number(conf.paragraphe_phrases_max ?? 3);
   const maxMotsP = Number(conf.paragraphe_mots_max ?? 60);
   const maxMotsPh = Number(conf.phrase_mots_max ?? 25);
   const maxElem = Number(conf.enumeration_elements_max ?? 3);
-  const sortie = { paragraphe: [], phrase: [], enumeration: [] };
+  const sortie = { paragraphe: [], phrase: [], enumeration: [], section: [] };
   const extrait70 = (t) => t.replace(/\s+/g, " ").trim().slice(0, 70);
+  if (site) {
+    // TF-2812 : le budget de mots d'une section de texte de site. Une section court d'un titre au suivant, tous niveaux ; les tableaux, citations et filets ne comptent pas.
+    const maxSection = budgetSection(conf);
+    let titre = "(avant le premier titre)", ligne = 1, mots = 0;
+    const clore = () => { if (mots > maxSection) sortie.section.push({ ligne, titre: extrait70(titre), mots }); mots = 0; };
+    for (let i = 0; i < horsCode.length; i++) {
+      const l = horsCode[i];
+      const t = /^\s*#{1,6}\s+(.*)$/.exec(l);
+      if (t) { clore(); titre = t[1]; ligne = i + 1; continue; }
+      if (!l.trim() || /^\s*(?:\||>)/.test(l) || /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(l)) continue;
+      mots += compterMots(proseLignes[i]);
+    }
+    clore();
+  }
   for (const b of blocsDeProse(horsCode, proseLignes)) {
     const ph = phrases(b.prose);
     const mots = compterMots(b.prose);
@@ -1336,7 +1356,7 @@ export function juger(texte, options = {}) {
       } else {
         const maxPh = Number(tiers.paragraphe_phrases_max ?? 3), maxMotsP = Number(tiers.paragraphe_mots_max ?? 60);
         const maxMotsPh = Number(tiers.phrase_mots_max ?? 25), maxElem = Number(tiers.enumeration_elements_max ?? 3);
-        const p = passagesDeConcision(horsCode, proseLignes, tiers);
+        const p = passagesDeConcision(horsCode, proseLignes, tiers, dest.site === true);
         const sortes = [
           ["EC-14-paragraphe", p.paragraphe, `paragraphe(s) de plus de ${maxPh} phrases ou de plus de ${maxMotsP} mots`,
             (x) => `l.${x.ligne} (${x.mots} mots, ${x.phrases} phrases) « ${x.extrait} »`,
@@ -1348,6 +1368,10 @@ export function juger(texte, options = {}) {
             (x) => `l.${x.ligne} (${x.elements} éléments) « ${x.extrait} »`,
             `garder les ${maxElem} éléments qui comptent pour le lecteur, ou les mettre en liste à puces (E-11)`, `aucune énumération de plus de ${maxElem} éléments en prose`],
         ];
+        // TF-2812 : un texte de site (`contenu: site`) a de plus un budget de mots par section ; un autre écrit à un tiers n'en a pas.
+        if (dest.site) sortes.push(["EC-14-section", p.section, `section(s) de plus de ${budgetSection(tiers)} mots`,
+          (x) => `l.${x.ligne} « ${x.titre} » (${x.mots} mots)`,
+          "garder ce qui sert le visiteur d'abord ; le reste a sa propre page ou disparaît", `aucune section de plus de ${budgetSection(tiers)} mots`]);
         for (const [regle, liste, quoi, montrer, remede, rien] of sortes) {
           if (!liste.length) { pousser(regle, "PASS", `${rien} (écrit à un tiers : ${dest.raison})`); continue; }
           findings.push({ regle, statut: "A_REJOUER", ligne: liste[0].ligne, passages: liste,
@@ -1425,7 +1449,9 @@ export function juger(texte, options = {}) {
       consigne: "Réécris chaque passage listé, dans la langue du destinataire : "
         + `un paragraphe de ${bornes.paragraphe_phrases_max ?? 3} phrases et ${bornes.paragraphe_mots_max ?? 60} mots au plus, `
         + `une phrase de ${bornes.phrase_mots_max ?? 25} mots au plus, une énumération de ${bornes.enumeration_elements_max ?? 3} éléments au plus en prose `
-        + "(au-delà, ne garde que ceux qui comptent pour le lecteur, ou une liste à puces). Garde les faits, coupe le reste. "
+        + "(au-delà, ne garde que ceux qui comptent pour le lecteur, ou une liste à puces). "
+        + (enRejeu.some((f) => f.regle === "EC-14-section") ? `Une section de texte de site : ${budgetSection(bornes)} mots au plus. ` : "")
+        + "Garde les faits, coupe le reste. "
         + (derniere
           ? `C'est la passe ${passe} sur ${passesMax} : si des écarts restent après cette réécriture, remets le texte avec les écarts restants nommés, sans rejouer une quatrième fois.`
           : `Puis rejoue : node oracles\\oracle-ecriture.mjs <ce fichier> --passe ${passe + 1} (ajoute \`--langue <code>\` si le destinataire n'est pas francophone). ${passesMax} passes au plus ; au-delà, remets le texte avec les écarts restants nommés.`),
@@ -2220,6 +2246,45 @@ function selfTest() {
   const c14c = jouer("FICHE-CONCEPTION.md", COURRIEL_ROUGE);
   verifie(trouve(c14c, "EC-14")?.statut === "SKIP" && /fiche conception/.test(trouve(c14c, "EC-14")?.message || ""),
     `EC-14 : une fiche de conception (document de travail) est jugée comme un écrit à un tiers : ${JSON.stringify(trouve(c14c, "EC-14"))}`);
+  // TF-2812 (retour du 14/11/2026, 06/12/2026) : un texte de site se déclare `contenu: site` ; EC-14 le juge comme un écrit à un tiers, avec un budget de mots
+  // PAR SECTION (donnée : ecrit_a_un_tiers.contenu_site.section_mots_max, 150). Le rouge est une section de plus de 150 mots faite de paragraphes courts (aucune
+  // autre sorte d'EC-14 ne la voit) ; le vert dit les MÊMES paragraphes sous deux titres (le remède se joue). Aucun de ces cas ne met le verdict en FAIL.
+  const SITE_PARAS = [
+    "Le visiteur arrive sur la page avec une question précise. Il lit d'abord le titre et le premier paragraphe. Chaque section répond à une seule question.",
+    "La première offre s'adresse aux petites équipes qui démarrent. Elle coûte moins cher et se met en place en 24 heures. Le support répond par courriel sous 2 jours.",
+    "La seconde offre convient aux équipes déjà organisées. Elle ajoute un suivi mensuel et des rapports détaillés. Un conseiller reste joignable au téléphone.",
+    "Les clients nous demandent souvent comment migrer leurs données. Nous reprenons les fichiers existants sans interruption de service. La reprise prend en général 3 jours ouvrés.",
+    "Nous n'achetons aucune donnée et ne revendons rien à des tiers. Les comptes restent chez le client et peuvent être exportés à tout moment. La suppression est immédiate sur simple demande.",
+    "Pour démarrer, il suffit de réserver un échange de 30 minutes. Nous préparons une proposition chiffrée dans la semaine suivante. Vous décidez ensuite sans engagement de votre côté.",
+  ];
+  const SITE_ENTETE = "---\ncontenu: site\n---\n\n";
+  const SITE_ROUGE = SITE_ENTETE + "# La page\n\n## Les offres\n\n" + SITE_PARAS.join("\n\n") + "\n";
+  const SITE_VERT = SITE_ENTETE + "# La page\n\n## Les offres\n\n" + SITE_PARAS.slice(0, 3).join("\n\n") + "\n\n## Les données et le démarrage\n\n" + SITE_PARAS.slice(3).join("\n\n") + "\n";
+  const NOM_SITE = "Site - Page offres - 20261206a.md";
+  const siteRouge = jouer(NOM_SITE, SITE_ROUGE);
+  const siteVert = jouer("Site - Page offres v2 - 20261206b.md", SITE_VERT);
+  const sectionRouge = trouve(siteRouge, "EC-14-section");
+  verifie(sectionRouge?.statut === "A_REJOUER" && sectionRouge.passages?.[0]?.mots > 150 && /Les offres/.test(sectionRouge.message || "") && /contenu: site/.test(sectionRouge.message || ""),
+    `EC-14 : une section de plus de 150 mots dans un texte \`contenu: site\` n'est pas rendue A_REJOUER avec son titre et son compte : ${JSON.stringify(sectionRouge)}`);
+  verifie(trouve(siteRouge, "EC-14-paragraphe")?.statut === "PASS" && trouve(siteRouge, "EC-14-phrase")?.statut === "PASS",
+    `EC-14 : les paragraphes courts d'une section trop longue sont accusés — seul le budget de section doit l'être : ${JSON.stringify([trouve(siteRouge, "EC-14-paragraphe"), trouve(siteRouge, "EC-14-phrase")])}`);
+  verifie(/150 mots au plus/.test(siteRouge.j?.a_rejouer?.consigne || "") && siteRouge.j?.a_rejouer?.regles?.includes("EC-14-section"),
+    `EC-14 : la consigne du rejeu ne porte pas le budget de section : ${JSON.stringify(siteRouge.j?.a_rejouer?.consigne)?.slice(0, 200)}`);
+  jamaisFail(siteRouge, "EC-14 (texte de site, section longue)");
+  verifie(trouve(siteVert, "EC-14-section")?.statut === "PASS" && siteVert.j?.a_rejouer === null,
+    `EC-14 : les MÊMES paragraphes sous deux titres ne passent pas — le remède échoue : ${JSON.stringify(trouve(siteVert, "EC-14-section"))}`);
+  jamaisFail(siteVert, "EC-14 (texte de site, deux sections)");
+  const siteSans = jouer("Note de travail - Page offres - 20261206a.md", SITE_ROUGE.replace(SITE_ENTETE, ""));
+  verifie(trouve(siteSans, "EC-14")?.statut === "SKIP" && !trouve(siteSans, "EC-14-section"),
+    `EC-14 : le même texte SANS \`contenu: site\` est jugé comme un texte de site : ${JSON.stringify(trouve(siteSans, "EC-14-section"))}`);
+  const siteHumain = jouer("Note de travail - Page offres - 20261206b.md", "---\ndestinataire: humain\ncontenu: site\n---\n\n" + SITE_ROUGE.replace(SITE_ENTETE, ""));
+  verifie(trouve(siteHumain, "EC-14-section")?.statut === "A_REJOUER",
+    `EC-14 : \`contenu: site\` ne l'emporte pas sur un \`destinataire: humain\` hérité : ${JSON.stringify(trouve(siteHumain, "EC-14"))}`);
+  const siteBlog = jouer("Note de travail - Page offres - 20261206c.md", "---\ncontenu: blog\n---\n\n" + SITE_ROUGE.replace(SITE_ENTETE, ""));
+  verifie(trouve(siteBlog, "EC-14")?.statut === "SKIP" && !trouve(siteBlog, "EC-14-section"),
+    `EC-14 : une autre valeur de \`contenu:\` est prise pour un texte de site : ${JSON.stringify(trouve(siteBlog, "EC-14"))}`);
+  verifie(!trouve(c14r, "EC-14-section") && !trouve(c14v, "EC-14-section"),
+    `EC-14 : un courriel à un tiers (hors texte de site) reçoit un budget de section : ${JSON.stringify(trouve(c14r, "EC-14-section"))}`);
   // TF-2189 (RT-48 de Produit-84, 05/11/2026) : une synthèse en un paragraphe de 5 phrases denses rendait PASS, EC-14 en SKIP « faute d'en-tête ».
   // Par défaut, tout écrit sous output/ est jugé, en-tête `destinataire:` ou non ; un en-tête interne reste l'exception déclarée, hors de output/ rien ne change.
   const SOUS_OUTPUT = (nom) => ["--chemin-relatif", `output/04-plans/${nom}`];
@@ -2408,7 +2473,7 @@ function selfTest() {
   rmSync(dir, { recursive: true, force: true });
   console.log(casse.length
     ? `Self-test ${NOM} : ${casse.length} DEFAUT(S)\n - ${casse.join("\n - ")}`
-    : `Self-test ${NOM} : ${58 + BILAN_14} cas, 0 défaut (${58 + BILAN_14}/${58 + BILAN_14} PASS — EC-19, EC-20 et EC-21 en AVERTISSEMENT (D-230 (b)) : une phrase de 30 mots signalée à sa ligne sans échec, la même coupée en deux PASS, un texte court SKIP ; un paragraphe de 7 phrases signalé, les mêmes en deux paragraphes PASS ; une cellule « Action » qui ouvre sur un article signalée, l'infinitif, l'impératif, la négation, un complément suivi d'une virgule et un code en tête PASS ; sous « Étapes » seul l'élément sans verbe signalé ; sans clé plancher_ste les trois SKIP ; EC-18 en FAIL (TF-2604) : une fiche de 69 lignes dont l'UTF-8 a été relu en Windows-1252 refusée avec son compte et sa première ligne, la MÊME fiche saine PASS, un bloc de code, un code en ligne ou des guillemets français qui citent les séquences PASS, un bloc qui cite ne couvre pas une ligne corrompue hors bloc, chacune des quatre séquences accuse seule ; EC-17 (D-114 (a)) : comparatif sans rubrique AVERT, avec rubrique PASS, sans comparateur PASS ; EC-2 (D-115 (a)) : 15 phrases longues non consécutives AVERT, 14 PASS ; page HTML jugée sur son texte visible (TF-1968) : sept phrases de 40 mots d'affilée refusées par EC-2 à la ligne de la page, les mêmes mots en phrases de 10 mots PASS, <script> et <pre> non comptés, un titre « Ce que » en <h2> refusé par EC-8 à la ligne de la page, source html dite ; EC-8 titre NUMÉROTÉ (TF-2020) : « 7. », « 7) », « 2.1 » et « 3 · » refusés, le même titre qui nomme son contenu PASS, un fichier de la liste d'antériorité admis en le disant, le même texte hors liste ou non numéroté refusé ; EC-8 titre imposé par contrat (TF-1974) : déclaré avec son contrat admis et compté, sans contrat refusé, un autre titre fautif refusé ; EC-16 en AVERTISSEMENT (TF-1977) : « 194 $ par mois, dont 105 $ » signalé, la même en USD et en signe échappé PASS, les « $ » de code non comptés ; EC-14 et EC-15 en A_REJOUER, jamais FAIL (TF-1960, D-78 (c) amendée du 26/10/2026) : ${BILAN_14} cas — un courriel à un tiers dont un paragraphe fait 90 mots est à rejouer avec sa ligne, ses mesures et sa consigne, le MÊME courriel réécrit PASS, une phrase de 29 mots et une énumération de 5 éléments sont à rejouer, les 3 éléments et la liste à puces PASS ; un document de travail à destinataire humain, long, est non concerné (SKIP dit), une fiche de conception aussi, un en-tête destinataire: qui nomme un tiers rend la règle applicable ; un courriel anglais sans --langue est à rejouer, le même avec --langue en ou langue: en PASS, une langue sans liste SKIP dit ; la passe 3 dit de remettre avec les écarts nommés, une passe hors 1-9 rend 2 ; le jugement par défaut sous output/ ne vaut que pour les écrits neufs (TF-2259) — le même texte daté d'avant le seuil est écarté, dit au verdict et déclaré au non_juge, daté du seuil il est à rejouer, un en-tête tiers, un type de nom de tiers ou un nom sans date restent jugés, sans seuil dans la donnée tout est jugé ; EC-13 en AVERTISSEMENT (revue des listes de tournures datée, TF-1926), cas rouge : deux revues dépassées et une date absente nommées, AVERT sans FAIL ; la donnée réelle PASS ; le remède PASS ; le jour dit PASS, le lendemain AVERT ; une date invalide rend 2 ; EC-12 en AVERTISSEMENT (E-11 sur le Markdown, TF-1847), cas rouge : « Comment faire : 1) … 2) … 3) » en ligne, hors restitution, AVERT sans FAIL ; la MÊME information en liste numérotée PASS ; une restitution SKIP, laissée à S80 ; la forme interdite montrée entre guillemets français non comptée ; EC-11 en AVERTISSEMENT, cas rouge : une question de décision qui ne nomme rien, transposée du 16/09/2026, AVERT sans FAIL ; le même texte avec le nom PASS ; une restitution SKIP, laissée à S47 ; une question citée ou rhétorique non comptée (TF-1392) ; rouge FAIL sur ${reglesRouges.size} règles, verte PASS sans FAIL, courte PASS densités non jugées, antériorité SKIP ; EC-7 dans ses TROIS sens — sans lexique SKIP et dit, deux emplois en prose FAIL, le terme retenu PASS avec la citation entre accents graves épargnée (TF-1045) ; EC-9 dans ses TROIS sens (E-14) — des mesures en toutes lettres FAIL, les MÊMES faits en chiffres PASS, et de la prose ordinaire — « un défaut », « un banc neuf », « l'un des deux » — PASS, la frontière étant le déclencheur à DROITE et jamais le mot-nombre seul ; EC-8 dans ses TROIS sens — titre et en-tête de colonne FAIL, la même tournure dans le corps PASS, le tableau d'options imposé par le gabarit PASS, et les 2 ANCIENS libellés désormais FAIL depuis que D-2 (a) a levé leur exemption (TF-1137) ; EC-10 dans ses TROIS sens — une commande de console FAIL quand le lecteur déclaré n'exécute pas, la MÊME commande PASS pour un exploitant, aucun lecteur déclaré SKIP et dit, le bloc qui se RECOPIE jamais compté (TF-1138) ; EC-4-gras dans ses TROIS sens (TF-1488) — un gras d'UN caractère « **0** » ne fait plus glisser l'appariement et les lignes du faux FAIL du 28/09 PASS, les mêmes sans ce gras PASS, et de vrais passages de 12 mots en gras placés après lui FAIL, comptés pour eux-mêmes ; EC-10 pour un lecteur qui EXÉCUTE dans ses DEUX sens (TF-1886) — une session Claude Code, un sous-agent, un agent de campagne PASS, un agent commercial, un agent immobilier et des développeurs assistés par IA restent FAIL)`);
+    : `Self-test ${NOM} : ${58 + BILAN_14} cas, 0 défaut (${58 + BILAN_14}/${58 + BILAN_14} PASS — EC-19, EC-20 et EC-21 en AVERTISSEMENT (D-230 (b)) : une phrase de 30 mots signalée à sa ligne sans échec, la même coupée en deux PASS, un texte court SKIP ; un paragraphe de 7 phrases signalé, les mêmes en deux paragraphes PASS ; une cellule « Action » qui ouvre sur un article signalée, l'infinitif, l'impératif, la négation, un complément suivi d'une virgule et un code en tête PASS ; sous « Étapes » seul l'élément sans verbe signalé ; sans clé plancher_ste les trois SKIP ; EC-18 en FAIL (TF-2604) : une fiche de 69 lignes dont l'UTF-8 a été relu en Windows-1252 refusée avec son compte et sa première ligne, la MÊME fiche saine PASS, un bloc de code, un code en ligne ou des guillemets français qui citent les séquences PASS, un bloc qui cite ne couvre pas une ligne corrompue hors bloc, chacune des quatre séquences accuse seule ; EC-17 (D-114 (a)) : comparatif sans rubrique AVERT, avec rubrique PASS, sans comparateur PASS ; EC-2 (D-115 (a)) : 15 phrases longues non consécutives AVERT, 14 PASS ; page HTML jugée sur son texte visible (TF-1968) : sept phrases de 40 mots d'affilée refusées par EC-2 à la ligne de la page, les mêmes mots en phrases de 10 mots PASS, <script> et <pre> non comptés, un titre « Ce que » en <h2> refusé par EC-8 à la ligne de la page, source html dite ; EC-8 titre NUMÉROTÉ (TF-2020) : « 7. », « 7) », « 2.1 » et « 3 · » refusés, le même titre qui nomme son contenu PASS, un fichier de la liste d'antériorité admis en le disant, le même texte hors liste ou non numéroté refusé ; EC-8 titre imposé par contrat (TF-1974) : déclaré avec son contrat admis et compté, sans contrat refusé, un autre titre fautif refusé ; EC-16 en AVERTISSEMENT (TF-1977) : « 194 $ par mois, dont 105 $ » signalé, la même en USD et en signe échappé PASS, les « $ » de code non comptés ; EC-14 et EC-15 en A_REJOUER, jamais FAIL (TF-1960, D-78 (c) amendée du 26/10/2026) : ${BILAN_14} cas — un courriel à un tiers dont un paragraphe fait 90 mots est à rejouer avec sa ligne, ses mesures et sa consigne, le MÊME courriel réécrit PASS, une phrase de 29 mots et une énumération de 5 éléments sont à rejouer, les 3 éléments et la liste à puces PASS ; un document de travail à destinataire humain, long, est non concerné (SKIP dit), une fiche de conception aussi, un en-tête destinataire: qui nomme un tiers rend la règle applicable ; un texte « contenu: site » est jugé avec un budget de mots par section (TF-2812) — une section de plus de 150 mots est à rejouer avec son titre, les MÊMES paragraphes sous deux titres PASS, sans l'en-tête SKIP, « destinataire: humain » n'y change rien ; un courriel anglais sans --langue est à rejouer, le même avec --langue en ou langue: en PASS, une langue sans liste SKIP dit ; la passe 3 dit de remettre avec les écarts nommés, une passe hors 1-9 rend 2 ; le jugement par défaut sous output/ ne vaut que pour les écrits neufs (TF-2259) — le même texte daté d'avant le seuil est écarté, dit au verdict et déclaré au non_juge, daté du seuil il est à rejouer, un en-tête tiers, un type de nom de tiers ou un nom sans date restent jugés, sans seuil dans la donnée tout est jugé ; EC-13 en AVERTISSEMENT (revue des listes de tournures datée, TF-1926), cas rouge : deux revues dépassées et une date absente nommées, AVERT sans FAIL ; la donnée réelle PASS ; le remède PASS ; le jour dit PASS, le lendemain AVERT ; une date invalide rend 2 ; EC-12 en AVERTISSEMENT (E-11 sur le Markdown, TF-1847), cas rouge : « Comment faire : 1) … 2) … 3) » en ligne, hors restitution, AVERT sans FAIL ; la MÊME information en liste numérotée PASS ; une restitution SKIP, laissée à S80 ; la forme interdite montrée entre guillemets français non comptée ; EC-11 en AVERTISSEMENT, cas rouge : une question de décision qui ne nomme rien, transposée du 16/09/2026, AVERT sans FAIL ; le même texte avec le nom PASS ; une restitution SKIP, laissée à S47 ; une question citée ou rhétorique non comptée (TF-1392) ; rouge FAIL sur ${reglesRouges.size} règles, verte PASS sans FAIL, courte PASS densités non jugées, antériorité SKIP ; EC-7 dans ses TROIS sens — sans lexique SKIP et dit, deux emplois en prose FAIL, le terme retenu PASS avec la citation entre accents graves épargnée (TF-1045) ; EC-9 dans ses TROIS sens (E-14) — des mesures en toutes lettres FAIL, les MÊMES faits en chiffres PASS, et de la prose ordinaire — « un défaut », « un banc neuf », « l'un des deux » — PASS, la frontière étant le déclencheur à DROITE et jamais le mot-nombre seul ; EC-8 dans ses TROIS sens — titre et en-tête de colonne FAIL, la même tournure dans le corps PASS, le tableau d'options imposé par le gabarit PASS, et les 2 ANCIENS libellés désormais FAIL depuis que D-2 (a) a levé leur exemption (TF-1137) ; EC-10 dans ses TROIS sens — une commande de console FAIL quand le lecteur déclaré n'exécute pas, la MÊME commande PASS pour un exploitant, aucun lecteur déclaré SKIP et dit, le bloc qui se RECOPIE jamais compté (TF-1138) ; EC-4-gras dans ses TROIS sens (TF-1488) — un gras d'UN caractère « **0** » ne fait plus glisser l'appariement et les lignes du faux FAIL du 28/09 PASS, les mêmes sans ce gras PASS, et de vrais passages de 12 mots en gras placés après lui FAIL, comptés pour eux-mêmes ; EC-10 pour un lecteur qui EXÉCUTE dans ses DEUX sens (TF-1886) — une session Claude Code, un sous-agent, un agent de campagne PASS, un agent commercial, un agent immobilier et des développeurs assistés par IA restent FAIL)`);
   return casse.length ? 1 : 0;
 }
 

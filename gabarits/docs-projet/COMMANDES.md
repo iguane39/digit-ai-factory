@@ -63,6 +63,9 @@ writeFileSync("verifier-poste.ps1", "\uFEFF" + texte, "utf8");            // un 
 execFileSync(join(process.env.SystemRoot, "System32", "tar.exe"), ["-xzf", archive, "-C", dossier]);   // `tar` seul peut être celui de Git, qui prend `C:\…` pour un hôte distant (« Cannot connect to C: ») ; celui du système lit `C:/…` et refuse --force-local
 ```
 
+Le contrôle qui les refuse (TF-3101) se joue sur les scripts du produit avant chaque commit qui les touche : `node "$FORGE_ROOT/digit-ai-factory/oracles/oracle-pieges-windows.mjs" scripts deploy`
+(exit 1 : un script porte l'un des trois ; une exemption se motive par `piege-windows-ok : <motif>` sur la ligne de l'appel). `--rejouer` mesure les trois pièges sur le poste.
+
 ## Builder
 
 ```bash
