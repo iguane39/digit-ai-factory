@@ -2697,7 +2697,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes(
       : lotJ.applicable ? { verdict: lotJ.verdict, bloquant: lotJ.bloquant, retours: lotJ.retours.map((r) => `${r.horsRun ? "hors-run " : ""}seq ${r.seq}`), via: lotJ.via || null }
         : `sans objet : ${lotJ.motif}`,
     frictions: !frictionsJ ? "non jouée : transcript de la session introuvable (--transcript <chemin.jsonl>)"
-      : frictionsJ.applicable ? { verdict: frictionsJ.verdict, bloquant: frictionsJ.bloquant, relevees: frictionsP.length, retenues: frictionsJ.retenues.map((x) => x.type) }
+      : frictionsJ.applicable ? { verdict: frictionsJ.verdict, bloquant: frictionsJ.bloquant, relevees: frictionsP.length, retenues: frictionsJ.retenues.map((x) => x.type), avertissantes: frictionsJ.avertissantes.map((x) => x.type) }
         : `sans objet : ${frictionsJ.motif}`,
     livre: livrablesP ? (livreJ.applicable ? { verdict: livreJ.verdict, livrables: livreJ.livrables.length, manquants: livreJ.manquants.map(nomDe), sans_chemin: (livreJ.sansChemin || []).map(nomDe) }
       : `sans objet : ${livreJ.motif || "aucun livrable écrit sous output/ dans le tour (hors synthèse, README et sidecars)"}`) : "non jouée : transcript de la session introuvable (--transcript <chemin.jsonl>)",
@@ -2942,7 +2942,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       // TF-2141 — la mesure de la période d'avertissement des FRICTIONS : combien relevées et journalisées, et, chez un produit, le verdict du contrôle.
       ...(frictionsTour.length ? { frictions: { relevees: frictionsTour.length, ecrites: journalFrictions.ecrites,
         ...(journalFrictions.erreur ? { erreur_journal: journalFrictions.erreur } : {}),
-        ...(frictionsC.applicable ? { verdict: frictionsC.verdict, bloquant: frictionsC.bloquant, retenues: frictionsC.retenues.map((x) => x.type) } : {}) } } : {}),
+        ...(frictionsC.applicable ? { verdict: frictionsC.verdict, bloquant: frictionsC.bloquant, retenues: frictionsC.retenues.map((x) => x.type), avertissantes: frictionsC.avertissantes.map((x) => x.type) } : {}) } } : {}),
       // D-131 (a), TF-2056 — la mesure de la période d'avertissement des gains : combien de gains écrits dans le tour, quels chiffres sans sortie à l'appui.
       ...(gainsEcrits.length ? { gains: { ecrits: gainsEcrits.length, chiffres_sans_releve: gainsSans.map((x) => x.chiffre) } } : {}),
       prejuge: !!prejuge,

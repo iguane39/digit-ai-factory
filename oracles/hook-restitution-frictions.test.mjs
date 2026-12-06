@@ -11,7 +11,9 @@
  *   · le contrôle : « rien à remonter » après une friction retenue refusé chez un produit, accepté avec un retour au ledger daté du tour ou
  *     consigné par commande (le remède joué), un retour antérieur qui ne couvre pas, SANS_OBJET au pilot et hors produit ;
  *   · le journal : écrit au pilot et chez un produit, sans doublon d'un passage à l'autre, une écriture ratée qui ne bloque pas ;
- *   · de bout en bout, par le hook de fin de tour et par `--prejuger`, avertissant, et bloquant quand `FORGE_FRICTIONS_BLOQUANTE=1`.
+ *   · de bout en bout, par le hook de fin de tour et par `--prejuger`, avertissant, et bloquant quand `FORGE_FRICTIONS_BLOQUANTE=1` ;
+ *   · D-272 (a), TF-2867 (cas 27 à 32) : au moins deux refus du hook de fin de tour, ou un échec d'oracle suivi d'un `--motif` sur le même oracle, avertissent comme une friction
+ *     retenue et ne refusent jamais, même le blocage armé ; un seul refus Stop, l'échec corrigé sans motif, l'échec d'un autre oracle et la phrase « faux positif » épargnés.
  * Joué par oracles/self-tests.mjs (I2).
  */
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, mkdirSync, existsSync } from "node:fs";
@@ -20,7 +22,7 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { releveFrictions, correctionHumaine, commandeLanceOracle, echecDOracle, journaliserFrictions, cheminFrictions, controlerFrictions, controlerPortee,
-  tourDesFrictions, declareRienARemonter, declareResteAuProduit, declareRienDeNeuf, motifDeResteAuProduit, retourNommeNonEcrit, RAPPEL_FRICTIONS } from "./lib-frictions.mjs";
+  tourDesFrictions, frictionsAvertissantes, declareRienARemonter, declareResteAuProduit, declareRienDeNeuf, motifDeResteAuProduit, retourNommeNonEcrit, RAPPEL_FRICTIONS } from "./lib-frictions.mjs";
 import { analyserTranscript } from "./hook-restitution.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -462,6 +464,100 @@ try {
       humain("<task-notification><task-id>a9</task-id><status>completed</status></task-notification>", "2026-11-04T09:29:00.000Z", { origin: { kind: "task-notification" } }), final(RIEN)]);
     verifier(aFrictions(h.o), `26 : correction, notification, puis « rien à remonter » → attendu FRICTIONS, obtenu ${JSON.stringify(h.o).slice(0, 300)}`);
   }
+
+  // ---- D-272 (a) du 06/12/2026 (TF-2867) : DEUX REFUS DU HOOK DE FIN DE TOUR, OU UN ÉCHEC D'ORACLE SUIVI D'UN MOTIF, SONT UNE FRICTION AVERTISSANTE ------------
+  const ECHEC_ORACLE = "{\"outil\":\"oracle-synthese\",\"verdict\":\"FAIL\",\"findings\":[]}";
+  const echecPrejuger = () => outil("Bash", { command: "node oracles/hook-restitution.mjs --prejuger brouillon.md" }, "Exit code 1\n{\"affichable\":false,\"avertissements\":[\"S48 — …\"]}", { erreur: true });
+  const motiver = (code = "S48") => outil("Bash", { command: `node oracles/hook-restitution.mjs --prejuger brouillon.md --motif ${code}="le refus de l'oracle est faux ici"` }, "{\"affichable\":true}");
+  // 27 — Le relevé marque `motive` l'échec d'oracle que SUIT un motif (la commande qui rejoue le MÊME oracle avec `--motif`). VERTS : l'échec corrigé sans motif, l'échec qu'un motif posé AVANT lui
+  // ne couvre pas, l'échec d'un AUTRE oracle que le motif ne vise pas, et la phrase « faux positif » écrite par la session (6 tours sur 6 la décrivaient sans la déclarer, mesuré au pilot).
+  {
+    const suivi = releveFrictions([humain("juge"), ...echecPrejuger(), ...motiver(), final("Fait.")]);
+    const autreOracle = releveFrictions([humain("juge"), ...outil("Bash", { command: "node oracles/oracle-synthese.mjs a.md" }, ECHEC_ORACLE), ...motiver(), final("Fait.")]);
+    const parTexte = releveFrictions([humain("juge"), ...outil("Bash", { command: "node oracles/oracle-synthese.mjs a.md" }, ECHEC_ORACLE),
+      { type: "assistant", timestamp: "2026-11-04T09:26:00.000Z", message: { role: "assistant", content: [{ type: "text", text: "C'est un faux positif de l'oracle : la section est bien là." }] } }, final("Fait.")]);
+    const corrige = releveFrictions([humain("juge"), ...outil("Bash", { command: "node oracles/oracle-synthese.mjs a.md" }, ECHEC_ORACLE),
+      ...outil("Bash", { command: "node oracles/oracle-synthese.mjs a.md" }, "{\"verdict\":\"PASS\"}"), final("Fait.")]);
+    const avant = releveFrictions([humain("juge"), ...motiver(), ...echecPrejuger(), final("Fait.")]);
+    const sansMotif = releveFrictions([humain("juge"), ...echecPrejuger(), final("Corrigé : la section 3 manquait.")]);
+    verifier(suivi.length === 1 && suivi[0].motive === "--motif" && autreOracle.length === 1 && !autreOracle[0].motive && parTexte.length === 1 && !parTexte[0].motive
+      && corrige.length === 1 && !corrige[0].motive && avant.length === 1 && !avant[0].motive && sansMotif.length === 1 && !sansMotif[0].motive,
+      `27 : un échec de préjugement suivi d'un --motif est marqué motivé ; l'échec d'un autre oracle, la phrase « faux positif », l'échec corrigé, le motif antérieur et l'absence de motif : non, obtenu ${JSON.stringify({ suivi, autreOracle, parTexte, corrige, avant, sansMotif })}`);
+  }
+  // 28 — frictionsAvertissantes : ROUGE deux refus du hook Stop (tous deux rendus), un échec motivé ; VERT un seul refus Stop, un échec sans motif, un refus avant outil (déjà retenu).
+  {
+    const stop = (extrait) => ({ ts: "2026-11-04T09:28:00.000Z", type: "refus_hook", outil: "Stop", extrait });
+    const deux = frictionsAvertissantes([stop("S1"), stop("S2")]);
+    const un = frictionsAvertissantes([stop("S1")]);
+    const motive = frictionsAvertissantes([{ type: "oracle_fail", outil: "Bash", extrait: "x → exit 1", resolu: true, motive: "--motif S48" }]);
+    const nu = frictionsAvertissantes([{ type: "oracle_fail", outil: "Bash", extrait: "x → exit 1", resolu: false }]);
+    const avantOutil = frictionsAvertissantes([{ type: "refus_hook", outil: "Bash", extrait: "REMISAGE REFUSÉ" }, stop("S1")]);
+    verifier(deux.length === 2 && un.length === 0 && motive.length === 1 && nu.length === 0 && avantOutil.length === 0,
+      `28 : 2 refus Stop → 2 retenus ; 1 refus Stop, un échec sans motif, un refus avant outil + 1 Stop → aucun ; un échec motivé → 1, obtenu ${JSON.stringify({ deux: deux.length, un: un.length, motive: motive.length, nu: nu.length, avantOutil: avantOutil.length })}`);
+  }
+  // 29 — controlerFrictions : ROUGE chez un produit, 2 refus Stop + « rien à remonter » + aucun retour → FAIL, avertissement SEUL (jamais bloquant, `avertissement_seul`) ;
+  // VERT : le remède (retour consigné), le lot nommé, 1 refus Stop seul (SANS_OBJET, le cas 13).
+  {
+    const deux = releveFrictions([humain("range"), final("trop court"), ...blocageStop("2026-11-04T09:27:00.000Z"), final("encore court"), ...blocageStop("2026-11-04T09:28:00.000Z"), final(RIEN)]);
+    const c = controlerFrictions({ frictions: deux, texte: RIEN, racine: pC });
+    verifier(deux.filter((f) => f.outil === "Stop").length === 2 && c.verdict === "FAIL" && c.bloquant === false && c.avertissement_seul === true && c.avertissantes.length === 2 && /refus_hook \(Stop\)/.test(c.ecarts[0] || "") && /avertissement seul/.test(c.ecarts[0] || ""),
+      `29 : 2 refus Stop + « rien à remonter » → attendu FAIL avertissement seul citant les refus, obtenu ${JSON.stringify(c)}`);
+    const remede = controlerFrictions({ frictions: deux, texte: RIEN, racine: pC, retourConsigne: true });
+    const lot = controlerFrictions({ frictions: deux, texte: LOT, racine: pC });
+    const un = controlerFrictions({ frictions: deux.slice(0, 1), texte: RIEN, racine: pC });
+    verifier(remede.verdict === "PASS" && lot.verdict === "PASS" && un.verdict === "SANS_OBJET",
+      `29 bis : retour consigné et lot nommé → PASS ; un seul refus Stop → SANS_OBJET, obtenu ${JSON.stringify([remede.verdict, lot.verdict, un.verdict])}`);
+  }
+  // 30 — DE BOUT EN BOUT, le vrai cas : deux refus bloquants du hook de fin de tour puis « rien à remonter » → avertissement FRICTIONS sous la réponse, sans refus, MÊME le blocage armé
+  // (`FORGE_FRICTIONS_BLOQUANTE=1` ne rend jamais ces tours bloquants) ; le journal du produit porte les deux refus ; le remède joué (retour consigné) lève l'avertissement.
+  {
+    const tour = (...fin) => [humain("range le dépôt"), final("Fait."), ...blocageStop("2026-11-04T09:27:00.000Z"), final("Fait, plus long."), ...blocageStop("2026-11-04T09:28:00.000Z"), ...fin];
+    const p = produit();
+    const h = hook(p, tour(final(RIEN)), { session: "t-fr-30" });
+    const arme = hook(produit(), tour(final(RIEN)), { env: { ...ENV_PRODUIT, FORGE_FRICTIONS_BLOQUANTE: "1" } });
+    const remede = hook(produit(), tour(...outil("Bash", { command: "python forge/ledger.py retour --resume \"deux refus du hook de fin de tour\"" }, "seq 12 écrit"), final(RIEN)));
+    const unSeul = hook(produit(), [humain("range le dépôt"), final("Fait."), ...blocageStop(), final(RIEN)]);
+    verifier(h.o?.decision !== "block" && aFrictions(h.o) && /refus_hook \(Stop\) : « /.test(JSON.stringify(h.o)) && lireJournal(join(p, "forge", "frictions.jsonl")).filter((l) => l.outil === "Stop").length === 2,
+      `30 : 2 refus du hook de fin de tour + « rien à remonter » → attendu l'avertissement FRICTIONS sans refus, 2 refus au journal, obtenu ${JSON.stringify(h.o).slice(0, 500)}`);
+    verifier(arme.o?.decision !== "block" && aFrictions(arme.o) && !aFrictions(remede.o) && !aFrictions(unSeul.o),
+      `30 bis : blocage armé → toujours un avertissement, jamais un refus ; retour consigné → aucun FRICTIONS ; un seul refus Stop → aucun FRICTIONS, obtenu ${JSON.stringify({ arme: [arme.o?.decision, aFrictions(arme.o)], remede: aFrictions(remede.o), unSeul: aFrictions(unSeul.o) })}`);
+  }
+  // 31 — DE BOUT EN BOUT, le cas du 23/11 (TF-2867) : un refus bloquant, trois passes de préjugement en échec, puis un MOTIF (`--motif`) et « rien à remonter » → avertissement ;
+  // VERT : les mêmes passes en échec corrigées jusqu'au vert, sans motif (la boucle que `--prejuger` prescrit) → aucun FRICTIONS ; le journal des hooks porte le champ `avertissantes`.
+  {
+    const motive = [humain("écris la synthèse"), final("Fait."), ...blocageStop(), ...echecPrejuger(), ...echecPrejuger(), ...echecPrejuger(), ...motiver("FRICTIONS"), final(RIEN)];
+    const corrige = [humain("écris la synthèse"), final("Fait."), ...blocageStop(), ...echecPrejuger(), ...echecPrejuger(), ...echecPrejuger(),
+      ...outil("Bash", { command: "node oracles/hook-restitution.mjs --prejuger brouillon.md" }, "{\"affichable\":true}"), final(RIEN)];
+    const h = hook(produit(), motive), v = hook(produit(), corrige);
+    verifier(h.o?.decision !== "block" && aFrictions(h.o) && /oracle_fail \(Bash\) : « /.test(JSON.stringify(h.o)) && !aFrictions(v.o),
+      `31 : refus bloquant + 3 préjugements en échec + --motif + « rien à remonter » → attendu l'avertissement FRICTIONS sans refus ; les mêmes échecs corrigés sans motif → aucun, obtenu ${JSON.stringify({ h: JSON.stringify(h.o).slice(0, 400), v: aFrictions(v.o) })}`);
+    const c = controlerFrictions({ frictions: releveFrictions(motive), texte: RIEN, racine: pC });
+    verifier(c.verdict === "FAIL" && c.bloquant === false && c.avertissement_seul === true && c.retenues.length === 0 && c.avertissantes.every((f) => f.type === "oracle_fail"),
+      `31 bis : le motif seul rend l'échec d'oracle avertissant, aucune friction retenue au sens strict, obtenu ${JSON.stringify({ v: c.verdict, b: c.bloquant, seul: c.avertissement_seul, r: c.retenues.length, a: (c.avertissantes || []).map((f) => f.type) })}`);
+    const pr = join(base, "tour-31.jsonl"); writeFileSync(pr, jsonl(motive), "utf8");
+    const br = join(base, "brouillon-31.md"); writeFileSync(br, RIEN, "utf8");
+    const r = spawnSync(process.execPath, [HOOK, "--prejuger", br, "--transcript", pr], { encoding: "utf8", cwd: produit(), env: { ...ENV_PRODUIT, FORGE_FRICTIONS_BLOQUANTE: "1" } });
+    let o = null; try { o = JSON.parse(r.stdout || "null"); } catch { /* illisible */ }
+    verifier(o && !(o.bloquants || []).some((a) => /^FRICTIONS — /.test(a)) && (o.avertissements || []).some((a) => /^FRICTIONS — /.test(a)) && Array.isArray(o.frictions?.avertissantes) && o.frictions.avertissantes.includes("oracle_fail"),
+      `31 ter : --prejuger, blocage armé → FRICTIONS reste un avertissement (jamais un bloquant) et le champ avertissantes le dit, obtenu ${JSON.stringify(o).slice(0, 500)}`);
+  }
+  // 32 — Chez un produit le préjugement se lance par `forge/hooks/factory.mjs restitution --prejuger` : son échec est relevé et son motif aussi (le cas du 23/11, TF-2867).
+  // VERT : le même script sans `--prejuger` (un retour au ledger), et une phrase qui ne dit pas « l'oracle s'est trompé », ne relèvent rien.
+  {
+    const lance = (c) => commandeLanceOracle(c);
+    verifier(lance("node forge/hooks/factory.mjs restitution --prejuger brouillon.md") === "forge/hooks/factory.mjs" && lance("node forge/hooks/factory.mjs restitution --prejuger b.md --motif S48=\"x\"") === "forge/hooks/factory.mjs"
+      && lance("node forge/hooks/factory.mjs retour --resume \"x\"") === null && lance("node forge/hooks/factory.mjs restitution") === null,
+      "32 : factory.mjs avec --prejuger lance l'oracle de préjugement, sans --prejuger non");
+    const produitPj = (c) => outil("Bash", { command: c }, "Exit code 1\n{\"affichable\":false}", { erreur: true });
+    const f = releveFrictions([humain("écris"), ...produitPj("node forge/hooks/factory.mjs restitution --prejuger b.md"),
+      ...outil("Bash", { command: "node forge/hooks/factory.mjs restitution --prejuger b.md --motif S48=\"oracle trop large ici\"" }, "{\"affichable\":true}"), final(RIEN)]);
+    const h = hook(produit(), [humain("écris"), ...produitPj("node forge/hooks/factory.mjs restitution --prejuger b.md"), ...outil("Bash", { command: "node forge/hooks/factory.mjs restitution --prejuger b.md --motif S48=\"oracle trop large ici\"" }, "{\"affichable\":true}"), final(RIEN)]);
+    verifier(f.length === 1 && f[0].type === "oracle_fail" && f[0].motive === "--motif" && aFrictions(h.o) && h.o?.decision !== "block",
+      `32 bis : échec de factory.mjs --prejuger puis --motif, « rien à remonter » chez un produit → attendu un oracle_fail motivé et l'avertissement FRICTIONS sans refus, obtenu ${JSON.stringify({ f, h: JSON.stringify(h.o).slice(0, 300) })}`);
+    const neutre = releveFrictions([humain("juge"), ...outil("Bash", { command: "node oracles/oracle-synthese.mjs a.md" }, ECHEC_ORACLE),
+      { type: "assistant", timestamp: "2026-11-04T09:26:00.000Z", message: { role: "assistant", content: [{ type: "text", text: "Le refus est justifié : la section 3 manquait, je l'ajoute. J'ai raison à tort ou à raison de corriger." }] } }]);
+    verifier(neutre.length === 1 && !neutre[0].motive, `32 ter : une phrase qui ne dit pas que l'oracle s'est trompé ne motive rien, obtenu ${JSON.stringify(neutre)}`);
+  }
 } catch (e) { echecs.push(`harnais : ${String(e && e.stack || e).slice(0, 400)}`); }
 finally { try { rmSync(base, { recursive: true, force: true }); } catch { /* toléré */ } }
 
@@ -475,4 +571,6 @@ console.log(`hook-restitution-frictions : ${cas}/${cas} PASS — LES FRICTIONS D
   + "TF-2156 (05/11/2026) : « reste au produit, parce que… » et « rien de neuf » après une friction, sans retour consigné, avertis comme « rien à remonter », le retour consigné ou le lot nommé les levant ; "
   + "TF-2137 : le motif d'un « reste au produit » qui nomme un retour promis au futur, ou dit écrit sans entrée au ledger, refusé, le retour écrit (seq présente) accepté ; "
   + "TF-2171 : --prejuger non affichable (exit 1) tant qu'un avertissement n'est pas motivé par --motif, affichable une fois chacun motivé ; "
-  + "TF-2303 (09/11/2026) : le motif de FRICTIONS (et de S48) est refusé tant que le texte ne cite aucun lot « <projet> - RETOURS - AAAAMMJJx » — le cas du 09/11 — et accepté quand il en cite un");
+  + "TF-2303 (09/11/2026) : le motif de FRICTIONS (et de S48) est refusé tant que le texte ne cite aucun lot « <projet> - RETOURS - AAAAMMJJx » — le cas du 09/11 — et accepté quand il en cite un ; "
+  + "TF-2867 (D-272 (a), 06/12/2026) : au moins deux refus du hook de fin de tour, ou un échec d'oracle suivi d'un motif (--motif sur le même oracle), avertis comme « rien à remonter » après une friction, jamais refusés même le blocage armé, "
+  + "un seul refus Stop et l'échec corrigé sans motif épargnés, le préjugement d'un produit (factory.mjs --prejuger) relevé comme un oracle");
