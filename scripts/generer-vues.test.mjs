@@ -182,9 +182,14 @@ try {
   };
   const arch = generer("generer-architecture.mjs", SOURCE_ARCHITECTURE, "ARCHITECTURE.md", "ARCHITECTURE.html");
   const modele = generer("generer-modele-donnees.mjs", SOURCE_MODELE, "MODELE-DONNEES.md", "MODELE-DONNEES.html");
+  // TF-3084 (RT-144 de Produit-82, 05/12/2026) : un nom de table de 28 caractères, légitime, était coupé en « commande_ligne_rembours… » dans la boîte du schéma ;
+  // check_html.py refusait L1 « texte tronqué » et le message demandait de corriger une source qui n'avait aucun défaut.
+  const NOM_LONG = "commande_ligne_remboursement";
+  const SOURCE_NOM_LONG = SOURCE_MODELE.replace("## Table : client", `## Table : ${NOM_LONG}`).replace("client.id", `${NOM_LONG}.id`);
+  const longue = generer("generer-modele-donnees.mjs", SOURCE_NOM_LONG, "MODELE-DONNEES.md", "MODELE-DONNEES.html");
 
-  if (arch.absent || modele.absent) {
-    nonJoue.push(`les vues ne se génèrent pas sur ce poste : ${arch.absent || modele.absent} — aucun cas n'a tourné`);
+  if (arch.absent || modele.absent || longue.absent) {
+    nonJoue.push(`les vues ne se génèrent pas sur ce poste : ${arch.absent || modele.absent || longue.absent} — aucun cas n'a tourné`);
   } else {
     /** Joue check_html.py : { verdict, bloquants: [lignes « x … »] } ou null si le contrôle n'existe pas ici. */
     const checkHtml = (html, nom) => {
@@ -266,6 +271,12 @@ try {
           const r = lancerGenerateur(SOURCE_MODELE);
           ok(r.code === 0 && /marquage PASS/.test(r.sortie) && !/VUE EN DÉFAUT|MARQUAGE NON JOUÉ/.test(r.erreur), `sortie ${r.code} : ${r.sortie.slice(-120)} ${r.erreur.slice(0, 200)}`);
         });
+        cas("ROUGE puis VERT (TF-3084) — une table de 28 caractères : la boîte porte le nom EN ENTIER, check_html.py passe, aucun « [VUE EN DÉFAUT] » ne demande de corriger la source", () => {
+          const r = lancerGenerateur(SOURCE_NOM_LONG, "--exiger-marquage");
+          ok(r.code === 0 && /marquage PASS/.test(r.sortie) && !/VUE EN DÉFAUT|L1 texte tronqué/.test(r.erreur), `sortie ${r.code} : ${r.sortie.slice(-120)} ${r.erreur.slice(0, 260)}`);
+          const etiquettes = [...readFileSync(join(dossier, "MODELE-DONNEES.html"), "utf8").matchAll(/data-etiquette-de="boite-\d+"[^>]*>([^<]*)</g)].map((m) => m[1]);
+          ok(etiquettes.includes(NOM_LONG), `le nom « ${NOM_LONG} » n'est pas en entier dans les boîtes : ${JSON.stringify(etiquettes)}`);
+        });
       }
     }
 
@@ -316,6 +327,16 @@ try {
       ok(chemins.length >= 2 && new Set(chemins).size === chemins.length, `${chemins.length} chemin(s), ${new Set(chemins).size} distinct(s)`);
     });
 
+    // TF-3084 : un nom long s'écrit en entier, sans « … », dans une boîte élargie à sa mesure ; un nom de 24 caractères ou moins ne change rien (boîte de 220 px).
+    cas("TF-3084 — svgBoites écrit un nom de 28 caractères en entier, sans « … », dans une boîte plus large que 220 px ; un nom de 24 caractères garde la boîte de 220 px", () => {
+      const long = svgBoites([{ id: NOM_LONG }, { id: "client" }], []);
+      ok(long.includes(`>${NOM_LONG}</text>`) && !long.includes("…"), `nom coupé : ${(/data-etiquette-de="boite-1"[^>]*>([^<]*)</.exec(long) || [])[1]}`);
+      const largeurs = [...long.matchAll(/<rect id="boite-\d" [^>]*width="(\d+)"/g)].map((m) => +m[1]);
+      ok(largeurs.length === 2 && largeurs.every((x) => x > 220 && x === largeurs[0]), `largeurs de boîte ${JSON.stringify(largeurs)}`);
+      const court = svgBoites([{ id: "a".repeat(24) }, { id: "client" }], []);
+      ok(court.includes(`>${"a".repeat(24)}</text>`) && [...court.matchAll(/<rect id="boite-\d" [^>]*width="(\d+)"/g)].every((m) => +m[1] === 220), "un nom de 24 caractères a changé la boîte ou le libellé");
+    });
+
     // ── render_page.py : le critère de TF-2626, aux deux thèmes ───────────────────────────────────
     if (!RENDER_PAGE || !PYTHON) {
       nonJoue.push(`render_page.py : ${!PYTHON ? "aucun interpréteur python" : "introuvable"} — les cas de rendu n'ont PAS tourné`);
@@ -343,6 +364,22 @@ try {
       }
       if (moteurAbsent) nonJoue.push("render_page.py : le moteur de rendu (playwright et son navigateur) est absent de ce poste — les cas de rendu n'ont PAS tourné");
       else {
+        // TF-3084 : le nom long ne déborde pas de sa boîte (V4 juge l'étiquette, RT-124) ; sens rouge : la même vue dont la boîte garde 220 px.
+        cas("VERT puis ROUGE (TF-3084) — le nom de 28 caractères tient dans sa boîte élargie (V4 vert à 1440 px) ; la même vue à boîtes de 220 px échoue V4", () => {
+          const rendre1440 = (html, nom) => {
+            const f = join(dossier, nom);
+            writeFileSync(f, html, "utf8");
+            const r = spawnSync(PYTHON, ["-X", "utf8", RENDER_PAGE, f, "--widths", "1440", "--theme", "clair", "--output", "json"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: 170000 });
+            try { return JSON.parse((r.stdout || "").trim()); } catch { return null; }
+          };
+          const vert = rendre1440(longue.html, "vue-nom-long.html");
+          ok(vert, "aucun JSON lisible sur la vue au nom long");
+          ok(!bloquants(vert, "v4_overlap").length, `V4 refuse le nom long dans sa boîte : ${JSON.stringify(bloquants(vert, "v4_overlap")).slice(0, 200)}`);
+          const etroite = longue.html.replaceAll(/(<rect id="boite-\d+" x=")(\d+)(" y="\d+" )width="\d+"/g, (_, a, x, b) => `${a}${x}${b}width="220"`);
+          ok(etroite !== longue.html, "la fixture ne mute rien : aucune boîte élargie trouvée");
+          const rouge = rendre1440(etroite, "vue-nom-long-etroite.html");
+          ok(rouge && bloquants(rouge, "v4_overlap").length > 0, "V4 ne refuse pas le nom long dans une boîte de 220 px : le contrôle ne sait pas échouer");
+        });
         // Sens rouge V4 : la même vue, avec la flèche droite d'AVANT le remède (front → bdd à travers api).
         cas("ROUGE — la vue à qui l'on rend la flèche droite qui traverse la boîte api échoue V4", () => {
           const m = [...arch.html.matchAll(/<rect id="boite-(\d)" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)]
