@@ -1289,7 +1289,8 @@ poste. Quatre faits, une cause : le principe vivait dans la mémoire des session
      `C:/…` sans option (exit 0) et refuse `--force-local`. Avec le tar de Git, `--force-local` et
      des barres obliques dans les deux chemins passent (exit 0) ; avec des barres inverses, le
      chemin de `-C` est mal lu.
-  Les trois sont repris au gabarit `gabarits\docs-projet\COMMANDES.md`.
+  Les trois sont repris au gabarit `gabarits\docs-projet\COMMANDES.md`, et `node oracles\oracle-pieges-windows.mjs <dossier des scripts>`
+  les refuse (W1, W2, W3 ; exit 1) ; `--rejouer` les mesure sur le poste.
 - **Le domaine se NOMME au premier déploiement** (TF-0705). Le domaine généré par défaut
   (`app-production-<hash>`) ne nomme ni le produit ni son environnement — une campagne a
   crawlé la mauvaise application à cause de lui. La MEP nomme le domaine à partir du nom de
