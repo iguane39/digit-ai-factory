@@ -130,6 +130,8 @@ export function commandeLanceOracle(commande) {
       script = j; break;
     }
     if (script && SCRIPT_ORACLE.test(script)) return script;
+    // D-272 (a) : chez un produit le préjugement se lance par `forge/hooks/factory.mjs restitution --prejuger` ; c'est le même oracle que `oracles/hook-restitution.mjs --prejuger` du pilot.
+    if (script && /(?:^|[\\/])factory\.mjs$/i.test(script) && /(?:^|\s)--prejuger(?:\s|=|$)/.test(simple)) return script;
   }
   return null;
 }
@@ -167,6 +169,14 @@ export function echecDOracle(sortie) {
   return null;
 }
 
+// ---- LE MOTIF QUI SUIT UN ÉCHEC D'ORACLE (D-272 (a) du 06/12/2026, TF-2867) --------------------------------------------------------
+// Le motif est celui que le hook de fin de tour prescrit lui-même : la commande qui rejoue le même oracle avec `--motif <CODE>="<raison>"` (la session motive l'avertissement qu'elle ne
+// corrige pas). Une phrase libre (« faux positif », « faux rouge ») n'est PAS un motif : mesurée sur les 52 transcriptions du pilot, 6 tours sur 6 qu'elle aurait retenus décrivaient un
+// travail sur des faux positifs, aucun n'en déclarait un. Le motif couvre les échecs du MÊME oracle seulement (le préjugement, chez le pilot et chez un produit, est un seul oracle).
+const MOTIF_EN_COMMANDE = /(?:^|\s)--motif(?:\s|=)/;
+const PREJUGEMENT = /(?:^|\s)--prejuger(?:\s|=|$)/;
+const cibleOracle = (script, commande) => (PREJUGEMENT.test(commande) ? "prejuger" : nomDuScript(script));
+
 // ---- LE RELEVÉ -------------------------------------------------------------------------------------------------------------------
 
 /**
@@ -180,10 +190,19 @@ export function releveFrictions(segment) {
   const stopsJoints = [], stopsMeta = [];
   // Le dernier passage de chaque script d'oracle : un échec qu'un passage réussi du même script suit dans le tour est `resolu`.
   const echecsParScript = new Map();
+  // D-272 (a) : un échec d'oracle que SUIT un motif (la commande qui rejoue le même oracle avec `--motif`) porte `motive`. Un motif posé avant l'échec ne le couvre pas.
+  const cles = new WeakMap();
+  const motiver = (cle) => { for (const f of out) if (f.type === "oracle_fail" && !f.motive && cles.get(f) === cle) f.motive = "--motif"; };
   for (const e of segment || []) {
     if (!e || e.isSidechain) continue;
     if (e.type === "assistant") {
-      for (const b of contenuDe(e)) if (b.type === "tool_use") outils.set(b.id, { nom: b.name, commande: String(b.input?.command || "") });
+      for (const b of contenuDe(e)) {
+        if (b.type !== "tool_use") continue;
+        const commande = String(b.input?.command || "");
+        outils.set(b.id, { nom: b.name, commande });
+        const script = (b.name === "Bash" || b.name === "PowerShell") && MOTIF_EN_COMMANDE.test(commande) ? commandeLanceOracle(commande) : null;
+        if (script) motiver(cibleOracle(script, commande));
+      }
       continue;
     }
     if (e.type === "attachment" && e.attachment && e.attachment.type === "hook_blocking_error") {
@@ -215,7 +234,7 @@ export function releveFrictions(segment) {
       const echec = echecDOracle(t);
       if (echec) {
         const f = { ts: e.timestamp || null, type: "oracle_fail", outil: outil.nom, extrait: resserrer(`${script} → ${echec.signal}${echec.ligne ? ` : ${echec.ligne}` : ""}`), resolu: false };
-        out.push(f);
+        out.push(f); cles.set(f, cibleOracle(script, outil.commande));
         if (!echecsParScript.has(nomDuScript(script))) echecsParScript.set(nomDuScript(script), []);
         echecsParScript.get(nomDuScript(script)).push(f);
       } else if (!/^\s*Exit code [1-9]/.test(t)) for (const f of echecsParScript.get(nomDuScript(script)) || []) f.resolu = true;
@@ -379,7 +398,7 @@ export function retourNommeNonEcrit(motif, retoursSeq = []) {
 //   · LES ÉCHECS D'ORACLE en portaient 15 sans autre friction : 12 à tort (10 brouillons refusés puis corrigés dans le tour, la boucle que
 //     `--prejuger` prescrit « jusqu'à l'exit 0 » ; un coût que le porteur avait accepté ; un accès de compte refusé), 3 justes, chacun pour
 //     autre chose que son oracle. Les 3 échecs qu'aucune réussite du même script ne suit dans le tour sont à tort aussi. Un échec d'oracle
-//     se journalise donc, il n'est pas retenu par le contrôle.
+//     se journalise donc, il n'est pas retenu par le contrôle — sauf, depuis D-272 (a) du 06/12/2026, quand un motif le suit ou que le tour compte deux refus du hook Stop (voir `frictionsAvertissantes`).
 //   · LA RÈGLE RETENUE (une correction humaine, ou le refus d'un hook avant outil) : 34 refus sur 28 tours, tous relus, 25 justes et 3 à
 //     tort, soit 89,3 %. Les refus d'un hook avant outil : 14 tours, 14 justes (suppression par variable, remisage sans étiquette, identité
 //     sortante). Les corrections humaines : 14 tours, 11 justes. Les 3 à tort sont des « pourquoi » sur un état voulu (un réglage verrouillé
@@ -403,7 +422,23 @@ export const FRICTIONS_BLOQUANTE = process.env.FORGE_FRICTIONS_BLOQUANTE === "1"
 /** Les frictions que le contrôle retient : une correction humaine, un refus de hook avant outil (pas le hook Stop, pas un oracle). */
 export const frictionRetenue = (f) => f?.type === "correction_humaine" || (f?.type === "refus_hook" && !/^Stop\b/i.test(f.outil || ""));
 
-export const RAPPEL_FRICTIONS = "Une friction du tour (une correction du porteur, le refus d'un hook) se consigne au ledger du produit au moment même : "
+// D-272 (a) du porteur, 06/12/2026 (TF-2867) — DEUX FRICTIONS DE PLUS, EN AVERTISSEMENT SEUL. Jusqu'au 05/12/2026 le contrôle écartait PAR CONSTRUCTION le refus du hook Stop et l'échec d'oracle (mesure
+// de TF-2141 : 12 échecs sur 15 étaient un brouillon corrigé dans le tour). Mais le journal du pilot comptait 227 frictions dont 63 refus et 92 échecs d'oracle, aucune retenue, et un produit avait dit
+// deux fois « rien à remonter » après un refus bloquant, trois préjugements en échec et un faux positif d'oracle (TF-2867, Produit-81, 23/11/2026). Le porteur a tranché (a) : un tour qui compte
+// AU MOINS DEUX refus du hook de fin de tour, ou un échec d'oracle SUIVI D'UN MOTIF, est une friction à remonter — en avertissement, jamais en refus : ces deux formes ne bloquent pas, même quand
+// `FORGE_FRICTIONS_BLOQUANTE=1` arme le refus des frictions retenues. Le seuil de 2 sépare le refus de forme isolé (déjà journalisé au pilot) de l'insistance ; le motif (`--motif`, que le hook
+// de fin de tour prescrit lui-même) sépare l'oracle qu'on a corrigé de celui qu'on a contesté, que seul le porteur peut trancher (le « faux positif d'oracle » est lui-même un retour).
+// LA MESURE des faux positifs de cette règle, sur le journal réel du pilot, est au rapport du lot d2 (campagne du 06/12/2026) ; la grille de relecture est celle de FRICTIONS ci-dessus.
+export const SEUIL_REFUS_STOP = 2;
+const refusStop = (f) => f?.type === "refus_hook" && /^Stop\b/i.test(f.outil || "");
+/** Les frictions que D-272 (a) rend avertissantes : tous les refus du hook Stop quand le tour en compte `SEUIL_REFUS_STOP` ou plus, et les échecs d'oracle que suit un motif (`motive`, posé par `releveFrictions`). */
+export function frictionsAvertissantes(frictions = []) {
+  const liste = frictions || [];
+  const stops = liste.filter(refusStop);
+  return [...(stops.length >= SEUIL_REFUS_STOP ? stops : []), ...liste.filter((f) => f?.type === "oracle_fail" && f.motive)];
+}
+
+export const RAPPEL_FRICTIONS = "Une friction du tour (une correction du porteur, le refus d'un hook, au moins deux refus du hook de fin de tour, un échec d'oracle suivi d'un motif) se consigne au ledger du produit au moment même : "
   + "`python forge/ledger.py retour --resume \"<la friction, et ce qui l'a corrigée>\"` (ou `ledger.mjs`), avec les 4 réponses du test de généralité "
   + "(`gabarits\\RETOURS-FORGES.md` du pilot), puis la ligne « Remontée à la factory » nomme le lot remis, ou dit « reste au produit, parce que <motif> ». "
   + "Une friction qui ne montre aucune erreur (une question neutre, un état voulu) se dit aussi, au même endroit, plutôt que « rien à remonter ».";
@@ -415,22 +450,26 @@ export const RAPPEL_FRICTIONS = "Une friction du tour (une correction du porteur
  */
 export function controlerFrictions({ frictions = [], texte = "", racine = "", retourConsigne = false } = {}) {
   const retenues = (frictions || []).filter(frictionRetenue);
-  const sans = (motif) => ({ applicable: false, verdict: "SANS_OBJET", bloquant: false, ecarts: [], retenues, motif });
+  const avertissantes = frictionsAvertissantes(frictions);   // D-272 (a) : avertissement seul, jamais bloquant
+  const sans = (motif) => ({ applicable: false, verdict: "SANS_OBJET", bloquant: false, ecarts: [], retenues, avertissantes, motif });
   if (!racine || !existsSync(join(racine, "forge", "retours"))) return sans("hors d'un produit (aucun forge/retours/ à la racine du projet) : seul le journal des frictions est écrit");
-  if (!retenues.length) return sans(frictions.length ? "aucune friction retenue (refus du hook Stop et échecs d'oracle sont journalisés, pas jugés)" : "aucune friction relevée dans le tour");
+  if (!retenues.length && !avertissantes.length) return sans(frictions.length ? "aucune friction retenue (un refus du hook Stop seul et un échec d'oracle sans motif sont journalisés, pas jugés)" : "aucune friction relevée dans le tour");
   const ligne = (String(texte || "").match(LIGNE_REMONTEE) || [])[0] || null;
   if (!ligne) return sans("aucune ligne « Remontée à la factory » : S48 la réclame");
   // TF-2156 : trois formes disent qu'il n'y a rien à lire au ledger — « rien à remonter », « rien de neuf » et « reste au produit, parce que… » (qui garde le retour
   // au produit : un retour qui reste s'écrit au ledger, c'est lui que la clôture du run compile). Seule la ligne qui nomme un lot passe sans retour consigné.
   const forme = declareRienARemonter(ligne) ? "rien à remonter" : declareRienDeNeuf(ligne) ? "rien de neuf" : declareResteAuProduit(ligne) ? "reste au produit" : null;
-  if (!forme) return { applicable: true, verdict: "PASS", bloquant: false, ecarts: [], retenues, motif: "la ligne nomme un lot" };
-  if (retourConsigne) return { applicable: true, verdict: "PASS", bloquant: false, ecarts: [], retenues, motif: "un retour est consigné depuis le message humain du tour" };
-  const cites = retenues.slice(0, 3).map((f) => `${f.type}${f.outil ? ` (${f.outil})` : ""} : « ${resserrer(f.extrait, 160)} »`).join(" ; ");
-  return { applicable: true, verdict: "FAIL", bloquant: FRICTIONS_BLOQUANTE, retenues, forme,
-    ecarts: [`« ${resserrer(ligne, 120)} » dans un tour qui porte ${retenues.length} friction${retenues.length > 1 ? "s" : ""} — ${cites}${retenues.length > 3 ? ` (+${retenues.length - 3})` : ""} — `
+  if (!forme) return { applicable: true, verdict: "PASS", bloquant: false, ecarts: [], retenues, avertissantes, motif: "la ligne nomme un lot" };
+  if (retourConsigne) return { applicable: true, verdict: "PASS", bloquant: false, ecarts: [], retenues, avertissantes, motif: "un retour est consigné depuis le message humain du tour" };
+  const toutes = [...retenues, ...avertissantes];
+  const avertissementSeul = !retenues.length;   // D-272 (a) : sans friction retenue au sens strict, le constat n'est jamais bloquant
+  const cites = toutes.slice(0, 3).map((f) => `${f.type}${f.outil ? ` (${f.outil})` : ""} : « ${resserrer(f.extrait, 160)} »`).join(" ; ");
+  return { applicable: true, verdict: "FAIL", bloquant: FRICTIONS_BLOQUANTE && !avertissementSeul, retenues, avertissantes, avertissement_seul: avertissementSeul, forme,
+    ecarts: [`« ${resserrer(ligne, 120)} » dans un tour qui porte ${toutes.length} friction${toutes.length > 1 ? "s" : ""} — ${cites}${toutes.length > 3 ? ` (+${toutes.length - 3})` : ""} — `
       + "et aucun retour n'est consigné au ledger du produit depuis le message humain"
       + (forme === "reste au produit" ? " (« reste au produit » garde le retour au produit : un retour qui reste s'y écrit au ledger, que la clôture du run compile)"
-        : forme === "rien de neuf" ? " (« rien de neuf » dit la même chose que « rien à remonter »)" : "")] };
+        : forme === "rien de neuf" ? " (« rien de neuf » dit la même chose que « rien à remonter »)" : "")
+      + (avertissementSeul ? " — avertissement seul (D-272 (a)) : au moins deux refus du hook de fin de tour, ou un échec d'oracle suivi d'un motif, ne refusent jamais la réponse" : "")] };
 }
 
 // ---- PORTÉE (TF-3001, retour RT-105 de Produit-82, 01/12/2026) — UNE RÈGLE DU PORTEUR SE JUGE D'ABORD SUR SA PORTÉE ----------------------
