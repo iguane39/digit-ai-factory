@@ -13,7 +13,8 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { decisionsSansReponse, decisionsRetirees, DECISION_RETIREE, decisionsPiloteSansReponse, consignerReponse, lettresDeReponse, reponsesDuRegistre, lireRegistrePilot, numerosDuLedger, numerosDeLOrigine } from "./lib-decisions.mjs";
+import { decisionsSansReponse, decisionsRetirees, DECISION_RETIREE, decisionsPiloteSansReponse, consignerReponse, lettresDeReponse, reponsesDuRegistre, lireRegistrePilot, numerosDuLedger, numerosDeLOrigine,
+  controlerReversible, lireDelai, reversibleDe, jugerApplication, appliquerAuPilot, decisionsDuRegistrePilot, APPLICATION_PAR_DELAI, numerosRepondus, PILOT } from "./lib-decisions.mjs";
 
 const casse = [];
 let n = 0;
@@ -131,6 +132,70 @@ veut(lettresDeReponse("oui, fais-le", 48).length === 0 && lettresDeReponse("il y
   veut(vu !== null, `F0 banc : le fetch n'a pas atteint la sonde (le transport ext:: n'a pas été lancé) ; fetch dit « ${o.fetch} »`);
   veut(vu?.terminal === "0", `F1 : le fetch de l'origine reçoit GIT_TERMINAL_PROMPT=0 (lu « ${vu?.terminal} »)`);
   veut(vu?.gcm === "never", `F2 rouge : le fetch de l'origine reçoit GCM_INTERACTIVE=never — sans lui le gestionnaire d'identifiants ouvre sa fenêtre (lu « ${vu?.gcm} »)`);
+}
+
+// ── G. R-68 (D-270 (a) du 06/12/2026, TF-2998) : la recommandation d'une décision réversible s'applique d'elle-même après son délai ─────────
+// Rouge sur le code d'avant : aucune déclaration n'existait, et une application consignée ne sortait aucune décision de la liste des décisions sans réponse.
+{
+  const RA = "remettre l'option (b) par un second commit qui annule le premier";
+  const ok = controlerReversible({ delai: "4h", recommandation: "a", retourArriere: RA, motifs: "doctrine" });
+  veut(ok.ok && ok.reversible.delai_min === 240 && ok.reversible.recommandation === "a" && ok.reversible.motifs.join() === "doctrine", `G1 vert : une déclaration complète est acceptée (${JSON.stringify(ok)})`);
+  veut(lireDelai("90min") === 90 && lireDelai("4 h") === 240 && lireDelai("1j") === 1440 && lireDelai("240") === 240 && Number.isNaN(lireDelai("bientôt")), "G2 : les délais 90min, 4 h, 1j, 240 se lisent en minutes, « bientôt » est illisible");
+  veut(!controlerReversible({ delai: "10min", recommandation: "a", retourArriere: RA, motifs: "doctrine" }).ok, "G3 rouge : un délai de 10 min (sous le plancher de 30) est refusé");
+  for (const m of ["depense", "publication", "irreversible", "produit", "doctrine, depense"])
+    veut(!controlerReversible({ delai: "4h", recommandation: "a", retourArriere: RA, motifs: m }).ok, `G4 rouge : le motif « ${m} » exclut toute application d'office`);
+  veut(!controlerReversible({ delai: "4h", recommandation: "a", retourArriere: "Impossible : la base est purgée", motifs: "doctrine" }).ok, "G5 rouge : un retour arrière « Impossible » n'est pas une décision réversible");
+  veut(!controlerReversible({ delai: "4h", recommandation: "a", retourArriere: RA }).ok && !controlerReversible({ delai: "4h", recommandation: "a", retourArriere: RA, motifs: "confort" }).ok,
+    "G6 rouge : des motifs absents ou hors de R-58 sont refusés");
+  veut(!controlerReversible({ delai: "4h", recommandation: "ab", retourArriere: RA, motifs: "arbitrage" }).ok && controlerReversible({ delai: "4h", recommandation: "(c)", retourArriere: RA, motifs: "arbitrage" }).ok,
+    "G7 : la recommandation est une lettre, « (c) » se lit c, « ab » est refusée");
+  veut(jugerApplication({ declaration: ok.reversible, poseeTs: "2026-12-06T08:00:00Z", applicationTs: "2026-12-06T13:00:00Z", option: "a", reponseAvant: true }).valide === false,
+    "G8 rouge : une application qui suit une réponse du porteur ne vaut rien, sa réponse prime");
+
+  // Ledger d'un produit (l'entrée i est datée 2026-11-09T0i:00:00Z ; maintenant 2026-11-10T12:00:00Z).
+  const decl = (delai_min, motifs = ["doctrine"]) => ({ "D-20": { delai_min, recommandation: "a", retour_arriere: RA, motifs } });
+  const poseR = (delai_min, motifs) => ({ type: "question_humain", decisions_posees: { "D-20": "Garde-t-on la règle de nommage proposée ?" }, reversibles: decl(delai_min, motifs) });
+  const app = (option, decision = "D-20") => ({ type: "constat", objet: APPLICATION_PAR_DELAI, decision, option });
+  veut(ouvertes([poseR(30), app("a")]) === "", "G9 rouge : une application valide (déclarée réversible, 30 min échues, option déclarée) ne sort pas D-20 de la liste des décisions sans réponse");
+  veut(ouvertes([poseR(30), app("b")]) === "D-20", "G10 rouge : une application d'une autre option que la recommandation déclarée sort D-20");
+  veut(ouvertes([pose({ "D-20": "Garde-t-on la règle de nommage proposée ?" }), app("a")]) === "D-20", "G11 rouge : une application d'une décision non déclarée réversible la sort");
+  veut(ouvertes([poseR(120), app("a")]) === "D-20", "G12 rouge : une application écrite 60 min après la pose, pour un délai de 120 min, la sort");
+  veut(ouvertes([poseR(30, ["publication"]), app("a")]) === "D-20", "G13 rouge : une déclaration écrite à la main avec le motif publication est relue et ne vaut rien");
+  veut(ouvertes([poseR(30), app("a", "D-21")]) === "D-20", "G14 : l'application d'une autre décision ne sort pas D-20");
+  veut(ouvertes([app("a"), poseR(30)]) === "D-20", "G15 : une application antérieure à la pose ne sort pas la décision");
+  {
+    const dossier = join(T, "produit-repondus");
+    mkdirSync(join(dossier, "forge"), { recursive: true });
+    writeFileSync(join(dossier, "forge", "ledger.jsonl"), [poseR(30), app("a")].map((e, i) => JSON.stringify({ seq: i + 1, ts: `2026-11-09T0${i}:00:00Z`, ...e })).join("\n") + "\n", "utf8");
+    veut(numerosRepondus(dossier).has("20"), "G16 rouge : numerosRepondus ne compte pas une décision appliquée par délai (le contrôle RÉAFFICHAGE la réclamerait)");
+    writeFileSync(join(dossier, "forge", "ledger.jsonl"), [poseR(30), app("b")].map((e, i) => JSON.stringify({ seq: i + 1, ts: `2026-11-09T0${i}:00:00Z`, ...e })).join("\n") + "\n", "utf8");
+    veut(!numerosRepondus(dossier).has("20"), "G17 : une application hors règle ne compte pas comme répondue");
+  }
+
+  // Registre du pilot (fenêtre : depuis le 16/11/2026, 14 jours ; maintenant 2026-12-06T12:00:00Z).
+  const reg = join(T, "registre-r68.jsonl");
+  const t0 = "2026-12-06T08:00:00.000Z", M = Date.parse("2026-12-06T12:00:00Z");
+  const D = (n, extra = {}) => JSON.stringify({ type: "decision", n, question: `Question numéro ${n} posée au porteur ?`, date: "2026-12-06", ts: t0, origine: "reservation", ...extra });
+  const rev = { reversible: { delai_min: 60, recommandation: "a", retour_arriere: RA, motifs: ["arbitrage"] } };
+  writeFileSync(reg, [D(30, rev), D(31), D(32, rev), JSON.stringify({ type: "reponse", n: 32, lettres: ["b"], date: "2026-12-06", ts: "2026-12-06T08:20:00.000Z", origine: "hook-lexique" })].join("\n") + "\n", "utf8");
+  const ouvP = () => decisionsPiloteSansReponse({ fichier: reg, maintenant: M }).map((d) => d.n).join(",");
+  veut(ouvP() === "D-30,D-31", `G18 vert : D-30 et D-31 sans réponse sont rappelées, D-32 répondue ne l'est pas (lu « ${ouvP()} »)`);
+  const avant = appliquerAuPilot({ n: "D-30", fichier: reg, maintenant: Date.parse(t0) + 30 * 60000 });
+  veut(!avant.appliquee && /non échu/.test(avant.motif) && !readFileSync(reg, "utf8").includes(APPLICATION_PAR_DELAI), `G19 rouge : une application avant l'échéance est inscrite (${JSON.stringify(avant)})`);
+  const r31 = appliquerAuPilot({ n: 31, fichier: reg, maintenant: M });
+  veut(!r31.appliquee && /non déclarée|pas été déclarée/.test(r31.motif), `G20 rouge : une décision non déclarée réversible est appliquée d'office (${JSON.stringify(r31)})`);
+  const r32 = appliquerAuPilot({ n: 32, fichier: reg, maintenant: M });
+  veut(!r32.appliquee && /prime/.test(r32.motif), `G21 rouge : une décision déjà répondue est appliquée par délai (${JSON.stringify(r32)})`);
+  const r30 = appliquerAuPilot({ n: "D-30", fichier: reg, maintenant: M });
+  veut(r30.appliquee && r30.option === "a" && r30.retour_arriere === RA, `G22 vert : D-30, délai de 60 min échu, reçoit son application (${JSON.stringify(r30)})`);
+  veut(ouvP() === "D-31", `G23 rouge : D-30 appliquée reste rappelée comme sans réponse (lu « ${ouvP()} »)`);
+  veut(!appliquerAuPilot({ n: 30, fichier: reg, maintenant: M }).appliquee, "G24 rouge : une seconde application de D-30 est inscrite");
+  veut(numerosRepondus(PILOT, { registre: reg }).has("30") && !numerosRepondus(PILOT, { registre: reg }).has("31"), "G25 rouge : au pilot, numerosRepondus ne compte pas D-30 appliquée, ou compte D-31");
+  writeFileSync(reg, readFileSync(reg, "utf8") + JSON.stringify({ type: APPLICATION_PAR_DELAI, n: 31, option: "a", ts: "2026-12-06T11:00:00.000Z" }) + "\n", "utf8");
+  const d31 = decisionsDuRegistrePilot(reg).get(31);
+  veut(ouvP() === "D-31" && d31 && !d31.application_valide && /non déclarée/.test(d31.raison_invalide || ""), `G26 rouge : une application écrite à la main pour D-31, non déclarée, la sort de la liste (${JSON.stringify(d31)})`);
+  veut(reversibleDe({ reversible: rev.reversible }, "D-30")?.delai_min === 60 && reversibleDe({ reversibles: { "D-9": rev.reversible } }, "D-9")?.recommandation === "a" && reversibleDe({}, "D-9") === null,
+    "G27 : la déclaration se lit sur l'entrée du registre (reversible) comme sur celle du ledger (reversibles, par numéro)");
 }
 
 rmSync(T, { recursive: true, force: true });

@@ -120,18 +120,19 @@ export function controlerQuestion(question) {
 const session = (s) => signature({ explicite: s });
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
-/** Réserve le prochain numéro libre au registre du pilot et l'inscrit : UN verrou, une lecture, une écriture. */
-export function reserverAuPilot({ question, fichier = REGISTRE_PILOT, sessionId = null, source = null, plancher = 0 }) {
+/** Réserve le prochain numéro libre au registre du pilot et l'inscrit : UN verrou, une lecture, une écriture.
+ *  `reversible` (R-68, D-270 (a)) : la déclaration rendue par `controlerReversible`, inscrite sur l'entrée ; null pour une décision qui attend sa réponse. */
+export function reserverAuPilot({ question, fichier = REGISTRE_PILOT, sessionId = null, source = null, plancher = 0, reversible = null }) {
   const q = controlerQuestion(question);
   if (!q.ok) throw new Error(q.raison);
   return sousVerrou(fichier + ".lock", () => {
     const reg = lireRegistrePilot(fichier);
     const n = Math.max(reg.max, plancher) + 1;
-    const entree = { type: "decision", n, question: q.question, date: aujourdhui(), ts: new Date().toISOString(), ...session(sessionId), origine: "reservation", ...(source ? { source } : {}) };
+    const entree = { type: "decision", n, question: q.question, date: aujourdhui(), ts: new Date().toISOString(), ...session(sessionId), origine: "reservation", ...(source ? { source } : {}), ...(reversible ? { reversible } : {}) };
     mkdirSync(dirname(fichier), { recursive: true });
     const contenu = existsSync(fichier) ? readFileSync(fichier, "utf8") : "";
     appendFileSync(fichier, (contenu && !contenu.endsWith("\n") ? "\n" : "") + JSON.stringify(entree) + "\n", "utf8");
-    return { id: "D-" + n, n, question: q.question, registre: fichier, ecrit_par: "lib-decisions.mjs (registre du pilot)" };
+    return { id: "D-" + n, n, question: q.question, registre: fichier, ecrit_par: "lib-decisions.mjs (registre du pilot)", ...(reversible ? { reversible } : {}) };
   });
 }
 
@@ -210,6 +211,8 @@ export function consignerReponse({ n, lettres, fichier = REGISTRE_PILOT, session
 export function decisionsPiloteSansReponse({ fichier = REGISTRE_PILOT, maintenant = Date.now(), fenetreJours = 14, depuis = REPONSES_DEPUIS, jusqua = Infinity } = {}) {
   if (!existsSync(fichier)) return [];
   const reps = new Set(reponsesDuRegistre(fichier).map((r) => r.n));
+  // R-68 (D-270 (a), 06/12/2026) : une décision réversible dont la recommandation est appliquée après son délai, selon la règle, n'attend plus.
+  const appliquees = new Set([...decisionsDuRegistrePilot(fichier).values()].filter((d) => d.application_valide).map((d) => d.n));
   const parNumero = new Map();
   // La date de pose est la PLUS ANCIENNE du numéro : une reformulation (format B du 17/10) ne rouvre pas la fenêtre.
   for (const e of lireRegistrePilot(fichier).entrees) {
@@ -221,9 +224,146 @@ export function decisionsPiloteSansReponse({ fichier = REGISTRE_PILOT, maintenan
   }
   const plancher = Math.max(maintenant - fenetreJours * 86400000, Date.parse(depuis));
   return [...parNumero.values()]
-    .filter((d) => Number.isFinite(d.t) && d.t >= plancher && d.t <= jusqua && !reps.has(d.n))
+    .filter((d) => Number.isFinite(d.t) && d.t >= plancher && d.t <= jusqua && !reps.has(d.n) && !appliquees.has(d.n))
     .map((d) => ({ n: `D-${d.n}`, question: d.question, ts: d.ts, seq: null }))
     .sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts));
+}
+
+// ---- R-68 (D-270 (a) du 06/12/2026, TF-2998, TF-3002) : UNE RECOMMANDATION SUR UNE DÉCISION RÉVERSIBLE S'APPLIQUE D'ELLE-MÊME APRÈS SON DÉLAI ------------
+// LE FAIT. Le 01/12/2026, chez Produit-82, 1 h 05 de chemin critique ont attendu des décisions réversibles (retour RT-102, rapporté par le produit, non
+// remesuré ici). Réponse du porteur à D-270, « 270a » : « recommandation appliquée après le délai sur une décision réversible ». Ce que porte ce module :
+//   · la DÉCLARATION vit sur l'entrée de réservation (`reserver-decision.mjs --reversible`) : `reversible` d'une entrée `decision` du registre du pilot,
+//     `reversibles` (« D-N » → déclaration) d'une entrée `question_humain` d'un produit ; forme { delai_min, recommandation, retour_arriere, motifs } ;
+//   · l'APPLICATION s'écrit au registre du pilot en entrée `application_par_delai` (`n`, `option`), au ledger d'un produit en `constat` à
+//     `objet: "application_par_delai"` (`decision`, `option`) : aucun type de ledger neuf, parce que la recette de forge-agents exige que `ledger.mjs` et
+//     `gabarits/ledger.py` gardent le même vocabulaire ;
+//   · une application ne sort la décision des décisions sans réponse que si elle est VALIDE : décision déclarée réversible à sa pose, délai échu à
+//     l'heure de l'application, option déclarée, aucune réponse du porteur avant elle. Hors règle, elle ne vaut rien et la décision reste rappelée.
+// Une réponse du porteur postérieure à l'application prime (R-58 §4) : elle se consigne comme toute réponse, et la session défait l'option appliquée
+// si la réponse en choisit une autre, par le retour arrière déclaré.
+export const APPLICATION_PAR_DELAI = "application_par_delai";
+/** Le plus court délai déclarable : en deçà, le porteur n'a pas eu le temps de répondre. */
+export const DELAI_PLANCHER_MIN = 30;
+/** Les six motifs de R-58, et les quatre qui excluent toute application d'office : dépense, publication, geste irréversible, et l'écriture chez un
+ *  produit autonome, parce que R-58 (point 4) ne lève pas la règle des produits autonomes et que R-68, qui la prolonge, ne le peut pas davantage. */
+export const MOTIFS_R58 = Object.freeze(["depense", "publication", "irreversible", "doctrine", "arbitrage", "produit"]);
+export const MOTIFS_EXCLUS = Object.freeze(["depense", "publication", "irreversible", "produit"]);
+
+/** Un délai écrit « 90min », « 90 min », « 4h », « 1j » ou en minutes nues (« 240 ») ; rend des minutes entières, NaN s'il est illisible. */
+export function lireDelai(texte) {
+  const m = /^\s*(\d+(?:[.,]\d+)?)\s*(min|mn|m|h|j|d)?\s*$/i.exec(String(texte ?? ""));
+  if (!m) return NaN;
+  const v = Number(m[1].replace(",", "."));
+  const u = (m[2] || "min").toLowerCase();
+  return Math.round(u === "h" ? v * 60 : u === "j" || u === "d" ? v * 1440 : v);
+}
+
+/** Contrôle une déclaration de réversibilité ; rend { ok: true, reversible } ou { ok: false, raison }. Les motifs sont ceux de « Pourquoi vous » (R-58). */
+export function controlerReversible({ delai, recommandation, retourArriere, motifs } = {}) {
+  const delai_min = lireDelai(delai);
+  if (!Number.isFinite(delai_min)) return { ok: false, raison: "délai illisible : « 90min », « 4h », « 1j » ou un nombre de minutes" };
+  if (delai_min < DELAI_PLANCHER_MIN) return { ok: false, raison: `délai de ${delai_min} min : ${DELAI_PLANCHER_MIN} min au moins, le porteur doit avoir le temps de répondre` };
+  const reco = String(recommandation ?? "").trim().toLowerCase().replace(/^\((.)\)$/, "$1");
+  if (!/^[a-z]$/.test(reco)) return { ok: false, raison: "recommandation absente ou illisible : la lettre de l'option recommandée (« a »), celle qui s'appliquera sans réponse" };
+  const ra = String(retourArriere ?? "").replace(/\s+/g, " ").trim();
+  if (/^(impossible|aucun|sans objet)\b/i.test(ra)) return { ok: false, raison: `retour arrière « ${ra.slice(0, 40)} » : une décision qu'on ne défait pas n'est pas réversible` };
+  if (ra.length < 20) return { ok: false, raison: "retour arrière absent ou trop court (20 caractères au moins) : une décision réversible dit comment on la défait" };
+  const liste = [].concat(motifs ?? []).flatMap((x) => String(x).split(/[\s,;]+/)).map((x) => x.trim().toLowerCase()).filter(Boolean);
+  if (!liste.length) return { ok: false, raison: `motifs absents : les motifs R-58 de « Pourquoi vous » (${MOTIFS_R58.join(", ")}) se déclarent avec la réversibilité` };
+  const inconnus = liste.filter((x) => !MOTIFS_R58.includes(x));
+  if (inconnus.length) return { ok: false, raison: `motif(s) hors de R-58 : ${inconnus.join(", ")} (attendus : ${MOTIFS_R58.join(", ")})` };
+  const exclus = liste.filter((x) => MOTIFS_EXCLUS.includes(x));
+  if (exclus.length) return { ok: false, raison: `motif ${exclus.join(", ")} : une décision qui engage une dépense, une publication, un geste irréversible ou une écriture chez un produit autonome ne s'applique jamais d'office (R-68)` };
+  return { ok: true, reversible: { delai_min, recommandation: reco, retour_arriere: ra, motifs: liste } };
+}
+
+/** La déclaration que porte une entrée de réservation pour la décision `id` (« D-12 ») : relue par `controlerReversible`, jamais crue ; null sans déclaration valide. */
+export function reversibleDe(entree, id) {
+  const carte = entree?.reversibles && typeof entree.reversibles === "object" && !Array.isArray(entree.reversibles) ? entree.reversibles[id] : null;
+  const x = carte || (entree?.reversible && typeof entree.reversible === "object" && !Array.isArray(entree.reversible) ? entree.reversible : null);
+  if (!x) return null;
+  const c = controlerReversible({ delai: x.delai_min, recommandation: x.recommandation, retourArriere: x.retour_arriere, motifs: x.motifs });
+  return c.ok ? c.reversible : null;
+}
+
+/** L'échéance d'une décision déclarée réversible : sa pose plus son délai, en millisecondes. */
+export const echeanceDe = (poseeTs, declaration) => Date.parse(poseeTs) + declaration.delai_min * 60000;
+
+/** Juge une application par délai ; rend { valide: true } ou { valide: false, raison }. */
+export function jugerApplication({ declaration, poseeTs, applicationTs, option, reponseAvant = false }) {
+  if (!declaration) return { valide: false, raison: "décision non déclarée réversible à sa pose : jamais appliquée d'office (R-68)" };
+  const tA = Date.parse(applicationTs);
+  if (!Number.isFinite(Date.parse(poseeTs)) || !Number.isFinite(tA)) return { valide: false, raison: "heure de pose ou d'application illisible" };
+  if (tA < echeanceDe(poseeTs, declaration)) return { valide: false, raison: `appliquée avant son échéance (${declaration.delai_min} min après la pose)` };
+  if (reponseAvant) return { valide: false, raison: "le porteur avait répondu avant l'application : sa réponse prime" };
+  if (String(option ?? "").trim().toLowerCase() !== declaration.recommandation) return { valide: false, raison: `option « ${option ?? ""} » : seule la recommandation déclarée (${declaration.recommandation}) s'applique d'office` };
+  return { valide: true };
+}
+
+/**
+ * L'état de chaque décision du registre du pilot : Map n → { n, question, ts (pose, la plus ancienne), declaration, reponse_ts, application, application_valide,
+ * raison_invalide }. Lu par `decisionsPiloteSansReponse`, `numerosRepondus`, `appliquerAuPilot` et `scripts/revue-goulots.mjs`.
+ */
+export function decisionsDuRegistrePilot(fichier = REGISTRE_PILOT) {
+  const parN = new Map();
+  if (!existsSync(fichier)) return parN;
+  const lignes = [];
+  for (const l of readFileSync(fichier, "utf8").split(/\r?\n/)) { if (!l.trim()) continue; try { lignes.push(JSON.parse(l)); } catch { /* ligne illisible : comptée par lireRegistrePilot */ } }
+  for (const e of lignes) {
+    if (e?.type !== "decision" || !Number.isInteger(e.n)) continue;
+    const d = parN.get(e.n) || { n: e.n, question: "", ts: null, declaration: null, reponse_ts: null, application: null, application_valide: false, raison_invalide: null };
+    const t = Date.parse(e.ts);
+    if (!d.ts || (Number.isFinite(t) && t < Date.parse(d.ts))) d.ts = e.ts || d.ts;
+    if (e.question) d.question = e.question;
+    d.declaration = d.declaration || reversibleDe(e, `D-${e.n}`);
+    parN.set(e.n, d);
+  }
+  for (const e of lignes) {
+    const d = Number.isInteger(e?.n) ? parN.get(e.n) : null;
+    if (!d) continue;
+    if (e.type === REPONSE_AU_REGISTRE && !d.reponse_ts) d.reponse_ts = e.ts || null;
+    if (e.type === APPLICATION_PAR_DELAI && !d.application) d.application = { option: e.option ?? null, ts: e.ts || null };
+  }
+  for (const d of parN.values()) {
+    if (!d.application) continue;
+    const j = jugerApplication({ declaration: d.declaration, poseeTs: d.ts, applicationTs: d.application.ts, option: d.application.option,
+      reponseAvant: !!d.reponse_ts && Date.parse(d.reponse_ts) <= Date.parse(d.application.ts) });
+    d.application_valide = j.valide;
+    d.raison_invalide = j.valide ? null : j.raison;
+  }
+  return parN;
+}
+
+/** Applique au registre du pilot la recommandation d'une décision réversible dont le délai est échu sans réponse (R-68). Rend { appliquee, ... } ou { appliquee: false, motif }. */
+export function appliquerAuPilot({ n, fichier = REGISTRE_PILOT, sessionId = null, maintenant = Date.now() }) {
+  const num = Number(String(n ?? "").replace(/\D/g, ""));
+  if (!Number.isInteger(num) || num < 1) return { appliquee: false, motif: "numéro de décision absent ou illisible" };
+  if (!existsSync(fichier)) return { appliquee: false, motif: "registre du pilot introuvable" };
+  return sousVerrou(fichier + ".lock", () => {
+    const d = decisionsDuRegistrePilot(fichier).get(num);
+    if (!d) return { appliquee: false, motif: `D-${num} n'est pas inscrite au registre` };
+    if (!d.declaration) return { appliquee: false, motif: `D-${num} n'a pas été déclarée réversible à sa réservation : jamais appliquée d'office (R-68)` };
+    if (d.reponse_ts) return { appliquee: false, motif: `D-${num} a sa réponse au registre : la réponse du porteur prime` };
+    if (d.application) return { appliquee: false, motif: `D-${num} a déjà une application par délai au registre` };
+    const echeance = echeanceDe(d.ts, d.declaration);
+    if (maintenant < echeance) return { appliquee: false, motif: `D-${num} : délai non échu, échéance ${new Date(echeance).toISOString()}` };
+    const entree = { type: APPLICATION_PAR_DELAI, n: num, option: d.declaration.recommandation, delai_min: d.declaration.delai_min, date: new Date(maintenant).toISOString().slice(0, 10),
+      ts: new Date(maintenant).toISOString(), ...session(sessionId), origine: "reserver-decision --appliquer" };
+    const contenu = readFileSync(fichier, "utf8");
+    appendFileSync(fichier, (contenu && !contenu.endsWith("\n") ? "\n" : "") + JSON.stringify(entree) + "\n", "utf8");
+    return { appliquee: true, id: "D-" + num, option: entree.option, delai_min: entree.delai_min, retour_arriere: d.declaration.retour_arriere, registre: fichier };
+  });
+}
+
+/** Les applications par délai d'un ledger de produit (`constat`, objet `application_par_delai`) : [{ i, n: "D-12", option, ts }]. */
+export function applicationsDuLedger(entrees) {
+  const sortie = [];
+  entrees.forEach((e, i) => {
+    if (e?.type !== "constat" || e.objet !== APPLICATION_PAR_DELAI) return;
+    const m = /^D-?\s*(\d{1,4})$/i.exec(String(e.decision ?? "").trim());
+    if (m) sortie.push({ i, n: `D-${Number(m[1])}`, option: e.option ?? null, ts: e.ts || null });
+  });
+  return sortie;
 }
 
 // ---- CHEZ UN PRODUIT : l'inscription reste celle de `forge\ledger.jsonl` ----------------------------------------------
@@ -276,8 +416,17 @@ export function numerosRepondus(racine, { registre = REGISTRE_PILOT } = {}) {
       if (e?.type !== "reponse_humain") return;
       for (const m of JSON.stringify(e).matchAll(D_NUMERO)) { const n = String(Number(m[1])); if (i > (derniereQuestion.get(n) ?? -1)) repondus.add(n); }
     });
+    // R-68 (D-270 (a)) : une décision réversible appliquée par délai, selon la règle, ne se réclame plus ; elle se rend pour information.
+    for (const a of applicationsDuLedger(entrees)) {
+      const n = a.n.slice(2), iq = derniereQuestion.get(n);
+      if (iq === undefined || a.i <= iq) continue;
+      if (jugerApplication({ declaration: reversibleDe(entrees[iq], a.n), poseeTs: entrees[iq].ts, applicationTs: a.ts, option: a.option }).valide) repondus.add(n);
+    }
   }
-  if (estAuPilot(racine)) for (const r of reponsesDuRegistre(registre)) repondus.add(String(r.n));
+  if (estAuPilot(racine)) {
+    for (const r of reponsesDuRegistre(registre)) repondus.add(String(r.n));
+    for (const d of decisionsDuRegistrePilot(registre).values()) if (d.application_valide) repondus.add(String(d.n));
+  }
   return repondus;
 }
 
@@ -310,16 +459,20 @@ export function decisionsSansReponse(produit, { maintenant = Date.now(), fenetre
         : (typeof e.decision === "string" ? [[e.decision, String(e.question || "")]] : []);
     for (const [k, q] of posees_) {
       const m = /^D-(\d{1,4})$/.exec(String(k).trim());
-      if (m && !posees.has(`D-${Number(m[1])}`)) posees.set(`D-${Number(m[1])}`, { i, ts: e.ts || null, seq: e.seq ?? null, question: q });
+      // R-68 : la déclaration de réversibilité vit sur l'entrée qui pose la décision (`reversibles`, écrite par `reserver-decision.mjs --reversible`).
+      if (m && !posees.has(`D-${Number(m[1])}`)) posees.set(`D-${Number(m[1])}`, { i, ts: e.ts || null, seq: e.seq ?? null, question: q, declaration: reversibleDe(e, `D-${Number(m[1])}`) });
     }
   });
   const limite = maintenant - fenetreJours * 86400000;
   const ouvertes = [];
-  for (const [n, { i, ts, seq, question }] of posees) {
+  const applications = applicationsDuLedger(entrees);
+  for (const [n, { i, ts, seq, question, declaration }] of posees) {
     const t = ts ? Date.parse(ts) : NaN;
     if (!Number.isFinite(t) || t < limite) continue;
     const re = new RegExp(`\\b${n}\\b`);
     if (entrees.some((e, j) => j > i && ((e.type === "reponse_humain" && re.test(JSON.stringify(e))) || (e.type === DECISION_RETIREE && decisionsRetirees(e).includes(n))))) continue;
+    // R-68 (D-270 (a)) : une application par délai VALIDE (déclarée réversible, échue, option déclarée) sort la décision ; hors règle, elle reste rappelée.
+    if (applications.some((a) => a.i > i && a.n === n && jugerApplication({ declaration, poseeTs: ts, applicationTs: a.ts, option: a.option }).valide)) continue;
     ouvertes.push({ n, question, ts, seq });
   }
   return ouvertes.sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts));
@@ -488,7 +641,7 @@ export function prochainChezProduit({ produit, plancher = 0, origine = numerosDe
 
 /** Réserve le prochain numéro libre chez un produit et l'inscrit à son `forge\ledger.jsonl`, par l'écrivain du produit, sous un verrou propre à la réservation.
  *  Depuis TF-1911 : le numéro se calcule aussi sur le registre commun du poste, où la réservation s'inscrit AVANT le ledger, sous le verrou de ce registre. */
-export function reserverChezProduit({ produit, question, plancher = 0, racineParc, ecrivain = null, fetch, etape = () => {} }) {
+export function reserverChezProduit({ produit, question, plancher = 0, racineParc, ecrivain = null, fetch, etape = () => {}, reversible = null }) {
   const q = controlerQuestion(question);
   if (!q.ok) throw new Error(q.raison);
   // TF-2694 : le ledger de l'origine relève le plancher (relevé avant les verrous : un `git fetch` ne se joue pas verrou pris).
@@ -501,7 +654,7 @@ export function reserverChezProduit({ produit, question, plancher = 0, racinePar
   if (!horsRun && !w) throw new Error("écrivain du ledger introuvable : ni forge/ledger.py chez le produit, ni ledger.mjs de forge-agents sous la racine du parc (node bootstrap.mjs --pull dans le pilot)");
   const g = dossierGitCommun(produit);
   const fichierCommun = g.ok ? join(g.dossier, REGISTRE_COMMUN_NOM) : null;
-  const section = () => { if (fichierCommun) etape("verrou du registre commun pris"); return reserverSousVerrous({ produit, q, plancher: Math.max(plancher, origine.max), w, ledger, fichierCommun, horsRun, etape }); };
+  const section = () => { if (fichierCommun) etape("verrou du registre commun pris"); return reserverSousVerrous({ produit, q, plancher: Math.max(plancher, origine.max), w, ledger, fichierCommun, horsRun, etape, reversible }); };
   if (fichierCommun) etape(`verrou du registre commun : prise (${(VERROU_COMMUN.essais * VERROU_COMMUN.pauseMs) / 1000} s au plus)`);
   // Le verrou du registre commun est pris EN PREMIER, celui du produit ensuite : toujours dans cet ordre, donc sans interblocage.
   const r = fichierCommun ? sousVerrou(fichierCommun + ".lock", section, VERROU_COMMUN) : section();
@@ -524,7 +677,7 @@ function ecrireHorsRun(produit, entree) {
   });
 }
 
-function reserverSousVerrous({ produit, q, plancher, w, ledger, fichierCommun, horsRun = false, etape = () => {} }) {
+function reserverSousVerrous({ produit, q, plancher, w, ledger, fichierCommun, horsRun = false, etape = () => {}, reversible = null }) {
   // Verrou PROPRE à la réservation : ceux de `ledger.py` et de `ledger.mjs` (`<ledger>.lock`) sont pris par l'écrivain lui-même, dans la section qui suit.
   etape("verrou du produit (forge/decisions.lock) : prise");
   return sousVerrou(join(produit, "forge", "decisions.lock"), () => {
@@ -534,6 +687,8 @@ function reserverSousVerrous({ produit, q, plancher, w, ledger, fichierCommun, h
     const n = Math.max(avant.max, commun.max, numerosAffiches(produit).max, plancher) + 1;
     const id = "D-" + n;
     const decisions = { [id]: q.question };
+    // R-68 (D-270 (a)) : la déclaration de réversibilité voyage sur l'entrée qui pose la décision, sous son numéro.
+    const decl = reversible ? { reversibles: { [id]: reversible } } : {};
     if (fichierCommun) {
       etape("inscription au registre commun du poste");
       // Le registre commun d'abord : si l'écrivain du ledger refuse ensuite, le numéro reste pris (un trou n'est pas une erreur) ; l'inverse laisserait un numéro affiché et libre.
@@ -544,17 +699,18 @@ function reserverSousVerrous({ produit, q, plancher, w, ledger, fichierCommun, h
     let r;
     if (horsRun) {
       etape("inscription au journal hors run (forge/hors-run.jsonl)");
-      const journal = ecrireHorsRun(produit, { type: "question_humain", champs: { decisions_posees: decisions, reservee_par: "reserver-decision.mjs" } });
+      const journal = ecrireHorsRun(produit, { type: "question_humain", champs: { decisions_posees: decisions, reservee_par: "reserver-decision.mjs", ...decl } });
       const apres = numerosDuLedger(produit);
       if (!apres.numeros.has(String(n))) throw new Error(`${id} n'apparaît pas au journal hors run après l'écriture : l'inscription n'est pas prouvée`);
-      return { id, n, question: q.question, registre: journal, ecrit_par: "reserver-decision.mjs (journal hors run, aucun ledger de run)" };
+      return { id, n, question: q.question, registre: journal, ecrit_par: "reserver-decision.mjs (journal hors run, aucun ledger de run)", ...(reversible ? { reversible } : {}) };
     }
     etape(`écrivain du ledger (${w.sorte === "python" ? "python forge/ledger.py : démarrage de l'interpréteur compris" : "node ledger.mjs"})`);
     if (w.sorte === "python") {
-      r = spawnSync("python", [w.chemin, "question_humain", "--decisions_posees", JSON.stringify(decisions), "--reservee_par", "reserver-decision.mjs"], { encoding: "utf8", env: { ...process.env, PYTHONUTF8: "1" }, cwd: produit });
+      r = spawnSync("python", [w.chemin, "question_humain", "--decisions_posees", JSON.stringify(decisions), "--reservee_par", "reserver-decision.mjs",
+        ...(reversible ? ["--reversibles", JSON.stringify(decl.reversibles)] : [])], { encoding: "utf8", env: { ...process.env, PYTHONUTF8: "1" }, cwd: produit });
     } else {
       const payload = join(dirname(ledger), `.reservation-${process.pid}.json`);
-      writeFileSync(payload, JSON.stringify({ type: "question_humain", decisions_posees: decisions, reservee_par: "reserver-decision.mjs" }), "utf8");
+      writeFileSync(payload, JSON.stringify({ type: "question_humain", decisions_posees: decisions, reservee_par: "reserver-decision.mjs", ...decl }), "utf8");
       try { r = spawnSync(process.execPath, [w.chemin, "append", ledger, "--fichier", payload], { encoding: "utf8", cwd: produit }); }
       finally { try { unlinkSync(payload); } catch { /* déjà absent */ } }
     }
@@ -562,7 +718,7 @@ function reserverSousVerrous({ produit, q, plancher, w, ledger, fichierCommun, h
     etape("relecture du ledger : preuve de l'inscription");
     const apres = numerosDuLedger(produit);
     if (!apres.numeros.has(String(n))) throw new Error(`${id} n'apparaît pas au ledger après l'écriture : l'inscription n'est pas prouvée`);
-    return { id, n, question: q.question, registre: ledger, ecrit_par: w.sorte === "python" ? "forge/ledger.py du produit" : "ledger.mjs de forge-agents" };
+    return { id, n, question: q.question, registre: ledger, ecrit_par: w.sorte === "python" ? "forge/ledger.py du produit" : "ledger.mjs de forge-agents", ...(reversible ? { reversible } : {}) };
   });
 }
 
