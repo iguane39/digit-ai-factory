@@ -504,6 +504,17 @@ a obligé la revue à publier une table de correspondance (TF-1801). Verdict Ref
 bloquant → retour à development (boucle bornée partagée avec l'étape tests). Un écart voulu se
 consigne en hypothèse — la revue le classe « accepté », pas défaut.
 
+**Un bloquant « déjà connu » porte la référence de son retour (TF-3096, RT-154 de Produit-82, 06/12/2026).** Le débordement
+de l'en-tête (règle V1 de `render_page.py`, bloquante) a figuré dans 6 verdicts FAIL de critique du 01/12 au 05/12/2026,
+chaque fois classé « déjà connu » ou « antérieur à l'étape » sans retour au ledger ; le produit est parti 2 fois en
+production avec ce défaut, corrigé en 4 lignes de style. Avant de clore l'étape, le pilot joue
+`node oracles\oracle-constats-connus.mjs <revue-implementation.md> --ledger <forge\ledger.jsonl>` sur la revue et sur chaque
+verdict de critique. Exit 0 : aucun bloquant classé connu sans référence. Exit 1 : chaque ligne nommée porte « (ledger seq <n>) »
+ou « (TF-nnnn) » du retour qui suit le constat, ou le constat redevient NOUVEAU et retourne à development (boucle bornée
+partagée) ; le décompte du verdict dit combien de bloquants « connus » sont comptés nouveaux. Exit 2 : fichier ou ledger
+illisible, ce qui se consigne. Le verdict entre au ledger en `oracles_verdict`. Le contrôle lit ligne à ligne et ne juge ni que
+le constat ait été vu avant, ni qu'un identifiant TF, RT ou RP existe (seuls les `seq` se résolvent).
+
 **Gate généricité rejoué (loi n° 6, TF-0237)** : `oracle-taste.mjs` PASS sur le rendu
 implémenté — le rendu se juge en pixels, pas sur la maquette seule ; la baseline
 (`oracle-baseline.mjs <page|url> --slug <nom> --racine <racine du produit>`) détecte toute dérive depuis l'approbation de l'étape 3.
