@@ -1320,7 +1320,10 @@ poste. Quatre faits, une cause : le principe vivait dans la mémoire des session
      des barres obliques dans les deux chemins passent (exit 0) ; avec des barres inverses, le
      chemin de `-C` est mal lu.
   Les trois sont repris au gabarit `gabarits\docs-projet\COMMANDES.md`, et `node oracles\oracle-pieges-windows.mjs <dossier des scripts>`
-  les refuse (W1, W2, W3 ; exit 1) ; `--rejouer` les mesure sur le poste.
+  les refuse (W1, W2, W3 ; exit 1) ; `--rejouer` les mesure sur le poste. À la porte de mise en
+  production, forge-ops le joue par sa règle O33 :
+  `node <forge-ops>/oracles/oracle-ops.mjs --pieges-windows <produit>/deploy <produit>/scripts`
+  (constat bloquant, exit 1 ; pilot absent : SKIP motivé, exit 2).
 - **Le domaine se NOMME au premier déploiement** (TF-0705). Le domaine généré par défaut
   (`app-production-<hash>`) ne nomme ni le produit ni son environnement — une campagne a
   crawlé la mauvaise application à cause de lui. La MEP nomme le domaine à partir du nom de
