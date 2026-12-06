@@ -619,7 +619,8 @@ function selfTest() {
     casse.push("la page ne porte pas la bascule de thème câblée et persistée du socle (R-30 point 2)");
   // Le contrôle juge les tableaux DU DOCUMENT, dans `<main>` : le script embarqué du composant de
   // filtres contient lui-même la chaîne « <td> », et le compter reviendrait à juger le code du socle.
-  const principal = htmlLong.slice(htmlLong.indexOf("<main>"), htmlLong.indexOf("</main>"));
+  const debutMain = htmlLong.search(/<main\b[^>]*>/);
+  const principal = htmlLong.slice(debutMain, htmlLong.indexOf("</main>"));
   const tables = principal.match(/<table\b[^>]*>/g) || [];
   const cellules = principal.match(/<td\b[^>]*>/g) || [];
   if (!tables.length || !tables.every((t) => /repli-cartes/.test(t)) || !cellules.every((c) => /data-label="/.test(c)))

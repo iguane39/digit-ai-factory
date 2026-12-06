@@ -303,7 +303,12 @@ export function rejouer() {
     dire("W2 avec BOM : le même texte est lu en UTF-8 (« café » compte 4 caractères)", b === "4", `longueur lue : ${b}`);
 
     // 3. tar de Git et chemin C:
-    const tarGit = ["C:\\Program Files\\Git\\usr\\bin\\tar.exe", "C:\\Program Files (x86)\\Git\\usr\\bin\\tar.exe"].find(existsSync);
+    // Le tar de Git : variable FORGE_TAR_GIT d'abord, puis les dossiers de programmes du poste lus dans l'environnement.
+    const tarGit = [
+      process.env.FORGE_TAR_GIT,
+      process.env.ProgramFiles && join(process.env.ProgramFiles, "Git", "usr", "bin", "tar.exe"),
+      process.env["ProgramFiles(x86)"] && join(process.env["ProgramFiles(x86)"], "Git", "usr", "bin", "tar.exe"),
+    ].filter(Boolean).find(existsSync);
     const tarSys = join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe");
     if (!tarGit || !existsSync(tarSys)) {
       dire("W3 (tar de Git et tar du système présents)", null, `non mesurable : tar de Git ${tarGit ? "présent" : "absent"}, tar du système ${existsSync(tarSys) ? "présent" : "absent"}`);
@@ -339,7 +344,7 @@ function autoTest() {
   att("W1 rouge — execFileSync(\"railway\", …) sans coque", a('execFileSync("railway", ["status"]);').includes("W1"));
   att("W1 rouge — execFileSync(\"railway.cmd\", …) : EINVAL", a('execFileSync("railway.cmd", ["status"]);').includes("W1"));
   att("W1 rouge — spawnSync(\"npm\", …) avec seulement stdio", a('spawnSync("npm", ["run", "build"], { stdio: "inherit" });').includes("W1"));
-  att("W1 rouge — un .bat nommé par chemin", a('execFileSync("C:\\\\outils\\\\deploy.bat", []);').includes("W1"));
+  att("W1 rouge — un .bat nommé par chemin", a('execFileSync("C:\\\\outils\\\\deploy.bat", []);').includes("W1")); // outil-en-dur-ok : texte jugé par le banc, jamais exécuté
   att("W1 rouge — shell: false écrit : toujours sans coque", a('execFileSync("railway", ["up"], { shell: false });').includes("W1"));
   att("W1 rouge — l'appel sur plusieurs lignes, coque absente", a('execFileSync(\n  "railway",\n  ["up"],\n  { stdio: "inherit" }\n);').includes("W1"));
   att("W1 rouge — Python subprocess.run([\"railway\", …]) sans shell", a('subprocess.run(["railway", "up"], check=True)', "d.py").includes("W1"));
@@ -378,7 +383,7 @@ function autoTest() {
   att("W3a vert — --force-local", !a("tar --force-local -xzf C:/d/a.tgz", "d.sh").includes("W3a"));
   att("W3a vert — des chemins relatifs", a("tar -xzf archive.tgz -C dossier", "d.sh").length === 0);
   att("W3a vert — la ligne du gabarit COMMANDES.md : le tar du système par son chemin", a('execFileSync(join(process.env.SystemRoot, "System32", "tar.exe"), ["-xzf", archive, "-C", dossier]);').length === 0);
-  att("W3a vert — le tar du système nommé par un chemin C:", a('execFileSync("C:\\\\Windows\\\\System32\\\\tar.exe", ["-xzf", "C:/d/a.tgz"]);').length === 0);
+  att("W3a vert — le tar du système nommé par un chemin C:", a('execFileSync("C:\\\\Windows\\\\System32\\\\tar.exe", ["-xzf", "C:/d/a.tgz"]);').length === 0); // outil-en-dur-ok : texte jugé par le banc, jamais exécuté
   // Mesuré le 06/12/2026 sur le parc (porte-ledger-pilot-publie.mjs) : un tar qui lit son entrée standard ne nomme aucune archive, donc aucun hôte à confondre.
   att("W3b vert — spawnSync(\"tar\", [\"-x\", \"-C\", dest], { input }) : entrée standard, aucune archive nommée", a('spawnSync("tar", ["-x", "-C", dest], { input: archive });').length === 0);
   att("W3b vert — le remède des bancs du parc : l'archive en chemin RELATIF (join(\"..\", \"a.tar\") avec cwd)", a('spawnSync("tar", ["-xf", join("..", "a.tar")], { cwd: x });').length === 0 && a('execFileSync("tar", ["-xzf", "archive.tgz"]);').length === 0);

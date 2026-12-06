@@ -199,7 +199,10 @@ export function coquilleDuSocle({
     (trouve) => `${trouve}\n  <meta name="ai-generated" content="${esc(marqueurIA || "Claude Code")}">`);
   remplir(/<p class="eyebrow">[^<]*<\/p>/, `<p class="eyebrow">${esc(surtitre)}</p>`, "surtitre");
   remplir(/<h1>[^<]*<\/h1>/, `<h1>${esc(titre)}</h1>${apresTitre ? `\n        ${apresTitre}` : ""}`, "titre principal");
-  remplir(/<main>[\s\S]*?<\/main>/, `<main>\n${corpsHtml}\n    </main>`, "corps");
+  // Le socle peut porter des attributs sur <main> (data-budget-mots depuis digit-ai-page-html 1.64.0,
+  // règle L40) : ils se gardent, la page dérivée hérite de la déclaration du gabarit.
+  const attributsMain = (h.match(/<main\b([^>]*)>/) || ["", ""])[1];
+  remplir(/<main\b[^>]*>[\s\S]*?<\/main>/, `<main${attributsMain}>\n${corpsHtml}\n    </main>`, "corps");
   remplir(/<footer class="doc">[\s\S]*?<\/footer>/, `<footer class="doc">\n      ${pied ?? `Digit-AI — ${esc(titre)} — ${indice}`}\n    </footer>`, "pied de page");
   h = h.replaceAll("{L}", lettre);
   const reste = h.match(/\{[A-ZÉ][^{}<>\n]{0,60}\}/);
@@ -274,7 +277,7 @@ export function cablerComposants(html, ids, poseur) {
   const avecInit = `${pose.slice(0, fin)}${init}${pose.slice(fin)}`;
   return avecInit
     .replace("</head>", `${style}</head>`)
-    .replace(/<main>\n/, `<main>\n${barre}`);
+    .replace(/(<main\b[^>]*>)\n/, (_, ouvrant) => `${ouvrant}\n${barre}`);
 }
 
 // ── LE SOMMAIRE D'UNE PAGE LONGUE (TF-1437, TF-1566 ; déplacé ici le 16/11/2026, TF-2665) ──────────
