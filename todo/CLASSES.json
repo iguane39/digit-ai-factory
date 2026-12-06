@@ -1,6 +1,6 @@
 {
  "schema": "pilot/classes@1",
- "version": "1.87.0",
+ "version": "1.88.0",
  "date": "2026-12-06",
  "regle": "Tout retour remis dans un lot daté du 03/09/2026 ou après porte une `classe` prise dans ce référentiel. Une classe est UN DÉFAUT GÉNÉRALISÉ — la règle qui aurait évité le retour — jamais une famille. Une clé absente d'ici refuse le lot à l'ingestion, avec les clés proches ; une clé nouvelle se crée ICI, datée, sourcée, rattachée à sa famille, jamais dans un sidecar.",
  "pourquoi": "Mesure du 03/09/2026 (mandat d'amélioration continue, pas 0) sur les 788 items du registre. Cinquante items déclarent en toutes lettres une récidive (« déjà corrigé », « reproduit », « récidive ») — 6 % du registre, en hausse chaque semaine d'août (1, 11, 15, 19 par semaine). Aucun champ ne permettait de les compter : le mot était dans la prose. Et un classement AUTOMATIQUE par famille de mots-clés a été essayé avant celui-ci : il rendait 94 % de « récidives » sur les grandes familles, 321 items dans plusieurs familles à la fois, 196 dans aucune — inexploitable, parce qu'une famille (« page HTML ») n'est pas un défaut (« polices distantes chargées »). D'où les deux niveaux : la FAMILLE sert à lire, la CLASSE sert à compter. Et d'où l'obligation que le producteur DÉCLARE la classe : personne ne la devine à sa place.",
@@ -4759,6 +4759,20 @@
    "regle": "references/ETAPES-RUN.md, étape 5 bis : un bloquant déjà connu porte la référence de son retour, sinon il compte nouveau",
    "oracle": "CK1 et CK2 d'oracles/oracle-constats-connus.mjs (pilot 80198071)",
    "voisines": []
+  },
+  {
+   "cle": "produit-derive-perime",
+   "famille": "hook-ou-gate",
+   "libelle": "Un produit dérivé présent (build, dépendances installées, vue générée), plus ancien que ses sources, est pris pour à jour parce que seule son absence est contrôlée. Mesure du 06/12/2026 : le build du banc vert de forge-tests datait du 12/08/2026, ses sources du 05/12/2026 ; la recette entière rendait 3 refus V30 faux, deux fois de suite.",
+   "creee_le": "2026-12-06",
+   "fondee_par": [
+    "TF-3103"
+   ],
+   "regle": "recette/preparer_arbre.py de forge-tests : une étape se rejoue quand son produit est absent ou plus ancien que la plus récente de ses sources",
+   "oracle": "tests/test_build_perime_refait.py de forge-tests (12 tests, forge-tests b3667af)",
+   "voisines": [
+    "analyse-de-depot-sur-copie-perimee"
+   ]
   }
  ],
  "cliquet_porteur": {
