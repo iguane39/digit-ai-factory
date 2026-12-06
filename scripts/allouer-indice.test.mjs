@@ -574,6 +574,45 @@ try {
     att(r.status === 0 && r.stdout === "a\n" && !/TF-2846/.test(r.stderr), `stdout « ${r.stdout} », stderr « ${r.stderr.trim()} »`);
   });
 
+  // ---- TF-3087 (RT-147 de Produit-82, 05/12/2026) : un nom daté SANS lettre est le premier du jour. Le fait : « rapport-20261205.json » et
+  // « rapport-20261205b.json » au dossier, l'allocateur rendait « a » ; deux sessions ont écrit le même rapport.
+  check("TF-3087 rouge/vert — un nom daté sans lettre (« rapport-<jour>.json ») compte comme `a` : avec lui et « b », l'indice rendu est `c`, jamais `a`", () => {
+    const d = join(T, "t3087-sans-lettre"); mkdirSync(d, { recursive: true });
+    writeFileSync(join(d, `rapport-${JOUR}.json`), "{}", "utf8");
+    writeFileSync(join(d, `rapport-${JOUR}b.json`), "{}", "utf8");
+    for (const porte of ["dossier", "prefixe"]) {
+      const l = allouerIndice({ dossier: d, prefixe: "rapport-", jour: JOUR, extension: ".json", porte });
+      att(l === "c", `portée « ${porte} » : indice « ${l} » rendu, attendu « c » (sans lettre = a, plus b)`);
+    }
+    const r = lancer(["--dossier", d, "--prefixe", "rapport-", "--jour", JOUR, "--extension", ".json"]);
+    att(r.status === 0 && r.stdout === "c\n", `ligne de commande : exit ${r.status}, stdout « ${r.stdout} »`);
+  });
+  check("TF-3087 rouge/vert — le nom du radical écrit « <radical> - <jour>.md » sans lettre (forme R-4) compte comme `a` : l'indice suivant est `b`", () => {
+    const d = join(T, "t3087-r4"); mkdirSync(d, { recursive: true });
+    writeFileSync(join(d, `${PREFIXE}${JOUR}.html`), "premier", "utf8");
+    for (const porte of ["dossier", "prefixe"]) {
+      const l = allouerIndice({ dossier: d, prefixe: PREFIXE, jour: JOUR, contenu: "autre", porte });
+      att(l === "b", `portée « ${porte} » : indice « ${l} » rendu, attendu « b »`);
+    }
+  });
+  check("TF-3087 vert — le nom sans lettre n'allonge rien d'autre : un dossier sans lui rend `a`, avec lui seul `b`, et un autre jour ne compte pas", () => {
+    const d = join(T, "t3087-temoin"); mkdirSync(d, { recursive: true });
+    writeFileSync(join(d, "rapport-20200101.json"), "{}", "utf8");
+    att(allouerIndice({ dossier: d, prefixe: "rapport-", jour: JOUR, extension: ".json" }) === "a", "un autre jour a compté");
+    writeFileSync(join(d, `rapport-${JOUR}.json`), "{}", "utf8");
+    att(allouerIndice({ dossier: d, prefixe: "rapport-", jour: JOUR, extension: ".json" }) === "b", "le nom sans lettre n'est pas compté comme a");
+  });
+  check("TF-3087 vert — prefixeDeNom garde « rapport- » (tiret collé au mot) et reste idempotent", () => {
+    att(prefixeDeNom("rapport-") === "rapport-" && prefixeDeNom(prefixeDeNom("rapport-")) === "rapport-", `« ${prefixeDeNom("rapport-")} »`);
+  });
+  check("TF-3087 rouge/vert — `--reserver` rend `b`, pas `a`, quand un nom sans lettre tient déjà `a`", () => {
+    const p = join(T, "t3087-reserve"), dd = join(p, "output");
+    mkdirSync(join(p, "forge"), { recursive: true }); mkdirSync(dd, { recursive: true });
+    writeFileSync(join(dd, `Produit - Rapport - ${JOUR}.md`), "existant", "utf8");
+    const r = spawnSync(process.execPath, [SCRIPT, "--dossier", dd, "--prefixe", "Produit - Rapport - ", "--jour", JOUR, "--extension", ".md", "--reserver"], { encoding: "utf8", env: envDe("session-T3087") });
+    att(r.status === 0 && r.stdout === "b\n", `exit ${r.status}, stdout « ${r.stdout} » ${r.stderr}`);
+  });
+
   check("un jour hors format AAAAMMJJ est REFUSÉ — il fabriquerait un motif faux en silence", () => {
     let leve = false;
     try { allouerIndice({ dossier: T, prefixe: PREFIXE, jour: "31/08/2026", contenu: "x" }); }

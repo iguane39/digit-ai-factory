@@ -122,3 +122,69 @@ export function journaliser(racine, entree) {
   mkdirSync(d, { recursive: true });
   writeFileSync(join(d, JOURNAL), JSON.stringify({ ts: new Date().toISOString(), ...entree }) + "\n", { encoding: "utf8", flag: "a" });
 }
+
+// ---- TF-3083 (RT-142 de Produit-82, 05/12/2026) : UNE RECETTE ROUGE DE LA PORTE GARDE SA SORTIE ET SA CHARGE, ET SE REJOUE DEUX FOIS SEULE AVANT D'ÊTRE ACCUSÉE ----
+// LE FAIT. À la porte de stable-20261205a, `hook-ouverture.test.mjs` est sortie rouge de la recette complète ; rejouée seule au même commit, elle rendait 122 PASS, 0 FAIL. La recette complète
+// n'imprime qu'une ligne par recette (« [ECHEC ] <fichier> <72 caractères> ») : le cas rouge et la charge du poste étaient perdus, et l'essai de 6 h 56 s'est rejoué en entier. Le rejeu seul
+// existait (2c1bc65b) mais ne se tentait qu'UNE fois, sous la même charge que la recette complète : un second rouge accusait le commit sans que rien dise si le poste était chargé.
+/** Le témoin de charge de TF-2511 : le démarrage nu de Node au repos, 40 ms (`oracles/hook-ouverture.test.mjs`, médiane de 20 passages du 14/11/2026). */
+export const TEMOIN_REPOS_MS = 40;
+/** Le facteur de charge d'une médiane de démarrage nu de Node : jamais sous 1, comme celui de la recette de TF-2511. */
+export const facteurDeCharge = (medianeMs) => Math.max(1, Math.round((Number(medianeMs) / TEMOIN_REPOS_MS) * 100) / 100);
+/** Au plus ce nombre de rejeux seuls d'une recette rouge ; le second se joue après une pause. */
+export const REJEUX_MAX = 2;
+
+/**
+ * Rejoue SEULE chaque recette rouge de la recette complète. `echecs` : les lignes « [ECHEC ] <fichier>.test.mjs … ». `rejouer(recette)` rend { status, sortie } (la sortie ENTIÈRE) ;
+ * `mesurerCharge()` rend { mediane, max } (ms, démarrage nu de Node) ; `pause()` attend entre les deux rejeux. Une recette verte au premier rejeu, ou au second après la pause, est
+ * INSTABLE (sensible à la charge) : elle sort du compte du cliquet. Rouge aux deux, elle reste accusée. Un échec « parc réel » juge l'état du poste et ne se rejoue pas.
+ * Rend { restants, instables, rouges } ; `rouges` garde, par recette, chaque rejeu avec son statut, sa durée, la charge mesurée avant lui et sa sortie entière.
+ */
+export function rejouerLesRouges({ echecs, rejouer, mesurerCharge, pause = () => {}, dire = () => {} }) {
+  const restants = [], instables = [], rouges = [];
+  for (const e of echecs) {
+    const m = /\[ECHEC\s*\]\s+(\S+\.test\.mjs)\b/.exec(e);
+    if (!m || /\(parc réel\)/.test(e)) { restants.push(e); continue; }
+    const detail = { recette: m[1], ligne: e, rejeux: [] };
+    for (let n = 1; n <= REJEUX_MAX; n++) {
+      if (n > 1) pause();
+      const charge = mesurerCharge();
+      const t0 = Date.now();
+      const r = rejouer(m[1]);
+      detail.rejeux.push({ n, status: r.status, duree_s: Math.round((Date.now() - t0) / 1000), charge_mediane_ms: charge.mediane, charge_max_ms: charge.max, facteur_de_charge: facteurDeCharge(charge.mediane), sortie: String(r.sortie ?? "") });
+      if (r.status === 0) break;
+    }
+    const dernier = detail.rejeux[detail.rejeux.length - 1];
+    detail.verdict = dernier.status === 0 ? "instable" : "rouge";
+    rouges.push(detail);
+    if (detail.verdict === "instable") {
+      instables.push(m[1]);
+      dire(`P2 ${m[1]} : rouge dans la recette complète, verte au rejeu seul n° ${dernier.n} (charge ×${dernier.facteur_de_charge}) → instable, hors du cliquet`);
+    } else {
+      restants.push(e);
+      dire(`P2 ${m[1]} : rouge dans la recette complète et à ${detail.rejeux.length} rejeu(x) seul(s) (charge ×${dernier.facteur_de_charge}) → accusée`);
+    }
+  }
+  return { restants, instables, rouges };
+}
+
+/**
+ * Écrit sous `<racine>\_stable\` le détail des recettes rouges d'une porte : un fichier `porte-<version>-rouges.json` (l'index, sans les sorties) et, par rejeu, la sortie ENTIÈRE dans
+ * `porte-<version>-rouges\<recette>-rejeu<n>.log`. Rend le chemin de l'index, ou null quand aucune recette n'a été rouge.
+ */
+export function ecrireRouges(racine, version, rouges, { chargeDepart = null, chargeFin = null } = {}) {
+  if (!rouges.length) return null;
+  const d = dossierCanal(racine), sousDossier = join(d, `porte-${version}-rouges`);
+  mkdirSync(sousDossier, { recursive: true });
+  const index = rouges.map((r) => ({
+    ...r,
+    rejeux: r.rejeux.map(({ sortie, ...x }) => {
+      const fichier = `${r.recette.replace(/[\\/]/g, "_")}-rejeu${x.n}.log`;
+      writeFileSync(join(sousDossier, fichier), sortie, "utf8");
+      return { ...x, sortie_fichier: join(`porte-${version}-rouges`, fichier), sortie_octets: Buffer.byteLength(sortie, "utf8") };
+    }),
+  }));
+  const f = join(d, `porte-${version}-rouges.json`);
+  writeFileSync(f, JSON.stringify({ version, charge_depart: chargeDepart, charge_fin: chargeFin, rouges: index }, null, 1) + "\n", "utf8");
+  return f;
+}

@@ -1043,7 +1043,9 @@ const RE_LIEN_MARKDOWN = /\[[^\]\n]*\]\((?:<[^>\n]*>|[^)\n]*)\)/g;
 const RE_PUCE_A_LIEN = /^[ \t]*(?:[-*]|\d+[.)])[ \t]+.*\]\(/;
 // TF-2782 (consigne du porteur du 17/11/2026) — le CHEMIN COMPLET du livrable suit chaque lien de la ligne « Livré : », entre parenthèses (« [nom](cible) (C:\dev\…\nom.md) ») : il se retire de la
 // lecture de S9 comme le lien. Seul un chemin COMPLET entre parenthèses (lecteur, chemin réseau, racine POSIX ou dossier personnel) est retiré : un commentaire entre parenthèses reste de la prose jugée.
-const RE_CHEMIN_COMPLET_ENTRE_PARENTHESES = /\((?:[A-Za-z]:[\\/]|\\\\|\/|~[\\/])(?:[^()\n]|\([^()\n]*\))*[\\/][^\\/()\n]+\)/g;
+// TF-3092 (RT-152 de Produit-82, 06/12/2026) — la préférence du porteur du 17/11 prime sur S9 : le chemin complet qui suit le lien s'exempte AUSSI quand il est écrit en span de code entre les
+// parenthèses (« (`C:\…\nom.md`) »), et quand le NOM du fichier porte une parenthèse (« … - Étude (v2) - 20261206a.md »). Avant, ces deux formes rendaient S9 et la restitution n'était pas affichable.
+const RE_CHEMIN_COMPLET_ENTRE_PARENTHESES = /\(`?(?:[A-Za-z]:[\\/]|\\\\|\/|~[\\/])(?:[^()`\n]|\([^()`\n]*\))*[\\/](?:[^\\/()`\n]|\([^()`\n]*\))+`?\)/g;
 function sansLigneLivre(ouverture) {
   const lignes = ouverture.split("\n"), sortie = [];
   for (let i = 0; i < lignes.length; i++) {
@@ -8722,11 +8724,24 @@ Aucun écart : la demande a été suivie à la lettre.
   const rLivreChemin = jouerPe("s87-livre-chemin-complet.md", avecLivre(`Livré : ${LIEN_GUIDE} (${CHEMIN_GUIDE}) · ${LIEN_NOTE} (${CHEMIN_NOTE})`));
   const rLivreCheminPuces = jouerPe("s87-livre-chemin-complet-puces.md", avecLivre(`Livré :\n- ${LIEN_GUIDE} (${CHEMIN_GUIDE})\n- ${LIEN_NOTE} (${CHEMIN_NOTE})`));
   const rLivreCommentaire = jouerPe("s87-livre-commentaire-paren.md", avecLivre(`Livré : ${LIEN_GUIDE} (voir le fichier Guide-Lot-0.md)`));
+  // 06/12 (TF-3092, RT-152 de Produit-82) — le chemin complet en SPAN DE CODE entre les parenthèses, et un nom de fichier qui porte une parenthèse, sont exemptés comme le chemin en clair ;
+  // l'exemption reste précise : un span de code HORS des parenthèses, ou un commentaire en span de code entre parenthèses, restent jugés.
+  const CHEMIN_PAREN = "C:\\dev\\produit-essai\\output\\04-cadrages\\Produit - Guide (v2) - Lot 0 - 20261029b.md";
+  const rLivreCheminCode = jouerPe("s87-livre-chemin-complet-code.md", avecLivre(`Livré : ${LIEN_GUIDE} (\`${CHEMIN_GUIDE}\`) · ${LIEN_NOTE} (\`${CHEMIN_NOTE}\`)`));
+  const rLivreCheminCodePuces = jouerPe("s87-livre-chemin-complet-code-puces.md", avecLivre(`Livré :\n- ${LIEN_GUIDE} (\`${CHEMIN_GUIDE}\`)\n- ${LIEN_NOTE} (\`${CHEMIN_NOTE}\`)`));
+  const rLivreCheminParen = jouerPe("s87-livre-chemin-complet-nom-a-parenthese.md", avecLivre(`Livré : ${LIEN_GUIDE} (${CHEMIN_PAREN})`));
+  const rLivreCodeHorsParen = jouerPe("s87-livre-code-hors-parentheses.md", avecLivre(`Livré : ${LIEN_GUIDE} \`${CHEMIN_GUIDE}\``));
+  const rLivreCommentaireCode = jouerPe("s87-livre-commentaire-code-paren.md", avecLivre(`Livré : ${LIEN_GUIDE} (\`voir Guide-Lot-0.md\`)`));
   if (avecLivre(`Livré : ${LIEN_GUIDE}`) === verte) casse.push("S87 (exemption de S9) : une fixture n'a pas été modifiée — le cas ne prouve plus rien");
   for (const [r, statut, quoi] of [
     [rLivreChemin, "PASS", "la ligne « Livré : [nom](cible) (chemin complet) » (Windows et POSIX, TF-2782) est accusée par S9"],
     [rLivreCheminPuces, "PASS", "les puces « [nom](cible) (chemin complet) » sont accusées par S9"],
     [rLivreCommentaire, "FAIL", "un commentaire entre parenthèses qui nomme un fichier passe S9 — l'exemption couvre autre chose qu'un chemin complet"],
+    [rLivreCheminCode, "PASS", "le chemin complet en span de code entre parenthèses (TF-3092, préférence du 17/11) est accusé par S9"],
+    [rLivreCheminCodePuces, "PASS", "les puces au chemin complet en span de code (TF-3092) sont accusées par S9"],
+    [rLivreCheminParen, "PASS", "le chemin complet d'un fichier dont le nom porte une parenthèse (TF-3092) est accusé par S9"],
+    [rLivreCodeHorsParen, "FAIL", "un span de code qui suit le lien SANS parenthèses passe S9 — l'exemption couvre autre chose que le chemin entre parenthèses de la préférence du 17/11"],
+    [rLivreCommentaireCode, "FAIL", "un commentaire en span de code entre parenthèses passe S9 — l'exemption couvre autre chose qu'un chemin complet"],
     [rLivreLigne, "PASS", "la ligne « Livré : [nom](chemin%20relatif) » du cas réel (guide sous output/04-cadrages, date 20261029b) est accusée par S9"],
     [rLivrePuces, "PASS", "la ligne « Livré : » suivie de puces à lien est accusée par S9"],
     [rLivrePlusieurs, "PASS", "deux liens séparés par « · » sous « **Livré :** » sont accusés par S9"],
@@ -8735,7 +8750,8 @@ Aucun écart : la demande a été suivie à la lettre.
     [rLivreCode, "FAIL", "un span de code ajouté après les liens de la ligne « Livré : » passe S9 — le reste de la ligne n'est plus jugé"],
   ]) if (constatDe(r, "S9").statut !== statut)
     casse.push(`S9 (S87, 29/10) : ${quoi} — attendu ${statut} : ` + String(constatDe(r, "S9").message || "sortie illisible").slice(0, 200));
-  for (const [r, nom] of [[rLivreLigne, "la ligne"], [rLivrePuces, "les puces"], [rLivrePlusieurs, "les deux liens"], [rLivreChemin, "la ligne au chemin complet"], [rLivreCheminPuces, "les puces au chemin complet"]])
+  for (const [r, nom] of [[rLivreLigne, "la ligne"], [rLivrePuces, "les puces"], [rLivrePlusieurs, "les deux liens"], [rLivreChemin, "la ligne au chemin complet"], [rLivreCheminPuces, "les puces au chemin complet"],
+    [rLivreCheminCode, "la ligne au chemin complet en span de code"], [rLivreCheminCodePuces, "les puces au chemin complet en span de code"], [rLivreCheminParen, "la ligne au nom à parenthèse"]])
     if (r.status !== 0) casse.push(`S87 : la verte avec ${nom} « Livré : » n'est pas PASS en entier : ` + echecsDe(r));
   }
   // 03/11 — S92 (TF-2077, RT-32, gabarit 2.59.0) : L'ADRESSE D'UN SERVICE À OUVRIR, PENDANT DE « Livré : », DANS SES SENS. Quand une action

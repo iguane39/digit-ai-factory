@@ -149,8 +149,12 @@ const VOIES = [0, PAS_VOIE, -PAS_VOIE, 2 * PAS_VOIE, -2 * PAS_VOIE];
 const COUDE = 40;
 const MARGE_BOITE = 10;
 
-export function svgBoites(noeuds, liens, { parRangee = 3, w = 220, h = 64, gx = 60, gy = 56 } = {}) {
-  const C = Math.min(noeuds.length, parRangee) || 1;
+export function svgBoites(noeuds, liens, { parRangee = 3, w: wDefaut = 220, h = 64, gx = 60, gy = 56 } = {}) {
+  // TF-3084 : un nom de plus de 24 caractères s'écrit en ENTIER (il était coupé par « … », et check_html.py refusait L1 « texte tronqué ») :
+  // la boîte s'élargit à la mesure du nom le plus long (9 px par caractère en gras 14 px, plus 24 px de marge) ; jusqu'à 24 caractères, rien ne change.
+  const plusLong = Math.max(0, ...noeuds.map((n) => String(n.id).length));
+  const w = plusLong > 24 ? Math.max(wDefaut, plusLong * 9 + 24) : wDefaut;
+  const C =Math.min(noeuds.length, parRangee) || 1;
   const R = Math.ceil(noeuds.length / parRangee) || 1;
   const mx = gx / 2 + 14, my = gy / 2 + 14;
   const pos = new Map();
@@ -334,7 +338,7 @@ export function svgBoites(noeuds, liens, { parRangee = 3, w = 220, h = 64, gx = 
     const rid = `boite-${i + 1}`;
     return `      <g>
         <rect id="${rid}" x="${p.x}" y="${p.y}" width="${w}" height="${h}" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
-        <text data-etiquette-de="${rid}" x="${p.x + w / 2}" y="${p.y + 26}" text-anchor="middle" font-family="Roboto,system-ui,sans-serif" font-weight="700" font-size="14" fill="#0F172A">${esc(abrege(n.id, 24))}</text>
+        <text data-etiquette-de="${rid}" x="${p.x + w / 2}" y="${p.y + 26}" text-anchor="middle" font-family="Roboto,system-ui,sans-serif" font-weight="700" font-size="14" fill="#0F172A">${esc(String(n.id))}</text>
         <text data-etiquette-de="${rid}" x="${p.x + w / 2}" y="${p.y + 46}" text-anchor="middle" font-family="DM Sans,system-ui,sans-serif" font-size="11" fill="#64748B">${esc(abrege(n.sous || "", 30))}</text>
       </g>`;
   });

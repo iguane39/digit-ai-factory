@@ -74,6 +74,8 @@ import { INDICE } from "../oracles/lib-indice-nom.mjs";
 import { cleDeChemin, etatDesSessions, ligneRevendique, lireRegistre, racineDeSession, registreDe, sousVerrouDuRegistre, tientDeja } from "../oracles/lib-sessions.mjs";
 
 const LETTRES = "abcdefghijklmnopqrstuvwxyz";
+// TF-3087 : ce qui précède le jour d'un nom daté, dans les noms que la portée « dossier » compte : « - » entouré d'espaces (R-4), ou un tiret collé au mot.
+const SEPARATEUR = "(?:\\s-\\s|-)";
 
 // TF-2681 : après « z », l'indice est un double suffixe « za » à « zz » (52 noms par jour et par dossier).
 // TF-2685 : l'expression de l'indice vit dans `oracles\lib-indice-nom.mjs`, lue par tous les lecteurs de nom de lot.
@@ -86,7 +88,8 @@ const LETTRES = "abcdefghijklmnopqrstuvwxyz";
  */
 export const prefixeDeNom = (prefixe) => {
   const p = String(prefixe ?? "");
-  if (!p.trim() || /\s-\s$/.test(p)) return p;
+  // TF-3087 : un préfixe qui finit par un tiret collé au mot (« rapport- ») est déjà complet, il ne devient pas « rapport - ».
+  if (!p.trim() || /\s-\s$/.test(p) || /\S-$/.test(p)) return p;
   return `${p.replace(/\s*-?\s*$/, "")} - `;
 };
 
@@ -123,15 +126,17 @@ export function allouerIndice({ dossier, prefixe, jour, contenu, extension = ".h
   // TF-1450 : portée « dossier » — tous les radicaux du jour, quel que soit leur préfixe ou leur
   // extension (même repérage que R-4, ` - AAAAMMJJ<lettre>.<ext>` en fin de nom). Portée « prefixe »
   // (par défaut, inchangée) : uniquement CE préfixe, la seule que R-4 ne peut pas voir en collision.
+  // TF-3087 : un nom daté SANS lettre (« rapport-20261205.json ») est le premier du jour, il compte comme l'indice « a » ; le jour se lit
+  // après « - » aussi bien qu'après un tiret collé au mot.
   const motif = porte === "dossier"
-    ? new RegExp(` - ${jour}(${INDICE})\\.[\\w.]+$`)
+    ? new RegExp(`${SEPARATEUR}${jour}(${INDICE})?\\.[\\w.]+$`)
     : new RegExp(
-      `^${String(prefixe).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${jour}(${INDICE})${String(extension).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
+      `^${String(prefixe).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${jour}(${INDICE})?${String(extension).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
   // D-218 (b) : un nom réservé par une autre session compte comme un fichier présent du dossier.
   // TF-2835 : un indice rangé sous le `old` associé reste pris pour le jour.
   const noms = [...new Set([...(existsSync(dossier) ? readdirSync(dossier) : []), ...reserves, ...nomsDesAnciens(dossier)])];
   const pris = noms.map((f) => ({ f, m: f.match(motif) })).filter((x) => x.m)
-    .map(({ f, m }) => ({ lettre: m[1], nom: f }))
+    .map(({ f, m }) => ({ lettre: m[1] ?? "a", nom: f }))
     .sort((a, b) => a.lettre.localeCompare(b.lettre));
   if (!pris.length) return "a";
   // TF-1863 : sans `contenu` (appel en ligne de commande, rien à comparer), pas de recherche d'identité.
@@ -156,8 +161,8 @@ export function allouerIndice({ dossier, prefixe, jour, contenu, extension = ".h
   // TF-2681 (16/11/2026) : les 26 lettres prises, l'allocateur refusait et proposait le lendemain, que le
   // juge de lot refuse (LOT-DATE) : le 28e lot du 15/11 n'avait aucun nom. Il propose désormais le premier
   // double suffixe libre, « za » à « zz » ; il échoue quand les 52 noms du jour sont pris.
-  const motifDossier = new RegExp(` - ${jour}(${INDICE})\\.[\\w.]+$`);
-  const prisDuDossier = new Set(noms.map((f) => f.match(motifDossier)).filter(Boolean).map((m) => m[1]));
+  const motifDossier = new RegExp(`${SEPARATEUR}${jour}(${INDICE})?\\.[\\w.]+$`);
+  const prisDuDossier = new Set(noms.map((f) => f.match(motifDossier)).filter(Boolean).map((m) => m[1] ?? "a"));
   const libre = [...LETTRES].find((l) => !prisDuDossier.has(l))
     ?? [...LETTRES].map((l) => `z${l}`).find((d) => !prisDuDossier.has(d));
   if (!libre) {
@@ -233,8 +238,8 @@ function propreRepris(propres, { dossier, prefixe, jour, porte }, nomsAussi) {
   if (!propres.length) return null;
   const presents = [...(existsSync(dossier) ? readdirSync(dossier) : []), ...nomsAussi];
   const duRadical = new RegExp(`^${ECHAPPE(prefixe)}${jour}(${INDICE})\\.[\\w.]+$`);
-  const duJour = porte === "dossier" ? new RegExp(` - ${jour}(${INDICE})\\.[\\w.]+$`) : duRadical;
-  const prises = new Set(presents.map((f) => f.match(duJour)).filter(Boolean).map((m) => m[1]));
+  const duJour = porte === "dossier" ? new RegExp(`${SEPARATEUR}${jour}(${INDICE})?\\.[\\w.]+$`) : duRadical;
+  const prises = new Set(presents.map((f) => f.match(duJour)).filter(Boolean).map((m) => m[1] ?? "a"));
   const recentes = presents.map((f) => f.match(duRadical)).filter(Boolean).map((m) => m[1]);
   return propres.find((l) => !prises.has(l) && !recentes.some((r) => r > l)) ?? null;
 }

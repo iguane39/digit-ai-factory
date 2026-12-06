@@ -29,7 +29,8 @@ import { join, dirname, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { depotsDuParc, versionSuivante, plusRecente, dossierCanal, journaliser, racineDuPoste, adresseDe, MOTIF_VERSION } from "./lib-canal-stable.mjs";
+import { depotsDuParc, versionSuivante, plusRecente, dossierCanal, journaliser, racineDuPoste, adresseDe, MOTIF_VERSION, rejouerLesRouges, ecrireRouges, facteurDeCharge } from "./lib-canal-stable.mjs";
+import { nodeAVide } from "../oracles/lib-charge-poste.mjs";
 import { versionsPubliees } from "./canal-stable.mjs";
 import { PILOT } from "./lib-parc.mjs";
 
@@ -112,11 +113,14 @@ let enregistre = null;
 try { enregistre = JSON.parse(readFileSync(fichierPublication, "utf8")); } catch { /* aucune porte enregistrée pour cette version */ }
 const p2Repris = Boolean(reprendre && enregistre && enregistre.shas && enregistre.shas[PILOT] === shas[PILOT] && enregistre.p2);
 let echecs;
+let chargeDepart = null, chargeFin = null, rouges = [];
 if (p2Repris) {
   echecs = enregistre.p2.liste;
   dire(`P2 reprise du rapport enregistré (${fichierPublication}) : le pilot est au même commit ${shas[PILOT].slice(0, 8)}`);
 } else {
+  chargeDepart = nodeAVide();
   const p2 = lancer(process.execPath, [join(cand, PILOT, "oracles", "self-tests.mjs")], { cwd: join(cand, PILOT), env: envCand });
+  chargeFin = nodeAVide();
   echecs = (p2.out + "\n" + p2.err).split(/\r?\n/).filter((l) => /^\s*\[ECHEC\s*\]/.test(l)).map((l) => l.trim().replace(/\s+/g, " ").slice(0, 160));
 }
 // Une recette en échec dans la recette complète se rejoue SEULE, une fois, sur le même candidat. Verte seule, elle est
@@ -124,18 +128,23 @@ if (p2Repris) {
 // même version a vu la recette des sessions (budget de 300 ms) rouge 2 fois sur 3 dans la recette complète, que P2 a
 // mis jusqu'à 3 h 35 à jouer, et verte 3 fois sur 3 seule : trois portes rouges pour la charge du poste, pas pour le code.
 // Un échec « parc réel » juge l'état du poste et ne se rejoue pas ; une recette rouge seule reste un échec.
+// TF-3083 (05/12/2026) : la recette rouge se rejoue seule DEUX fois au plus, la seconde après une pause (FORGE_PAUSE_REJEU_S, 60 s par défaut), avant d'être accusée ; chaque rejeu garde
+// sa sortie entière et la charge du poste mesurée avant lui (`<racine>\_stable\porte-<version>-rouges.json` et son dossier de journaux), car la recette complète n'imprime qu'une ligne par recette.
 let instables = enregistre && p2Repris ? (enregistre.p2.instables || []) : [];
 if (!p2Repris) {
-  const restants = [];
-  for (const e of echecs) {
-    const m = /\[ECHEC\s*\]\s+(\S+\.test\.mjs)\b/.exec(e);
-    if (!m || /\(parc réel\)/.test(e)) { restants.push(e); continue; }
-    const seule = lancer(process.execPath, [join(cand, PILOT, m[1])], { cwd: join(cand, PILOT), env: envCand });
-    if (seule.status === 0) { instables.push(m[1]); dire(`P2 ${m[1]} : rouge dans la recette complète, verte rejouée seule → instable, hors du cliquet`); }
-    else restants.push(e);
-  }
-  echecs = restants;
+  const pauseBrute = process.env.FORGE_PAUSE_REJEU_S;
+  const pauseS = pauseBrute !== undefined && pauseBrute !== "" && Number(pauseBrute) >= 0 ? Number(pauseBrute) : 60;
+  const rj = rejouerLesRouges({
+    echecs,
+    rejouer: (recette) => { const r = lancer(process.execPath, [join(cand, PILOT, recette)], { cwd: join(cand, PILOT), env: envCand }); return { status: r.status, sortie: `${r.out}\n${r.err}`.trim() + "\n" }; },
+    mesurerCharge: () => nodeAVide(),
+    pause: () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, pauseS * 1000),
+    dire,
+  });
+  echecs = rj.restants; instables = [...instables, ...rj.instables]; rouges = rj.rouges;
 }
+const fichierRouges = ecrireRouges(racine, version, rouges, { chargeDepart, chargeFin });
+if (fichierRouges) dire(`P2 détail des recettes rouges (sortie entière et charge de chaque rejeu) : ${fichierRouges}`);
 let reference = null;
 if (precedente) {
   const v = lancer("gh", ["release", "view", precedente, "-R", adresseDe(PILOT, { racine }).replace(/^https:\/\/github\.com\//, "").replace(/\.git$/, ""), "--json", "body", "-q", ".body"]);
@@ -146,13 +155,19 @@ const p2ok = reference === null ? true : echecs.length <= reference;
 dire(`P2 recette du pilot : ${echecs.length} échec(s)${reference === null ? " — référence posée par cette version" : ` pour ${reference} à la version précédente`} → ${p2ok ? "verte" : "ROUGE (régression)"}`);
 
 const rapport = {
-  version, precedente, shas, p1: { ok: p1ok, rouges: p1rouges }, p2: { ok: p2ok, echecs: echecs.length, reference, liste: echecs, instables },
+  version, precedente, shas, p1: { ok: p1ok, rouges: p1rouges },
+  p2: {
+    ok: p2ok, echecs: echecs.length, reference, liste: echecs, instables,
+    // TF-3083 : la charge du poste autour de la recette complète, et par recette rouge le rejeu (statut, durée, charge) ; les sorties entières sont dans `fichierRouges`.
+    charge_depart: chargeDepart && { ...chargeDepart, facteur: facteurDeCharge(chargeDepart.mediane) }, charge_fin: chargeFin && { ...chargeFin, facteur: facteurDeCharge(chargeFin.mediane) },
+    rouges: rouges.map((r) => ({ ...r, rejeux: r.rejeux.map(({ sortie, ...x }) => x) })), detail_rouges: fichierRouges,
+  },
   duree_s: Math.round((Date.now() - t0) / 1000),
 };
 const fichierRapport = join(base, "rapport.json");
 writeFileSync(fichierRapport, JSON.stringify(rapport, null, 1), "utf8");
 if (!p1ok || !p2ok) {
-  journaliser(racine, { geste: "porte_rouge", version, p1: p1ok, p2: p2ok, echecs: echecs.length, reference });
+  journaliser(racine, { geste: "porte_rouge", version, p1: p1ok, p2: p2ok, echecs: echecs.length, reference, detail_rouges: fichierRouges });
   nettoyer();
   echouer(`porte ROUGE pour ${version} : rien n'est publié`, [...(p1ok ? [] : p1rouges.map((x) => `P1 ${x}`)), ...(p2ok ? [] : echecs.map((x) => `P2 ${x}`))]);
 }
