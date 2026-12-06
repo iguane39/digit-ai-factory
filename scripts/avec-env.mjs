@@ -150,7 +150,7 @@ function fluxMasque(destination, valeurs) {
   };
 }
 
-function lancer(commande, args, variables, valeursAMasquer, { coque }) {
+export function lancer(commande, args, variables, valeursAMasquer, { coque }) {
   const env = { ...process.env, ...Object.fromEntries(variables) };
   const surWindows = process.platform === "win32";
   const parCoque = coque || (surWindows && (/^(?:npm|npx|pnpm|yarn|corepack)$/i.test(commande) || /\.(?:cmd|bat)$/i.test(commande)));

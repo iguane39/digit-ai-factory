@@ -40,6 +40,11 @@
  *   · TF-3076 — `find <copie> -name ".env*" | xargs ls|wc|rm|stat…` (la vérification que le contrat d'agent prescrit, TF-2619) passe :
  *     `xargs` ne vaut lecteur que si la commande qu'il lance n'est pas de `XARGS_SANS_CONTENU` ; `xargs cat`, `xargs sh -c` restent refusés.
  *
+ * 06/12/2026 (campagne, lot f1) :
+ *   · TF-3099 (RP-235) — `node scripts\env-session.mjs --executer NOM -- <commande>` passe un jeton d'un `.env` au seul processus lancé sans l'afficher ;
+ *     le hook la laisse passer, le refus la cite, et la commande qui suit `--` d'`avec-env.mjs` ou d'`env-session.mjs` se juge à son tour
+ *     (`-- cat .env` affichait le fichier entier : le masquage ne couvre que les valeurs passées).
+ *
  * LA VOIE PERMISE. Le message de refus nomme `node scripts\env-masque.mjs <fichier>` (chaque valeur remplacée
  * par `********`) et `--cles` (les seules clés). Le script lit le fichier lui-même : la session ne voit que
  * le masqué. Le banc joue ce remède (TF-1013) : la commande proposée passe le hook, et le script ne rend
@@ -71,6 +76,8 @@ const ICI = dirname(fileURLToPath(import.meta.url));
 export const SCRIPT_MASQUE = resolve(ICI, "..", "scripts", "env-masque.mjs");
 /** Le geste qui passe une clé à un processus sans l'afficher (TF-2861), même chemin absolu depuis le pilot. */
 export const SCRIPT_AVEC_ENV = resolve(ICI, "..", "scripts", "avec-env.mjs");
+/** Le même geste à l'appel court : les variables NOMMÉES d'un `.env` au seul processus lancé (TF-3099, RP-235). */
+export const SCRIPT_ENV_SESSION = resolve(ICI, "..", "scripts", "env-session.mjs");
 
 // ---------------------------------------------------------------------------------------------------
 // Les noms
@@ -478,6 +485,14 @@ export function fautesCommande(commande, profondeur = 0) {
         }
       }
 
+      // Un geste qui PASSE une clé à une commande (`avec-env.mjs <fichier> -- cmd`, `env-session.mjs --executer NOM -- cmd`, TF-3099) : la
+      // commande qui suit `--` se juge à son tour. Le masquage ne couvre que les valeurs passées : `-- cat .env` rendrait le reste du fichier.
+      if (INTERPRETES_DE_CODE.test(cmd)) {
+        const s = args.findIndex((a) => /^(?:avec-env|env-session)\.mjs$/.test(base(a)));
+        const sep = s >= 0 ? args.indexOf("--", s + 1) : -1;
+        if (sep >= 0) fautes.push(...fautesCommande(args.slice(sep + 1).map((a) => (/[\s"'`$;&|<>()]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a)).join(" "), profondeur + 1));
+      }
+
       // `docker compose config` rend le compose RÉSOLU : les valeurs des `.env` qu'il charge, et celles des `env_file`, s'y écrivent
       // en clair (TF-2996 : un mot de passe réel d'une boîte d'envoi est entré dans une transcription le 01/12/2026).
       if (cmd === "docker" || cmd === "docker-compose") {
@@ -572,7 +587,9 @@ export function juger(entree) {
       + (compose ? "Pour un compose : `docker compose config --quiet` valide sans rien afficher, `docker compose config --no-interpolate` rend le fichier tel qu'écrit (TF-2996). " : "")
       + `Pour PASSER une clé à un processus sans l'afficher (banc, corpus d'évaluation, essai réel, TF-2861) : \`node ${SCRIPT_AVEC_ENV} <fichier> [--cles A,B] -- <commande>\` `
       + "met la valeur dans l'environnement du processus, et masque dans sa sortie toute valeur qu'il rendrait ; pour un compte d'une fiche d'accès locale, "
-      + `\`node ${SCRIPT_AVEC_ENV} --fiche-acces <fiche> --compte <identifiant> -- <commande>\` pose ACCES_IDENTIFIANT et ACCES_MOT_DE_PASSE.`,
+      + `\`node ${SCRIPT_AVEC_ENV} --fiche-acces <fiche> --compte <identifiant> -- <commande>\` pose ACCES_IDENTIFIANT et ACCES_MOT_DE_PASSE. `
+      + `Pour une ou deux variables NOMMÉES du \`.env\` du dossier courant (un jeton de compte) : \`node ${SCRIPT_ENV_SESSION} --executer NOM[,NOM] [--depuis <fichier>] -- <commande>\` `
+      + "(TF-3099) ne passe que ces variables au seul processus lancé et en masque la valeur dans sa sortie ; la commande qui suit `--` se juge comme toute autre.",
   };
 }
 
