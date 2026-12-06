@@ -798,6 +798,21 @@ else {
     }
   }
 
+  // TF-3094 (06/12/2026) — AUCUNE FENÊTRE DOS SUR LE POSTE. Le 06/12/2026, des tâches lancées sans console ont ouvert
+  // jusqu'à 4 fenêtres vides par seconde. Les masques de Node (NODE_OPTIONS) et de Python (usercustomize) se MESURENT à
+  // chaque ouverture et ne s'INSTALLENT que sous --pull, sous la même garde que les skills : un banc sur dépôts factices
+  // n'écrit pas dans la configuration réelle du poste.
+  if (!sansSkills && !process.env.FORGE_SKILLS_INSTALLES && process.platform === "win32") {
+    for (const [nom, script] of [["Node", "sans-fenetre-installer.mjs"], ["Python", "sans-fenetre-python-installer.mjs"]]) {
+      const chemin = join(ICI, "scripts", "poste", script);
+      if (!existsSync(chemin)) continue;
+      let r = run(process.execPath, [chemin, "--verifier"], ICI);
+      if (r.status !== 0 && pull) r = run(process.execPath, [chemin, "--installer"], ICI);
+      if (r.status === 0) ligne("ok", `masque des fenêtres DOS de ${nom} posé (TF-3094)`);
+      else ligne("avert", `masque des fenêtres DOS de ${nom} absent ou périmé — node scripts/poste/${script} --installer (TF-3094)`);
+    }
+  }
+
   // TF-1285 (22/09/2026, décision humaine D-2 (b)) — L'ENTRÉE DU DISPOSITIF EST POSÉE AU POSTE,
   // et pas seulement dans le produit. Le 22/09 à 10:16, un projet neuf dont le premier message
   // citait le dépôt du dispositif n'a rien enclenché : le hameçon `UserPromptSubmit` de la bonne

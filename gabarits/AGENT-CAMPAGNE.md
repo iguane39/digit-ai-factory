@@ -251,7 +251,7 @@ encore écrite à 18:10.
   et tournaient encore 30 minutes après leur agent. `lancer` passe désormais par un relais : la commande reçoit une console masquée, elle est coupée passé
   `--duree-max-min` (90 par défaut), et le poste refuse une 9e tâche vivante (exit 3, plafond `FORGE_TACHES_MAX`). Un refus d'exit 3 se lit comme un signal
   d'emballement : attendre la fin d'une tâche, jamais contourner par `&`, `nohup`, `Start-Process` ou `start`. `lister` montre les tâches du poste,
-  `tout-arreter` les arrête toutes.
+  `tout-arreter` les arrête toutes. `oracles\hook-gardes-commande.mjs` refuse ces contournements (exit 2) ; `a & b & wait` reste permis, le `wait` bornant l'appel.
 
 **Une table de noms ne se sonde pas (TF-2725, 22/11/2026).** Le 15/11/2026, un agent à qui la consigne interdisait d'afficher les tables de `FORGE_NOMS_INTERDITS` et
 `FORGE_PRODUITS_PSEUDO` en a affiché les clés de sous-objets, qui sont des noms réels ; elles sont restées dans sa transcription. Toute consigne qui touche à une de ces tables cite

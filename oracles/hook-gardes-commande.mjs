@@ -23,6 +23,11 @@
  *    accentué ; l'agent du lot L5 l'a fait, déclaré en écart, sans qu'aucun hook l'arrête. Le hook REFUSE, quand l'entrée porte un `agent_id`, un document ici ou un here-string PowerShell dont
  *    le corps a un caractère hors ASCII, hors message de commit. La session (sans `agent_id`) n'est pas jugée. Le remède : l'outil Write, puis le fichier lancé par son chemin.
  *
+ * 4. UNE TÂCHE DE FOND SE LANCE PAR L'OUTIL COMMUN (TF-3094, constat du 06/12/2026). Des recettes lancées sans console ont ouvert jusqu'à 4 fenêtres DOS par seconde et
+ *    tournaient 30 minutes après leur agent. Le hook REFUSE `Start-Process` d'un programme console sans `-Wait` ou sans masque, `start` de cmd sans `/b /wait`, et sous Bash
+ *    `&` sans `wait`, `nohup`, `setsid`, `disown`. Détail et cas laissés passer : section 4 plus bas. Rejoué le 06/12/2026 sur 46 794 commandes de 7 jours : 361 refus, tous de
+ *    vrais lancements de fond.
+ *
  * NON JUGÉ (déclaré) : un arrêt par un script dont le texte n'est pas dans la commande ; un nom de variable de jeton assemblé à l'exécution ; un secret porté par une
  * variable au nom banal ; une commande encodée (`-EncodedCommand`, `base64 -d | sh`) ; un PID noté à tort (le hook décide sur la FORME de la cible, pas sur son
  * exactitude). Hook `PreToolUse` sur `Bash` et `PowerShell`. Jamais de lecture de fichier : le hook décide sur le texte de la commande.
@@ -199,6 +204,80 @@ export function fautesArretParMotif(commande, profondeur = 0) {
   return [...new Set(fautes)];
 }
 
+// ---------------------------------------------------------------------------------------------------
+// 4. Le lancement d'une tâche hors de l'outil commun (TF-3094, 06/12/2026)
+// ---------------------------------------------------------------------------------------------------
+// Le fait : le 06/12/2026, des recettes lancées sans console ont ouvert jusqu'à 4 fenêtres DOS vides par seconde, et tournaient encore 30 minutes après leur agent.
+// `processus-par-pid.mjs lancer` les lance désormais par un relais (console masquée, durée bornée, plafond du poste) ; les autres voies de lancement contournent ces trois
+// garanties. Le hook REFUSE : `Start-Process` (ou ses alias `start`, `saps` sous PowerShell) d'un programme console sans `-Wait` (tâche de fond) ou sans `-NoNewWindow` /
+// `-WindowStyle Hidden` (fenêtre visible) ; `start` de cmd d'un programme console sans `/b` et `/wait` ; sous Bash, une commande mise en fond par `&` sans `wait` dans la même
+// commande, `nohup`, `setsid`, `disown`. Il LAISSE PASSER : `Start-Process` d'une application à fenêtre (Docker Desktop, Word, un navigateur, une adresse), `Start-Process -Wait
+// -NoNewWindow`, `start /b /wait`, `a & b & wait` (parallélisme borné par la commande), `&&`, `2>&1`, `&>`, l'opérateur d'appel `&` de PowerShell.
+// NON JUGÉ (déclaré) : un lancement écrit dans un script dont le texte n'est pas dans la commande, ou entre guillemets (`bash -c "x &"`) ; `Start-Job` (son processus meurt avec
+// l'appel d'outil) ; un programme console absent de la liste ci-dessous.
+const PROGRAMMES_CONSOLE = new Set(["node", "nodejs", "python", "python3", "py", "bash", "sh", "cmd", "powershell", "pwsh", "git", "npm", "npx", "pnpm", "yarn", "uv", "uvx",
+  "claude", "pytest", "deno", "bun", "gh", "az", "wsl", "conhost", "ping", "curl", "wrangler", "codex", "gemini"]);
+const sansQuotes = (m) => String(m ?? "").replace(/^["']|["']$/g, "");
+
+/** Les fautes de lancement hors de l'outil commun dans une commande ; `outil` vaut "Bash" ou "PowerShell". */
+export function fautesLancementHorsOutil(commande, outil = "Bash", profondeur = 0) {
+  const fautes = [];
+  if (profondeur > 3) return fautes;
+  let texte = sansHeredoc(commande);
+  // PowerShell : `$p = Start-Process …` — l'affectation n'est pas la commande.
+  if (outil === "PowerShell") texte = texte.replace(/(^|[;\n(|{])\s*\$[\w:.]+\s*=\s*/g, "$1 ");
+  if (outil === "Bash") {
+    const hors = sansGuillemets(texte);
+    if (/(?<![&|<>0-9])&(?![&>])/.test(hors) && !/\bwait\b/.test(hors)) fautes.push("une commande mise en fond par `&` sans `wait` dans le même appel");
+    if (/(?:^|[;&|\n(])\s*(?:nohup|setsid)\s/.test(hors) || /(?:^|[;&|\n(])\s*disown\b/.test(hors)) fautes.push("`nohup`, `setsid` ou `disown` : une tâche détachée de l'appel");
+  }
+  for (const { cmd, args } of etagesDe(texte)) {
+    const bas = args.map((a) => a.toLowerCase());
+    if (/^(?:bash|sh|zsh|dash|ksh)$/.test(cmd)) {
+      const k = args.findIndex((a) => /^-[a-z]*c[a-z]*$/.test(a));
+      if (k >= 0 && args[k + 1] !== undefined) fautes.push(...fautesLancementHorsOutil(args[k + 1], "Bash", profondeur + 1));
+      continue;
+    }
+    if (/^(?:powershell|pwsh)$/.test(cmd)) {
+      const k = args.findIndex((a) => /^-(?:command|c|cmd)$/i.test(a));
+      if (k >= 0) fautes.push(...fautesLancementHorsOutil(args.slice(k + 1).join(" "), "PowerShell", profondeur + 1));
+      continue;
+    }
+    if (cmd === "cmd") {
+      const k = args.findIndex((a) => /^\/[ck]$/i.test(a));
+      if (k >= 0) fautes.push(...fautesLancementHorsOutil(args.slice(k + 1).join(" "), "cmd", profondeur + 1));
+      continue;
+    }
+    const facon = cmd === "start-process" || cmd === "saps" || (cmd === "start" && (outil === "PowerShell" || args.some((a) => /^-[a-z]/i.test(a)))) ? "ps"
+      : cmd === "start" ? "cmd" : null;
+    if (facon === "ps") continue;   // jugé plus bas sur le texte de l'instruction : le découpage en mots coupe aux parenthèses (`-ArgumentList ($a -join ',')`)
+    if (facon === "cmd") {
+      const libres = args.filter((a) => !a.startsWith("/"));
+      const cible = libres.find((a) => a !== "");   // le titre `""` de start est vide
+      if (!PROGRAMMES_CONSOLE.has(base(sansQuotes(cible)))) continue;
+      if (!(bas.includes("/b") && bas.includes("/wait"))) fautes.push(`\`start ${base(sansQuotes(cible))}\` sans \`/b\` et \`/wait\` : une fenêtre visible ou une tâche de fond`);
+    }
+  }
+  // Start-Process (alias saps, et start sous PowerShell) : l'instruction entière, de son nom à la fin de ligne ou au `;`, chaînes neutralisées pour les drapeaux.
+  const reSp = outil === "PowerShell" ? /(?:\bStart-Process\b|\bsaps\b|(?:^|[;\n|{(])\s*start(?=\s+-?[\w"'$]))([^\n;]*)/gi : /(?:\bStart-Process\b|\bsaps\b)([^\n;]*)/gi;
+  for (const m of texte.matchAll(reSp)) {
+    const instruction = m[1];
+    const drapeaux = sansGuillemets(instruction).toLowerCase();
+    const fp = /-(?:filepath|fp)\s+("[^"]*"|'[^']*'|\S+)/i.exec(instruction);
+    let cible = fp ? fp[1] : null;
+    if (!cible) {
+      const mots = instruction.trim().match(/"[^"]*"|'[^']*'|\S+/g) || [];
+      for (let i = 0; i < mots.length; i++) { if (/^-/.test(mots[i])) { if (!/^-(?:wait|nonewwindow|passthru|usenewenvironment)$/i.test(mots[i])) i++; continue; } cible = mots[i]; break; }
+    }
+    const nom = base(sansQuotes(cible));
+    if (!PROGRAMMES_CONSOLE.has(nom)) continue;
+    const masque = /-nonewwindow\b/.test(drapeaux) || /-windowstyle\s+hidden\b/.test(sansGuillemets(instruction.replace(/["']hidden["']/gi, "hidden")).toLowerCase());
+    if (!/-wait\b/.test(drapeaux)) fautes.push(`\`Start-Process ${nom}\` sans \`-Wait\` : une tâche de fond hors de l'outil commun`);
+    else if (!masque) fautes.push(`\`Start-Process ${nom}\` sans \`-NoNewWindow\` ni \`-WindowStyle Hidden\` : une fenêtre visible`);
+  }
+  return [...new Set(fautes)];
+}
+
 /** Juge l'entrée d'un hook PreToolUse : { decision: "laisse" } ou { decision: "refuse", motif }. */
 // ---- TF-2828 (15/11/2026) : UN HEREDOC À CONTENU ACCENTUÉ, CHEZ UN AGENT DE LA FLOTTE -----------------------------------------------------------------------------------
 // Le fait : l'agent du lot L5 a écrit un script de mesure jetable par heredoc, contenu accentué compris, alors que le contrat d'agent de campagne l'interdit (« écrire les fichiers via les
@@ -247,7 +326,11 @@ export function juger(entree) {
   if (typeof commande !== "string" || !commande.trim()) return { decision: "laisse" };
   const env = fautesEnvironnement(commande), arret = fautesArretParMotif(commande);
   const heredoc = entree?.agent_id ? fautesHeredocAccentue(commande) : [];   // TF-2828 : le contrat est celui de l'agent, la session n'est pas jugée
+  const lancement = fautesLancementHorsOutil(commande, entree.tool_name);
   const motifs = [];
+  if (lancement.length) motifs.push(`LANCEMENT HORS DE L'OUTIL COMMUN REFUSÉ (TF-3094) — ${lancement.join(" ; ")}. Le 06/12/2026, des recettes lancées sans console ont ouvert jusqu'à 4 fenêtres DOS vides par seconde `
+    + `et tournaient encore 30 minutes après leur agent. Une tâche de fond se lance par \`node ${SCRIPT_PROCESSUS} lancer --fichier-pid <fichier> [--sortie <fichier>] -- <commande>\` : `
+    + "console masquée, durée bornée (`--duree-max-min`, 90 par défaut), plafond de tâches du poste. Une commande courte se joue au premier plan, ou par le paramètre `run_in_background` de l'outil.");
   if (env.length) motifs.push(`RELEVÉ DE L'ENVIRONNEMENT REFUSÉ (TF-2721) — ${env.join(" ; ")}. Le 15/11/2026, un agent a affiché CLAUDE_CODE_MESSAGING_TOKEN dans sa transcription par un relevé non filtré : `
     + `tout ce qu'un outil affiche entre dans la transcription locale, en clair. Voie permise : \`node ${SCRIPT_ENV}\` (valeurs de jeton masquées), \`--noms\` (les seuls noms), \`--var NOM\`, \`--presente NOM\` (oui ou non).`);
   if (arret.length) motifs.push(`ARRÊT DE PROCESSUS PAR MOTIF REFUSÉ (TF-2689) — ${arret.join(" ; ")}. Le 16/11/2026, un agent de campagne a tué 3 processus dont la ligne contenait oracles/self-test.mjs : 2 n'étaient pas les siens (recettes d'autres agents). `

@@ -132,6 +132,52 @@ check("TF-2828 — le hook en ligne de commande refuse (exit 2, motif sur stderr
   const s = jouer({ tool_name: "Bash", tool_input: { command: "cat > m.mjs <<'EOF'\nconsole.log('é');\nEOF" } });
   att(s.status === 0 && !s.stderr.trim(), `session : exit ${s.status} ${s.stderr.slice(0, 120)}`);
 });
+// ---- TF-3094 : le lancement hors de l'outil commun ----
+const LANCEMENT_ROUGES = [
+  ["PowerShell", "Start-Process node -ArgumentList 'x.mjs'", "Start-Process node sans -Wait (tâche de fond)"],
+  ["PowerShell", "Start-Process -FilePath 'python' -ArgumentList 'self_test.py' -WindowStyle Hidden", "Start-Process python masqué mais sans -Wait"],
+  ["PowerShell", "Start-Process -FilePath npx.cmd -ArgumentList 'wrangler pages dev' -Wait", "Start-Process npx -Wait sans masque (fenêtre visible)"],
+  ["PowerShell", "start python -ArgumentList x.py", "alias start de Start-Process"],
+  ["PowerShell", "$p = Start-Process node -PassThru; Write-Output $p.Id", "Start-Process node -PassThru"],
+  ["Bash", "cmd.exe /c start \"\" node x.mjs", "start de cmd sans /b"],
+  ["Bash", "cmd /c start /b node x.mjs", "start /b de cmd sans /wait (tâche de fond)"],
+  ["Bash", "node oracles/self-test.mjs > sortie.txt 2>&1 &", "& final"],
+  ["Bash", "python self_test.py & echo lancé", "& au milieu sans wait"],
+  ["Bash", "nohup node x.mjs > log 2>&1", "nohup"],
+  ["Bash", "setsid python serveur.py", "setsid"],
+  ["Bash", "node x.mjs & disown", "disown"],
+  ["Bash", "bash -c 'node x.mjs &'", "& sous bash -c"],
+  ["PowerShell", "powershell -Command \"Start-Process node -ArgumentList x\"", "Start-Process sous powershell -Command"],
+];
+for (const [outil, commande, nom] of LANCEMENT_ROUGES) {
+  check(`rouge (TF-3094) — ${nom} : refusé`, () => {
+    const v = juger({ tool_name: outil, tool_input: { command: commande } });
+    att(v.decision === "refuse" && /LANCEMENT HORS DE L'OUTIL COMMUN REFUSÉ \(TF-3094\)/.test(v.motif) && /processus-par-pid\.mjs lancer/.test(v.motif), `pas de refus motivé : ${JSON.stringify(v).slice(0, 240)}`);
+  });
+}
+const LANCEMENT_VERTS = [
+  ["PowerShell", "Start-Process 'C:\\Program Files\\Docker\\Docker\\Docker Desktop.exe'", "Start-Process d'une application à fenêtre"],
+  ["PowerShell", "Start-Process -FilePath 'POWERPNT.EXE' -ArgumentList 'x.pptx' -WindowStyle Minimized -PassThru", "Start-Process de PowerPoint"],
+  ["PowerShell", "Start-Process https://example.invalid/page", "Start-Process d'une adresse"],
+  ["PowerShell", "Start-Process node -ArgumentList 'x.mjs' -Wait -NoNewWindow", "Start-Process -Wait -NoNewWindow"],
+  ["PowerShell", "Start-Process powershell.exe -ArgumentList '-File','x.ps1' -WindowStyle Hidden -Wait -PassThru", "Start-Process -WindowStyle Hidden -Wait"],
+  ["PowerShell", "& \"C:\\Program Files\\nodejs\\node.exe\" x.mjs", "opérateur d'appel & de PowerShell"],
+  ["PowerShell", "Start-Process powershell.exe -ArgumentList \"-File\",\"x.ps1\",($c -join ',') -WindowStyle Hidden -Wait", "drapeaux après une parenthèse (-ArgumentList ($c -join ','))"],
+  ["Bash", "cmd /c start /b /wait node x.mjs", "start /b /wait"],
+  ["Bash", "node a.mjs & node b.mjs & wait", "parallélisme borné par wait"],
+  ["Bash", "npm test && echo ok 2>&1 | tail -3", "&& et 2>&1"],
+  ["Bash", "node x.mjs &> sortie.txt; cat f >&2", "&> et >&2"],
+  ["Bash", "echo \"a & b\" && grep -c 'x&y' f", "& entre guillemets"],
+  ["Bash", "grep -rn nohup scripts/ | head", "le mot nohup en argument"],
+  ["Bash", `node ${SCRIPT_PROCESSUS} lancer --fichier-pid p.json --sortie s.txt -- python self_test.py`, "le remède : processus-par-pid lancer"],
+  ["Bash", "git commit -F - <<'EOF'\nFond : nohup x &\nEOF", "un message de commit qui cite nohup et &"],
+];
+for (const [outil, commande, nom] of LANCEMENT_VERTS) {
+  check(`vert (TF-3094) — ${nom} : passe`, () => {
+    const v = juger({ tool_name: outil, tool_input: { command: commande } });
+    att(v.decision === "laisse", `refusé à tort : ${JSON.stringify(v).slice(0, 240)}`);
+  });
+}
 check("câblage — le hook est au PreToolUse de `.claude/settings.json` du pilot, sur Bash ET PowerShell (une affordance câblée ou inexistante)", () => {
   const reglages = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", ".claude", "settings.json"), "utf8"));
   const groupe = (reglages.hooks?.PreToolUse || []).find((g) => (g.hooks || []).some((h) => /hook-gardes-commande\.mjs/.test(h.command || "")));
