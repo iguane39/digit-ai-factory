@@ -317,3 +317,12 @@
 {"type":"reponse","n":273,"lettres":["a"],"date":"2026-12-05","ts":"2026-12-05T16:19:05.011Z","session":"4a6a2037","session_source":"heritee_possible","origine":"hook-lexique"}
 {"type":"reponse","n":274,"lettres":["a"],"date":"2026-12-05","ts":"2026-12-05T16:19:05.028Z","session":"4a6a2037","session_source":"heritee_possible","origine":"hook-lexique"}
 {"type":"decision","n":275,"question":"Que fait-on de Harness² après l'essai du 05/12/2026, sans gain sur digit-ai-pdf ?","date":"2026-12-05","ts":"2026-12-05T18:03:17.556Z","session":"4a6a2037","session_source":"session_start","origine":"reservation"}
+{"type":"reponse","n":275,"lettres":["b"],"date":"2026-12-06","ts":"2026-12-06T11:37:12.240Z","session":"4a6a2037","session_source":"heritee_possible","origine":"hook-lexique"}
+{"type":"reponse","n":268,"lettres":["b"],"date":"2026-12-06","ts":"2026-12-06T11:42:13.699Z","session":"da6bb639","session_source":"heritee_possible","origine":"hook-lexique"}
+{"type":"reponse","n":270,"lettres":["a"],"date":"2026-12-06","ts":"2026-12-06T11:42:13.704Z","session":"da6bb639","session_source":"heritee_possible","origine":"hook-lexique"}
+{"type":"reponse","n":272,"lettres":["a"],"date":"2026-12-06","ts":"2026-12-06T11:42:13.708Z","session":"da6bb639","session_source":"heritee_possible","origine":"hook-lexique"}
+{"type":"reponse","n":269,"lettres":["a"],"date":"2026-12-06","ts":"2026-12-06T11:42:13.712Z","session":"da6bb639","session_source":"heritee_possible","origine":"hook-lexique"}
+{"type":"reponse","n":267,"lettres":["b"],"date":"2026-12-06","ts":"2026-12-06T11:42:13.717Z","session":"da6bb639","session_source":"heritee_possible","origine":"hook-lexique"}
+{"type":"reponse","n":246,"lettres":["a"],"date":"2026-12-06","ts":"2026-12-06T11:42:13.723Z","session":"da6bb639","session_source":"heritee_possible","origine":"hook-lexique"}
+{"type":"reponse","n":258,"lettres":["a"],"date":"2026-12-06","ts":"2026-12-06T11:42:13.728Z","session":"da6bb639","session_source":"heritee_possible","origine":"hook-lexique"}
+{"type":"reponse","n":231,"lettres":[],"reponse_libre":"231 transfert à Codex & Gemini en fonction des opportunités pour l'instant, on verra plus tard.","lecture":"ni (a) ni (b) : le code borné part à Codex ou Gemini au cas par cas, quand une tâche s'y prête ; pas de transfert systématique selon la matrice, pas de banc préalable","date":"2026-12-06","ts":"2026-12-06T11:43:10.921Z","session":"da6bb639","origine":"session pilote, réponse sans lettre citée mot pour mot"}

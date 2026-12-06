@@ -157,8 +157,11 @@ d'une publication fautive est un geste humain consigné (R-38).
 
 - Pas de conception à 4 verbes, pas de design, pas de development, pas de MEP : rien n'est
   construit ni déployé.
-- **Pas de vidéo** : aucun verbe outillé ne la produit. TikTok et YouTube, dont elle est la norme,
-  restent donc hors du run tant qu'une décision humaine ne rouvre pas ce point.
+- **Vidéo au cas par cas, hors du rythme du run** (D-268 (b) du 06/12/2026, TF-2613) : depuis le
+  10/11, le skill `clip-de-presentation` produit des clips jugés par `oracle-clip`. Un clip jugé PASS
+  se publie sur un accord nommé du porteur, clip par clip ; il n'entre pas dans le calendrier
+  hebdomadaire ni dans l'accord par semaine des textes. TikTok et YouTube, dont la vidéo est la
+  norme, restent hors du run.
 - Pas de publicité payante (dépense, R-29), pas d'écoute outillée des mentions, pas de relais par
   des collaborateurs : écartés par les études du 17/09 et du 21/09, à rouvrir par décision humaine.
 - Aucun connecteur : `INTEGRATIONS-FOURNISSEURS.md` déclare les 9 réseaux sans connecteur. Un
