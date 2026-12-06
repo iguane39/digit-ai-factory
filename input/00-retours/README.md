@@ -684,6 +684,24 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-82 - RETOURS - 20261205j.tf.jsonl` | fichier | 1,8 Ko | 2 ligne(s) JSONL |
 | `Produit-82 - RETOURS - 20261205k.md` | fichier | 2,5 Ko | Retours forges — Produit-82 — 20261205k |
 | `Produit-82 - RETOURS - 20261205k.tf.jsonl` | fichier | 981 o | 1 ligne(s) JSONL |
+| `Produit-82 - RETOURS - 20261205l.md` | fichier | 2,6 Ko | Retours forges — Produit-82 — 20261205l |
+| `Produit-82 - RETOURS - 20261205l.tf.jsonl` | fichier | 1005 o | 1 ligne(s) JSONL |
+| `Produit-82 - RETOURS - 20261205m.md` | fichier | 2,4 Ko | Retours forges — Produit-82 — 20261205m |
+| `Produit-82 - RETOURS - 20261205m.tf.jsonl` | fichier | 996 o | 1 ligne(s) JSONL |
+| `Produit-82 - RETOURS - 20261205n.md` | fichier | 2,7 Ko | Retours forges — Produit-82 — 20261205n |
+| `Produit-82 - RETOURS - 20261205n.tf.jsonl` | fichier | 1,6 Ko | 2 ligne(s) JSONL |
+| `Produit-82 - RETOURS - 20261205o.md` | fichier | 2,5 Ko | Retours forges — Produit-82 — 20261205o |
+| `Produit-82 - RETOURS - 20261205o.tf.jsonl` | fichier | 1,0 Ko | 1 ligne(s) JSONL |
+| `Produit-82 - RETOURS - 20261205p.md` | fichier | 3,5 Ko | Retours forges — Produit-82 — 20261205p |
+| `Produit-82 - RETOURS - 20261205p.tf.jsonl` | fichier | 1,9 Ko | 2 ligne(s) JSONL |
+| `Produit-82 - RETOURS - 20261205q.md` | fichier | 2,9 Ko | Retours forges — Produit-82 — 20261205q |
+| `Produit-82 - RETOURS - 20261205q.tf.jsonl` | fichier | 938 o | 1 ligne(s) JSONL |
+| `Produit-82 - RETOURS - 20261206a.md` | fichier | 3,0 Ko | Retours forges — Produit-82 — 20261206a |
+| `Produit-82 - RETOURS - 20261206a.tf.jsonl` | fichier | 986 o | 1 ligne(s) JSONL |
+| `Produit-82 - RETOURS - 20261206b.md` | fichier | 2,3 Ko | Retours forges — Produit-82 — 20261206b |
+| `Produit-82 - RETOURS - 20261206b.tf.jsonl` | fichier | 854 o | 1 ligne(s) JSONL |
+| `Produit-82 - RETOURS - 20261206c.md` | fichier | 2,3 Ko | Retours forges — Produit-82 — 20261206c |
+| `Produit-82 - RETOURS - 20261206c.tf.jsonl` | fichier | 728 o | 1 ligne(s) JSONL |
 | `Produit-84 - RETOURS - 20261016a - PJ - oracle-format-a4.py` | fichier | 2,4 Ko | PY |
 | `Produit-84 - RETOURS - 20261016a.md` | fichier | 6,3 Ko | Retours forges — Produit-84 — 20261016a |
 | `Produit-84 - RETOURS - 20261016a.tf.jsonl` | fichier | 2,3 Ko | 2 ligne(s) JSONL |
@@ -929,4 +947,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-90 - RETOURS - 20261203a.md` | fichier | 5,4 Ko | Retours forges — Produit-90 — 20261203a |
 | `Produit-90 - RETOURS - 20261203a.tf.jsonl` | fichier | 1,9 Ko | 1 ligne(s) JSONL |
 
-_910 fichier(s), 2 sous-dossier(s)_
+_928 fichier(s), 2 sous-dossier(s)_
