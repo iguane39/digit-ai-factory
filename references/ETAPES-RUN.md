@@ -415,6 +415,13 @@ sous la racine, ce qui se consigne et ne vaut pas PASS. Le contrôle lit les fic
 qu'un second passage sur la même base soit réellement jugé reste à la recette de forge-tests. Le verdict entre au
 ledger en `oracles_verdict`.
 
+**La même commande se joue à la clôture de toute étape qui touche au code (TF-3095, RT-153 de Produit-82, 06/12/2026).**
+Une étape close sur `make test` vert a échoué à la recette hébergée de qualif : 4 tests neufs lisaient la boîte de capture
+Mailpit ou le secret du portail, absents de l'instance, et le déploiement a coûté 28 minutes puis un second. Le contrôle exige
+désormais (RJ3, RJ4) que tout fichier de recette qui nomme un service propre à la pile locale porte la marque d'un SKIP motivé
+(`test.skip(cond, "<motif>")`, `@pytest.mark.skipif(cond, reason="<motif>")`, ou la ligne `Pile locale : SKIP motivé : <motif>`) ;
+l'exit 1 se corrige avant de clore l'étape, pas au déploiement (`references\CONVENTION-RECETTES.md`).
+
 **Corrigé le 15/08 (TF-0271)** : cette ligne prescrivait `etapes\tests\livrables\`, chemin
 qui — résolu depuis la racine produit — tombe DANS le projet audité. La garde **G-1** le
 refuse (l'auditeur n'écrit pas chez l'audité) et le refuse désormais **bruyamment**
@@ -496,6 +503,17 @@ d'agent recopie ces trois mots ; le 15/10/2026, un mandat qui disait « Accepter
 a obligé la revue à publier une table de correspondance (TF-1801). Verdict Refondre ou ≥ 1
 bloquant → retour à development (boucle bornée partagée avec l'étape tests). Un écart voulu se
 consigne en hypothèse — la revue le classe « accepté », pas défaut.
+
+**Un bloquant « déjà connu » porte la référence de son retour (TF-3096, RT-154 de Produit-82, 06/12/2026).** Le débordement
+de l'en-tête (règle V1 de `render_page.py`, bloquante) a figuré dans 6 verdicts FAIL de critique du 01/12 au 05/12/2026,
+chaque fois classé « déjà connu » ou « antérieur à l'étape » sans retour au ledger ; le produit est parti 2 fois en
+production avec ce défaut, corrigé en 4 lignes de style. Avant de clore l'étape, le pilot joue
+`node oracles\oracle-constats-connus.mjs <revue-implementation.md> --ledger <forge\ledger.jsonl>` sur la revue et sur chaque
+verdict de critique. Exit 0 : aucun bloquant classé connu sans référence. Exit 1 : chaque ligne nommée porte « (ledger seq <n>) »
+ou « (TF-nnnn) » du retour qui suit le constat, ou le constat redevient NOUVEAU et retourne à development (boucle bornée
+partagée) ; le décompte du verdict dit combien de bloquants « connus » sont comptés nouveaux. Exit 2 : fichier ou ledger
+illisible, ce qui se consigne. Le verdict entre au ledger en `oracles_verdict`. Le contrôle lit ligne à ligne et ne juge ni que
+le constat ait été vu avant, ni qu'un identifiant TF, RT ou RP existe (seuls les `seq` se résolvent).
 
 **Gate généricité rejoué (loi n° 6, TF-0237)** : `oracle-taste.mjs` PASS sur le rendu
 implémenté — le rendu se juge en pixels, pas sur la maquette seule ; la baseline

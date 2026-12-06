@@ -62,3 +62,26 @@ Appelant de forge-tests : le pan `rejeu` (`forge_tests/adaptateurs/rejeu.py`, fo
 **Non jugé.** Que la déclaration soit vraie : « état créé à chaque passage » se prouve par un second passage sur la
 même base, que seule la recette de forge-tests peut jouer. Une recette qui consomme un état borné sans le vocabulaire
 du contrôle n'est pas vue. Le code du produit n'est pas une recette et n'est pas jugé.
+
+## Un test qui lit un service de la pile locale porte la marque d'un SKIP motivé (TF-3095, 06/12/2026)
+
+**Le fait.** RT-153 de Produit-82 : une étape s'est close le 05/12/2026 sur `make test` vert (287 réussis). Déployée en
+qualif le 06/12, sa recette hébergée a rendu le code 1 : 4 tests neufs lisaient la boîte de capture Mailpit ou le secret
+du portail, absents de l'instance. Le premier déploiement a coûté 28 minutes, et un second a été nécessaire.
+
+**La règle.** Une recette qui nomme un service propre à la pile locale (Mailpit, MailHog, MailCatcher, Inbucket, « secret
+du portail », une variable `PORTAIL_…SECRET`) porte la marque d'un SKIP motivé, écrite dans son propre fichier :
+
+1. un skip qui porte son motif dans le code : `test.skip(cond, "Mailpit absent de l'instance hébergée")`,
+   `@pytest.mark.skipif(cond, reason="…")` ;
+2. ou la ligne `Pile locale : SKIP motivé : <ce qui manque à l'instance hébergée>`.
+
+**Le contrôle.** `node oracles\oracle-recette-rejouable.mjs <racine-produit>` refuse un fichier de recette qui nomme un
+de ces services sans l'une des 2 marques (RJ3) et une ligne `Pile locale :` qui ne dit pas « SKIP motivé : <motif> » (RJ4).
+Un skip nu (`test.skip(cond)`, `@pytest.mark.skip`) n'est pas une marque : il ne dit pas ce qui manque. Le contrôle se joue
+à la clôture de toute étape qui touche au code, pas seulement avant l'audit (`references\ETAPES-RUN.md`, étape 5) : posé après
+coup, le skip coûte un déploiement. Mesuré le 06/12/2026 sur une recette qui lit Mailpit sans marque : l'oracle d'avant rendait
+PASS (aucun état borné nommé), celui-ci rend FAIL ; la même recette avec sa ligne `Pile locale :` rend PASS.
+
+**Non jugé.** Que la condition du skip se déclenche vraiment sur l'instance hébergée, un service local que le vocabulaire
+ne nomme pas, un skip posé hors du fichier de recette (configuration du lanceur de tests).

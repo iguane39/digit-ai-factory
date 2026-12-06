@@ -542,5 +542,45 @@ for (const [outil, c, nom] of ROUGES_TF3076) {
   });
 }
 
+// ---------------------------------------------------------------------------------------------------
+// TF-3099 (06/12/2026) — `env-session.mjs --executer NOM -- <commande>` : la voie permise passe ; la commande qu'elle lance se juge
+// ---------------------------------------------------------------------------------------------------
+// RP-235 : un jeton rangé dans un `.env` doit atteindre un sous-processus sans que la session le lise. La commande ne nomme aucun `.env`
+// (fichier par défaut) ou le nomme comme valeur de `--depuis` : le hook la laisse passer. Mais ce qui suit `--` est une commande à son
+// tour : `-- cat .env` affichait le fichier ENTIER (le masquage ne couvre que les valeurs passées), le hook ne le voyait pas.
+const ENV_SESSION = join(dirname(fileURLToPath(import.meta.url)), "..", "scripts", "env-session.mjs");
+for (const [outil, c, nom] of [
+  ["Bash", `node "${ENV_SESSION}" --executer RAILWAY_API_TOKEN -- railway whoami`, "env-session --executer, fichier par défaut"],
+  ["Bash", `node scripts/env-session.mjs --executer RAILWAY_API_TOKEN --depuis ./produit/.env -- railway status`, "env-session --executer --depuis un .env"],
+  ["Bash", `node scripts/env-session.mjs --executer RAILWAY_API_TOKEN,AUTRE --depuis .env.production --coque -- railway up`, "env-session --executer deux noms, --coque"],
+  ["PowerShell", `node "${ENV_SESSION}" --executer RAILWAY_API_TOKEN --depuis C:\\dev\\produit\\.env -- railway whoami`, "env-session --executer sous PowerShell"],
+  ["Bash", `node "${AVEC_ENV}" .env --cles RAILWAY_API_TOKEN -- railway whoami`, "avec-env --cles, commande sans .env"],
+  ["Bash", `node "${AVEC_ENV}" .env -- node banc.mjs --reel --sortie rapport.txt`, "avec-env, commande à options"],
+  ["Bash", `node "${AVEC_ENV}" .env -- grep -rn motif docs/`, "avec-env, grep d'un dossier sans .env"],
+]) {
+  check(`vert TF-3099 — remède joué : ${nom} (${outil}) : laisse passer`, () => {
+    const r = cmd(outil, c);
+    if (r.code !== 0) throw new Error(`« ${c} » : exit ${r.code} : ${r.err.slice(0, 160)}`);
+  });
+}
+for (const [outil, c, nom] of [
+  ["Bash", `node scripts/env-session.mjs --executer RAILWAY_API_TOKEN --depuis .env -- cat .env`, "env-session --executer -- cat .env"],
+  ["Bash", `node "${ENV_SESSION}" --executer X -- grep KEY .env.production`, "env-session --executer -- grep sur .env.production"],
+  ["PowerShell", `node "${ENV_SESSION}" --executer X --depuis .env -- Get-Content .env`, "env-session --executer -- Get-Content .env"],
+  ["Bash", `node "${AVEC_ENV}" .env --cles X -- cat .env`, "avec-env -- cat .env (le masquage ne couvre que les clés passées)"],
+  ["Bash", `node "${AVEC_ENV}" .env -- bash -c "cat .env"`, "avec-env -- bash -c cat .env"],
+  ["Bash", `node scripts/avec-env.mjs ./produit/.env -- node -e "console.log(require('fs').readFileSync('.env','utf8'))"`, "avec-env -- node -e qui ouvre .env"],
+  ["Bash", `node "${AVEC_ENV}" .env -- python smoke.py && cat .env`, "avec-env, puis cat .env dans la même ligne"],
+]) {
+  check(`rouge TF-3099 — ${nom} (${outil}) : refusé (le vrai positif reste)`, () => {
+    const r = cmd(outil, c);
+    if (r.code !== 2 || !/LECTURE DE \.env REFUSÉE/.test(r.err)) throw new Error(`« ${c} » : exit ${r.code} : ${r.err.slice(0, 160)}`);
+  });
+}
+check("rouge TF-3099 — le refus cite la voie `env-session.mjs --executer`", () => {
+  const r = cmd("Bash", "cat .env");
+  for (const attendu of [/env-session\.mjs/, /--executer/]) if (!attendu.test(r.err)) throw new Error(`message sans ${attendu} : ${r.err.slice(0, 300)}`);
+});
+
 console.log(`\nhook-fichiers-env : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

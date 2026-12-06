@@ -10,6 +10,8 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { aMasquer, MASQUE, nomSecret, principal, releve, valeurAffichable, valeurJeton } from "./env-session.mjs";
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "env-session.mjs");
@@ -68,5 +70,48 @@ check("rouge — usage faux : option inconnue, valeur manquante (exit 2), et `pr
   att(sorties.join() === "A", "principal --noms");
 });
 
-console.log(`\nenv-session (TF-2721) : ${pass} PASS, ${fail} FAIL — cas rouges : jeton par le nom, jeton par la forme, longueur non révélée, usage faux`);
+// ---------------------------------------------------------------------------------------------------
+// TF-3099 (06/12/2026) — `--executer NOM -- <commande>` : la valeur d'une variable d'un fichier d'environnement va au SEUL sous-processus
+// ---------------------------------------------------------------------------------------------------
+// Les valeurs sont FICTIVES et le fichier est écrit ici, dans un dossier jetable : aucun vrai `.env` n'est lu.
+const dossier = mkdtempSync(join(tmpdir(), "env-session-executer-"));
+const JETON = "jeton-fictif-railway-0007", AUTRE = "autre-valeur-fictive-0008";
+writeFileSync(join(dossier, ".env"), `RAILWAY_API_TOKEN=${JETON}\nAUTRE_VARIABLE=${AUTRE}\nVIDE=\n`);
+writeFileSync(join(dossier, "ailleurs.env"), `RAILWAY_API_TOKEN=${JETON}\n`);
+const executer = (args, cwd = dossier) => { const r = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8", cwd, env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot } }); return { code: r.status, out: r.stdout || "", err: r.stderr || "" }; };
+const enfant = (code) => ["--", process.execPath, "-e", code];
+
+check("vert TF-3099 — la commande reçoit la variable nommée (fichier `.env` du dossier courant par défaut), jamais les autres variables du fichier", () => {
+  const r = executer(["--executer", "RAILWAY_API_TOKEN", ...enfant(`console.log(process.env.RAILWAY_API_TOKEN === "${JETON}" ? "recu" : "absent"); console.log(process.env.AUTRE_VARIABLE === undefined ? "autre-absente" : "autre-presente")`)]);
+  att(r.code === 0 && /^recu$/m.test(r.out) && /^autre-absente$/m.test(r.out), `exit ${r.code} : ${r.out.slice(0, 120)} | ${r.err.slice(0, 120)}`);
+});
+check("rouge TF-3099 — aucune trace de la valeur : une commande qui l'affiche, sur la sortie standard ou d'erreur, la rend masquée ; l'avis ne cite que le NOM", () => {
+  const r = executer(["--executer", "RAILWAY_API_TOKEN", ...enfant(`console.log("v=" + process.env.RAILWAY_API_TOKEN); console.error("e=" + process.env.RAILWAY_API_TOKEN)`)]);
+  att(!r.out.includes(JETON) && !r.err.includes(JETON), "la valeur est sortie");
+  att(r.out.includes(`v=${MASQUE}`) && r.err.includes(`e=${MASQUE}`), `masque absent : ${r.out.slice(0, 80)} | ${r.err.slice(0, 160)}`);
+  att(/RAILWAY_API_TOKEN/.test(r.err), "l'avis ne nomme pas la variable passée");
+});
+check("vert TF-3099 — `--depuis` désigne un autre fichier, plusieurs noms séparés par des virgules, et le code de sortie du processus est rendu", () => {
+  const a = executer(["--executer", "RAILWAY_API_TOKEN", "--depuis", join(dossier, "ailleurs.env"), ...enfant(`process.exit(process.env.RAILWAY_API_TOKEN === "${JETON}" ? 7 : 1)`)], tmpdir());
+  att(a.code === 7, `--depuis : exit ${a.code} : ${a.err.slice(0, 160)}`);
+  const b = executer(["--executer", "RAILWAY_API_TOKEN,AUTRE_VARIABLE", ...enfant(`process.exit(process.env.AUTRE_VARIABLE === "${AUTRE}" ? 0 : 1)`)]);
+  att(b.code === 0, `deux noms : exit ${b.code} : ${b.err.slice(0, 160)}`);
+});
+check("rouge TF-3099 — un nom absent ou vide, un fichier illisible : exit 1 sans lancer la commande et sans une seule valeur sur la sortie d'erreur", () => {
+  for (const [args, cwd] of [[["--executer", "N_EXISTE_PAS"], dossier], [["--executer", "VIDE"], dossier], [["--executer", "RAILWAY_API_TOKEN", "--depuis", join(dossier, "inexistant.env")], dossier], [["--executer", "RAILWAY_API_TOKEN"], tmpdir()]]) {
+    const r = executer([...args, ...enfant('console.log("lancee")')], cwd);
+    att(r.code === 1 && !/lancee/.test(r.out), `${args.join(" ")} : exit ${r.code}, commande lancée : ${r.out.slice(0, 60)}`);
+    for (const f of [JETON, AUTRE]) att(!r.out.includes(f) && !r.err.includes(f), `${args.join(" ")} : « ${f} » est sorti`);
+  }
+});
+check("rouge TF-3099 — usage faux : `--executer` sans nom, sans commande après `--`, option inconnue (exit 2) ; la commande, elle, garde ses propres options", () => {
+  for (const args of [["--executer", "--", "node"], ["--executer", "RAILWAY_API_TOKEN"], ["--executer", "RAILWAY_API_TOKEN", "--tout", "--", "node"], ["--executer", "RAILWAY_API_TOKEN", "--depuis"]]) {
+    att(executer(args).code === 2, `« ${args.join(" ")} » n'est pas refusé (exit ${executer(args).code})`);
+  }
+  const r = executer(["--executer", "RAILWAY_API_TOKEN", ...enfant('console.log(process.argv.slice(1).join(","))'), "--", "--var", "x"]);
+  att(r.code === 0 && /--var,x/.test(r.out), `les options après \`--\` sont celles de la commande : ${r.out.slice(0, 80)} | ${r.err.slice(0, 120)}`);
+});
+rmSync(dossier, { recursive: true, force: true });
+
+console.log(`\nenv-session (TF-2721, TF-3099) : ${pass} PASS, ${fail} FAIL — cas rouges : jeton par le nom, jeton par la forme, longueur non révélée, usage faux, valeur passée jamais affichée`);
 process.exit(fail ? 1 : 0);

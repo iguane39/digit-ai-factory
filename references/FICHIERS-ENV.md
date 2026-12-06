@@ -56,6 +56,15 @@ passés. Limites dites : une valeur de moins de 4 caractères, ou banale d'une c
 transformée par le processus (base64, hachage) n'est pas reconnue ; un processus qui écrit la clé ailleurs que sur sa sortie échappe au
 geste. Le refus du hook cite cette voie. Recette : `scripts\avec-env.test.mjs`.
 
+**Passer UNE variable nommée à un processus (TF-3099, RP-235, 06/12/2026).** Le cas d'un jeton de compte rangé dans un `.env` (le CLI d'un
+hébergeur) demande un appel plus court que `avec-env.mjs`, qui passe toutes les clés du fichier sauf `--cles` :
+`node scripts\env-session.mjs --executer NOM[,NOM] [--depuis <fichier>] [--coque] -- <commande>` lit le `.env` du dossier courant (ou
+`--depuis`), met la ou les seules variables nommées dans l'environnement du processus lancé, rend son code de sortie, et masque dans sa sortie
+toute valeur passée de 4 caractères et plus, quel que soit le nom de la variable. Un nom absent ou vide refuse le geste (exit 1) sans citer de
+valeur. `--coque` pour un `.cmd` sous Windows (le CLI `railway` installé par npm est un `railway.cmd`). Le hook la laisse passer, et la commande
+qui suit `--` d'`avec-env.mjs` ou d'`env-session.mjs` se juge à son tour : `-- cat .env` est refusé, le masquage ne couvrant que les valeurs
+passées. Recettes : `scripts\env-session.test.mjs` (valeur reçue, jamais affichée, nom absent, usage), `oracles\hook-fichiers-env.test.mjs`.
+
 **La fiche d'accès locale (TF-2990, 05/12/2026).** `node scripts\env-masque.mjs docs\projet\ACCES-TEST.local.md` rend les comptes, les
 rôles et les adresses, et masque les colonnes de mot de passe, secret, clé, jeton et mécanisme ; `--cles` ne rend que les
 identifiants. Pour se connecter avec un compte sans voir son mot de passe : `node scripts\avec-env.mjs --fiche-acces <fiche> --compte <identifiant> -- <commande>`
