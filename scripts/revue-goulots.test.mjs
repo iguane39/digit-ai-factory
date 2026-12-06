@@ -8,6 +8,9 @@
  * remédié (recette lancée 10 minutes après la vague, réponses en 20 minutes, agents courts, avancement régulier) rend PASS (exit 0). Le remède que
  * l'outil prescrit est joué de bout en bout : la commande d'application qu'il donne, exécutée par le vrai `gabarits/ledger.py`, sort la décision des
  * décisions à appliquer ; la ligne `consigner`, exécutée de même, fait de la revue une fin de vague que la revue suivante lit. Aucun produit réel n'est lu.
+ * Section H (D-277 (a) du 06/12/2026) : une vague verte dont seule la recette locale a eu lieu est « sans recette hébergée » (rouge) ; un déploiement en production,
+ * une préprod locale et un déploiement sans `environnement` ne comptent pas ; la recette hébergée consignée, trois formes, la sort des goulots (vert) ; la commande
+ * donnée par la revue est jouée par `gabarits/ledger.py`. Le run sain de la section V porte désormais sa recette hébergée.
  * Joué par `oracles\self-tests.mjs` (I2).
  */
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
@@ -41,7 +44,9 @@ function run(nom, remedie) {
     { ts: `${J}09:00:00+01:00`, type: "run_open", run: "essai", schema_ledger: "1.1", forges_mobilisees: ["tests"] },
     { ts: `${J}12:19:00+01:00`, type: "question_humain", decisions_posees: { "D-82": "Garde-t-on le découpage en trois lots ?", "D-83": "Renomme-t-on le dossier des exports ?", "D-84": "Publie-t-on la fiche le lundi ?" } },
     { ts: `${J}14:46:00+01:00`, type: "etape_close", etape: "development vague 1", etape_norme: "development" },
-    ...(remedie ? [{ ts: `${J}14:56:00+01:00`, type: "oracles_verdict", oracle: "forge-tests", verdict: "PARTIEL" }] : []),
+    ...(remedie ? [{ ts: `${J}14:56:00+01:00`, type: "oracles_verdict", oracle: "forge-tests", verdict: "PARTIEL" },
+      // D-277 (a) : le run sain porte aussi la recette HÉBERGÉE de la vague, lancée 12 minutes après sa clôture
+      { ts: `${J}14:58:00+01:00`, type: "constat", objet: "recette_hebergee", etat: "lancee", environnement: "qualif", vague: 1 }] : []),
     { ts: remedie ? `${J}12:39:00+01:00` : `${J}15:55:00+01:00`, type: "reponse_humain", decisions: ["D-82", "D-83", "D-84"], lettres: "a" },
     ...(remedie ? [] : [{ ts: `${J}16:00:00+01:00`, type: "question_humain", decisions_posees: { "D-90": "Garde-t-on la règle de nommage des lots ?" },
       reversibles: { "D-90": { delai_min: 60, recommandation: "a", retour_arriere: RA, motifs: ["arbitrage"] } } }]),
@@ -95,8 +100,52 @@ const bon = run("remedie", true);
 const v = lancer(bon.d, "--avancement", bon.av, "--maintenant", MAINTENANT, "--json");
 check("V1 vert : le run remédié rend PASS (exit 0), aucun goulot, rien à appliquer", v.code === 0 && v.j?.verdict === "PASS" && !v.j?.goulots?.length && !v.j?.a_appliquer?.length,
   `${v.code} ${JSON.stringify(v.j?.goulots)}`);
-check("V2 vert : la vague 1 est partie en recette 10 min après sa clôture, la latence médiane est de 20 min",
-  v.j?.mesures?.vagues?.[0]?.recette_apres_min === 10 && v.j?.mesures?.decisions?.latence_mediane_min === 20, JSON.stringify(v.j?.mesures));
+check("V2 vert : la vague 1 est partie en recette 10 min après sa clôture, en recette hébergée 12 min après, la latence médiane est de 20 min",
+  v.j?.mesures?.vagues?.[0]?.recette_apres_min === 10 && v.j?.mesures?.vagues?.[0]?.recette_hebergee_apres_min === 12 && v.j?.mesures?.decisions?.latence_mediane_min === 20, JSON.stringify(v.j?.mesures));
+
+// ── H. La recette HÉBERGÉE d'une vague verte (D-277 (a) du 06/12/2026, R-68 point 6) : une recette locale ne la remplace pas ─────────────────────────
+/** Un run d'une vague close à 14:46, recette locale à 14:56, puis les entrées données. */
+function runHebergee(nom, supplement) {
+  const d = join(T, nom);
+  ecrire(join(d, "forge", "ledger.jsonl"), ledgerDe([
+    { ts: `${J}09:00:00+01:00`, type: "run_open", run: "essai", schema_ledger: "1.1", forges_mobilisees: ["tests"] },
+    { ts: `${J}14:46:00+01:00`, type: "etape_close", etape: "development vague 1", etape_norme: "development" },
+    { ts: `${J}14:56:00+01:00`, type: "oracles_verdict", oracle: "forge-tests", verdict: "PASS", environnement: "local" },
+    ...supplement,
+  ]));
+  return lancer(d, "--maintenant", MAINTENANT, "--json");
+}
+const goulotsH = (x, etat) => (x.j?.goulots || []).filter((y) => y.famille === "recette" && (!etat || y.etat === etat));
+const h1 = runHebergee("h-locale-seule", []);
+check("H1 rouge : la vague verte dont seule la recette locale a eu lieu rend ALERTE, goulot « sans recette hébergée » de 302 min, avec la commande à consigner",
+  h1.code === 1 && goulotsH(h1, "sans recette hébergée").length === 1 && goulotsH(h1, "sans recette hébergée")[0].attente_min === 302 && goulotsH(h1).length === 1
+  && /^python forge\/ledger\.py constat --objet recette_hebergee --vague 1 --etat lancee --environnement qualif$/.test(goulotsH(h1)[0].commande || "") && h1.j?.mesures?.vagues?.[0]?.recette_hebergee_apres_min === null,
+  `${h1.code} ${JSON.stringify(goulotsH(h1))}`);
+const h2 = runHebergee("h-production-ne-compte-pas", [
+  { ts: `${J}15:10:00+01:00`, type: "action_externe", plateforme: "Railway", geste: "deploiement", environnement: "production" },
+  { ts: `${J}15:12:00+01:00`, type: "constat", objet: "recette_hebergee", etat: "lancee", environnement: "production" },
+  { ts: `${J}15:20:00+01:00`, type: "oracles_verdict", oracle: "forge-tests", verdict: "PASS", environnement: "préprod locale" },
+  { ts: `${J}15:25:00+01:00`, type: "action_externe", plateforme: "Railway", geste: "deploiement" },
+]);
+check("H2 rouge : un déploiement en production, un constat de recette daté « production », une recette de préprod locale et un déploiement sans environnement ne sont pas une recette hébergée : la recette, jamais la production",
+  h2.code === 1 && goulotsH(h2, "sans recette hébergée").length === 1, `${h2.code} ${JSON.stringify(goulotsH(h2))}`);
+const h3 = runHebergee("h-hebergee-tardive", [{ ts: `${J}16:30:00+01:00`, type: "constat", objet: "recette_hebergee", etat: "lancee", environnement: "qualif" }]);
+check("H3 rouge : une recette hébergée lancée 104 min après la clôture de la vague est un goulot « recette hébergée tardive »",
+  h3.code === 1 && goulotsH(h3, "recette hébergée tardive").length === 1 && goulotsH(h3, "recette hébergée tardive")[0].attente_min === 104, `${h3.code} ${JSON.stringify(goulotsH(h3))}`);
+for (const [i, [nom, entree]] of [
+  ["constat recette_hebergee", { type: "constat", objet: "recette_hebergee", etat: "lancee", environnement: "qualif", vague: 1 }],
+  ["déploiement vers la qualif", { type: "action_externe", plateforme: "Railway", geste: "deploiement", environnement: "qualif" }],
+  ["verdict de forge-tests sur l'instance hébergée", { type: "oracles_verdict", oracle: "forge-tests", verdict: "PARTIEL", environnement: "recette hébergée" }],
+].entries()) {
+  const ok = runHebergee(`h-vert-${i}`, [{ ts: `${J}15:00:00+01:00`, ...entree }]);
+  check(`H4 vert : ${nom} 14 min après la clôture de la vague : aucun goulot de recette`,
+    !goulotsH(ok).length && ok.j?.mesures?.vagues?.[0]?.recette_hebergee_apres_min === 14, `${ok.code} ${JSON.stringify(goulotsH(ok))} ${JSON.stringify(ok.j?.mesures?.vagues)}`);
+}
+const lisibleH = lancer(join(T, "h-locale-seule"), "--maintenant", MAINTENANT);
+check("H5 : sans --json, le rapport lisible nomme la recette hébergée manquante, la recette hébergée de chaque vague et sa commande",
+  /n'est pas partie en recette hébergée depuis 302 min/.test(lisibleH.brut) && /hébergée non lancée/.test(lisibleH.brut) && /constat --objet recette_hebergee --vague 1/.test(lisibleH.brut), lisibleH.brut.slice(0, 600));
+check("H6 : la revue dit qu'elle ne juge ni la série complète, ni sa seule exécution par vague",
+  (h1.j?.non_juge || []).some((y) => /recette hébergée/.test(y) && /série complète/.test(y)), JSON.stringify(h1.j?.non_juge));
 
 // ── E. Le remède prescrit, joué de bout en bout par le vrai écrivain de ledger ──────────────────────────────────────────────────
 const PYTHON = ["python", "python3", "py"].find((bin) => { const x = spawnSync(bin, ["--version"], { encoding: "utf8" }); return !x.error && x.status === 0; });
@@ -126,6 +175,27 @@ else {
   const suivante = lancer(e2e.d, "--maintenant", new Date(Date.now() + 45 * 60000).toISOString(), "--depuis", `${J}09:00:00+01:00`, "--json");
   check("E5 rouge : 45 min après la revue de vague consignée sans recette, la revue suivante la lit comme une vague close sans recette",
     (suivante.j?.goulots || []).some((x) => x.famille === "recette" && x.objet === "vague 2" && x.etat === "sans recette") && suivante.j?.vague === 3, JSON.stringify(suivante.j?.goulots?.filter((x) => x.famille === "recette")));
+
+  // D-277 (a) : la commande que la revue donne pour la recette hébergée manquante, jouée par le vrai écrivain, sort la vague des goulots.
+  // Les heures sont relatives à l'instant du banc : l'écrivain horodate l'entrée à l'heure réelle.
+  const dyn = join(T, "hebergee-jouee");
+  const maintenantMs = Date.now();
+  const iso = (ms) => new Date(ms).toISOString();
+  ecrire(join(dyn, "forge", "ledger.jsonl"), ledgerDe([
+    { ts: iso(maintenantMs - 3 * 3600000), type: "run_open", run: "essai", schema_ledger: "1.1", forges_mobilisees: ["tests"] },
+    { ts: iso(maintenantMs - 20 * 60000), type: "etape_close", etape: "development vague 1", etape_norme: "development" },
+    { ts: iso(maintenantMs - 15 * 60000), type: "oracles_verdict", oracle: "forge-tests", verdict: "PASS", environnement: "local" },
+  ]));
+  writeFileSync(join(dyn, "forge", "ledger.py"), LEDGER_PY, "utf8");
+  const tard = iso(maintenantMs + 11 * 60000), depuis = iso(maintenantMs - 4 * 3600000);
+  const avantH = lancer(dyn, "--maintenant", tard, "--depuis", depuis, "--json");
+  const sans = (avantH.j?.goulots || []).find((x) => x.etat === "sans recette hébergée");
+  check("E6 rouge : 31 min après la clôture, la vague dont seule la recette locale a eu lieu est « sans recette hébergée »", avantH.code === 1 && !!sans && sans.attente_min === 31, JSON.stringify(avantH.j?.goulots));
+  const z = sans?.commande ? jouer(sans.commande, dyn) : { status: -1, stderr: "la revue ne donne aucune commande" };
+  check("E7 : la commande donnée par la revue est acceptée par gabarits/ledger.py", z.status === 0, `${z.status} ${(z.stderr || z.stdout || "").slice(0, 300)}`);
+  const apresH = lancer(dyn, "--maintenant", tard, "--depuis", depuis, "--json");
+  check("E8 vert : la recette hébergée consignée 20 min après la clôture sort la vague des goulots de recette, et la revue la mesure",
+    !(apresH.j?.goulots || []).some((x) => x.famille === "recette") && apresH.j?.mesures?.vagues?.[0]?.recette_hebergee_apres_min === 20, JSON.stringify({ g: apresH.j?.goulots, v: apresH.j?.mesures?.vagues }));
 }
 
 // ── P. Au pilot : le registre des décisions ─────────────────────────────────────────────────────────────────────────────────────
@@ -158,5 +228,5 @@ else {
 
 rmSync(T, { recursive: true, force: true });
 if (casse.length) { console.error(`revue-goulots : ${casse.length} défaut(s)\n - ${casse.join("\n - ")}`); process.exit(1); }
-console.log(`revue-goulots (D-270 (a), TF-3002, TF-2998, R-68) : ${pass}/${pass} PASS (rouge : le run du 01/12 rend ALERTE, vague sans recette, trois décisions à 216 min, décision réversible échue à appliquer, agent de 340 min et agent abandonné, silence de 33 min ; `
-  + "vert : le run remédié rend PASS ; le remède joué par gabarits/ledger.py sort la décision appliquée et fait de la revue consignée une fin de vague ; au pilot, le registre des décisions ; SKIP sans trace)");
+console.log(`revue-goulots (D-270 (a), D-277 (a), TF-3002, TF-2998, R-68) : ${pass}/${pass} PASS (rouge : le run du 01/12 rend ALERTE, vague sans recette, vague verte sans recette hébergée (recette locale seule, production, préprod locale), recette hébergée tardive, trois décisions à 216 min, décision réversible échue à appliquer, agent de 340 min et agent abandonné, silence de 33 min ; `
+  + "vert : le run remédié rend PASS, la recette hébergée de la vague (constat, déploiement vers la qualif, verdict sur l'instance hébergée) la sort des goulots ; le remède joué par gabarits/ledger.py sort la décision appliquée et la vague sans recette hébergée, et fait de la revue consignée une fin de vague ; au pilot, le registre des décisions ; SKIP sans trace)");

@@ -303,6 +303,36 @@ doit pas échouer — sans quoi la règle ferait crier la page qui l'explique, e
 le jour même. La liste des masques est une **donnée** : chaque moteur a le sien, aucun ne prévient,
 et elle grossit par les incidents, pas par la devinette.
 
+## 2 ter. La recette hébergée d'une vague part sans attendre l'étape MEP (D-277 (a), 06/12/2026, TF-2998, R-68 points 6 et 7)
+
+**La décision du porteur, mot pour mot** : « Une vague verte d'un run part-elle en recette sur le service hébergé
+sans attendre la dernière vague, avec la série complète de tests jouée une fois par vague ? » ; réponse « 277a »,
+option (a) « Recette hébergée par vague : chaque vague verte part en recette hébergée sous le GO de l'étape MEP,
+série complète par vague ».
+
+**Ce que l'étape prescrit déjà, et que la décision ne change pas.** Le staging est autonome, la production est sur GO
+humain (en-tête de l'étape). Un environnement distant, recette comprise, est un environnement géré : il se déploie
+par la chaîne du produit, jamais d'un poste (M-16, § 4 ter), et le GO qui le couvre est la porte d'approbation de
+cette chaîne ou la poussée d'un commit nommé (§ 4, § 4 bis).
+
+**Ce que la décision change : le moment.** Le déploiement de recette d'une vague verte ne se place plus après la
+dernière vague, et l'entrée de l'étape (§ 1, étapes 1 à 4 closes) n'est pas attendue pour lui : elle reste exigée
+pour le dossier de MEP et pour la production. Le fait : le 01/12/2026, chez Produit-82, la vague 1, verte à 14:46,
+n'était pas partie en recette à 19:48, et une série complète de 46 minutes avait été jouée 2 fois (rapporté par le
+produit, non remesuré ici).
+
+- **La recette est celle de la vague** : la série complète des tests, une fois par vague, sur l'instance hébergée
+  de recette (la qualif du § 3 bis), au dernier commit de la vague. Elle ne remplace ni M-1 à M-5 ni la qualif
+  populée du § 3 bis, qui se jouent à l'étape MEP.
+- **Elle ne touche jamais la production** : ni déploiement, ni approbation de la porte de production. Le GO de
+  production, le dossier de MEP et leur contenu (§ 4) ne changent pas.
+- **Elle se consigne** au ledger du produit (`constat`, objet `recette_hebergee`, `--vague N`, `--environnement qualif`,
+  puis le verdict en `oracles_verdict`) : `scripts\revue-goulots.mjs` la lit, et nomme la vague verte restée sans
+  recette hébergée. Mode opératoire : `references\ETAPES-RUN.md`, section 1 bis.
+
+*Non jugé* : que l'instance de recette soit réellement servie par un hébergeur (seul l'`environnement` déclaré se
+lit), que la série soit complète, et qu'elle ne soit jouée qu'une fois par vague.
+
 ## 3. Oracle MEP (exécuté, jamais déclaratif)
 
 22 contrôles, et pour chacun **la preuve exigee** — pas la case a cocher. Le tableau se lit de gauche a droite : ce qui est verifie, puis ce qui prouve qu'il l'a ete.

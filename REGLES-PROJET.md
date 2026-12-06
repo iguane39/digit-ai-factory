@@ -2104,7 +2104,7 @@ fermé d'EN3, et le texte d'un PDF. Le contenu de la revue jouée : la mention �
 se juge pas. Un document produit par un script n'est jugé qu'à l'écriture suivante, à l'ouverture du produit
 et dans la revue de sa séance.
 
-## AW. R-68 — tout run revoit ses goulots, et la recommandation d'une décision réversible s'applique d'elle-même après son délai sans réponse (D-270 (a), 06/12/2026, TF-2998, TF-3002)
+## AW. R-68 — tout run revoit ses goulots, la recommandation d'une décision réversible s'applique d'elle-même après son délai sans réponse, et chaque vague verte part en recette hébergée (D-270 (a) et D-277 (a), 06/12/2026, TF-2998, TF-3002)
 
 Le fait, rapporté par Produit-82 (lots du 01/12/2026, RT-102 et RT-106, non remesuré au pilot). Le 01/12/2026,
 la vague 1 d'un run, verte et commitée à 14:46, n'était pas partie en recette à 19:48 : le déploiement attendait
@@ -2114,6 +2114,12 @@ goulots devient-elle une étape de tout run, et une recommandation sur une déci
 d'elle-même après un délai sans réponse ? » ; réponse « 270a », option (a) « Les deux : revue des goulots à
 chaque vague, à l'ouverture et à la clôture ; recommandation appliquée après le délai sur une décision
 réversible ».
+
+La part restée en suspens de TF-2998, la recette, a reçu sa décision le même jour : D-277, mot pour mot, « Une
+vague verte d'un run part-elle en recette sur le service hébergé sans attendre la dernière vague, avec la série
+complète de tests jouée une fois par vague ? » ; réponse « 277a », option (a) « Recette hébergée par vague :
+chaque vague verte part en recette hébergée sous le GO de l'étape MEP, série complète par vague ». Elle fait les
+points 6 et 7 ci-dessous.
 
 **R-68.**
 1. **La revue des goulots est une étape de tout run**, quel que soit son type (complet, version, mandat,
@@ -2143,10 +2149,27 @@ réversible ».
 5. **La réponse du porteur prime toujours** (R-58, point 4). Une réponse postérieure à l'application se
    consigne comme toute réponse. Si elle choisit une autre option, la session défait l'option appliquée par
    son retour arrière déclaré, puis applique la réponse.
+6. **Une vague verte part en recette sur le service hébergé, sans attendre la dernière vague** (D-277 (a),
+   06/12/2026, TF-2998). Une vague est verte quand sa vérification est verte (`references\ETAPES-RUN.md`,
+   section 1 bis). Dès cet instant, la session lance la recette hébergée de cette vague : la série complète des
+   tests, jouée une seule fois pour la vague, sur l'instance hébergée de recette du produit (la qualif de
+   `ETAPE-MEP.md`, § 3 bis). Une recette jouée en local ne la remplace pas, et le déploiement n'attend plus la
+   dernière vague. Elle se consigne au ledger du produit : `python forge/ledger.py constat --objet recette_hebergee
+   --vague N --etat lancee --environnement qualif`, puis son verdict.
+7. **La recette hébergée d'une vague n'ajoute aucun GO et n'ouvre jamais la production.** Elle part sous le GO
+   que l'étape MEP prescrit déjà pour un environnement distant : la porte d'approbation de la chaîne du produit,
+   ou la poussée d'un commit nommé, jamais une commande lancée d'un poste (`ETAPE-MEP.md`, § 4, § 4 bis,
+   § 4 ter). Là où la chaîne déploie la recette sans porte, rien n'est demandé ; là où elle en porte une, la
+   session la présente dès que la vague est verte, au lieu d'attendre la fin du run. La mise en production
+   garde son GO humain et son dossier (R-38, R-29) : R-68 ne les lève pas, et ne les avance pas. D-277 change
+   le moment du déploiement de recette, pas la porte qui le couvre.
 
 Contrôles exécutables. `scripts\revue-goulots.mjs` mesure les trois familles de goulots et donne les
-commandes d'application et de consignation ; sa recette `scripts\revue-goulots.test.mjs` rejoue le run du
-01/12/2026 en rouge et le même run remédié en vert, et joue le remède par `gabarits\ledger.py`. La déclaration,
+commandes d'application et de consignation ; il nomme aussi la vague verte restée sans recette hébergée
+(point 6), qu'une recette locale, un déploiement en production ou un déploiement sans `environnement` ne
+couvrent pas. Sa recette `scripts\revue-goulots.test.mjs` rejoue le run du
+01/12/2026 en rouge et le même run remédié en vert, et joue le remède par `gabarits\ledger.py`, celui de la
+recette hébergée comprise. La déclaration,
 l'application et la sortie des décisions sans réponse vivent dans `oracles\lib-decisions.mjs` (recette
 `oracles\lib-decisions.test.mjs`, section G), lu par S93 d'`oracles\oracle-synthese.mjs`, par le relevé
 d'ouverture et par le contrôle RÉAFFICHAGE du hook de fin de tour. Le CLI est `scripts\reserver-decision.mjs`,
@@ -2155,6 +2178,8 @@ forge-agents exige que `ledger.mjs` et `gabarits\ledger.py` gardent le même voc
 
 Non jugé. Qu'une décision déclarée réversible le soit vraiment : seuls ses motifs et son retour arrière se
 lisent. Que l'option appliquée ait été exécutée : seule sa consignation se lit. Une attente qu'aucune trace
-n'écrit, comme une question posée sans D-N réservée ou une recette jouée sans verdict consigné. Les seuils de la
+n'écrit, comme une question posée sans D-N réservée ou une recette jouée sans verdict consigné. Que la recette
+hébergée d'une vague soit la série complète, et qu'elle ne soit jouée qu'une fois par vague : aucune trace
+commune ne le porte. Les seuils de la
 revue (60 minutes pour une décision, 30 pour une recette, 90 de course et 15 de silence pour un agent) viennent
 du seul cas de Produit-82 et se remesurent sur les runs suivants.

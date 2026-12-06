@@ -214,19 +214,40 @@ quand aucune trace n'est lisible, ce qui ne vaut pas PASS. Trois familles de gou
 - **attente d'une décision** : une décision tranchée après plus de 60 minutes, une décision ouverte depuis
   plus de 60 minutes, une décision réversible dont le délai est échu, à appliquer (R-68, point 3) ;
 - **recette lancée tard** : une vague close sans recette depuis plus de 30 minutes (forge-tests, smoke,
-  déploiement ou MEP consignés) ;
+  déploiement ou MEP consignés), et une vague verte restée sans recette hébergée depuis plus de 30 minutes :
+  une recette jouée en local ne la couvre pas (D-277 (a), R-68 point 6) ;
 - **agent bloqué** : une course de plus de 90 minutes, une fin autre que `fini`, un silence d'avancement de
   plus de 15 minutes sans commande longue annoncée.
 
 **Ce que la session en fait, dans le tour.** Elle écrit au ledger l'entrée que l'outil donne à sa ligne
 « Consigner » (`python forge/ledger.py constat --objet revue_goulots --moment … --verdict …`). Cette entrée
 marque la fin de la vague, et la revue suivante la lit. Elle applique les décisions réversibles échues, avec
-la commande que l'outil donne pour chacune (R-68, point 3). Elle lance la recette de la vague close sans
-attendre la dernière vague ; un déploiement sur un service hébergé suit l'étape MEP et ses GO (R-38). Elle
+la commande que l'outil donne pour chacune (R-68, point 3). Elle lance la recette hébergée de la vague
+close sans attendre la dernière vague (ci-dessous). Elle
 relance un agent bloqué sur ses restants. La restitution du tour rend la revue au bloc 4 : verdict, goulots,
 remèdes ; un goulot sans remède dans le tour va au bloc 8. Au pilot, une campagne à vagues joue la même revue
 sur le registre des décisions (`node scripts\revue-goulots.mjs . --moment vague`) et la cite au bloc 4 : le
 pilot n'a pas de ledger de run.
+
+**Une vague verte part en recette hébergée, sans attendre la dernière (D-277 (a) du 06/12/2026, R-68 points 6 et 7).**
+Le même run de 9 h 40 avait placé le déploiement après la dernière vague, et une série complète de 46 minutes
+avait été jouée 2 fois (TF-2998, rapporté par Produit-82, non remesuré ici). La règle est celle-ci :
+- **Quand.** Dès que la vérification d'une vague est verte, la session lance la recette de cette vague sur le
+  service hébergé : le déploiement de recette du produit, par sa chaîne, puis la série complète des tests contre
+  l'instance servie (`FORGE_TESTS_QUALIF_URL`). Elle n'attend ni la dernière vague, ni l'étape MEP, ni la clôture.
+- **Combien.** La série complète se joue une fois par vague, sur le dernier commit de la vague : ni une fois en fin
+  de run, ni une seconde fois pour la même vague sur une autre cible. Un rouge se corrige puis se rejoue comme la
+  boucle de fermeture de l'étape 5 le prescrit ; la série suivante est celle de la vague suivante.
+- **Sous quel GO.** Aucun GO nouveau. L'étape MEP prescrit déjà ce qui couvre un environnement distant : la porte
+  d'approbation de la chaîne, ou la poussée d'un commit nommé, jamais une commande lancée d'un poste
+  (`ETAPE-MEP.md`, § 2 ter, § 4, § 4 bis ; R-38). Une chaîne qui déploie la recette sans
+  porte ne demande rien ; une chaîne qui en porte une la présente à la vague verte, pas en fin de run.
+- **Jamais la production.** La recette de vague ne déploie ni n'approuve la production : son GO et son dossier de MEP
+  restent ceux de l'étape 6. Un déploiement consigné sur l'environnement `production` ne vaut pas recette.
+- **Trace.** `python forge/ledger.py constat --objet recette_hebergee --vague N --etat lancee --environnement qualif`
+  au lancement, puis le verdict de la série (`oracles_verdict`, avec `--environnement qualif`). La revue des goulots
+  lit ces traces : elle nomme la vague verte « sans recette hébergée », ou « recette hébergée tardive », avec cette
+  commande. Elle ne lit pas que la série était complète ni qu'elle n'a été jouée qu'une fois.
 
 **Une décision réversible se déclare à sa réservation.** C'est le cas quand « Pourquoi vous » ne porte ni
 dépense, ni publication, ni geste irréversible, ni écriture chez un produit autonome, et que l'option
