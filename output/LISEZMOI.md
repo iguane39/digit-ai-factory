@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 797 livrable(s) courant(s), 9 archivé(s), 7 famille(s).
+**État** : 798 livrable(s) courant(s), 9 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -316,6 +316,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Note - Refine de Prime Agent compare a oeil-critique - 20261102r.md | 20261102r | 9.1 Ko | `03-etudes/Digit-AI - Note - Refine de Prime Agent compare a oeil-critique - 20261102r.md` |
 | Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121o.md | 20261121o | 4.9 Ko | `03-etudes/Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121o.md` |
 | Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121q.md | 20261121q | 5.2 Ko | `03-etudes/Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121q.md` |
+| Digit-AI - Note - Second essai Harness2 sur digit-ai-page-html - 20261206a.md | 20261206a | 6.2 Ko | `03-etudes/Digit-AI - Note - Second essai Harness2 sur digit-ai-page-html - 20261206a.md` |
 | Digit-AI - Proposition - Lots du parcours d accueil - 20261121i.md | 20261121i | 8.1 Ko | `03-etudes/Digit-AI - Proposition - Lots du parcours d accueil - 20261121i.md` |
 | Digit-AI - Proposition - Lots du parcours d accueil - 20261121l.md | 20261121l | 6.4 Ko | `03-etudes/Digit-AI - Proposition - Lots du parcours d accueil - 20261121l.md` |
 | Digit-AI - Rapport - Banc du Plan Mode dans ce harnais - 20261121j.md | 20261121j | 6 Ko | `03-etudes/Digit-AI - Rapport - Banc du Plan Mode dans ce harnais - 20261121j.md` |
