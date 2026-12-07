@@ -54,6 +54,7 @@ import { dossiersParDefaut } from "./relever-contexte-sessions.mjs";
 import { lireFiches } from "./noter-fiche.mjs";
 import { FICHIER_PILOT, FICHIER_PRODUIT, VARIABLE_DESTINATION } from "../oracles/lib-fiches-agents.mjs";
 import { SEUIL_MIN } from "../oracles/oracle-suivi-agents.mjs";
+import { dedupliquerParReponse } from "../oracles/lib-usage-transcription.mjs";
 
 export const VERSION = "1.3.0";
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -139,9 +140,7 @@ export function relever(dossiers, depuisIso, courants) {
     const toutes = lignes(readFileSync(t.fichier, "utf8"));
     const recs = toutes.filter((r) => r.type === "assistant" && r.message && r.timestamp >= depuisIso);
     if (!recs.length) continue;
-    const parId = new Map();
-    recs.forEach((r, i) => parId.set(r.message.id || `#${i}`, r));
-    const rep = [...parId.values()];
+    const rep = dedupliquerParReponse(recs);   // TF-3128 : la déduplication de l'usage vit dans oracles/lib-usage-transcription.mjs
     const projet = basename(d);
     if (courants) for (const r of rep) if (r.message.model && estHorsGeneration(r.message.model, r.timestamp, courants)) {
       horsGeneration.push({ projet, modele: r.message.model, sous_agent: t.sous_agent });
