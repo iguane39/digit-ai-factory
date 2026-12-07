@@ -499,10 +499,27 @@ const normaliserChemin = (p) => String(p || "").replace(/\\/g, "/").replace(/^\.
 // TF-2598 (16/11/2026) : un .js n'est servi que sous le dépôt cible (`racine`) ou référencé par une page écrite dans le tour (`pages`, leurs textes). Le 15/11, le lanceur
 // de 3 lignes du dossier de mesure d'un agent, hors du dépôt, a fait refuser sa remise deux fois. Sans racine connue, la règle ne s'applique pas.
 const versLecteur = (p) => p.replace(/^\/([a-z])\//, "$1:/");
-export function fichierServi(chemin, { racine = "", texte = "", estBrouillon = TEMPORAIRE_NOMME, pages = [] } = {}) {
+// TF-3144 (07/12/2026) : un fichier écrit hors de tout dépôt n'est pas servi. Le 07/12/2026, la remise d'un agent a été refusée 2 fois pour une fixture d'un caractère
+// (`src/i.js`) écrite dans son dossier de travail, hors de tout dépôt : sans `.git` en remontant, la racine du projet retombe sur le répertoire courant de l'agent
+// (`racineDuProjet`), et le fichier y passe pour « dans le dépôt cible ». Ici, aucun `.git` dans le dossier du fichier ni dans ses parents. NON JUGÉ : un chemin relatif
+// ou un dossier absent du disque (on ne sait pas où il tombe : le fichier reste jugé comme avant).
+export function horsDeToutDepot(chemin) {
+  const abs = versLecteur(String(chemin || "").replace(/\\/g, "/"));
+  if (!/^(?:[a-z]:\/|\/)/i.test(abs)) return false;
+  let d = dirname(abs);
+  if (!existsSync(d)) return false;
+  for (;;) {
+    if (existsSync(join(d, ".git"))) return false;
+    const parent = dirname(d);
+    if (parent === d) return true;
+    d = parent;
+  }
+}
+export function fichierServi(chemin, { racine = "", texte = "", estBrouillon = TEMPORAIRE_NOMME, pages = [], horsDepot = horsDeToutDepot } = {}) {
   const brut = String(chemin || "");
   if (!SERVI_EXTENSION.test(brut)) return { servi: false, motif: "extension non servie" };
   if (estBrouillon(brut)) return { servi: false, motif: "brouillon du dossier temporaire" };
+  if (horsDepot(brut)) return { servi: false, motif: "fichier hors de tout dépôt (aucun .git dans ses dossiers parents)" };   // TF-3144
   let p = normaliserChemin(brut).replace(/(?:^|\/)\.claude\/worktrees\/[^/]+\//, "/");
   const r = normaliserChemin(racine).replace(/\/$/, "").replace(/(?:^|\/)\.claude\/worktrees\/[^/]+$/, "");
   const relatif = r && p.startsWith(r + "/") ? p.slice(r.length + 1) : null;
@@ -579,7 +596,7 @@ const _heure = (ts) => { const t = Date.parse(ts || ""); if (!Number.isFinite(t)
  * Les fichiers servis que le tour a écrits et les critiques qu'il a jouées, dans l'ORDRE des appels d'outil du tour (le rang dit « avant »
  * et « après » sans dépendre d'une horloge). Pur : `segment` est la suite d'enregistrements qui suit le dernier message humain.
  */
-export function critiqueDuTour(segment, { racine = "", estBrouillon } = {}) {
+export function critiqueDuTour(segment, { racine = "", estBrouillon, horsDepot } = {}) {
   const dossier = racine || segment.find((e) => e && e.cwd)?.cwd || "";
   const resultats = new Map();
   const enAttente = new Set(tachesEnAttente(segment));
@@ -636,7 +653,7 @@ export function critiqueDuTour(segment, { racine = "", estBrouillon } = {}) {
   // TF-2598 : les pages écrites dans le tour, texte écrit et texte sur le disque, disent quels scripts elles référencent.
   const surDisquePage = (f) => { try { return existsSync(f) && statSync(f).size < 400000 ? readFileSync(f, "utf8") : ""; } catch { return ""; } };
   const pagesDuTour = [...ecrits.values()].filter((x) => /\.html?$/i.test(x.fichier)).map((x) => [...x.textes, surDisquePage(x.fichier)].join("\n"));
-  const servis = [...ecrits.values()].map((x) => ({ ...x, ...fichierServi(x.fichier, { racine: racineProjet, texte: [...x.textes, surDisque(x.fichier)].join("\n"), estBrouillon, pages: pagesDuTour }) }))
+  const servis = [...ecrits.values()].map((x) => ({ ...x, ...fichierServi(x.fichier, { racine: racineProjet, texte: [...x.textes, surDisque(x.fichier)].join("\n"), estBrouillon, horsDepot, pages: pagesDuTour }) }))
     .filter((x) => x.servi).map(({ fichier, rang: r, ts }) => ({ fichier, rang: r, ts }));
   return { servis, critiques };
 }

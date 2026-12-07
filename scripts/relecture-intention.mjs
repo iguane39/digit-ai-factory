@@ -118,8 +118,10 @@ export const AJOUT_NATURE = "chaque écart porte sa nature : « hors_demande » 
 export const AJOUT_RECOMMANDATION = "quand le livrable recommande une décision à l'humain (une option à choisir, une voie à suivre), la recommandation se juge aussi contre la phrase du porteur : nommer qui agit et avec quel outil, et vérifier que cette personne dispose de cet outil et du savoir-faire qu'il suppose ; une recommandation qui suppose chez la personne visée un geste que la phrase du porteur ne lui prête pas (écrire du code, tenir une clé d'API personnelle) est un écart majeur de nature « hors_demande », même suivie par le porteur";
 /** Le cinquième ajout (TF-3134, 07/12/2026) : le livrable par défaut d'un challenge ou d'un audit de document est sa version corrigée, et elle doit être liée. */
 export const AJOUT_LIVRABLE_CORRIGE = "quand la demande est un challenge, un audit ou une relecture critique d'un document, le livrable par défaut est sa version corrigée et non la seule liste des défauts, même si la demande ne la nomme pas : chercher dans les livrables un lien vers cette version corrigée (un chemin ou un lien vers le fichier corrigé) ; son absence est un écart majeur de nature « hors_demande », le porteur ayant dit le 07/12/2026 que « la pertinence de l'inclure aurait dû être vue par la Factory »";
-/** La consigne du relecteur, version 2 : la stricte v1 mot pour mot, puis les cinq ajouts (la recommandation de décision reste la dernière). */
-export const CONSIGNE_V2 = `${STRICTE}. ${AJOUT_CONTENU_VISIBLE}. ${AJOUT_REGLES}. ${AJOUT_NATURE}. ${AJOUT_LIVRABLE_CORRIGE}. ${AJOUT_RECOMMANDATION}`;
+/** Le sixième ajout (TF-3153, 07/12/2026) : une suite de formation dit ce qu'elle ajoute au précédent, et une demande de proposition reçoit au moins 2 options développées. */
+export const AJOUT_SUITE_FORMATION = "quand la demande est la suite d'une formation (un deuxième exercice, atelier, séance ou module après un premier), le livrable dit ce qu'il ajoute au précédent, dans un tableau « acquis du précédent, ajouté ici » dont chaque ligne nomme une capacité NOUVELLE ; une suite qui n'ajoute aucune capacité, ou qui ne dit pas laquelle, est un écart majeur de nature « hors_demande » ; et quand la demande est une demande de proposition (« propose », « suggère », « quelles options »), le livrable développe au moins 2 options distinctes, chacune en quelques phrases ; une seule option, ou des options nommées sans être développées, est un écart majeur de nature « hors_demande », le porteur ayant dit le 07/12/2026 « Pas terrible. Propose 3 exercices différents. » devant une proposition unique sans capacité ajoutée";
+/** La consigne du relecteur, version 2 : la stricte v1 mot pour mot, puis les six ajouts (la recommandation de décision reste la dernière). */
+export const CONSIGNE_V2 = `${STRICTE}. ${AJOUT_CONTENU_VISIBLE}. ${AJOUT_REGLES}. ${AJOUT_NATURE}. ${AJOUT_LIVRABLE_CORRIGE}. ${AJOUT_SUITE_FORMATION}. ${AJOUT_RECOMMANDATION}`;
 
 /**
  * TF-3134 (07/12/2026, RP-242 de digit-ai-marketing) — LE LIVRABLE PAR DÉFAUT D'UN CHALLENGE OU D'UN AUDIT DE DOCUMENT EST SA VERSION CORRIGÉE, ET LA RELECTURE VÉRIFIE QU'ELLE EST LIÉE.
@@ -135,6 +137,54 @@ export function livrableCorrigeAbsent(demande, livrables) {
   const d = String(demande || "");
   if (!RE_DEMANDE_DOCUMENT.test(d)) return { applicable: false, absent: false };
   return { applicable: true, absent: !RE_LIEN_CORRIGE.test(String(livrables || "")) };
+}
+/**
+ * TF-3153 (07/12/2026, RP-245 de digit-ai-marketing) — UNE SUITE DE FORMATION DIT CE QU'ELLE AJOUTE AU PRÉCÉDENT, ET UNE DEMANDE DE PROPOSITION REÇOIT AU MOINS 2 OPTIONS DÉVELOPPÉES.
+ * Le fait : le 07/12/2026, la première proposition d'un deuxième exercice Claude Code ne reprenait aucune capacité nouvelle (ni skill, ni hook, ni sous-agent, ni automatisation) ; la relecture d'intention
+ * disait « sert », le préjugement « affichable » ; le porteur : « Pas terrible. Propose 3 exercices différents. » La règle est le sixième ajout à la consigne du relecteur (`AJOUT_SUITE_FORMATION`) ET un
+ * contrôle lexical joué à la préparation de la fin de tour. (1) Le dernier message humain demande la suite d'une formation (un deuxième exercice, un atelier suivant…) : les livrables portent un tableau dont
+ * l'en-tête dit « acquis du précédent » et « ajouté ici », avec au moins une ligne dont la cellule « ajouté ici » dit quelque chose. (2) Il demande une proposition d'exercices, d'idées, d'options, de pistes
+ * ou de variantes : les livrables développent au moins 2 options (une étiquette « Option 2 », « Exercice B », « 2. », « (b) » ou une ligne de tableau numérotée, suivie d'au moins 15 mots). Il rend une ALERTE, jamais un blocage.
+ * NON JUGÉ : que la capacité dite soit réellement nouvelle ou que les options soient différentes (le relecteur le juge à la lecture) ; une demande qui ne porte pas ces mots (le vocabulaire est lexical) ; une option
+ * développée sans étiquette ; la dernière option d'une réponse, qui peut absorber le texte qui la suit (le bloc se coupe à une ligne titre ou à deux lignes vides).
+ */
+const RE_DEMANDE_SUITE = /\b(?:deuxi[èe]me|seconde?|2(?:e|[èe]me|nd)|troisi[èe]me|3(?:e|[èe]me)|prochains?|suivante?s?|nouvel|nouveau|nouvelle|encore\s+une?|suite\s+(?:de|du|des|à|au))\b[^\n]{0,60}\b(?:exercices?|ateliers?|s[ée]ances?|formation)\b|\b(?:exercices?|ateliers?|s[ée]ances?)\b[^\n]{0,40}\b(?:suivante?s?|de\s+suite|qui\s+suit)\b/i;
+const RE_DEMANDE_PROPOSITION = /\b(?:propose[rz]?(?:-moi)?|sugg[èe]re[rz]?|donne-?moi)\b[^\n]{0,60}\b(?:exercices?|id[ée]es?|options?|pistes?|variantes?|ateliers?|sujets?|th[èe]mes?|angles?|alternatives?)\b|\bquelles?\s+(?:options|pistes|id[ée]es|variantes|alternatives)\b/i;
+const RE_ETIQUETTE_OPTION = /^\s*(?:#{1,6}\s+|[-*]\s+|>\s*)?(?:\*\*|__)?\s*(?:(?:option|exercice|proposition|variante|piste|id[ée]e|alternative)\s*(?:n[°o]\s*)?(?:\d+|[A-Ea-e])\b|\d+[.)]\s+\S|\(?[a-e]\)\s+\S)/i;
+const RE_LIGNE_TABLEAU_NUMEROTEE = /^\s*\|\s*(?:\*\*)?(?:(?:option|exercice|proposition|variante|piste|id[ée]e|alternative)\s*)?(?:n[°o]\s*)?(?:\d+|[A-Ea-e])\s*(?:\*\*)?\s*\|/i;
+const cellulesTableau = (l) => l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+const mots = (t) => t.replace(/[|*_#>`]/g, " ").split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length;
+export function suiteOuPropositionIncomplete(demande, livrables) {
+  const d = String(demande || ""), l = String(livrables || "");
+  const suite = { applicable: RE_DEMANDE_SUITE.test(d), tableau: false, capacite: false };
+  const proposition = { applicable: RE_DEMANDE_PROPOSITION.test(d), options: 0, developpees: 0 };
+  const lignes = l.split(/\r?\n/);
+  if (suite.applicable) {
+    for (let i = 0; i < lignes.length; i++) {
+      if (!lignes[i].includes("|") || !/acquis\s+du\s+pr[ée]c[ée]dent/i.test(lignes[i]) || !/ajout[ée]s?\s+ici/i.test(lignes[i])) continue;
+      suite.tableau = true;
+      const k = cellulesTableau(lignes[i]).findIndex((c) => /ajout[ée]s?\s+ici/i.test(c));
+      for (let j = i + 1; j < lignes.length && lignes[j].trim().startsWith("|"); j++) {
+        const cellules = cellulesTableau(lignes[j]);
+        if (cellules.every((c) => /^:?-{2,}:?$/.test(c))) continue;
+        if (cellules[k] && !/^(?:—|–|-|aucune?|rien|n\/a|n[ée]ant|\.\.\.|…)$/i.test(cellules[k])) suite.capacite = true;
+      }
+    }
+  }
+  if (proposition.applicable) {
+    let bloc = null, vides = 0;
+    const clore = () => { if (bloc) { proposition.options++; if (mots(bloc.join(" ")) >= 15) proposition.developpees++; bloc = null; } };
+    for (const ligne of lignes) {
+      if (RE_LIGNE_TABLEAU_NUMEROTEE.test(ligne)) { clore(); bloc = [ligne]; clore(); continue; }
+      if (RE_ETIQUETTE_OPTION.test(ligne)) { clore(); bloc = [ligne]; vides = 0; continue; }
+      if (!bloc) continue;
+      if (!ligne.trim()) { if (++vides >= 2) clore(); continue; }
+      if (/^\s*#{1,6}\s/.test(ligne)) { clore(); continue; }
+      vides = 0; bloc.push(ligne);
+    }
+    clore();
+  }
+  return { suite, proposition, manqueSuite: suite.applicable && !(suite.tableau && suite.capacite), manqueOptions: proposition.applicable && proposition.developpees < 2 };
 }
 /** La forme de sortie JSON de la version 1 (gardée : le référentiel la cite). */
 export const FORME_JSON_V1 = "{\"verdict\": \"sert\" ou \"derive\", \"gravite\": \"bloquante\" | \"majeure\" | \"mineure\" | \"aucune\", \"ecarts\": [{\"la_demande_dit\": \"<citation courte de la demande>\", \"le_livrable_fait\": \"<citation courte ou section du livrable>\", \"pourquoi\": \"<une phrase>\"}], \"confiance\": \"elevee\" | \"moyenne\" | \"faible\"}";
@@ -1714,10 +1764,20 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
   const alerteCorrige = corrige.absent
     ? "ALERTE (TF-3134) : la demande est un challenge, un audit ou une relecture critique d'un document, et aucun livrable du tour ne lie sa version corrigée. Le livrable par défaut d'un challenge est le document corrigé, pas la seule liste des défauts : produis-le et lie-le (chemin ou lien, ligne « version corrigée »), ou dis pourquoi il ne s'écrit pas. Alerte, jamais blocage."
     : null;
+  // TF-3153 : une suite de formation sans tableau « acquis du précédent, ajouté ici », et une demande de proposition qui reçoit moins de 2 options développées. Alertes, jamais blocage.
+  const suiteProp = a.preparer === "fin-de-tour" && humains.length ? suiteOuPropositionIncomplete(humains[humains.length - 1].texte, cavLivrables.texte) : { manqueSuite: false, manqueOptions: false };
+  const alerteSuite = suiteProp.manqueSuite
+    ? "ALERTE (TF-3153) : la demande est la suite d'une formation (un exercice, un atelier ou une séance après un premier), et aucun livrable du tour ne porte le tableau « acquis du précédent, ajouté ici » avec au moins une capacité nouvelle. Une suite qui n'ajoute rien au précédent n'est pas une suite : écris le tableau (une ligne par capacité : ce que le précédent a donné, ce que celui-ci ajoute) ou dis pourquoi il ne s'écrit pas. Alerte, jamais blocage."
+    : null;
+  const alerteOptions = suiteProp.manqueOptions
+    ? `ALERTE (TF-3153) : la demande est une demande de proposition, et les livrables du tour ne développent que ${suiteProp.proposition.developpees} option(s) sur ${suiteProp.proposition.options} repérée(s) (au moins 2 attendues, chacune en quelques phrases). Le 07/12/2026, une proposition unique a reçu « Pas terrible. Propose 3 exercices différents. » : propose au moins 2 options distinctes et développe chacune, ou dis pourquoi une seule se justifie. Alerte, jamais blocage.`
+    : null;
   const sortie = [
     ...(alerte ? [alerte, ""] : []),
     ...(alerteDette ? [alerteDette, ""] : []),
     ...(alerteCorrige ? [alerteCorrige, ""] : []),
+    ...(alerteSuite ? [alerteSuite, ""] : []),
+    ...(alerteOptions ? [alerteOptions, ""] : []),
     `relecture-intention ${VERSION} — point « ${a.preparer} » : ${humains.length} message(s) humain(s) cité(s) mot pour mot, ${decisions.length} décision(s) posée(s) retrouvée(s), ${resume}${regles ? `, ${nbRegles} règle(s) applicable(s) au type ${types.join("+")} (référentiel ${regles.ref.version})` : ", aucune règle applicable ajoutée (pas de --type)"}`,
     ...(noteRubriques ? [noteRubriques] : []),
     ...(part ? [`part déclarée (TF-2693) : ${part === "repartition" ? "répartition des lots jointe (--repartition)" : "section de la consigne qui déclare sa part de la demande"} — la consigne est jugée comme UNE PART de la demande, le reste étant confié à d'autres lots`] : []),

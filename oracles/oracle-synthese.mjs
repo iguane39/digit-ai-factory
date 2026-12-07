@@ -1840,6 +1840,9 @@ function juger(texte, cheminJuge = null) {
   // transmettre) cite (1) le fichier `.env` qui le reçoit (`.env`, `.env.local`…) ET (2) le nom de la ligne (`NOM_DE_LA_VARIABLE=`, ou le nom en majuscules avec tiret bas, ou une ligne « # à fournir : »). La ligne se déclare
   // dans `.env.example` (R-13) et se marque « # à fournir : » (R-15) ; la session la prépare vide, le porteur y colle la valeur.
   // NON JUGÉ : que le fichier ou la ligne existent ; que le nom de ligne soit le bon ; une action `manuelle_dev` ou `auto_ia` ; un secret cité sans qu'on le demande (« révoquer le jeton »).
+  // MESURE DU BRUIT (07/12/2026, TF-3141), sur les 498 synthèses d'`output\04-plans\` (sous-dossiers compris), l'oracle joué fichier par fichier : S190 rend SANS_OBJET 498 fois, ni AVERT ni PASS. Recompte indépendant par
+  // les mêmes motifs sur les lignes d'action : 794 lignes `manuelle_utilisateur` dans 363 fichiers, 0 qui demandent un secret, 38 (dans 36 fichiers) qui en CITENT un (rotation, révocation) et que la règle laisse passer, comme voulu.
+  // Bruit mesuré : 0 accusation sur 498 ; la règle n'a donc ni faux positif ni vrai positif sur ce corpus, où aucune action ne demandait de secret avant le cas du 06/12. S177, mesurée de même : 498 SANS_OBJET.
   {
     const DEMANDE_UN_SECRET = /\b(?:cr[ée]{1,2}\w*|g[ée]n[ée]r\w*|[ée]met\w*|[ée]mett\w*|produi\w*|obten\w*|donn\w+|fourni\w*|fournis\w*|transm\w+|communiqu\w+|envoy\w+|coll\w+|saisi\w*|renseign\w+|apport\w+|remett\w+|partag\w+)\b[^.\n|]{0,60}\b(?:jetons?|tokens?|cl[ée]s?\s+(?:d['’]\s*)?(?:API|acc[èe]s|secr[èe]te|priv[ée]e|de\s+service)|mots?\s+de\s+passe|secrets?(?:\s+d['’]application)?|PAT)\b/i;
     const FICHIER_ENV = /(?:^|[\s`(\\/"'«])\.env(?:\.\w+)?(?![\w])/;

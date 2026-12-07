@@ -222,6 +222,27 @@ const globVersRegex = (glob) => {
 const temoinsDe = (motif) => [...new Set(["", "a", "a-b"].map((jeton) => motif.replace(/\*+/g, jeton)))];
 /** TF-1903 : le texte où se cherche un `motif_exige`, guillemet fermant du lanceur ancré ôté (`factory.mjs\" x` → `factory.mjs x`). */
 export const texteDesMotifs = (texte) => String(texte).replace(/factory\.mjs\\?"(?=\s)/g, "factory.mjs");
+/**
+ * TF-3142 (07/12/2026) — UN MOTIF EXIGÉ PAR ÉVÈNEMENT. Le motif `forge/hooks/factory.mjs fichiers-env` est le même en PreToolUse et en
+ * PostToolUse (TF-3127) : cherché dans le texte entier, il tenait un produit qui n'aurait que l'entrée PreToolUse. La clé `motif_exige_par_evenement`
+ * de l'artefact (`{ "PostToolUse": ["…"] }`) se cherche dans les commandes de l'évènement nommé, lues dans le JSON du settings. Une exclusion déclarée sous
+ * `_hooks_factory_exclus` excuse le motif pour tous les évènements ; un fichier illisible les rend tous absents. Rend les absents, écrits « Évènement : motif ».
+ */
+export function motifsParEvenementAbsents(brut, artefact) {
+  const parEvenement = artefact?.motif_exige_par_evenement;
+  if (!parEvenement || typeof parEvenement !== "object") return [];
+  let j = null;
+  const texteBrut = String(brut);
+  try { j = JSON.parse(texteBrut.charCodeAt(0) === 0xFEFF ? texteBrut.slice(1) : texteBrut); } catch { /* illisible : chaque motif par évènement est absent */ }
+  const exclus = [].concat(j?._hooks_factory_exclus || []).map((x) => texteDesMotifs(String(typeof x === "string" ? x : x?.commande || "")));
+  const absents = [];
+  for (const [evenement, motifs] of Object.entries(parEvenement)) {
+    const groupes = Array.isArray(j?.hooks?.[evenement]) ? j.hooks[evenement] : [];
+    const commandes = groupes.flatMap((g) => (g?.hooks || []).map((h) => texteDesMotifs(String(h?.command || ""))));
+    for (const m of [].concat(motifs)) if (!commandes.some((c) => c.includes(m)) && !exclus.some((c) => c.includes(m))) absents.push(`${evenement} : ${m}`);
+  }
+  return absents;
+}
 export function estCouvertParPlusLarge(motif, lignes) {
   if (motif.startsWith("!")) return false;
   const familles = [temoinsDe(motif)];
@@ -421,7 +442,7 @@ function etatSurDisque(dossierProduit, artefact, racinePilot, sortie = {}, ctx =
   if (artefact.mode === "presence_et_motif" && artefact.motif_exige) {
     // TF-1635 (13/10/2026) : `motif_exige` peut être une liste, chaque motif exigé à part.
     const texte = texteDesMotifs(readFileSync(cible, "utf8"));
-    const absents = [].concat(artefact.motif_exige).filter((m) => !texte.includes(m));
+    const absents = [...[].concat(artefact.motif_exige).filter((m) => !texte.includes(m)), ...motifsParEvenementAbsents(readFileSync(cible, "utf8"), artefact)];   // TF-3142 : + un motif par évènement
     return absents.length ? { etat: "incomplet", motifs_absents: absents } : { etat: "present" };
   }
   if (artefact.mode !== "copie_conforme") return sousRacineWeb ? { etat: "present", sous_racine_web: sousRacineWeb } : { etat: "present" };
