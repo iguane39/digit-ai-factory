@@ -188,12 +188,48 @@ try {
       writeFileSync(join(P, ".claude", "settings.json"), readFileSync(join(racine, "gabarits", "settings-produit.json"), "utf8"), "utf8");
       const vert = etatArtefact(P, A, P);
       att(vert.etat === "present", `le gabarit posé tel quel : état « ${vert.etat} », absents ${JSON.stringify(vert.motifs_absents)}`);
-      const sansRestitution = commandes.filter((c) => !/factory\.mjs"? restitution/.test(c));
-      writeFileSync(join(P, ".claude", "settings.json"), JSON.stringify({ c: sansRestitution }), "utf8");
+      // TF-3142 : le settings d'essai garde la STRUCTURE du gabarit (évènement, groupes, hooks), car fichiers-env se juge par évènement ; seul `restitution` en est ôté.
+      const sansRestitution = JSON.parse(JSON.stringify(gabarit.hooks));
+      for (const groupes of Object.values(sansRestitution)) for (const g of groupes) g.hooks = (g.hooks || []).filter((h) => !/factory\.mjs"? restitution/.test(String(h.command)));
+      writeFileSync(join(P, ".claude", "settings.json"), JSON.stringify({ hooks: sansRestitution }), "utf8");
       const rouge = etatArtefact(P, A, P);
       att(rouge.etat === "incomplet" && (rouge.motifs_absents || []).some((m) => /restitution/.test(m)), `oubli de restitution : état « ${rouge.etat} », absents ${JSON.stringify(rouge.motifs_absents)}`);
-      writeFileSync(join(P, ".claude", "settings.json"), JSON.stringify({ _hooks_factory_exclus: [{ commande: "forge/hooks/factory.mjs restitution", motif: "essai" }], c: sansRestitution }), "utf8");
+      writeFileSync(join(P, ".claude", "settings.json"), JSON.stringify({ _hooks_factory_exclus: [{ commande: "forge/hooks/factory.mjs restitution", motif: "essai" }], hooks: sansRestitution }), "utf8");
       att(etatArtefact(P, A, P).etat === "present", "une exclusion déclarée n'est pas tenue pour un motif présent");
+    } finally { rmSync(P, { recursive: true, force: true }); }
+  });
+
+  // TF-3142 (07/12/2026) — UN MOTIF PAR ÉVÈNEMENT. Le hook fichiers-env est câblé en PreToolUse et en PostToolUse (TF-3127) sous le même motif : un produit qui n'a que
+  // l'entrée PreToolUse était tenu pour conforme. Rouge : le gabarit privé de son entrée PostToolUse est incomplet et le relevé dit « PostToolUse : … ». Vert : le gabarit
+  // tel quel, et l'exclusion déclarée. Témoin de l'ancien angle mort : le même settings, jugé sur un contrat sans la clé par évènement, reste « present ».
+  check("TF-3142 — le contrat exige fichiers-env dans PreToolUse ET PostToolUse : le settings sans l'entrée PostToolUse est incomplet, le gabarit tel quel et l'exclusion déclarée sont présents", () => {
+    const racine = join(dirname(fileURLToPath(import.meta.url)), "..");
+    const gabaritTexte = readFileSync(join(racine, "gabarits", "settings-produit.json"), "utf8");
+    const contrat = JSON.parse(readFileSync(join(racine, "gabarits", "HERITAGE.json"), "utf8"));
+    const A = contrat.artefacts.find((a) => a.cible === ".claude/settings.json");
+    att(A.motif_exige_par_evenement?.PreToolUse?.length && A.motif_exige_par_evenement?.PostToolUse?.length, "le contrat n'exige pas fichiers-env par évènement");
+    const P = mkdtempSync(join(tmpdir(), "heritage-evt-"));
+    try {
+      mkdirSync(join(P, ".claude"), { recursive: true });
+      const ecrire = (o) => writeFileSync(join(P, ".claude", "settings.json"), typeof o === "string" ? o : JSON.stringify(o), "utf8");
+      ecrire(gabaritTexte);
+      const vert = etatArtefact(P, A, P);
+      att(vert.etat === "present", `le gabarit posé tel quel : état « ${vert.etat} », absents ${JSON.stringify(vert.motifs_absents)}`);
+      const sansPost = JSON.parse(gabaritTexte);
+      sansPost.hooks.PostToolUse = sansPost.hooks.PostToolUse.filter((g) => !(g.hooks || []).some((h) => /fichiers-env/.test(h.command)));
+      att(sansPost.hooks.PostToolUse.length < JSON.parse(gabaritTexte).hooks.PostToolUse.length, "témoin rouge mal construit : PostToolUse inchangé");
+      ecrire(sansPost);
+      const rouge = etatArtefact(P, A, P);
+      att(rouge.etat === "incomplet" && JSON.stringify(rouge.motifs_absents) === JSON.stringify(["PostToolUse : forge/hooks/factory.mjs fichiers-env"]), `sans l'entrée PostToolUse : état « ${rouge.etat} », absents ${JSON.stringify(rouge.motifs_absents)}`);
+      const { motif_exige_par_evenement, ...contratSansEvenement } = A;
+      att(etatArtefact(P, contratSansEvenement, P).etat === "present", "témoin : sans la clé par évènement, le même settings reste tenu pour conforme (l'angle mort d'avant)");
+      ecrire({ ...sansPost, _hooks_factory_exclus: [{ commande: "forge/hooks/factory.mjs fichiers-env", motif: "essai" }] });
+      att(etatArtefact(P, A, P).etat === "present", "une exclusion déclarée n'excuse pas le motif par évènement");
+      ecrire(String.fromCharCode(0xFEFF) + gabaritTexte);
+      att(etatArtefact(P, A, P).etat === "present", "un settings précédé d'un BOM n'est pas lu");
+      ecrire("{ pas du json");
+      const illisible = etatArtefact(P, A, P);
+      att(illisible.etat === "incomplet" && illisible.motifs_absents.some((m) => /^PreToolUse : /.test(m)) && illisible.motifs_absents.some((m) => /^PostToolUse : /.test(m)), `un settings illisible doit rendre les deux évènements absents : ${JSON.stringify(illisible)}`);
     } finally { rmSync(P, { recursive: true, force: true }); }
   });
 

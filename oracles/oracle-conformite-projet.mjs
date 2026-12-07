@@ -48,7 +48,7 @@ import { empreinteTexte } from "../scripts/lib-empreinte.mjs";
 import { JOUR_INDICE } from "./lib-indice-nom.mjs";
 import { COMMANDE_RELATIVE_FACTORY } from "./lib-ouverture-async.mjs";
 import { cadencesSansPorteur, gestesAHeureSurGithub } from "./lib-cadence-promise.mjs";
-import { attribuerDivergence, racineWebDeclaree, estCouvertParPlusLarge, texteDesMotifs, copiesDuSocle } from "../scripts/relever-heritage.mjs";
+import { attribuerDivergence, racineWebDeclaree, estCouvertParPlusLarge, texteDesMotifs, motifsParEvenementAbsents, copiesDuSocle } from "../scripts/relever-heritage.mjs";
 import { socleDePage } from "../scripts/lib-socle-page.mjs";
 // TF-0923 volet (a) : les rôles qui portent une page homonyme et la date d'entrée de la doctrine
 // sont DÉCLARÉS chez le générateur qui les applique, et LUS ici. Une copie se périmerait au
@@ -1362,7 +1362,7 @@ else {
       } else if (a.mode === "presence_et_motif") {
         // TF-1635 (13/10/2026) : `motif_exige` peut être une liste, chaque motif exigé à part.
         const texte = texteDesMotifs(readFileSync(dst, "utf8")); // TF-1903 : lanceur ancré entre guillemets
-        const manquants = [].concat(a.motif_exige || []).filter((m) => !texte.includes(m));
+        const manquants = [...[].concat(a.motif_exige || []).filter((m) => !texte.includes(m)), ...motifsParEvenementAbsents(readFileSync(dst, "utf8"), a)]; // TF-3142 : + un motif par évènement
         manquants.length
           ? perimes.push(`${a.cible} ne porte pas ${manquants.map((m) => `« ${m} »`).join(" ni ")}`)
           : ok47.push(a.cible);

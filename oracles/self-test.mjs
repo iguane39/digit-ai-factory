@@ -139,7 +139,9 @@ writeFileSync(join(verte, ".claude", "settings.json"),
     PostToolUse: [{ hooks: [{ type: "command", command: "node forge/hooks/factory.mjs suivi-agents" }] },
       { matcher: "Write|Edit|MultiEdit", hooks: ["page-html", "ecriture", "droits-accordes", "sessions"].map((n) => ({ type: "command", command: `node forge/hooks/factory.mjs ${n}` })) },
       // TF-2211 (HERITAGE 1.55.0, 06/11/2026) : les contrôles propres du produit joués à l'écriture d'un run_open et d'un run_close.
-      { matcher: "Bash|PowerShell", hooks: [{ type: "command", command: "node forge/hooks/factory.mjs controles-produit" }] }],
+      { matcher: "Bash|PowerShell", hooks: [{ type: "command", command: "node forge/hooks/factory.mjs controles-produit" }] },
+      // TF-3142 (HERITAGE 1.93.0, 07/12/2026) : le hook fichiers-env est aussi exigé en PostToolUse (TF-3127), comme au gabarit.
+      { matcher: "Read|Grep|Bash|PowerShell", hooks: [{ type: "command", command: "node forge/hooks/factory.mjs fichiers-env" }] }],
     UserPromptSubmit: [{ hooks: [{ type: "command", command: "node forge/hooks/factory.mjs lexique" }, { type: "command", command: "node forge/hooks/factory.mjs sessions" }] }] } })
     // TF-1903 (21/10/2026) : le lanceur s'appelle par un chemin ancré sur la racine du projet (R-43), comme au gabarit.
     .replace(/node forge\/hooks\/factory\.mjs/g, () => 'node \\"${CLAUDE_PROJECT_DIR}/forge/hooks/factory.mjs\\"') + "\n");
@@ -247,6 +249,28 @@ check("TF-1592 rouge — settings sans le hook publication-hebergee : R-47 FAIL 
     const { exit, rapport } = lance(verte);
     const r47 = rapport.findings.filter((x) => x.regle === "R-47" && x.statut === "FAIL");
     if (exit !== 1 || !r47.some((x) => /publication-hebergee/.test(x.message))) throw new Error(`exit ${exit}, R-47 : ${JSON.stringify(r47)}`);
+  } finally { writeFileSync(f, avant); }
+});
+
+// TF-3142 (HERITAGE 1.93.0, 07/12/2026) — rouge : un settings dont le hook fichiers-env n'est câblé qu'en PreToolUse (l'état d'un produit d'avant TF-3127) est un
+// héritage non tenu ; le motif étant le même texte pour les deux évènements, R-47 le tenait pour conforme. Vert : la verte porte les deux ; une exclusion déclarée excuse les deux.
+check("TF-3142 rouge — settings sans fichiers-env en PostToolUse : R-47 FAIL qui nomme l'évènement ; vert — les deux évènements portés, ou l'exclusion déclarée", () => {
+  const f = join(verte, ".claude", "settings.json");
+  const avant = readFileSync(f, "utf8");
+  try {
+    const vert = lance(verte);
+    if (vert.rapport.findings.some((x) => x.regle === "R-47" && x.statut === "FAIL")) throw new Error(`la verte (fichiers-env aux deux évènements) est refusée : ${JSON.stringify(vert.rapport.findings.filter((x) => x.regle === "R-47" && x.statut === "FAIL"))}`);
+    const j = JSON.parse(avant);
+    j.hooks.PostToolUse = j.hooks.PostToolUse.filter((g) => !(g.hooks || []).some((h) => /fichiers-env/.test(h.command)));
+    if (JSON.stringify(j.hooks.PostToolUse) === JSON.stringify(JSON.parse(avant).hooks.PostToolUse)) throw new Error("témoin rouge mal construit : PostToolUse inchangé");
+    writeFileSync(f, JSON.stringify(j) + "\n");
+    const { exit, rapport } = lance(verte);
+    const r47 = rapport.findings.filter((x) => x.regle === "R-47" && x.statut === "FAIL");
+    if (exit !== 1 || !r47.some((x) => /PostToolUse : forge\/hooks\/factory\.mjs fichiers-env/.test(x.message))) throw new Error(`exit ${exit}, R-47 : ${JSON.stringify(r47)}`);
+    j._hooks_factory_exclus = [{ commande: "forge/hooks/factory.mjs fichiers-env", motif: "essai TF-3142" }];
+    writeFileSync(f, JSON.stringify(j) + "\n");
+    const exclu = lance(verte).rapport.findings.filter((x) => x.regle === "R-47" && x.statut === "FAIL");
+    if (exclu.length) throw new Error(`une exclusion déclarée n'excuse pas le motif : ${JSON.stringify(exclu)}`);
   } finally { writeFileSync(f, avant); }
 });
 
