@@ -1278,6 +1278,37 @@ try {
       egal(r.code, 0, `le remède proposé ne passe pas : ${r.sortie.slice(0, 300)}`);
     });
     check("rouge (TF-2663) — un départ qui n'est pas un commit du dépôt désigné par « Arbre : » est refusé", () => refuse("depart-inconnu", base({ depart: "deadbee1" }), "version-depart", /n'est pas un commit/));
+    // TF-3111 (07/12/2026, Produit-82, RT-158) : la consigne d'un agent qui vise un AUTRE dépôt que celui de la session le désigne par son NOM, et son départ est un commit de CE dépôt.
+    // La session (cwd) est un dépôt git qui ignore ce commit ; le dépôt cible, `depot-rubriques`, est un frère sous la racine du parc (`racineParc`).
+    {
+      const AUTRE = join(T, "depot-session"); mkdirSync(AUTRE, { recursive: true });
+      const ga = (...a) => spawnSync("git", ["-C", AUTRE, "-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...a], { encoding: "utf8" });
+      ga("init", "-q", "-b", "main"); writeFileSync(join(AUTRE, "z.txt"), "z\n"); ga("add", "-A"); ga("commit", "-q", "-m", "z1");
+      const CTX_AUTRE = { cwd: AUTRE, projet: PROJET, maison: MAISON, racineParc: T };
+      const nomme = (cible, depart = C2) => [`Lot « lot » de la campagne. Dépôt cible : ${cible}.`, `Dossier temporaire de l'agent : ${AGENT}`, `Départ ${depart}, le commit qui porte la décision : ${depart}.`].join("\n") + "\n";
+      const jouerAutre = (nom, texte) => {
+        const c = join(T, `consigne-${nom}.md`); writeFileSync(c, texte);
+        return executer(["--preparer", "consigne", "--fichier", c, "--transcript", TRANSCRIPT, "--sortie", join(T, `s-rub-${nom}`)], {}, new Date(), CTX_AUTRE);
+      };
+      check("rouge (TF-3111) — le départ est un commit du dépôt cible NOMMÉ (« Dépôt cible : depot-rubriques »), pas de celui de la session : la consigne passe", () => {
+        const r = jouerAutre("depot-nomme", nomme("depot-rubriques"));
+        egal(r.code, 0, `le départ du dépôt cible nommé est cherché dans le dépôt de la session : ${r.sortie.slice(0, 400)}`);
+      });
+      check("vert (TF-3111) — la forme « <racine>\\depot-rubriques » désigne le même dépôt cible", () => {
+        const r = jouerAutre("depot-racine", nomme("<racine>\\depot-rubriques"));
+        egal(r.code, 0, `la forme <racine>\\nom n'est pas lue : ${r.sortie.slice(0, 400)}`);
+      });
+      check("vert (TF-3111) — un départ qui n'est pas un commit du dépôt cible nommé reste refusé", () => {
+        const r = jouerAutre("depot-nomme-inconnu", nomme("depot-rubriques", "deadbee1"));
+        egal(r.code, 1, "exit");
+        if (!/version-depart/.test(r.sortie) || !/depot-rubriques/.test(r.sortie)) throw new Error(`le refus ne vise pas le dépôt cible nommé : ${r.sortie.slice(0, 400)}`);
+      });
+      check("vert (TF-3111) — un nom qui n'est pas un dépôt du parc laisse la recherche au dépôt de la session (comme avant) : le départ du dépôt cible y est refusé", () => {
+        const r = jouerAutre("depot-absent", nomme("absent-du-parc"));
+        egal(r.code, 1, "exit");
+        if (!/version-depart/.test(r.sortie)) throw new Error(`le refus attendu manque : ${r.sortie.slice(0, 300)}`);
+      });
+    }
     check("vert (TF-2663) — --sans-rubriques « motif » : une consigne commune passe, le motif est écrit dans la sortie ; un motif de moins de 20 caractères rend 2", () => {
       const { r } = jouer("commune", "Consigne commune d'une campagne : le détail de chaque agent vient dans son appel.\n", ["--sans-rubriques", "consigne commune relue une fois, rubriques de chaque agent à son appel"]);
       egal(r.code, 0, `exit : ${r.sortie.slice(0, 300)}`);

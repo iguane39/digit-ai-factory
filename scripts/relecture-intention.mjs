@@ -1265,11 +1265,22 @@ const RE_ARBRE = /(?:\bArbre\b|arbre de travail|copie de travail|D[ée]p[ôo]t c
 function gitRub(depot, ...args) { return spawnSync("git", ["-C", depot, ...args], { encoding: "utf8", timeout: 15000 }); }
 const estUnCommit = (depot, sha) => gitRub(depot, "cat-file", "-e", `${sha}^{commit}`).status === 0;
 
-/** Le dépôt de la copie que la consigne désigne (« Arbre : <chemin> »), sinon `defaut`. */
-export function depotDeConsigne(texte, defaut) {
+// TF-3111 (07/12/2026, Produit-82, RT-158) : la consigne d'un agent qui vise un AUTRE dépôt que celui de la session (ici `digit-ai-forge-agents`) le désigne par son NOM (« Dépôt cible : digit-ai-forge-agents »
+// ou « <racine>\digit-ai-forge-agents »), sans chemin absolu : RE_ARBRE ne le lisait pas, et le départ, qui est un commit de ce dépôt, était cherché dans celui du produit puis refusé.
+const RE_DEPOT_NOMME = /(?:\bArbre\b|arbre de travail|copie de travail|D[ée]p[ôo]t(?:\s+cible)?|forge cible)[^\n:]{0,40}:\s*[`"'«]?([^\s`"'»,;)]+)/i;
+
+/** Le dépôt de la copie que la consigne désigne (« Arbre : <chemin> », ou « Dépôt cible : <nom> » cherché sous `racine`, la racine du parc), sinon `defaut`. */
+export function depotDeConsigne(texte, defaut, { racine = null } = {}) {
   const m = RE_ARBRE.exec(texte);
   const chemin = m && m[1].replace(/[.,;)]+$/, "");
-  return chemin && existsSync(chemin) ? chemin : defaut;
+  if (chemin && existsSync(chemin)) return chemin;
+  const n = racine ? RE_DEPOT_NOMME.exec(texte) : null;
+  const nom = n && n[1].replace(/[.,;)]+$/, "").replace(/^<racine>[\\/]/i, "");
+  if (nom && /^[\w.-]+$/.test(nom)) {
+    const candidat = join(racine, nom);
+    if (existsSync(join(candidat, ".git"))) return candidat;
+  }
+  return defaut;
 }
 
 /** Les rubriques que la consigne ne porte pas : { manquantes: [{ id, constat, remede }], notes: [string] }. Le texte est celui de la consigne seule. */
@@ -1562,7 +1573,7 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
       if (a.sansRubriques.trim().length < MOTIF_SANS_RUBRIQUES_MIN) return usage(`--sans-rubriques attend un motif d'au moins ${MOTIF_SANS_RUBRIQUES_MIN} caractères (consigne commune d'une campagne, agent en lecture seule…) : une exemption se dit, elle ne se tait pas`);
       noteRubriques = `rubriques de consigne NON contrôlées (TF-2663), exemption déclarée : « ${a.sansRubriques.trim()} »`;
     } else {
-      const r = rubriquesDeConsigne(pieces[0].texte, { depot: depotDeConsigne(pieces[0].texte, cwd) });
+      const r = rubriquesDeConsigne(pieces[0].texte, { depot: depotDeConsigne(pieces[0].texte, cwd, { racine: contexte.racineParc || env.FORGE_ROOT || resolve(ICI, "..", "..") }) });
       if (r.manquantes.length) return { code: 1, sortie: [
         `relecture-intention ${VERSION} — point « consigne » : ${r.manquantes.length} rubrique(s) exigée(s) par le contrat d'agent absente(s) de ${a.fichiers[0]} — rien n'est préparé (TF-2663 : le 13/11/2026, une consigne de constructeur sans dossier temporaire, sans raison d'affectation, au départ antérieur à son commit, a été relevée par l'agent à son arrivée).`,
         ...r.manquantes.map((m) => `  - ${m.id} : ${m.constat}. Remède : ${m.remede}.`),

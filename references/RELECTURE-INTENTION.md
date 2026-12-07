@@ -87,8 +87,11 @@ portait ; la relecture, jouée avant le lancement, ne lisait pas ces rubriques e
 lit désormais le premier `--fichier` et refuse (exit 1, rien n'est préparé) quand manque : le dossier temporaire de l'agent (un chemin
 `agent-<lot>`), la raison de l'affectation (exigée quand `constructeur` ou Opus est nommé), la version de départ, ou le commit qui la porte
 (un commit du dépôt, que le départ contient, vérifié dans git). `--sans-rubriques "<motif de 20 caractères au moins>"` déclare une consigne qui
-n'est pas une délégation d'écriture (consigne commune d'une campagne, agent en lecture seule) : le motif s'écrit dans la sortie. Non jugé :
-la justesse d'une rubrique présente. Le détail : `gabarits\AGENT-CAMPAGNE.md`, section « La consigne d'un agent porte ses quatre rubriques ».
+n'est pas une délégation d'écriture (consigne commune d'une campagne, agent en lecture seule) : le motif s'écrit dans la sortie. **Le dépôt où le
+départ se cherche** (TF-3111, 07/12/2026) est celui que la consigne désigne : « Arbre : <chemin> » comme avant, ou « Dépôt cible : <nom> » (aussi
+« <racine>\<nom> »), cherché sous la racine du parc (`FORGE_ROOT`, sinon le parent du pilot) ; un nom qui n'est pas un dépôt du parc laisse la recherche
+au dépôt de la session. Le 06/12/2026, la consigne d'un constructeur de `digit-ai-forge-agents`, lancée depuis un produit, nommait son départ dans
+ce dépôt ; la relecture le cherchait dans celui du produit et refusait de préparer. Non jugé : la justesse d'une rubrique présente. Le détail : `gabarits\AGENT-CAMPAGNE.md`, section « La consigne d'un agent porte ses quatre rubriques ».
 
 ## La boucle de correction (D-26 (a) du 18/10/2026)
 
