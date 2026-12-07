@@ -45,6 +45,8 @@ writeFileSync(fProduits, JSON.stringify({
     "Zorg": "Produit-92",                          // un seul mot : mot entier, insensible à la casse
     "C:\\Users\\X\\Temp\\PROD": "Produit-93",     // une clé CHEMIN n'est pas un nom : ignorée
   },
+  // TF-3117 : le nom sous lequel le produit se vend, rangé au bloc `noms_commerciaux` du canal.
+  noms_commerciaux: { "Maisonlune Gestion": "Produit-90" },
 }), "utf8");
 
 execFileSync(process.execPath, [GENERATEUR, sortie], {
@@ -82,6 +84,9 @@ cas.push({
   ok: !regles.includes("Produit-93"), obtenu: !regles.includes("Produit-93"), attendu: true,
 });
 
+// TF-3117 : un nom COMMERCIAL est réécrit comme une clé de produit, sous le pseudonyme du produit (rouge avant : aucune règle).
+contient("TF-3117 contenu : le nom commercial du bloc noms_commerciaux, sous le pseudonyme de son produit", "Maisonlune[\\s\\-_]*Gestion");
+
 // --- le rappel de noms : le cas qui a coûté un constat le 09/09 ---
 dit("nom de fichier : la graphie littérale", nomApres("input/gestion-des-locaux-vides.md"), "input/Produit-90.md");
 dit("nom de fichier : la VARIANTE à espaces et majuscules (le constat du 09/09)",
@@ -89,6 +94,7 @@ dit("nom de fichier : la VARIANTE à espaces et majuscules (le constat du 09/09)
 dit("nom de fichier : le nom composé passe AVANT le client qu'il contient",
     nomApres("lots/Portail-Video-IA-Acmecorp.md"), "lots/Produit-91.md");
 dit("nom de fichier : le client seul est bien traité", nomApres("docs/Acmecorp.md"), "docs/Client-Z.md");
+dit("TF-3117 nom de fichier : le nom commercial est réécrit", nomApres("docs/Maisonlune Gestion - offre.md"), "docs/Produit-90 - offre.md");
 
 // --- cas NÉGATIFS : ce qui ne doit pas bouger ---
 dit("cas rouge — nom de fichier : un mot qui CONTIENT le produit court reste intact", nomApres("src/Zorgon.mjs"), "src/Zorgon.mjs");

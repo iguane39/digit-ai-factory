@@ -686,7 +686,8 @@ if (iPilot >= 0 && existsSync(join(process.cwd(), "forge"))) {
   lignes.push("", "## Skills installés (TF-0788 : l'empreinte des règles du socle, comparée à l'ouverture précédente)");
   if (!existsSync(relever)) lignes.push("- relevé des empreintes ABSENT du pilot — les montées de version ne sont pas vues");
   else {
-    const r = spawnSync(process.execPath, [relever], { encoding: "utf8", cwd: PILOT, timeout: 90000 });
+    // TF-3130 : un changement d'empreinte lance, détaché, le rejeu en lecture seule des livrables récents du dossier où la session s'ouvre.
+    const r = spawnSync(process.execPath, [relever, "--lancer-rejeu", process.cwd()], { encoding: "utf8", cwd: PILOT, timeout: 90000 });
     const sortie = (r.stdout || "").trim();
     if (r.status !== 0 || !sortie) lignes.push(`- relevé NON rendu (exit ${r.status}) — ${(r.stderr || "").trim().slice(0, 200)}`);
     else lignes.push(...sortie.split(/\r?\n/));

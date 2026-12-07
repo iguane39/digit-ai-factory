@@ -399,6 +399,93 @@ try {
       att(!existsSync(join(tiers, "socle")), "le refus a quand même créé le dossier");
     });
   }
+
+  // ── TF-3106 : l'adoption instancie d'office les marqueurs des fichiers qu'elle POSE ────────────
+  // Rouge avant la correction : CLAUDE.md gardait <NOM-PRODUIT>, <commande>…, CALENDRIER.md et ENGAGEMENTS.md
+  // gardaient `date: AAAA-MM-JJ`. Vert après, et le vert qui passait avant (le préexistant reste intact) passe toujours.
+  const MANIFESTE = JSON.stringify({ name: "boulange", description: "Gère les commandes des boulangeries de quartier.", scripts: { start: "node src/i.js", test: "node t.js" } });
+  const RESTANT = /<NOM-PRODUIT>|<Une phrase|<types de la carte>|<commande>|<autre type de ce produit>|<conventions spécifiques|<chemin>|ou `absent — <motif>`/;
+
+  check("TF-3106 ROUGE→VERT — CLAUDE.md posé ne garde AUCUN marqueur : nom, description « à valider », types, commandes, référentiels", () => {
+    const d = projet({ "package.json": MANIFESTE, "src/i.js": "1\n", "docs/EXIGENCES.md": "# exigences\n" });
+    const r = adopter(d, { pilot: PILOT, quand: "2026-12-07" });
+    att(r.verdict === "ADOPTE", `verdict ${r.verdict}`);
+    const c = readFileSync(join(d, "CLAUDE.md"), "utf8");
+    att(!RESTANT.test(c), `marqueur resté : ${(RESTANT.exec(c) || [])[0]}`);
+    att(/^# boulange — CLAUDE\.md/.test(c), "le nom du produit n'est pas celui du manifeste");
+    att(/Gère les commandes des boulangeries de quartier\./.test(c) && /à valider/.test(c), "la description n'est pas relevée puis marquée « à valider »");
+    att(/Lancer : `npm start`/.test(c) && /tests locaux, serveur de dev\) : `npm test`/.test(c), "les commandes du manifeste ne sont pas relevées");
+    att(/Types de ce produit : `evolution, audit-complet`/.test(c), "les types de la carte ne sont pas relevés");
+    att(/\| exigences \| `docs\/EXIGENCES\.md` \|/.test(c) && /\| anomalies \| absent — /.test(c), "les référentiels ne sont pas relevés ou déclarés absents");
+    att(r.marqueurs_restants.length === 0, `le contrôle de marqueurs restants rougit : ${JSON.stringify(r.marqueurs_restants)}`);
+  });
+
+  check("TF-3106 ROUGE→VERT — CALENDRIER.md et ENGAGEMENTS.md posés portent la date d'adoption, plus AAAA-MM-JJ", () => {
+    const d = projet({ "src/a.js": "1\n" });
+    adopter(d, { pilot: PILOT, quand: "2026-12-07" });
+    for (const rel of ["forge/CALENDRIER.md", "forge/ENGAGEMENTS.md"]) {
+      const en = readFileSync(join(d, rel), "utf8").split(/\r?\n/).slice(0, 6).join("\n");
+      att(/^date: 2026-12-07$/m.test(en) && /^verifie_le: 2026-12-07$/m.test(en), `${rel} : en-tête non daté\n${en}`);
+    }
+  });
+
+  check("TF-3106 ROUGE→VERT — le carnet des écarts posé porte le nom du produit, plus <produit>", () => {
+    const d = projet({ "package.json": MANIFESTE });
+    adopter(d, { pilot: PILOT, quand: "2026-12-07" });
+    const c = readFileSync(join(d, CARNET), "utf8");
+    att(!c.includes("<produit>") && /# Écarts assumés — `boulange`/.test(c), "le titre du carnet garde <produit>");
+  });
+
+  check("TF-3106 — sans manifeste ni README : un « absent » motivé, jamais un faux (nom du dossier, description à écrire)", () => {
+    const d = projet({ "src/a.js": "1\n" });
+    adopter(d, { pilot: PILOT, quand: "2026-12-07" });
+    const c = readFileSync(join(d, "CLAUDE.md"), "utf8");
+    att(!RESTANT.test(c), `marqueur resté : ${(RESTANT.exec(c) || [])[0]}`);
+    att(c.startsWith(`# ${d.split(/[\\/]/).pop()} — CLAUDE.md`), "le nom du produit n'est pas celui du dossier");
+    att(/aucun manifeste ni README/.test(c) && /Lancer : absent — aucune commande relevée/.test(c), "l'absence n'est pas déclarée");
+  });
+
+  check("TF-3106 — un README sert de description : premier paragraphe de texte, sans titre, badge ni chevron", () => {
+    const d = projet({ "README.md": "# Titre\n\n[![ci](x)](y)\n\nUn outil <commande> pour les gérants.\nSuite.\n\nAutre paragraphe.\n" });
+    adopter(d, { pilot: PILOT, quand: "2026-12-07" });
+    const c = readFileSync(join(d, "CLAUDE.md"), "utf8");
+    att(/« Un outil commande pour les gérants\. Suite\. » — à valider/.test(c), "le paragraphe n'est pas relevé tel quel, sans chevron");
+    att(!/<commande>/.test(c), "un chevron du README a réintroduit un marqueur");
+  });
+
+  check("TF-3106 VERT — un CLAUDE.md PRÉEXISTANT n'est ni instancié ni réécrit, même s'il porte des marqueurs", () => {
+    const mien = "# <NOM-PRODUIT> à nous\n\n<commande> reste tel quel\n";
+    const d = projet({ "CLAUDE.md": mien, "package.json": MANIFESTE });
+    const r = adopter(d, { pilot: PILOT, quand: "2026-12-07" });
+    att(readFileSync(join(d, "CLAUDE.md"), "utf8") === mien, "le CLAUDE.md préexistant a été touché");
+    att(!r.faits.some((x) => x.quoi === "instanciation" && x.cible === "CLAUDE.md"), "l'instanciation prétend avoir touché CLAUDE.md");
+  });
+
+  check("TF-3106 — l'essai n'écrit rien et annonce l'instanciation", () => {
+    const d = projet({ "package.json": MANIFESTE });
+    const r = adopter(d, { pilot: PILOT, essai: true, quand: "2026-12-07" });
+    att(r.verdict === "ESSAI" && !existsSync(join(d, "CLAUDE.md")), "l'essai a écrit CLAUDE.md");
+    att(r.faits.some((x) => x.quoi === "instanciation"), "l'essai n'annonce aucune instanciation");
+  });
+
+  check("TF-3106 — le contrat DÉCLARE les marqueurs que l'adoption instancie (c'est ce que R-20 ter étendu rougit)", () => {
+    const decl = (cible) => (contratHeritage(PILOT).find((a) => a.cible === cible) || {}).marqueurs_a_instancier || [];
+    att(decl("CLAUDE.md").includes("<NOM-PRODUIT>") && decl("CLAUDE.md").some((m) => m.startsWith("<Une phrase")), "CLAUDE.md : <NOM-PRODUIT> ou <Une phrase …> non déclaré");
+    for (const rel of ["forge/CALENDRIER.md", "forge/ENGAGEMENTS.md"]) att(decl(rel).includes("date: AAAA-MM-JJ"), `${rel} : la date du gabarit n'est pas déclarée`);
+  });
+
+  check("TF-3106 ROUGE — le contrôle voit un marqueur resté : une copie brute du gabarit rougit, l'adoption ne rougit pas", () => {
+    const d = projet({ "forge/x": "" });
+    for (const a of contratHeritage(PILOT)) {
+      if (!["CLAUDE.md", "forge/CALENDRIER.md", "forge/ENGAGEMENTS.md"].includes(a.cible)) continue;
+      mkdirSync(dirname(join(d, a.cible)), { recursive: true });
+      writeFileSync(join(d, a.cible), readFileSync(join(PILOT, a.source)));
+    }
+    const brut = ADOPTION.marqueursRestants(d, PILOT);
+    att(brut.length === 3, `copie brute : ${brut.length} fichier(s) rougis au lieu de 3`);
+    const d2 = projet({ "src/a.js": "1\n" });
+    att(adopter(d2, { pilot: PILOT, quand: "2026-12-07" }).marqueurs_restants.length === 0, "l'adoption laisse un marqueur");
+  });
 } finally {
   try { rmSync(T, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* verrou toléré */ }
 }

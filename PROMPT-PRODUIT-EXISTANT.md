@@ -42,6 +42,10 @@ Phase 0 et 0 bis — installation ET adoption, sans me poser AUCUNE question :
 5. Relis-moi la section « Écart initial à l'adoption » que l'outil a écrite dans
    forge\travaux\ECARTS-ASSUMES.md. Ne tranche AUCUN de ces écarts maintenant : ils se
    décident au premier run de version, et je veux les avoir lus avant.
+6. L'adoption a aussi rempli d'office les marqueurs des fichiers qu'elle a posés (`CLAUDE.md`, `forge\CALENDRIER.md`,
+   `forge\ENGAGEMENTS.md`, carnet des écarts) : nom, commandes, types, dates. Relis-moi la description du produit écrite
+   dans `CLAUDE.md` : elle est relevée du manifeste ou du README et marquée « à valider ». Ne la réécris pas sans que je
+   te le demande, et dis-moi ce qui y est déclaré « absent ».
 
 Puis suis le CLAUDE.md du pilot avec ce dossier comme projet produit :
 ledger et artefacts d'étapes sous forge\, code du projet là où il est déjà.
@@ -82,7 +86,7 @@ quatre : créer, poser, laisser en le nommant, ou refuser.
 | Ce que porte le projet | Ce que l'adoption en fait |
 |---|---|
 | `input\`, `output\`, `docs\`, `forge\retours\`, `forge\travaux\` absents | créés (règles R-1, R-2, R-3, R-47, R-20 bis) |
-| un artefact du contrat d'héritage absent | posé depuis le gabarit du pilot |
+| un artefact du contrat d'héritage absent | posé depuis le gabarit du pilot, ses marqueurs instanciés d'office (nom, description « à valider », commandes, types, dates : TF-3106) ; un fichier **préexistant** n'est jamais instancié |
 | un artefact du contrat d'héritage **présent** | **laissé tel quel**, et nommé au carnet des écarts assumés |
 | du code, des documents, des livrables déjà là | **intacts** — ni lus comme des consignes, ni renommés, ni rangés |
 | un `forge\` déjà présent | l'adoption **refuse** : le projet est instrumenté, et sa remise à niveau est le domaine de `scripts\recopier-heritage.mjs` |

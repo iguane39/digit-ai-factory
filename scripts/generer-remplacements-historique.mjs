@@ -21,14 +21,16 @@
 // réécriture sans retouche du script. Les tables ne sont jamais copiées dans le dépôt.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { cheminsTables, pseudoDe, formesDe } from "./lib-confidentiel.mjs";
+import { cheminsTables, pseudoDe, formesDe, nomsCommerciauxDe } from "./lib-confidentiel.mjs";
 
 const sortie = process.argv[2];
 if (!sortie) { console.error("usage : node scripts/generer-remplacements-historique.mjs <dossier-de-sortie>"); process.exit(2); }
 const NOMS = cheminsTables().clients; // canal confidentiel (D-28 a), env, ou ancien fichier libre
 const PRODUITS = cheminsTables().produits;
 const clients = JSON.parse(readFileSync(NOMS, "utf8"));
-const produits = JSON.parse(readFileSync(PRODUITS, "utf8")).produits || {};
+const tableProduits = JSON.parse(readFileSync(PRODUITS, "utf8"));
+// TF-3117 : les noms commerciaux (bloc `noms_commerciaux` du canal) se réécrivent comme les clés de produits.
+const produits = { ...(tableProduits.produits || {}), ...Object.fromEntries(nomsCommerciauxDe(tableProduits)) };
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const lignes = [];
 const noms = []; // paires littérales pour les NOMS DE FICHIERS

@@ -26,18 +26,23 @@
  * git comme `produits-au-demarrage.json`) est réécrit à chaque passage : la ligne rendue compare
  * toujours à l'ouverture précédente de CE poste.
  *
+ * TF-3130 (07/12/2026) — CE QUE LE CHANGEMENT FAIT AUX LIVRABLES. Avec `--lancer-rejeu <racine>`, un verdict `change` lance, DÉTACHÉ et sans
+ * l'attendre, `rejouer-livrables-recents.mjs` : les livrables de `<racine>\output\` des 7 derniers jours sont rejoués en lecture seule et ceux
+ * qui passent de PASS à FAIL sont listés ; le résultat se lit à l'ouverture, ici, sur la ligne qui suit. Sans changement, rien n'est lancé.
+ *
  * Usage :
- *   node scripts\relever-empreintes-skills.mjs [--json] [--skills <dossier>] [--journal <fichier>] [--sans-socle]
+ *   node scripts\relever-empreintes-skills.mjs [--json] [--skills <dossier>] [--journal <fichier>] [--sans-socle] [--lancer-rejeu <racine>]
  * Sortie texte : une ligne par verdict — `premiere_consignation` · `inchange` · `change` (avec la
  * liste « skill ancienne → nouvelle ») · `absent` (dossier de skills introuvable). Exit 0 toujours :
  * ce relevé informe, il ne juge pas (R-29 : la décision de rejouer une recette reste humaine).
  */
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync, mkdirSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { cheminSkillsInstalles } from "./lib-config-installee.mjs";
+import { declencherSiChange, lignesRejeu, cheminTrace as cheminTraceRejeu } from "./rejouer-livrables-recents.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const PILOT = join(ICI, "..");
@@ -148,6 +153,22 @@ if (lanceEnDirect) {
     avecSocle: !args.includes("--sans-socle"),
   });
   if (args.includes("--json")) process.stdout.write(JSON.stringify({ verdict: r.verdict, changes: r.changes, releve_le: r.releve?.releve_le, precedent_le: r.precedent?.releve_le || null }, null, 1) + "\n");
-  else process.stdout.write(rendre(r).join("\n") + "\n");
+  else {
+    const lignes = rendre(r);
+    // TF-3130 : le rejeu des livrables récents, lancé au changement ; le dernier résultat se dit à chaque ouverture.
+    const iRejeu = args.indexOf("--lancer-rejeu");
+    if (iRejeu >= 0) {
+      const racineRejeu = resolve(args[iRejeu + 1] || process.cwd());
+      if (existsSync(join(racineRejeu, "output"))) {
+        const decl = r.verdict === "change" ? r.changes.map((x) => `${x.skill} ${x.de || "∅"} → ${x.vers || "∅"}`).join(" ; ") : null;
+        const l = declencherSiChange(r.verdict, { racine: racineRejeu, declencheur: decl });
+        if (l.lance) lignes.push(`- rejeu en lecture seule des livrables des 7 derniers jours LANCÉ en arrière-plan (pid ${l.pid}, sans attente) : ceux qui passent de PASS à FAIL se lisent à l'ouverture suivante`);
+        else if (l.erreur) lignes.push(`- rejeu des livrables NON lancé (${l.erreur}) : un livrable remis PASS peut avoir changé de verdict sans que rien le dise`);
+        else if (l.raison === "en-cours") lignes.push(`- rejeu des livrables déjà en cours (pid ${l.pid})`);
+        lignes.push(...lignesRejeu(cheminTraceRejeu(racineRejeu)));
+      }
+    }
+    process.stdout.write(lignes.join("\n") + "\n");
+  }
   process.exit(0);
 }
