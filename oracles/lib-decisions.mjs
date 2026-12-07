@@ -388,6 +388,32 @@ export function numerosDuLedger(produit) {
 /** TF-2223 (RP-2, 06/11/2026) : le journal des entrées écrites hors run, à côté du ledger — `forge/ledger.py` l'écrit de la même façon. */
 export const HORS_RUN_NOM = "hors-run.jsonl";
 
+/**
+ * TF-3126 (07/12/2026) : les entrées d'un produit, `forge/ledger.jsonl` ET `forge/hors-run.jsonl` (écrit par `forge/ledger.py` quand aucun run n'est ouvert, TF-2223), fondues en UNE
+ * suite ordonnée : chaque fichier garde son ordre, les deux se fondent par `ts` (à égalité ou sans `ts` exploitable, le ledger du run passe d'abord). La règle de postériorité de
+ * `numerosRepondus` et de `decisionsSansReponse` se lit sur cette suite. Le 07/12/2026, D-1 et D-2, répondues au hors-run (seq 11 et 12), ont été jugées ouvertes par RÉAFFICHAGE.
+ * Rend { existe, entrees } ; `existe` vaut vrai si l'un des deux fichiers existe.
+ */
+function entreesDuProduit(produit) {
+  const lire = (f) => {
+    const sortie = [];
+    if (!existsSync(f)) return { existe: false, sortie };
+    for (const l of readFileSync(f, "utf8").split(/\r?\n/)) { if (!l.trim()) continue; try { sortie.push(JSON.parse(l)); } catch { /* ligne illisible : ignorée */ } }
+    return { existe: true, sortie };
+  };
+  const a = lire(join(produit, "forge", "ledger.jsonl")), b = lire(join(produit, "forge", HORS_RUN_NOM));
+  const t = (e) => { const x = e && e.ts ? Date.parse(e.ts) : NaN; return Number.isFinite(x) ? x : null; };
+  const entrees = [];
+  let i = 0, j = 0;
+  while (i < a.sortie.length || j < b.sortie.length) {
+    if (j >= b.sortie.length) { entrees.push(a.sortie[i++]); continue; }
+    if (i >= a.sortie.length) { entrees.push(b.sortie[j++]); continue; }
+    const ta = t(a.sortie[i]), tb = t(b.sortie[j]);
+    if (ta !== null && tb !== null && tb < ta) entrees.push(b.sortie[j++]); else entrees.push(a.sortie[i++]);
+  }
+  return { existe: a.existe || b.existe, entrees };
+}
+
 /** TF-2415 : le type de ledger qui dit qu'une décision posée est retirée, sans réponse ni décision de remplacement. */
 export const DECISION_RETIREE = "decision_retiree";
 /** Les décisions qu'une entrée `decision_retiree` retire, au format « D-N » : champs `decision`, `decisions` et `decisions_retirees` (chaîne ou liste). */
@@ -404,10 +430,8 @@ export function decisionsRetirees(e) {
  */
 export function numerosRepondus(racine, { registre = REGISTRE_PILOT } = {}) {
   const repondus = new Set();
-  const ledger = join(racine, "forge", "ledger.jsonl");
-  if (existsSync(ledger)) {
-    const entrees = [];
-    for (const l of readFileSync(ledger, "utf8").split(/\r?\n/)) { if (!l.trim()) continue; try { entrees.push(JSON.parse(l)); } catch { /* ligne illisible : ignorée */ } }
+  const { existe, entrees } = entreesDuProduit(racine); // TF-3126 : ledger du run + journal hors run
+  if (existe) {
     const derniereQuestion = new Map();
     entrees.forEach((e, i) => {
       if (e?.type === "question_humain") for (const m of JSON.stringify(e).matchAll(D_NUMERO)) derniereQuestion.set(String(Number(m[1])), i);
@@ -443,13 +467,8 @@ export function numerosRepondus(racine, { registre = REGISTRE_PILOT } = {}) {
  * Rend [{ n: "D-48", question, ts, seq }], de la plus ancienne à la plus récente. `maintenant` s'injecte pour les essais.
  */
 export function decisionsSansReponse(produit, { maintenant = Date.now(), fenetreJours = 14 } = {}) {
-  const fichier = join(produit, "forge", "ledger.jsonl");
-  if (!existsSync(fichier)) return [];
-  const entrees = [];
-  for (const l of readFileSync(fichier, "utf8").split(/\r?\n/)) {
-    if (!l.trim()) continue;
-    try { entrees.push(JSON.parse(l)); } catch { /* ligne illisible : ignorée */ }
-  }
+  const { existe, entrees } = entreesDuProduit(produit); // TF-3126 : ledger du run + journal hors run
+  if (!existe) return [];
   const posees = new Map();
   entrees.forEach((e, i) => {
     if (e.type !== "question_humain") return;

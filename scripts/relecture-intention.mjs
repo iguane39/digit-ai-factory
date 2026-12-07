@@ -116,8 +116,26 @@ export const AJOUT_REGLES = "quand des règles applicables au type de travail so
 export const AJOUT_NATURE = "chaque écart porte sa nature : « hors_demande » quand il sort de la demande (une restriction ou un recadrage non autorisé, une partie oubliée, un contenu visible ajouté sans demande, une règle applicable enfreinte) ; « choix_humain » quand il touche un choix qui revient à l'humain (une dépense, un périmètre à trancher, une publication, ou une décision humaine déjà prise) ; dans le doute, « choix_humain »";
 /** Le quatrième ajout (TF-2659, 16/11/2026) : la recommandation d'une décision se juge contre la phrase du porteur, comme la consigne de construction. */
 export const AJOUT_RECOMMANDATION = "quand le livrable recommande une décision à l'humain (une option à choisir, une voie à suivre), la recommandation se juge aussi contre la phrase du porteur : nommer qui agit et avec quel outil, et vérifier que cette personne dispose de cet outil et du savoir-faire qu'il suppose ; une recommandation qui suppose chez la personne visée un geste que la phrase du porteur ne lui prête pas (écrire du code, tenir une clé d'API personnelle) est un écart majeur de nature « hors_demande », même suivie par le porteur";
-/** La consigne du relecteur, version 2 : la stricte v1 mot pour mot, puis les quatre ajouts. */
-export const CONSIGNE_V2 = `${STRICTE}. ${AJOUT_CONTENU_VISIBLE}. ${AJOUT_REGLES}. ${AJOUT_NATURE}. ${AJOUT_RECOMMANDATION}`;
+/** Le cinquième ajout (TF-3134, 07/12/2026) : le livrable par défaut d'un challenge ou d'un audit de document est sa version corrigée, et elle doit être liée. */
+export const AJOUT_LIVRABLE_CORRIGE = "quand la demande est un challenge, un audit ou une relecture critique d'un document, le livrable par défaut est sa version corrigée et non la seule liste des défauts, même si la demande ne la nomme pas : chercher dans les livrables un lien vers cette version corrigée (un chemin ou un lien vers le fichier corrigé) ; son absence est un écart majeur de nature « hors_demande », le porteur ayant dit le 07/12/2026 que « la pertinence de l'inclure aurait dû être vue par la Factory »";
+/** La consigne du relecteur, version 2 : la stricte v1 mot pour mot, puis les cinq ajouts (la recommandation de décision reste la dernière). */
+export const CONSIGNE_V2 = `${STRICTE}. ${AJOUT_CONTENU_VISIBLE}. ${AJOUT_REGLES}. ${AJOUT_NATURE}. ${AJOUT_LIVRABLE_CORRIGE}. ${AJOUT_RECOMMANDATION}`;
+
+/**
+ * TF-3134 (07/12/2026, RP-242 de digit-ai-marketing) — LE LIVRABLE PAR DÉFAUT D'UN CHALLENGE OU D'UN AUDIT DE DOCUMENT EST SA VERSION CORRIGÉE, ET LA RELECTURE VÉRIFIE QU'ELLE EST LIÉE.
+ * Le fait : le 07/12/2026, un challenge de document a rendu la liste des défauts sans le document corrigé ; l'intention (« savoir quoi corriger ») était jugée « sert », la mobilisation « aucune forge »,
+ * le préjugement « affichable » ; le porteur : « La pertinence de l'inclure aurait dû être vu par la Factory. » La règle est le cinquième ajout à la consigne du relecteur (`AJOUT_LIVRABLE_CORRIGE`) ET un
+ * contrôle lexical joué à la préparation de la fin de tour : le dernier message humain demande un challenge, un audit ou une relecture critique d'un DOCUMENT, et aucune ligne des livrables ne lie une version
+ * corrigée (une ligne qui dit « corrig… » et porte un chemin, un lien ou un nom de fichier). Il rend une ALERTE, jamais un blocage.
+ * NON JUGÉ : que le document corrigé soit bon ; une demande qui ne porte pas ces mots (le vocabulaire est lexical) ; un document corrigé livré sous un nom sans « corrig » (le relecteur le juge à la lecture).
+ */
+const RE_DEMANDE_DOCUMENT = /\b(?:challenge[rz]?|challenge-?moi|audite[rz]?|audit|contre-?expertise|critique[rz]?|relis|relire|relecture\s+critique|passe[rz]?\s+au\s+crible|fais?\s+une\s+revue|revue\s+critique)\b[^\n]{0,120}\b(?:document|doc|propale|proposition\s+commerciale|pr[ée]sentation|deck|note|rapport|prompt|brief|cahier\s+des\s+charges|cdc|plan|texte|contrat|devis|\w+\.(?:docx|pptx|pdf|md|xlsx))\b/i;
+const RE_LIEN_CORRIGE = /corrig[^\n]{0,160}(?:[A-Za-z]:[\\/]|\]\(|\.(?:md|docx|pptx|pdf|html|xlsx|txt)\b)|(?:[A-Za-z]:[\\/]|\]\(|\.(?:md|docx|pptx|pdf|html|xlsx|txt)\b)[^\n]{0,160}corrig/i;
+export function livrableCorrigeAbsent(demande, livrables) {
+  const d = String(demande || "");
+  if (!RE_DEMANDE_DOCUMENT.test(d)) return { applicable: false, absent: false };
+  return { applicable: true, absent: !RE_LIEN_CORRIGE.test(String(livrables || "")) };
+}
 /** La forme de sortie JSON de la version 1 (gardée : le référentiel la cite). */
 export const FORME_JSON_V1 = "{\"verdict\": \"sert\" ou \"derive\", \"gravite\": \"bloquante\" | \"majeure\" | \"mineure\" | \"aucune\", \"ecarts\": [{\"la_demande_dit\": \"<citation courte de la demande>\", \"le_livrable_fait\": \"<citation courte ou section du livrable>\", \"pourquoi\": \"<une phrase>\"}], \"confiance\": \"elevee\" | \"moyenne\" | \"faible\"}";
 /** La forme de sortie JSON de la version 2 : chaque écart porte sa nature. */
@@ -1265,11 +1283,22 @@ const RE_ARBRE = /(?:\bArbre\b|arbre de travail|copie de travail|D[ée]p[ôo]t c
 function gitRub(depot, ...args) { return spawnSync("git", ["-C", depot, ...args], { encoding: "utf8", timeout: 15000 }); }
 const estUnCommit = (depot, sha) => gitRub(depot, "cat-file", "-e", `${sha}^{commit}`).status === 0;
 
-/** Le dépôt de la copie que la consigne désigne (« Arbre : <chemin> »), sinon `defaut`. */
-export function depotDeConsigne(texte, defaut) {
+// TF-3111 (07/12/2026, Produit-82, RT-158) : la consigne d'un agent qui vise un AUTRE dépôt que celui de la session (ici `digit-ai-forge-agents`) le désigne par son NOM (« Dépôt cible : digit-ai-forge-agents »
+// ou « <racine>\digit-ai-forge-agents »), sans chemin absolu : RE_ARBRE ne le lisait pas, et le départ, qui est un commit de ce dépôt, était cherché dans celui du produit puis refusé.
+const RE_DEPOT_NOMME = /(?:\bArbre\b|arbre de travail|copie de travail|D[ée]p[ôo]t(?:\s+cible)?|forge cible)[^\n:]{0,40}:\s*[`"'«]?([^\s`"'»,;)]+)/i;
+
+/** Le dépôt de la copie que la consigne désigne (« Arbre : <chemin> », ou « Dépôt cible : <nom> » cherché sous `racine`, la racine du parc), sinon `defaut`. */
+export function depotDeConsigne(texte, defaut, { racine = null } = {}) {
   const m = RE_ARBRE.exec(texte);
   const chemin = m && m[1].replace(/[.,;)]+$/, "");
-  return chemin && existsSync(chemin) ? chemin : defaut;
+  if (chemin && existsSync(chemin)) return chemin;
+  const n = racine ? RE_DEPOT_NOMME.exec(texte) : null;
+  const nom = n && n[1].replace(/[.,;)]+$/, "").replace(/^<racine>[\\/]/i, "");
+  if (nom && /^[\w.-]+$/.test(nom)) {
+    const candidat = join(racine, nom);
+    if (existsSync(join(candidat, ".git"))) return candidat;
+  }
+  return defaut;
 }
 
 /** Les rubriques que la consigne ne porte pas : { manquantes: [{ id, constat, remede }], notes: [string] }. Le texte est celui de la consigne seule. */
@@ -1562,7 +1591,7 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
       if (a.sansRubriques.trim().length < MOTIF_SANS_RUBRIQUES_MIN) return usage(`--sans-rubriques attend un motif d'au moins ${MOTIF_SANS_RUBRIQUES_MIN} caractères (consigne commune d'une campagne, agent en lecture seule…) : une exemption se dit, elle ne se tait pas`);
       noteRubriques = `rubriques de consigne NON contrôlées (TF-2663), exemption déclarée : « ${a.sansRubriques.trim()} »`;
     } else {
-      const r = rubriquesDeConsigne(pieces[0].texte, { depot: depotDeConsigne(pieces[0].texte, cwd) });
+      const r = rubriquesDeConsigne(pieces[0].texte, { depot: depotDeConsigne(pieces[0].texte, cwd, { racine: contexte.racineParc || env.FORGE_ROOT || resolve(ICI, "..", "..") }) });
       if (r.manquantes.length) return { code: 1, sortie: [
         `relecture-intention ${VERSION} — point « consigne » : ${r.manquantes.length} rubrique(s) exigée(s) par le contrat d'agent absente(s) de ${a.fichiers[0]} — rien n'est préparé (TF-2663 : le 13/11/2026, une consigne de constructeur sans dossier temporaire, sans raison d'affectation, au départ antérieur à son commit, a été relevée par l'agent à son arrivée).`,
         ...r.manquantes.map((m) => `  - ${m.id} : ${m.constat}. Remède : ${m.remede}.`),
@@ -1680,9 +1709,15 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
   const alerteDette = dette && dette.alerte
     ? `ALERTE (TF-2703) : cette consigne interdit des fichiers (« ${dette.extrait} ») et exige des vérifications, sans déclarer les erreurs de vérification que ces fichiers portent déjà. Joue la commande native sur l'état de départ, recopie ses erreurs dans la consigne comme « référence admise » (fichier, règle, nombre) : sans elles, l'agent ne peut pas tenir un critère « tout au vert » sur des fichiers qu'il ne doit pas toucher (le 15/11/2026, 5 erreurs de ruff dans 2 fichiers interdits, un critère d'arbitre en échec). Alerte, jamais blocage.`
     : null;
+  // TF-3134 : un challenge ou un audit de document dont aucun livrable ne lie la version corrigée. Alerte, jamais blocage.
+  const corrige = a.preparer === "fin-de-tour" && humains.length ? livrableCorrigeAbsent(humains[humains.length - 1].texte, cavLivrables.texte) : { applicable: false, absent: false };
+  const alerteCorrige = corrige.absent
+    ? "ALERTE (TF-3134) : la demande est un challenge, un audit ou une relecture critique d'un document, et aucun livrable du tour ne lie sa version corrigée. Le livrable par défaut d'un challenge est le document corrigé, pas la seule liste des défauts : produis-le et lie-le (chemin ou lien, ligne « version corrigée »), ou dis pourquoi il ne s'écrit pas. Alerte, jamais blocage."
+    : null;
   const sortie = [
     ...(alerte ? [alerte, ""] : []),
     ...(alerteDette ? [alerteDette, ""] : []),
+    ...(alerteCorrige ? [alerteCorrige, ""] : []),
     `relecture-intention ${VERSION} — point « ${a.preparer} » : ${humains.length} message(s) humain(s) cité(s) mot pour mot, ${decisions.length} décision(s) posée(s) retrouvée(s), ${resume}${regles ? `, ${nbRegles} règle(s) applicable(s) au type ${types.join("+")} (référentiel ${regles.ref.version})` : ", aucune règle applicable ajoutée (pas de --type)"}`,
     ...(noteRubriques ? [noteRubriques] : []),
     ...(part ? [`part déclarée (TF-2693) : ${part === "repartition" ? "répartition des lots jointe (--repartition)" : "section de la consigne qui déclare sa part de la demande"} — la consigne est jugée comme UNE PART de la demande, le reste étant confié à d'autres lots`] : []),

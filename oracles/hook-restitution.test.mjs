@@ -2615,6 +2615,25 @@ try {
       const tard = retoursDuTourSansLot(dBorne, join(ICI, ".."), { depuis: "2026-11-10T18:00:02.000Z" });
       if (!tard || tard.length !== 0) echecs.push(`72 septies : un retour de 2 s AVANT le message humain ne doit pas être accusé, obtenu ${JSON.stringify(tard)}`);
       if (retoursDuTourSansLot(dBorne, join(ICI, ".."), { depuis: null }) !== null) echecs.push("72 octies : sans début de tour daté, la fonction doit rendre null (non relevé), pas une liste");
+      // TF-3136 (07/12/2026, RP-244) — un retour LOCAL déclaré non généralisable (`generalite` non, `destinataire` le produit), écrit pour lever FRICTIONS, ne demande aucun lot.
+      // ROUGE avant la correction : ce retour, écrit pendant le tour et sans lot, était refusé sur LOT et bloquait `--prejuger`.
+      const dLocal = produit72({ ledger: [retour72(3, PENDANT72, { generalite: "non", destinataire: "le produit" })] });
+      const l1 = lancer72(dLocal, REMONTEE72);
+      if (/LOT — /.test(dit(l1))) echecs.push(`72 nonies : un retour local non généralisable (generalite non, destinataire le produit) ne doit pas exiger de lot, obtenu ${dit(l1).slice(0, 300)}`);
+      const lj = lireJournal72(process.env.FORGE_HOOKS_JOURNAL).filter((l) => l.session === "t72" && l.lot_dans_le_tour).pop();
+      if (lj?.lot_dans_le_tour?.verdict !== "PASS") echecs.push(`72 nonies (journal) : le contrôle LOT doit rendre PASS pour ce retour local, obtenu ${JSON.stringify(lj?.lot_dans_le_tour ?? null).slice(0, 200)}`);
+      // VERTS — ce qui reste refusé : la déclaration à moitié, un destinataire autre que le produit, un retour généralisable, et un retour local mêlé à un retour sans déclaration.
+      for (const [quoi, extra] of [["generalite non sans destinataire", { generalite: "non" }], ["destinataire le produit sans generalite", { destinataire: "le produit" }],
+        ["generalite non, destinataire la factory", { generalite: "non", destinataire: "la factory" }], ["generalite oui, destinataire le produit", { generalite: "oui", destinataire: "le produit" }]]) {
+        const dv = produit72({ ledger: [retour72(3, PENDANT72, extra)] });
+        const v = lancer72(dv, REMONTEE72);
+        if (v?.decision !== "block" || !/LOT — le tour a écrit 1 retour \(forge\/ledger\.jsonl seq 3\)/.test(v.reason || ""))
+          echecs.push(`72 decies : ${quoi} doit rester refusé sur LOT, obtenu ${JSON.stringify(v).slice(0, 300)}`);
+      }
+      const dMelange = produit72({ ledger: [retour72(3, PENDANT72, { generalite: "non", destinataire: "le produit" }), retour72(4, PENDANT72)] });
+      const mm = lancer72(dMelange, REMONTEE72);
+      if (mm?.decision !== "block" || !/LOT — le tour a écrit 1 retour \(forge\/ledger\.jsonl seq 4\)/.test(mm.reason || ""))
+        echecs.push(`72 undecies : un retour local non généralisable (seq 3) et un retour sans déclaration (seq 4) → attendu seul seq 4 accusé, obtenu ${JSON.stringify(mm).slice(0, 300)}`);
     }
 
     if (veut(73)) {

@@ -154,6 +154,7 @@
  *   S187 LE VERDICT NE S'OUVRE PAS PAR UNE APPRÉCIATION (05/12, TF-2940) : « très bon », « excellent », « satisfaisant » en tête du bloc 2 ; S3 ne change pas ; AVERT ;
  *   S188 UNE ACTION HUMAINE QUI REGROUPE DES VALEURS LES ÉNUMÈRE OU DIT OÙ LES LIRE (05/12, TF-2866) ; AVERT ;
  *   S189 UN GESTE PRESCRIT À UN TIERS CITE LE DROIT ET LE RELEVÉ (05/12, TF-2808) : « cliquez sur Permit » dans un message à envoyer ou une action humaine ; AVERT ;
+ *   S190 UNE ACTION QUI DEMANDE UN SECRET NOMME LE FICHIER `.env` ET LA LIGNE QUI LE REÇOIT (07/12, TF-3131, R-13, R-15) : une action `manuelle_utilisateur` qui demande un jeton, une clé ou un mot de passe ; AVERT, jamais bloquante ;
  *   S8 (05/12, TF-3004) : « fait » ne compte que comme participe ou statut, et le message cite la puce en défaut ;
  *   S90 UN CHIFFRE SE RELÈVE (30/10, D-100 (a) du 29/10, gabarit 2.55.0) : une durée, un coût, un score, un volume ou un compte d'objets qu'aucune sortie du tour ne montre, et que la ligne
  *       ne dit pas non mesuré ; lue par `lib-chiffres-releves.mjs`, sur les nombres passés par le hook (`--nombres-tour`) ; avertissante ;
@@ -1827,6 +1828,31 @@ function juger(texte, cheminJuge = null) {
       else findings.push({ regle: "S177", statut: "AVERT", message: `${fautives.length} action(s) sur ${concernes177.length} font créer un jeton, une clé ou un secret sans le dire en entier. Ex. : ${fautives[0].g.replace(/\s+/g, " ").trim().slice(0, 110)} — manque : ${fautives[0].m.join(" ; ")}. `
         + "Une adresse ne dit ni quoi créer ni où remettre la valeur : le 01/12/2026 le porteur a dû demander le type de jeton puis les étapes (TF-2963). Écris le type, la portée et la durée, les étapes de l'écran, puis le canal : la session prépare la ligne vide `NOM=` dans le fichier de secrets du produit et donne son lien ; "
         + "le porteur y colle la valeur et répond « fait » (D-260 (a)). La règle n'arrête jamais un tour (S177)." });
+    }
+  }
+
+  // ---- S190 (07/12/2026, TF-3131, RP-239 de digit-ai-marketing ; décision R-58 du 07/12/2026) — UNE ACTION QUI DEMANDE UN SECRET NOMME LE FICHIER `.env` ET LA LIGNE QUI LE REÇOIT ----
+  //
+  // LE FAIT. Le 06/12/2026, 2 secrets ont été demandés au porteur dans 2 fichiers ad hoc, sans ligne « # à fournir : » (R-13, R-15) ; collés dans la conversation, ils ont été attribués au porteur par la restitution :
+  // 2 secrets dans le journal d'une conversation et une rotation à faire. S177 juge l'action qui fait CRÉER un identifiant et accepte « le fichier de secrets » ou « le coffre » comme canal ; elle ne juge pas l'action qui demande
+  // la VALEUR d'un secret (donner, fournir, coller, saisir), et elle ne demande jamais le fichier ni la ligne.
+  // LA RÈGLE, AVERTISSANTE (jamais bloquante) : une action `manuelle_utilisateur` dont le texte demande un secret (jeton, clé d'API, mot de passe, secret d'application, PAT : créer, générer, donner, fournir, coller, saisir,
+  // transmettre) cite (1) le fichier `.env` qui le reçoit (`.env`, `.env.local`…) ET (2) le nom de la ligne (`NOM_DE_LA_VARIABLE=`, ou le nom en majuscules avec tiret bas, ou une ligne « # à fournir : »). La ligne se déclare
+  // dans `.env.example` (R-13) et se marque « # à fournir : » (R-15) ; la session la prépare vide, le porteur y colle la valeur.
+  // NON JUGÉ : que le fichier ou la ligne existent ; que le nom de ligne soit le bon ; une action `manuelle_dev` ou `auto_ia` ; un secret cité sans qu'on le demande (« révoquer le jeton »).
+  {
+    const DEMANDE_UN_SECRET = /\b(?:cr[ée]{1,2}\w*|g[ée]n[ée]r\w*|[ée]met\w*|[ée]mett\w*|produi\w*|obten\w*|donn\w+|fourni\w*|fournis\w*|transm\w+|communiqu\w+|envoy\w+|coll\w+|saisi\w*|renseign\w+|apport\w+|remett\w+|partag\w+)\b[^.\n|]{0,60}\b(?:jetons?|tokens?|cl[ée]s?\s+(?:d['’]\s*)?(?:API|acc[èe]s|secr[èe]te|priv[ée]e|de\s+service)|mots?\s+de\s+passe|secrets?(?:\s+d['’]application)?|PAT)\b/i;
+    const FICHIER_ENV = /(?:^|[\s`(\\/"'«])\.env(?:\.\w+)?(?![\w])/;
+    const LIGNE_NOMMEE = /(?<![\w])[A-Z][A-Z0-9]*_[A-Z0-9_]*[A-Z0-9](?![\w-])|\bNOM\s*=|#\s*à\s+fournir\s*:/;
+    const concernes190 = groupes8.filter((g) => /\bmanuelle_utilisateur\b/.test(g) && DEMANDE_UN_SECRET.test(g.replace(/`?\b(auto_ia|manuelle_dev|manuelle_utilisateur)\b`?/g, " ")));
+    if (!concernes190.length) findings.push({ regle: "S190", statut: "SANS_OBJET", message: "aucune action manuelle_utilisateur ne demande de secret (jeton, clé, mot de passe)" });
+    else {
+      const manques190 = (g) => [...(FICHIER_ENV.test(g) ? [] : ["le fichier `.env` qui reçoit la valeur"]), ...(LIGNE_NOMMEE.test(g) ? [] : ["le nom de la ligne (`NOM=`) qui la reçoit"])];
+      const fautives190 = concernes190.map((g) => ({ g, m: manques190(g) })).filter((x) => x.m.length);
+      if (!fautives190.length) ok("S190", `${concernes190.length} action(s) qui demandent un secret nomment le fichier .env et la ligne qui le reçoit`);
+      else findings.push({ regle: "S190", statut: "AVERT", message: `${fautives190.length} action(s) sur ${concernes190.length} demandent un secret sans nommer où il va. Ex. : ${fautives190[0].g.replace(/\s+/g, " ").trim().slice(0, 110)} — manque : ${fautives190[0].m.join(" ; ")}. `
+        + "Le 06/12/2026, 2 secrets demandés dans 2 fichiers ad hoc, sans ligne « # à fournir : », ont fini collés dans la conversation (TF-3131, R-13, R-15). Déclare la ligne vide `NOM=` dans `.env.example` avec « # à fournir : » (R-13, R-15), prépare-la dans le `.env` du produit, "
+        + "cite le fichier et le nom de la ligne dans l'action ; le porteur y colle la valeur et répond « fait ». La règle n'arrête jamais un tour (S190)." });
     }
   }
 
@@ -8525,6 +8551,32 @@ Aucun écart : la demande a été suivie à la lettre.
     if (constat177(presse177).statut !== "AVERT" || !/presse-papiers/.test(constat177(presse177).message || "")) casse.push("S177 (TF-2963) : le presse-papiers n'est plus un canal proposé (D-260 (a)) et passe : " + String(constat177(presse177).statut).slice(0, 80));
     if (constat177(sans177).statut !== "SANS_OBJET") casse.push("S177 (TF-2963) : une action humaine qui ne crée aucun identifiant est jugée : " + String(constat177(sans177).statut).slice(0, 80));
     if (constat177(auto177).statut !== "SANS_OBJET") casse.push("S177 (TF-2963) : une action `auto_ia` n'est pas une action laissée à l'humain, la règle ne la juge pas : " + String(constat177(auto177).statut).slice(0, 80));
+  }
+  // 07/12 — S190, UNE ACTION QUI DEMANDE UN SECRET NOMME LE FICHIER `.env` ET LA LIGNE QUI LE REÇOIT (TF-3131, R-13, R-15), DANS SES SENS. Le rouge est le cas du 06/12 : « donne-moi le jeton … » sans fichier ni ligne.
+  // (a) Rouge : AVERT, le constat nomme le fichier `.env` ET le nom de ligne manquants. (b) Vert : fichier `.env.local` et ligne `GITHUB_TOKEN=` nommés : PASS. (c) Rouge : le fichier sans la ligne : AVERT, ne nomme que la ligne.
+  // (d) Rouge : la ligne sans le fichier : AVERT, ne nomme que le fichier. (e) Une action humaine sans secret : SANS_OBJET. (f) Une action `manuelle_dev` ou `auto_ia` qui demande un secret : SANS_OBJET. Jamais FAIL (verdict PASS, exit 0).
+  if (veut(190, 3131)) {
+    const constat190 = (r) => { try { return (JSON.parse(r.stdout).findings || []).find((f) => f.regle === "S190") || {}; } catch { return {}; } };
+    const action190 = (acteur, texte, raison = "acces — seul le porteur détient le compte du fournisseur") => verte.replace(/- \*\*A-3\*\* — enfin TF-0222 \(auto_ia\)[\s\S]*$/,
+      `- **A-3** — enfin TF-0222 (\`${acteur}\`) — ${texte}\n  - raison d'impossibilité IA : ${raison}.\n  - si rien n'est fait : le déploiement reste bloqué.\n`);
+    const jouer190 = (nom, contenu) => { const f = join(dir, nom); writeFileSync(f, contenu, "utf8"); return spawnSync(process.execPath, [moi, f], { encoding: "utf8" }); };
+    const rouge190 = jouer190("s190-secret-sans-fichier.md", action190("manuelle_utilisateur", "donner la clé d'API du fournisseur de courriel, ouvrir son écran de réglages et me la communiquer."));
+    const vert190 = jouer190("s190-secret-fichier-et-ligne.md", action190("manuelle_utilisateur", "donner la clé d'API du fournisseur de courriel : la coller dans la ligne vide `COURRIEL_API_KEY=` du fichier `.env.local` du produit, puis répondre « fait »."));
+    const sansLigne190 = jouer190("s190-secret-sans-ligne.md", action190("manuelle_utilisateur", "donner la clé d'API du fournisseur de courriel : la coller dans le fichier `.env.local` du produit, puis répondre « fait »."));
+    const sansFichier190 = jouer190("s190-secret-sans-fichier-avec-ligne.md", action190("manuelle_utilisateur", "donner la clé d'API du fournisseur de courriel : la coller dans la ligne `COURRIEL_API_KEY=`, puis répondre « fait »."));
+    const sans190 = jouer190("s190-sans-secret.md", verte);
+    const dev190 = jouer190("s190-manuelle-dev.md", action190("manuelle_dev", "donner la clé d'API du fournisseur de courriel à la recette.", "acces — hors mandat"));
+    const auto190 = jouer190("s190-auto-ia.md", action190("auto_ia", "donner la clé d'API du fournisseur de courriel à la recette.", "acces — hors mandat"));
+    const manque190 = (r) => ((String(constat190(r).message || "").match(/— manque : (.*?)\. Le 06\/12/) || [])[1] || "");   // la seule part « manque » du constat
+    if (constat190(rouge190).statut !== "AVERT" || !/fichier `\.env`/.test(manque190(rouge190)) || !/nom de la ligne/.test(manque190(rouge190)) || !/R-13/.test(String(constat190(rouge190).message)) || !/R-15/.test(String(constat190(rouge190).message)))
+      casse.push("S190 (TF-3131) : « donner la clé d'API … me la communiquer » sans fichier ni ligne → attendu AVERT dont le constat nomme le fichier `.env`, le nom de la ligne, R-13 et R-15 : " + String(constat190(rouge190).statut + " " + constat190(rouge190).message).slice(0, 300));
+    if (constat190(vert190).statut !== "PASS") casse.push("S190 (TF-3131) : l'action qui nomme le fichier `.env.local` et la ligne `COURRIEL_API_KEY=` est accusée : " + String(constat190(vert190).statut + " " + constat190(vert190).message).slice(0, 300));
+    if (constat190(sansLigne190).statut !== "AVERT" || !/^le nom de la ligne/.test(manque190(sansLigne190)) || /fichier/.test(manque190(sansLigne190)))
+      casse.push("S190 (TF-3131) : le fichier sans le nom de la ligne → attendu AVERT qui ne nomme que la ligne : " + String(constat190(sansLigne190).statut + " " + constat190(sansLigne190).message).slice(0, 300));
+    if (constat190(sansFichier190).statut !== "AVERT" || !/^le fichier `\.env`/.test(manque190(sansFichier190)) || /ligne/.test(manque190(sansFichier190)))
+      casse.push("S190 (TF-3131) : la ligne sans le fichier → attendu AVERT qui ne nomme que le fichier : " + String(constat190(sansFichier190).statut + " " + constat190(sansFichier190).message).slice(0, 300));
+    if (constat190(sans190).statut !== "SANS_OBJET") casse.push("S190 (TF-3131) : une action humaine qui ne demande aucun secret est jugée : " + String(constat190(sans190).statut).slice(0, 80));
+    if (constat190(dev190).statut !== "SANS_OBJET" || constat190(auto190).statut !== "SANS_OBJET") casse.push("S190 (TF-3131) : une action `manuelle_dev` ou `auto_ia` n'est pas jugée (R-13/R-15 visent le porteur) : " + String(constat190(dev190).statut + " " + constat190(auto190).statut).slice(0, 80));
   }
   // 03/12 — S178, UN CLIENT ABSENT DE LA TABLE DES NOMS INTERDITS, ÉCRIT AU LEDGER, SE POSE EN DÉCISION DANS LA RESTITUTION DU MÊME TOUR (TF-2349), DANS SES SENS. Le rouge est le cas du 28/09 : le ledger du produit
   // porte « nom absent de la table des pseudonymes » (un client fictif : aucun nom réel ne vit dans ce fichier public) et la restitution ne pose aucune décision de pseudonyme. (a) Rouge : AVERT, le constat nomme l'entrée,
