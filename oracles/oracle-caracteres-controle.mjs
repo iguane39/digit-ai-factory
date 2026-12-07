@@ -52,11 +52,14 @@
  * Usage :
  *   node oracle-caracteres-controle.mjs [<racine du dépôt>] [--self-test]
  *   node oracle-caracteres-controle.mjs [<racine du dépôt>] --fichiers <fichier>... [--depuis <révision>]   (TF-2826 : la vérification avant commit, voir CC2 plus bas)
+ *   node oracle-caracteres-controle.mjs --aide
+ * `--fichiers` accepte aussi un chemin ABSOLU hors de la racine (fichier d'un produit, d'un dépôt de skills : TF-3112) : jugé en LECTURE SEULE sous son chemin absolu, sans zone déclarée ;
+ * CC2 compare aux lignes de la révision `--depuis` du dépôt git qui porte le fichier (toutes nouvelles s'il n'en a pas).
  * Exit : 0 = aucun caractère de contrôle dans le périmètre jugé · 1 = au moins un · 2 = illisible.
  */
 import { readFileSync, existsSync, statSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, dirname, resolve } from "node:path";
+import { join, dirname, resolve, relative, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
@@ -231,17 +234,30 @@ export function balayer(racine) {
  */
 export function jugerFichiers(racine, fichiers, rev = "HEAD") {
   const findings = [], illisibles = [], nonJuges = [];
+  const BS = String.fromCharCode(92);
   for (const f of fichiers) {
     const abs = resolve(f);
-    const rel = abs.slice(resolve(racine).length + 1).split(String.fromCharCode(92)).join("/");
-    if (!abs.toLowerCase().startsWith(resolve(racine).toLowerCase()) || rel.startsWith("../")) { illisibles.push(`${f} : hors de la racine ${racine}`); continue; }
+    const versRacine = relative(resolve(racine), abs).split(BS).join("/");
+    const dedans = versRacine !== "" && !versRacine.startsWith("..") && !isAbsolute(versRacine);
     let octets;
     try { octets = readFileSync(abs); } catch { illisibles.push(`${f} : illisible ou absent`); continue; }
+    // TF-3112 : un fichier HORS de la racine (produit, dépôt des skills) se juge en LECTURE SEULE, sous son chemin absolu. Les zones déclarées sont celles du pilot : elles ne s'y appliquent pas.
+    // CC2 compare aux lignes de la révision `rev` du dépôt git qui porte le fichier (lecture `git show`), à défaut toutes ses lignes sont nouvelles.
+    const rel = dedans ? versRacine : abs.split(BS).join("/");
+    let connues = null;
+    if (dedans) connues = lignesDeLaRevision(racine, rel, rev);
+    else {
+      const haut = spawnSync("git", ["-C", dirname(abs), "rev-parse", "--show-toplevel"], { encoding: "utf8" });
+      if (haut.status === 0 && haut.stdout.trim()) {
+        const racineDuFichier = resolve(haut.stdout.trim());
+        connues = lignesDeLaRevision(racineDuFichier, relative(racineDuFichier, abs).split(BS).join("/"), rev);
+      }
+    }
     if (estBinaire(rel, octets)) { nonJuges.push(`${rel} : binaire`); continue; }
-    const zone = zoneDeclaree(rel);
+    const zone = dedans ? zoneDeclaree(rel) : null;
     if (zone) { nonJuges.push(`${rel} : zone déclarée ${zone.motif_affiche}`); continue; }
     findings.push(...constatsDuContenu(rel, octets).map((c) => ({ regle: "CC1", statut: "FAIL", ...c })));
-    findings.push(...constatsInvisibles(rel, octets, lignesDeLaRevision(racine, rel, rev)).map((c) => ({ ...c, statut: "FAIL" })));
+    findings.push(...constatsInvisibles(rel, octets, connues).map((c) => ({ ...c, statut: "FAIL" })));
   }
   return { findings, illisibles, nonJuges };
 }
@@ -309,11 +325,42 @@ if (EST_POINT_ENTREE && process.argv.includes("--self-test")) {
       const nonSuivi = jouer("b.mjs");
       if (nonSuivi.status !== 1) casse.push(`--fichiers : un fichier non suivi n'est pas jugé en entier : exit ${nonSuivi.status}`);
       if (jouer("absent.mjs").status !== 2) casse.push("--fichiers : un fichier absent doit rendre exit 2 (illisible), pas un vert");
+      // TF-3112 : un chemin ABSOLU hors de la racine se juge en lecture seule (avant : ILLISIBLE, « hors de la racine »).
+      const ailleurs = mkdtempSync(join(tmpdir(), "caracteres-controle-hors-"));
+      try {
+        const gitA = (...a) => spawnSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", "-c", "core.autocrlf=false", ...a], { cwd: ailleurs, encoding: "utf8" });
+        writeFileSync(join(ailleurs, "propre.mjs"), `const a = 1;${NL}`, "utf8");
+        writeFileSync(join(ailleurs, "sale.mjs"), `const b = "${ZWSP}";${NL}`, "utf8");
+        const horsPropre = jouer(join(ailleurs, "propre.mjs"));
+        if (horsPropre.status !== 0) casse.push(`--fichiers hors racine : le cas VERT (fichier propre, chemin absolu) ne passe pas : exit ${horsPropre.status} ${horsPropre.stdout.slice(0, 200)}`);
+        const horsSale = jouer(join(ailleurs, "sale.mjs"));
+        let jh = null; try { jh = JSON.parse(horsSale.stdout); } catch { /* sortie non JSON */ }
+        if (horsSale.status !== 1 || !jh || jh.verdict !== "FAIL" || jh.findings.length !== 1) casse.push(`--fichiers hors racine : le cas ROUGE (U+200B littéral, chemin absolu) n'échoue pas : exit ${horsSale.status} ${horsSale.stdout.slice(0, 200)}`);
+        gitA("init", "-q"); gitA("add", "-A"); gitA("commit", "-q", "-m", "départ");
+        const horsAncien = jouer(join(ailleurs, "sale.mjs"));
+        if (horsAncien.status !== 0) casse.push(`--fichiers hors racine : une ligne déjà commitée dans le dépôt du fichier est jugée : exit ${horsAncien.status}`);
+        if (jouer(join(ailleurs, "absent.mjs")).status !== 2) casse.push("--fichiers hors racine : un fichier absent doit rendre exit 2");
+        if (readFileSync(join(ailleurs, "sale.mjs"), "utf8") !== `const b = "${ZWSP}";${NL}`) casse.push("--fichiers hors racine : le fichier jugé a été modifié (lecture seule exigée)");
+      } finally { rmSync(ailleurs, { recursive: true, force: true }); }
     } finally { rmSync(dossier, { recursive: true, force: true }); }
   }
   console.log(casse.length ? "SELF-TEST FAIL : " + casse.join(" · ")
-    : "Self-test caractères de contrôle : 21/21 PASS (CC1, 6 : verte muette ; rouge localisée à la colonne avec sa cause ; TAB/LF/CR épargnés ; zones déclarées reconnues et bornées · CC2, 15 : le U+FEFF de env-masque.mjs et la classe d'accents littérale rouges ; échappements, texte décomposé, marque d'ordre des octets, Markdown et ligne ancienne verts ; --fichiers de bout en bout, remède joué)");
+    : "Self-test caractères de contrôle : 26/26 PASS (CC1, 6 : verte muette ; rouge localisée à la colonne avec sa cause ; TAB/LF/CR épargnés ; zones déclarées reconnues et bornées · CC2, 15 : le U+FEFF de env-masque.mjs et la classe d'accents littérale rouges ; échappements, texte décomposé, marque d'ordre des octets, Markdown et ligne ancienne verts ; --fichiers de bout en bout, remède joué · hors racine, 5 : chemin absolu propre vert, sale rouge, ligne ancienne du dépôt du fichier verte, absent exit 2, fichier intact)");
   process.exit(casse.length ? 1 : 0);
+}
+
+if (EST_POINT_ENTREE && (process.argv.includes("--aide") || process.argv.includes("--help"))) {
+  console.log([
+    "oracle-caracteres-controle : aucun caractère de contrôle (CC1) ni invisible ou combinant littéral dans du code (CC2).",
+    "  node oracles\\oracle-caracteres-controle.mjs [<racine du dépôt>]                       balayage des fichiers suivis (CC1 jugé, CC2 compté en avertissement)",
+    "  node oracles\\oracle-caracteres-controle.mjs [<racine>] --fichiers <fichier>... [--depuis <révision>]",
+    "                                                                                         la vérification avant commit : CC1 sur tout le contenu, CC2 sur les lignes nouvelles",
+    "  --fichiers accepte un chemin ABSOLU hors de la racine du pilot (fichier d'un produit, d'un dépôt de skills) : jugé en LECTURE SEULE,",
+    "  sous son chemin absolu, sans zone déclarée ; CC2 se compare à la révision du dépôt git qui porte le fichier (toutes les lignes sont nouvelles s'il n'en a pas).",
+    "  --self-test   le banc à double sens · --aide   ce texte",
+    "Exit : 0 = propre · 1 = au moins un caractère fautif · 2 = illisible (fichier absent ou aucun fichier donné).",
+  ].join("\n"));
+  process.exit(0);
 }
 
 if (EST_POINT_ENTREE) {
