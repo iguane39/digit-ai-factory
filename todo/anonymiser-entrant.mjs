@@ -446,12 +446,66 @@ function substituerHorsIdentifiant(texte, nom, pseudo, refuses, code) {
   return { texte: out, fait };
 }
 
+// ---- TF-3107 (07/12/2026, retour de Produit-68, lot 20261207c) · UN PRÉNOM APRÈS « DÉCISION DE » ----------------
+// LE FAIT : un prénom de personne réelle, écrit « décision de <prénom> » dans des commentaires de code (6 fichiers,
+// 10 occurrences), a passé l'anonymiseur, la liste des noms du produit et le jugement des noms, puis atteint deux
+// tiers par le geste « relire ». Aucune table ne connaît ce prénom : il n'est ni client, ni produit, ni sigle. Le seul
+// signe est la FORME, un mot capitalisé après un nom de décision. Décision R-58 du 07/12/2026 : l'anonymiseur REFUSE,
+// avant envoi, un mot capitalisé après « décision de », « demande de », « avis de », « accord de » ou « retour de », et
+// liste chaque refus par fichier et ligne. Le mot reste en place (seul un humain sait si c'est une personne) et ne
+// s'écrit jamais dans le refus : le refus ne répète pas ce qu'il protège.
+// OPT-IN (`noms: true`, ou `--avant-envoi`) : la forme attrape aussi des titres (« Avis de Réception ») ; armée dans
+// le hook de commit, elle refuserait des commits légitimes. Elle vaut AVANT un envoi à un tiers, où un faux refus
+// coûte un coup d'œil et un vrai manqué est irréversible.
+export const MARQUEURS_DE_NOM = ["décision", "demande", "avis", "accord", "retour"];
+// Des mots capitalisés qui suivent ces marqueurs sans être une personne : les outils et le vocabulaire de la Factory.
+export const MOTS_CAPITALISES_ADMIS = new Set(["Claude", "Codex", "Gemini", "Antigravity", "Anthropic", "OpenAI", "Digit",
+  "GitHub", "Factory", "Produit", "Client", "Fournisseur", "Sigle"]);
+const RE_APRES_MARQUEUR = /(?<![\p{L}\p{N}_])(d[ée]cision|demande|avis|accord|retour)s?\s+de\s+(\p{L}[\p{L}'’]*(?:-[\p{L}\p{N}]+)*)/giu;
+
+/** Les mots capitalisés qui suivent un nom de décision : `[{ fichier?, ligne, motif, autour, nom_masqué }]`, sans jamais citer le mot. */
+export function nomsApresMarqueur(texte, { fichier = null } = {}) {
+  const trouves = [];
+  if (typeof texte !== "string" || !texte) return trouves;
+  for (const m of texte.matchAll(RE_APRES_MARQUEUR)) {
+    const mot = m[2];
+    const [tete, ...suite] = mot.split("-");
+    // « Mot » : une capitale puis une minuscule ; un sigle (« TF »), un mot tout en capitales ou une minuscule ne sont pas un prénom.
+    if (!/^\p{Lu}\p{Ll}/u.test(tete) || MOTS_CAPITALISES_ADMIS.has(tete)) continue;
+    // Un identifiant ou un pseudonyme (« Produit-81 », « Client-A ») n'est pas une personne.
+    if (suite.some((s) => /^(\d+|\p{Lu})$/u.test(s))) continue;
+    trouves.push({ j: m.index + m[0].length - mot.length, mot, marqueur: m[1].toLowerCase() });
+  }
+  // Le contexte d'un refus ne cite AUCUN des mots refusés : le texte est masqué d'un seul jet avant d'en couper une fenêtre.
+  const MASQUE = "⟦…⟧";
+  let masque = "", curseur = 0;
+  const decale = [];
+  for (const x of trouves) { masque += texte.slice(curseur, x.j); decale.push(masque.length); masque += MASQUE; curseur = x.j + x.mot.length; }
+  masque += texte.slice(curseur);
+  return trouves.map((x, k) => ({
+    ...(fichier ? { fichier } : {}),
+    nom_masqué: `${x.mot.length} caractère(s)`,
+    ligne: texte.slice(0, x.j).split("\n").length,
+    motif: `mot capitalisé après « ${x.marqueur} de » : le nom d'une personne s'écrit ainsi et aucune table ne le connaît ; `
+      + "il reste en place, et le texte ne part pas avant qu'il soit retiré ou remplacé par un rôle (« décision du porteur »)",
+    autour: masque.slice(Math.max(0, decale[k] - 24), decale[k]).replace(/\s+/g, " ") + MASQUE
+      + masque.slice(decale[k] + MASQUE.length, decale[k] + MASQUE.length + 24).replace(/\s+/g, " "),
+  }));
+}
+
+/** Les refus, une ligne chacun — `fichier:ligne — motif` : de quoi retrouver et corriger chaque occurrence laissée en place. */
+export function listerRefus(refuses, fichierParDefaut = "(texte)") {
+  return (refuses || []).map((x) => `${x.fichier || fichierParDefaut}:${x.ligne ?? "?"} — ${x.motif}`);
+}
+
 /**
  * Anonymise un texte. Rend `{ texte, remplaces, refuses }`, ou lève si un référentiel manque —
  * un anonymiseur qui ne peut pas anonymiser arrête le convoi, il ne laisse pas passer.
  * `refuses` n'est jamais vide pour rien : chaque entrée est une occurrence LAISSÉE EN PLACE.
+ * Options : `code` (le texte est du code, TF-0927), `noms` (TF-3107 : refuse un mot capitalisé après « décision de »…),
+ * `fichier` (le nom du fichier, porté par chaque refus pour les lister par fichier et ligne).
  */
-export function anonymiser(texte, { code = false } = {}) {
+export function anonymiser(texte, { code = false, noms = false, fichier = null } = {}) {
   if (typeof texte !== "string" || !texte) return { texte, remplaces: [], refuses: [] };
   const clients = lireClients();
   const produits = lireProduits();
@@ -545,6 +599,9 @@ export function anonymiser(texte, { code = false } = {}) {
     const re = bordé(de);
     if (re.test(out)) { out = out.replace(bordé(de), vers); remplaces.push(de); }
   }
+  // TF-3107 : jugés sur le texte FINAL (un nom de la table est déjà remplacé), et sur le seul appel qui le demande.
+  if (noms) refuses.push(...nomsApresMarqueur(out, { fichier }));
+  if (fichier) for (const x of refuses) x.fichier ||= fichier;
   return { texte: out, remplaces: [...new Set(remplaces)], refuses };
 }
 
@@ -574,6 +631,27 @@ export function anonymiserCandidature(c) {
 // Le défaut était DÉJÀ NOMMÉ dans ce dossier — `todo\journaliser.mjs` porte la même garde et
 // écrit pourquoi : « un module dont l'import déclenche la ligne de commande n'est pas
 // importable ». La leçon existait, l'idiome existait, et ce fichier ne l'avait pas repris.
+// TF-3107 : `node todo/anonymiser-entrant.mjs --avant-envoi <fichier…>` — le garde-fou d'un envoi à un tiers. Il joue
+// l'anonymiseur en mode code ET noms sur chaque fichier, n'écrit rien, liste chaque refus par fichier et ligne
+// (exit 1), et dit « rien laissé en place » sinon (exit 0). Référentiels absents : exit 2, jamais un passage.
+if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase().replaceAll("\\", "/")
+    === process.argv[1].toLowerCase().replaceAll("\\", "/") && process.argv[2] === "--avant-envoi") {
+  const fichiers = process.argv.slice(3);
+  if (!fichiers.length) { console.error("usage : node todo/anonymiser-entrant.mjs --avant-envoi <fichier…>"); process.exit(2); }
+  const lignes = [];
+  try {
+    for (const fic of fichiers) {
+      const r = anonymiser(readFileSync(fic, "utf8"), { code: true, noms: true, fichier: fic });
+      lignes.push(...listerRefus(r.refuses, fic));
+    }
+  } catch (e) { console.error(`REFUS : ${e.message}`); process.exit(2); }
+  for (const l of lignes) console.log(l);
+  console.log(lignes.length
+    ? `\navant envoi : ${lignes.length} occurrence(s) laissée(s) en place sur ${fichiers.length} fichier(s) — le texte ne part pas`
+    : `avant envoi : rien laissé en place sur ${fichiers.length} fichier(s)`);
+  process.exit(lignes.length ? 1 : 0);
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase().replaceAll("\\", "/")
     === process.argv[1].toLowerCase().replaceAll("\\", "/") && process.argv[2] === "--self-test") {
   const { mkdtempSync } = await import("node:fs");
@@ -830,6 +908,27 @@ if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase().replaceAll("
     process.env.FORGE_PRODUITS_PSEUDO = avant;
   }
 
+  // 3 decies) TF-3107 (07/12/2026) — UN MOT CAPITALISÉ APRÈS « DÉCISION DE » EST REFUSÉ AVANT ENVOI, DANS LES DEUX SENS.
+  //            Sens rouge : « décision de <prénom> » reste en place, remonte dans `refuses` avec fichier et ligne, et le
+  //            refus ne répète pas le mot. Sens vert : un identifiant, un pseudonyme, un sigle, un outil, une minuscule et un
+  //            appel qui ne demande pas `noms` ne refusent rien. Prénom INVENTÉ ; celui du fait n'est écrit nulle part.
+  {
+    const prose = "ligne un\n// décision de Bertrand sur le seuil\nla demande d'Anaïs n'est pas vue ; l'avis de Clémentine, l'accord de Sacha et le retour de Maëlle\n";
+    const rN = anonymiser(prose, { noms: true, fichier: "src/seuil.mjs" });
+    const lignesRefus = rN.refuses.map((x) => x.ligne).join(",");
+    if (rN.refuses.length !== 4 || lignesRefus !== "2,3,3,3")
+      casse.push(`TF-3107 : les mots capitalisés après décision, avis, accord et retour ne sont pas tous refusés, avec leur ligne (attendu 4 refus, lignes 2,3,3,3) : ${JSON.stringify(rN.refuses)}`);
+    if (!rN.refuses.every((x) => x.fichier === "src/seuil.mjs")) casse.push("TF-3107 : un refus ne porte pas son fichier");
+    if (/Bertrand|Clémentine|Sacha|Maëlle/.test(JSON.stringify(rN.refuses))) casse.push("TF-3107 : un refus recopie le nom qu'il protège");
+    if (!rN.texte.includes("décision de Bertrand")) casse.push("TF-3107 : le mot refusé a été réécrit au lieu de rester en place");
+    if (listerRefus(rN.refuses)[0] !== "src/seuil.mjs:2 — " + rN.refuses[0]?.motif) casse.push("TF-3107 : la liste des refus n'est pas « fichier:ligne — motif »");
+    const vert = "décision de TF-2243 ; retour de Produit-81 ; avis de Client-A ; demande de DÉPENSE ; accord de la direction ; "
+      + "retour de Codex ; décision de Digit ; la décision du porteur ; une demande de Mots ne se lit pas ainsi sans capitale.";
+    const rV = anonymiser(vert, { noms: true });
+    if (rV.refuses.length !== 1 || rV.refuses[0].ligne !== 1) casse.push(`TF-3107 : le vert refuse à tort ou en trop (« demande de Mots » seul est attendu) : ${JSON.stringify(rV.refuses)}`);
+    if (anonymiser("décision de Bertrand", { code: true }).refuses.length) casse.push("TF-3107 : sans l'option noms, la garde s'arme quand même (elle refuserait des commits légitimes)");
+  }
+
   // 4) référentiel ABSENT → refus, jamais un passage silencieux
   process.env.FORGE_NOMS_INTERDITS = join(dir, "absent.json");
   let refuse = false;
@@ -837,7 +936,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase().replaceAll("
   if (!refuse) casse.push("référentiel absent et le texte passe quand même — le convoi n'est pas arrêté");
 
   for (const m of casse) console.log("  [FAIL] " + m);
-  console.log(`\nSelf-test anonymiseur d'entrants : ${13 - casse.length}/13 cas, ${casse.length} FAIL`
+  console.log(`\nSelf-test anonymiseur d'entrants : ${14 - casse.length}/14 cas, ${casse.length} FAIL`
     + (casse.length ? "" : " — cas rouges : référentiel absent REFUSÉ sans laisser passer le texte, extension de la table hors banc REFUSÉE avec la variable à poser nommée"));
   process.exit(casse.length ? 1 : 0);
 }
