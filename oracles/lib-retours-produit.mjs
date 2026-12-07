@@ -244,6 +244,7 @@ export function retoursSansLot(produit, pilot, { maintenant = Date.now(), seuilH
       seq: e.seq, ts: typeof e.ts === "string" ? e.ts : null, jours: Number.isFinite(age) ? Math.floor(age / 24) : null, classe, horsRun: hr,
       session: typeof e.session === "string" && e.session.trim() ? e.session.trim() : null,
       rectifie: e.rectifie || null,   // TF-2913 : les rectifications que la lecture a appliquées à ce retour
+      generalite: e.generalite ?? null, destinataire: e.destinataire ?? null,   // TF-3136 : la déclaration de portée du retour, lue par `retourLocalNonGeneralisable`
 
       classeInconnue: classe && classes ? (classe !== "classe-a-creer" && !classes.has(classe)) : null,
     });
@@ -273,7 +274,20 @@ export function retoursDuTourSansLot(produit, pilot, { depuis = null, session = 
   const sans = retoursSansLot(produit, pilot, { seuilH: -Infinity });
   if (sans === null) return null;
   const moi = typeof session === "string" && session.trim() ? session.trim().slice(0, 8) : null;
-  return sans.filter((r) => { const t = Date.parse(r.ts); return Number.isFinite(t) && t + 999 >= t0 && !(moi && r.session && r.session.slice(0, 8) !== moi); });
+  return sans.filter((r) => { const t = Date.parse(r.ts); return Number.isFinite(t) && t + 999 >= t0 && !(moi && r.session && r.session.slice(0, 8) !== moi) && !retourLocalNonGeneralisable(r); });
+}
+
+/**
+ * TF-3136 (07/12/2026, RP-244 de digit-ai-marketing) : un retour LOCAL déclaré non généralisable — `generalite` « non » (ou faux) et `destinataire` le produit — ne part pas en lot : il
+ * n'a rien à remonter à la Factory. Il est écrit pour lever FRICTIONS (un refus de hook qui a fonctionné comme prévu, comme celui d'un `mv` par `renommage-livrable`, le 07/12/2026, retour seq 1269),
+ * et le contrôle LOT, qui exige un lot par retour du tour, bloquait alors `--prejuger`. Les deux champs doivent y être : `generalite` seul ou `destinataire` seul ne sort pas le retour.
+ * NON JUGÉ : que la déclaration soit vraie (c'est la décision de la session qui écrit le retour ; la rectification d'un retour la corrige, TF-2913).
+ */
+export function retourLocalNonGeneralisable(r) {
+  const g = r?.generalite, d = r?.destinataire;
+  const nonGeneral = g === false || (typeof g === "string" && /^\s*(?:non|false|0)(?![\p{L}\d])/iu.test(g));
+  const auProduit = typeof d === "string" && /^\s*(?:(?:le|au|ce)\s+)?produit(?![\p{L}])/iu.test(d);
+  return nonGeneral && auProduit;
 }
 
 /**
