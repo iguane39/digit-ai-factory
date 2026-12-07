@@ -20,7 +20,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { executer, STRICTE, FORME_JSON, FORME_JSON_V1, CONSIGNE_V2, AJOUT_CONTENU_VISIBLE, AJOUT_REGLES, AJOUT_NATURE, AJOUT_RECOMMANDATION, consigneRelecteur, rubriquesDeConsigne, MAX_PASSES, TYPES, texteHumain, lireVerdict, etatChaine, releverRegistre, numerosDeDecision, problemesReferentiel, verifierSources, reglesDesTypes, relusALaReception, sectionsDeConclusion, jugerForme, ecrituresParCommande } from "./relecture-intention.mjs";
+import { executer, STRICTE, FORME_JSON, FORME_JSON_V1, CONSIGNE_V2, AJOUT_CONTENU_VISIBLE, AJOUT_REGLES, AJOUT_NATURE, AJOUT_RECOMMANDATION, AJOUT_LIVRABLE_CORRIGE, livrableCorrigeAbsent, consigneRelecteur, rubriquesDeConsigne, MAX_PASSES, TYPES, texteHumain, lireVerdict, etatChaine, releverRegistre, numerosDeDecision, problemesReferentiel, verifierSources, reglesDesTypes, relusALaReception, sectionsDeConclusion, jugerForme, ecrituresParCommande } from "./relecture-intention.mjs";
 import { SCHEMA } from "../oracles/lib-fiches-agents.mjs";
 import { SCHEMA_VERDICT } from "./noter-fiche.mjs";
 
@@ -1201,6 +1201,39 @@ try {
       if (/ALERTE \(TF-2703\)/.test(r.sortie)) throw new Error(`alerte à tort : ${nom}`);
     }
   });
+  // ==== TF-3134 (07/12/2026, RP-242) : le livrable par défaut d'un challenge ou d'un audit de document est sa version corrigée, et la relecture vérifie qu'elle est liée ====
+  // Le fait : un challenge de document a rendu la liste des défauts sans le document corrigé ; l'intention était jugée « sert » ; le porteur : « La pertinence de l'inclure aurait dû être vu par la Factory. »
+  {
+    const DEMANDE_CHALLENGE = "Challenge ce document : le plan de la mission que je t'ai donné.";
+    const LIEN = "Version corrigée du plan : C:\\dev\\travail\\Plan - version corrigee.md";
+    check("pur (TF-3134) — livrableCorrigeAbsent : un challenge de document sans lien vers une version corrigée est signalé ; avec le lien, non ; une demande qui n'est pas un challenge, sans objet", () => {
+      const rouge = livrableCorrigeAbsent(DEMANDE_CHALLENGE, "Voici les 5 défauts du plan : 1. … 2. …");
+      if (!rouge.applicable || !rouge.absent) throw new Error(`le challenge sans document corrigé n'est pas signalé : ${JSON.stringify(rouge)}`);
+      const vert = livrableCorrigeAbsent(DEMANDE_CHALLENGE, `Voici les 5 défauts du plan.\n${LIEN}\n`);
+      if (!vert.applicable || vert.absent) throw new Error(`le lien vers la version corrigée n'est pas reconnu : ${JSON.stringify(vert)}`);
+      const lienMd = livrableCorrigeAbsent("Audite ce document.", "Défauts relevés.\n[version corrigée](output/plan-v2.md)\n");
+      if (lienMd.absent) throw new Error("un lien markdown « version corrigée » n'est pas reconnu");
+      const autre = livrableCorrigeAbsent("Écris-moi un plan de mission.", "Voici le plan.");
+      if (autre.applicable || autre.absent) throw new Error(`une demande qui n'est pas un challenge est jugée : ${JSON.stringify(autre)}`);
+      if (livrableCorrigeAbsent(DEMANDE_CHALLENGE, "Le texte parle de corrections à venir, sans fichier.").absent !== true) throw new Error("le mot « correction » sans chemin ni lien compte comme un lien");
+    });
+    const trDoc = (nom, lignesApres) => { const f = join(T, `fin-${nom}.jsonl`); writeFileSync(f, [humain(DEMANDE_CHALLENGE), ...lignesApres].join("\n") + "\n"); return f; };
+    const prepDoc = (nom, tr) => executer(["--preparer", "fin-de-tour", "--transcript", tr, "--sortie", join(T, `s-fin-${nom}`)], {}, new Date(), CTX);
+    check("rouge (TF-3134) — la préparation de fin de tour d'un challenge qui ne livre que la liste des défauts porte l'ALERTE (exit 0 : une alerte, jamais un blocage)", () => {
+      const r = prepDoc("rouge", trDoc("rouge", [assistant([texte("Voici les 5 défauts du plan : 1. objectifs flous 2. aucun jalon.")])]));
+      egal(r.code, 0, "exit");
+      if (!/^ALERTE \(TF-3134\)/m.test(r.sortie) || !/version corrigée/.test(r.sortie)) throw new Error(r.sortie.slice(0, 400));
+    });
+    check("vert (TF-3134) — le même challenge dont la réponse lie la version corrigée, ou qui n'est pas un challenge de document : aucune alerte ; la consigne du relecteur porte le cinquième ajout", () => {
+      const lie = prepDoc("vert-lie", trDoc("vert-lie", [assistant([texte(`Voici les 5 défauts du plan.\n${LIEN}`)])]));
+      egal(lie.code, 0, "exit (lié)");
+      if (/ALERTE \(TF-3134\)/.test(lie.sortie)) throw new Error("alerte à tort alors que la version corrigée est liée");
+      const tr = join(T, "fin-pas-un-challenge.jsonl"); writeFileSync(tr, [humain("Écris-moi un plan de mission."), assistant([texte("Voici le plan.")])].join("\n") + "\n");
+      const autre = prepDoc("pas-un-challenge", tr);
+      if (/ALERTE \(TF-3134\)/.test(autre.sortie)) throw new Error("alerte à tort sur une demande qui n'est pas un challenge");
+      if (!lie.sortie.includes(AJOUT_LIVRABLE_CORRIGE) || !CONSIGNE_V2.includes(AJOUT_LIVRABLE_CORRIGE) || !/version corrigée/.test(AJOUT_LIVRABLE_CORRIGE)) throw new Error("le cinquième ajout manque à la consigne du relecteur");
+    });
+  }
   // ==== TF-2659 (16/11/2026) : la recommandation d'une décision se juge contre la phrase du porteur ====
   // Le fait (Produit-82, RT-41) : le porteur demande que chaque rôle puisse utiliser les modèles mis à sa disposition ; la session recommande une clé d'API personnelle et écarte
   // l'écran de conversation ; le lendemain, le porteur demande l'interface de conversation : la personne visée n'écrit pas de code. La relecture jugeait la consigne de
