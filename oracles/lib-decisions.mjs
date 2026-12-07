@@ -580,14 +580,33 @@ export function lireRegistreCommun(produit) {
  * y portent (`git show <amont>:<fichier>`, sans toucher à l'arbre). `fetch: false` (ou FORGE_SANS_FETCH=1) lit l'état local de la branche amont sans l'actualiser : il peut dater.
  * Rend { disponible, raison?, ref, fetch, retard, max, numeros }. Sans branche amont (dépôt sans origine, branche locale) : disponible false, max 0 — le calcul reste celui d'avant.
  */
-export function numerosDeLOrigine(produit, { fetch = process.env.FORGE_SANS_FETCH !== "1", delaiMs = 20_000, etape = () => {} } = {}) {
+export function numerosDeLOrigine(produit, { fetch = process.env.FORGE_SANS_FETCH !== "1", delaiMs = 20_000, budgetMs = 45_000, etape = () => {}, executer = null, horloge = Date.now } = {}) {
   // TF-2953 (01/12/2026) : GIT_TERMINAL_PROMPT=0 ne ferme que l'invite du terminal ; le gestionnaire d'identifiants de Git pour Windows ouvre sa propre fenêtre
   // (« User canceled authentication », puis ETIMEDOUT le 30/11/2026) tant que GCM_INTERACTIVE n'est pas « never ».
   const env = { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never" }; for (const k of ["GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"]) delete env[k];
-  const git = (...args) => spawnSync("git", args, { encoding: "utf8", cwd: produit, env, timeout: delaiMs });
+  // TF-3151 (07/12/2026) : CHAQUE appel git de l'étape (rev-parse, fetch, rev-list, show) est borné par `delaiMs`, et l'étape entière par `budgetMs` (la somme de 5 appels bornés à 20 s dépassait 100 s ;
+  // le 07/12/2026 un `--prochain` a dépassé 120 s, la réservation suivante a rendu +359,7 s ; la cause du blocage n'est pas établie). Un appel hors borne (ETIMEDOUT) ou le budget épuisé
+  // fait retomber le calcul sur le ledger local, la sortie le dit (`raison`, `hors_borne`, durée réelle) ; rev-list et show ne se taisent plus sur un délai. `executer` et `horloge` se substituent en banc.
+  const lancer = executer || ((args, timeout) => spawnSync("git", args, { encoding: "utf8", cwd: produit, env, timeout }));
+  const debut = horloge();
+  const sec = (ms) => (ms / 1000).toFixed(1).replace(".", ",");
+  const git = (...args) => {
+    const borne = Math.min(delaiMs, budgetMs - (horloge() - debut));
+    const t0 = horloge();
+    const r = borne <= 0 ? { status: null, stdout: "", stderr: "", error: Object.assign(new Error("budget de l'étape épuisé"), { code: "BUDGET" }) } : lancer(args, borne);
+    return Object.assign(r, { borne, duree: horloge() - t0, horsBorne: Boolean(r.error && (r.error.code === "ETIMEDOUT" || r.error.code === "BUDGET")) });
+  };
   const vide = (raison) => ({ disponible: false, raison, ref: null, fetch: null, retard: null, max: 0, numeros: new Set() });
+  const repli = (nom, r) => {
+    const raison = r.error.code === "BUDGET"
+      ? `étape « origine » HORS BORNE : budget de ${sec(budgetMs)} s épuisé avant git ${nom} (${sec(horloge() - debut)} s écoulées) — repli sur le ledger LOCAL : le numéro peut être en retard sur l'origine`
+      : `étape « origine » HORS BORNE : git ${nom} a duré ${sec(r.duree)} s pour une borne de ${sec(r.borne)} s (${sec(horloge() - debut)} s depuis le début de l'étape) — repli sur le ledger LOCAL : le numéro peut être en retard sur l'origine`;
+    etape(`origine : ${raison}`);
+    return { ...vide(raison), hors_borne: nom, duree_s: Number(((horloge() - debut) / 1000).toFixed(1)) };
+  };
   etape("origine : lecture de la branche amont (git rev-parse @{u})");
   const amont = git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}");
+  if (amont.horsBorne) return repli("rev-parse", amont);
   if (amont.error) return vide(`git introuvable ou illisible (${amont.error.code || amont.error.message})`);
   if (amont.status !== 0) return vide("aucune branche amont (dépôt sans origine, ou branche locale) : le numéro ne tient compte que de l'arbre");
   const ref = String(amont.stdout).trim();
@@ -595,14 +614,17 @@ export function numerosDeLOrigine(produit, { fetch = process.env.FORGE_SANS_FETC
   if (fetch) {
     etape(`origine : git fetch ${ref.split("/")[0]} (${delaiMs / 1000} s au plus, sans fenêtre d'identifiants)`);
     const f = git("fetch", "--quiet", ref.split("/")[0]);
-    etape(`origine : fetch ${f.status === 0 ? "fait" : "ÉCHOUÉ"}`);
-    fetchDit = f.status === 0 ? "fait" : `ÉCHOUÉ (${String(f.stderr || f.error?.message || `sortie ${f.status}`).trim().slice(0, 120)}) : l'état de la branche amont peut dater`;
+    etape(`origine : fetch ${f.status === 0 ? "fait" : "ÉCHOUÉ"} en ${sec(f.duree)} s${f.horsBorne ? ` (HORS BORNE : ${sec(f.borne)} s permises)` : ""}`);
+    fetchDit = f.status === 0 ? "fait" : `ÉCHOUÉ (${String(f.stderr || f.error?.message || `sortie ${f.status}`).trim().slice(0, 120)}${f.horsBorne ? `, ${sec(f.duree)} s pour une borne de ${sec(f.borne)} s` : ""}) : l'état de la branche amont peut dater`;
   }
   etape(`origine : retard de l'arbre et ledger de ${ref} (git rev-list, git show)`);
-  const retard = Number(String(git("rev-list", "--count", `HEAD..${ref}`).stdout).trim());
+  const rl = git("rev-list", "--count", `HEAD..${ref}`);
+  if (rl.horsBorne) return repli("rev-list", rl);
+  const retard = Number(String(rl.stdout).trim());
   const numeros = new Set();
   for (const f of ["forge/ledger.jsonl", HORS_RUN_FICHIER]) {
     const s = git("show", `${ref}:${f}`);
+    if (s.horsBorne) return repli("show", s);
     if (s.status !== 0) continue;
     for (const l of String(s.stdout).split(/\r?\n/)) {
       if (!l.trim()) continue;
