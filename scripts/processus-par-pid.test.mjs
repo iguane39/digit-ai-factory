@@ -8,12 +8,12 @@
  * (la tâche déclarée arrêtée, le processus vivant : TF-2731) rend exit 1 « ENCORE DANS LA LISTE » et non un faux succès ; ce script refuse de viser lui-même ou
  * son parent ; un lancement sans fichier de PID, un PID absent des arguments, un mode inconnu sont refusés (exit 2). Joué par `oracles\self-tests.mjs` (I2).
  */
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { spawnSync } from "node:child_process";
-import { arreter, descendants, listerProcessus, present } from "./processus-par-pid.mjs";
+import { spawn, spawnSync } from "node:child_process";
+import { arreter, descendants, envDuLancement, listerProcessus, MASQUE_PYTHON, present } from "./processus-par-pid.mjs";
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "processus-par-pid.mjs");
 let pass = 0, fail = 0;
@@ -133,6 +133,68 @@ try {
       const note = lireNote(pidF, "code_sortie");
       att(neuves.length === 0, `${neuves.length} fenêtre(s) de console neuve(s) pendant la commande (OpenConsole ${neuves.join(", ")})`);
       att(note.code_sortie === 7 && note.relais === true, `fichier de PID : ${JSON.stringify(note)}`);
+    });
+  }
+  // 07/12/2026 (TF-3094, reste 2) : le masque Python, activé par l'environnement de la commande lancée, jamais par une écriture dans l'installation de Python.
+  check("vert — 07/12/2026 : `envDuLancement` met le masque Python en tête de PYTHONPATH sous Windows (celui d'origine suit, une seule fois), sans modifier l'environnement reçu ; `FORGE_SANS_FENETRE_PYTHON=0` et un autre système le laissent intact", () => {
+    const origine = { PYTHONPATH: ["/autre", "/encore"].join(delimiter), PATH: "x" };
+    const w = envDuLancement(origine, "win32");
+    att(w.PYTHONPATH === [MASQUE_PYTHON, "/autre", "/encore"].join(delimiter) && w.PATH === "x", `en-tête ou reste perdu : ${w.PYTHONPATH}`);
+    att(origine.PYTHONPATH === ["/autre", "/encore"].join(delimiter), "l'environnement reçu a été modifié");
+    att(w.PYTHONPATH.split(MASQUE_PYTHON).length === 2 && envDuLancement(w, "win32").PYTHONPATH === w.PYTHONPATH, "le masque est posé deux fois");
+    att(envDuLancement({}, "win32").PYTHONPATH === MASQUE_PYTHON, "sans PYTHONPATH d'origine, le masque seul");
+    att(envDuLancement({ FORGE_SANS_FENETRE_PYTHON: "0" }, "win32").PYTHONPATH === undefined, "FORGE_SANS_FENETRE_PYTHON=0 n'a pas retiré le masque");
+    att(envDuLancement({ PYTHONPATH: "/a" }, "linux").PYTHONPATH === "/a", "le masque est posé hors Windows");
+    att(existsSync(join(MASQUE_PYTHON, "sitecustomize.py")), `le dossier du masque n'a pas de sitecustomize.py : ${MASQUE_PYTHON}`);
+  });
+  if (process.platform === "win32") {
+    const python = process.env.FORGE_PYTHON || "python";
+    const marqueur = (nom, env) => {
+      // `-s` : pas de dossier utilisateur, donc aucun usercustomize.py installé sur le poste ne masque la mesure ; seul PYTHONPATH peut charger le masque.
+      const pidP = join(base, `pid-${nom}.json`), sortieP = join(base, `sortie-${nom}.txt`);
+      const r = spawnSync(process.execPath, [SCRIPT, "lancer", "--fichier-pid", pidP, "--sortie", sortieP, "--", python, "-s", "-c", "import subprocess; print('MASQUE=' + str(getattr(subprocess.Popen, '_sans_fenetre', False)))"], { encoding: "utf8", windowsHide: true, env });
+      att(r.status === 0, `lancer : exit ${r.status} ${r.stdout}${r.stderr}`);
+      aTuer.add(Number(r.stdout.trim()));
+      return lireQuand(sortieP, [/MASQUE=/]).trim();
+    };
+    const sansTache = { ...process.env }; delete sansTache.PYTHONPATH; delete sansTache.FORGE_SANS_FENETRE_PYTHON;
+    check("vert — 07/12/2026 : un Python lancé par `lancer` charge le masque par PYTHONPATH (subprocess.Popen enveloppé), sans dossier utilisateur ni écriture dans Python", () => {
+      const t = marqueur("masque-actif", sansTache);
+      att(t === "MASQUE=True", `le masque n'est pas chargé : « ${t} »`);
+    });
+    check("rouge — 07/12/2026 : avec `FORGE_SANS_FENETRE_PYTHON=0` le même Python ne charge pas le masque (le témoin : sans la variable, rien d'autre ne le charge)", () => {
+      const t = marqueur("masque-coupe", { ...sansTache, FORGE_SANS_FENETRE_PYTHON: "0" });
+      att(t === "MASQUE=False", `le masque est chargé malgré FORGE_SANS_FENETRE_PYTHON=0 : « ${t} »`);
+    });
+    check("vert — 07/12/2026 : un sitecustomize déjà présent sur le PYTHONPATH d'origine est chargé à son tour (le masque ne le recouvre pas)", () => {
+      const autre = join(base, "autre-sitecustomize"), preuve = join(base, "autre-charge.txt");
+      mkdirSync(autre);
+      writeFileSync(join(autre, "sitecustomize.py"), `open(${JSON.stringify(preuve)}, "w").write("charge")\n`, "utf8");
+      const t = marqueur("masque-chaine", { ...sansTache, PYTHONPATH: autre });
+      att(t === "MASQUE=True" && existsSync(preuve) && readFileSync(preuve, "utf8") === "charge", `masque : « ${t} », sitecustomize d'origine chargé : ${existsSync(preuve)}`);
+    });
+    check("vert — 07/12/2026 : avec le masque, la sortie d'un programme console lancé par le Python de la commande, non redirigée, reste dans `--sortie`, et son code de retour passe", () => {
+      const pidE = join(base, "pid-enfant-sortie.json"), sortieE = join(base, "enfant-sortie.txt");
+      const code = "import subprocess; r = subprocess.run(['cmd.exe', '/d', '/c', 'echo ENFANT-VU & exit 5']); print('CODE=' + str(r.returncode))";
+      const r = spawnSync(process.execPath, [SCRIPT, "lancer", "--fichier-pid", pidE, "--sortie", sortieE, "--", python, "-s", "-c", code], { encoding: "utf8", windowsHide: true, env: sansTache });
+      att(r.status === 0, `lancer : exit ${r.status} ${r.stdout}${r.stderr}`);
+      aTuer.add(Number(r.stdout.trim()));
+      const t = lireQuand(sortieE, [/ENFANT-VU/, /CODE=5/]);
+      att(/ENFANT-VU/.test(t) && /CODE=5/.test(t), `sortie de l'enfant perdue ou code faux : « ${t.trim()} »`);
+    });
+    check("vert — 07/12/2026 : bout en bout, un Python SANS console (une racine lancée hors de `lancer`, la condition du défaut) qui reçoit `envDuLancement()` lance un Python enfant SANS fenêtre de console ; témoin : sans le masque, l'enfant en a une", () => {
+      // Observable : `GetConsoleWindow` de l'enfant. Un enfant lancé sans CREATE_NO_WINDOW par une racine sans console reçoit une console neuve (la fenêtre vide du défaut) ; avec le drapeau, aucune.
+      // Le compte des OpenConsole sous svchost, que le banc d'installation utilise, ne voit le défaut que sous Windows Terminal : le 07/12/2026 il rendait 0 sans masque, donc ne prouvait rien.
+      const enfantAUneFenetre = (env, nom) => {
+        const script = join(base, `racine-${nom}.py`), res = join(base, `racine-${nom}.txt`);
+        writeFileSync(script, `import subprocess, sys\nr = subprocess.run([sys.executable, "-c", "import ctypes; print(ctypes.windll.kernel32.GetConsoleWindow() != 0)"], capture_output=True, text=True)\nopen(sys.argv[1], "w").write(r.stdout.strip())\n`, "utf8");
+        spawn(python, ["-s", script, res], { detached: true, stdio: "ignore", windowsHide: true, env }).unref();
+        return lireQuand(res, [/True|False/]).trim();
+      };
+      const avec = enfantAUneFenetre(envDuLancement(sansTache), "avec");
+      att(avec === "False", `avec le masque, l'enfant a une fenêtre de console : « ${avec} »`);
+      const sans = enfantAUneFenetre(sansTache, "sans");
+      att(sans === "True", `témoin sans masque : « ${sans} » (le défaut ne se reproduit pas : la mesure ne prouve rien)`);
     });
   }
   check("vert — 06/12/2026 : passé `--duree-max-min`, le relais coupe la commande ET ses descendants, et le note (`arret: duree_max`)", () => {
