@@ -20,7 +20,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { executer, STRICTE, FORME_JSON, FORME_JSON_V1, CONSIGNE_V2, AJOUT_CONTENU_VISIBLE, AJOUT_REGLES, AJOUT_NATURE, AJOUT_RECOMMANDATION, AJOUT_LIVRABLE_CORRIGE, livrableCorrigeAbsent, consigneRelecteur, rubriquesDeConsigne, MAX_PASSES, TYPES, texteHumain, lireVerdict, etatChaine, releverRegistre, numerosDeDecision, problemesReferentiel, verifierSources, reglesDesTypes, relusALaReception, sectionsDeConclusion, jugerForme, ecrituresParCommande } from "./relecture-intention.mjs";
+import { executer, STRICTE, FORME_JSON, FORME_JSON_V1, CONSIGNE_V2, AJOUT_CONTENU_VISIBLE, AJOUT_REGLES, AJOUT_NATURE, AJOUT_RECOMMANDATION, AJOUT_LIVRABLE_CORRIGE, livrableCorrigeAbsent, AJOUT_SUITE_FORMATION, suiteOuPropositionIncomplete,consigneRelecteur, rubriquesDeConsigne, MAX_PASSES, TYPES, texteHumain, lireVerdict, etatChaine, releverRegistre, numerosDeDecision, problemesReferentiel, verifierSources, reglesDesTypes, relusALaReception, sectionsDeConclusion, jugerForme, ecrituresParCommande } from "./relecture-intention.mjs";
 import { SCHEMA } from "../oracles/lib-fiches-agents.mjs";
 import { SCHEMA_VERDICT } from "./noter-fiche.mjs";
 
@@ -1240,6 +1240,52 @@ try {
       const autre = prepDoc("pas-un-challenge", tr);
       if (/ALERTE \(TF-3134\)/.test(autre.sortie)) throw new Error("alerte à tort sur une demande qui n'est pas un challenge");
       if (!lie.sortie.includes(AJOUT_LIVRABLE_CORRIGE) || !CONSIGNE_V2.includes(AJOUT_LIVRABLE_CORRIGE) || !/version corrigée/.test(AJOUT_LIVRABLE_CORRIGE)) throw new Error("le cinquième ajout manque à la consigne du relecteur");
+    });
+  }
+  // ==== TF-3153 (07/12/2026, RP-245) : une suite de formation dit ce qu'elle ajoute au précédent, et une demande de proposition reçoit au moins 2 options développées ====
+  // Le fait : la première proposition d'un deuxième exercice Claude Code n'ajoutait aucune capacité au premier ; la relecture disait « sert » ; le porteur : « Pas terrible. Propose 3 exercices différents. »
+  {
+    const DEMANDE_SUITE = "Propose-moi un deuxième exercice Claude Code pour la suite de la formation.";
+    const UNE_SEULE = "Exercice 2 : refaire le même tableau de bord en changeant la couleur des boutons, puis relire le résultat avec le groupe et noter ce qui a changé par rapport au premier exercice de la journée.";
+    const TABLEAU = "| Acquis du précédent | Ajouté ici |\n|---|---|\n| Écrire une consigne à Claude Code | Faire créer un hook qui refuse une écriture hors du dossier du produit |\n";
+    const OPTION = (n, texte) => `### Option ${n}\n${texte}\n`;
+    const LONG_A = "Le groupe écrit un skill qui relit un fichier de consignes et le range dans le dossier du produit, puis le rejoue sur trois produits différents et compare les résultats entre eux.";
+    const LONG_B = "Le groupe lance un sous-agent en lecture seule qui audite un dépôt, puis demande à Claude Code de corriger deux défauts relevés et de rejouer la recette pour montrer qu'elle passe.";
+    check("pur (TF-3153) — suiteOuPropositionIncomplete : la suite sans tableau « acquis du précédent, ajouté ici » et la proposition à une seule option sont signalées ; le tableau rempli et 2 options développées, non", () => {
+      const rouge = suiteOuPropositionIncomplete(DEMANDE_SUITE, UNE_SEULE);
+      if (!rouge.manqueSuite || !rouge.manqueOptions) throw new Error(`la proposition unique sans tableau n'est pas signalée : ${JSON.stringify(rouge)}`);
+      const vert = suiteOuPropositionIncomplete(DEMANDE_SUITE, `${TABLEAU}\n${OPTION(1, LONG_A)}\n${OPTION(2, LONG_B)}`);
+      if (vert.manqueSuite || vert.manqueOptions) throw new Error(`le tableau rempli et les 2 options développées sont signalés : ${JSON.stringify(vert)}`);
+      const vide = suiteOuPropositionIncomplete(DEMANDE_SUITE, `| Acquis du précédent | Ajouté ici |\n|---|---|\n| Écrire une consigne | — |\n\n${OPTION(1, LONG_A)}${OPTION(2, LONG_B)}`);
+      if (!vide.manqueSuite) throw new Error("un tableau dont la colonne « ajouté ici » est vide compte comme une capacité ajoutée");
+      const nommees = suiteOuPropositionIncomplete("Propose 3 exercices différents.", "Option 1 : un skill.\nOption 2 : un hook.\nOption 3 : un sous-agent.");
+      if (!nommees.manqueOptions || nommees.proposition.options !== 3 || nommees.proposition.developpees !== 0) throw new Error(`des options nommées sans être développées passent : ${JSON.stringify(nommees.proposition)}`);
+      const tableauNumerote = suiteOuPropositionIncomplete("Propose 3 exercices différents.", `| N° | Exercice |\n|---|---|\n| 1 | ${LONG_A} |\n| 2 | ${LONG_B} |\n`);
+      if (tableauNumerote.manqueOptions) throw new Error(`2 lignes de tableau numérotées et développées sont refusées : ${JSON.stringify(tableauNumerote.proposition)}`);
+      for (const autre of ["Corrige le bug du formulaire.", "Écris-moi un plan de mission."]) {
+        const r = suiteOuPropositionIncomplete(autre, "Voici le correctif.");
+        if (r.manqueSuite || r.manqueOptions || r.suite.applicable || r.proposition.applicable) throw new Error(`une demande qui n'est ni une suite ni une proposition est jugée : ${autre} → ${JSON.stringify(r)}`);
+      }
+      if (suiteOuPropositionIncomplete("Propose un correctif pour le bug.", "Voici le correctif.").manqueOptions) throw new Error("« propose un correctif » est pris pour une demande d'options");
+    });
+    const trSuite = (nom, ...lignesApres) => { const f = join(T, `fin-${nom}.jsonl`); writeFileSync(f, [humain(DEMANDE_SUITE), ...lignesApres].join("\n") + "\n"); return f; };
+    const prepSuite = (nom, tr) => executer(["--preparer", "fin-de-tour", "--transcript", tr, "--sortie", join(T, `s-fin-${nom}`)], {}, new Date(), CTX);
+    check("rouge (TF-3153) — la préparation de fin de tour d'une suite d'exercice à une seule proposition et sans tableau porte les 2 ALERTES (exit 0 : une alerte, jamais un blocage)", () => {
+      const r = prepSuite("suite-rouge", trSuite("suite-rouge", assistant([texte(UNE_SEULE)])));
+      egal(r.code, 0, "exit");
+      const alertes = r.sortie.match(/^ALERTE \(TF-3153\)[^\n]*/gm) || [];
+      if (alertes.length !== 2 || !alertes.some((x) => /acquis du précédent, ajouté ici/.test(x)) || !alertes.some((x) => /Propose 3 exercices différents/.test(x))) throw new Error(`${alertes.length} alerte(s) : ${r.sortie.slice(0, 500)}`);
+    });
+    check("vert (TF-3153) — le même tour avec le tableau et 2 options développées, ou une demande qui n'est ni une suite ni une proposition : aucune alerte ; la consigne du relecteur porte le sixième ajout", () => {
+      const ok = prepSuite("suite-vert", trSuite("suite-vert", assistant([texte(`${TABLEAU}\n${OPTION(1, LONG_A)}\n${OPTION(2, LONG_B)}`)])));
+      egal(ok.code, 0, "exit (vert)");
+      if (/ALERTE \(TF-3153\)/.test(ok.sortie)) throw new Error("alerte à tort alors que le tableau et les 2 options sont là");
+      const tr = join(T, "fin-pas-une-suite.jsonl"); writeFileSync(tr, [humain("Corrige le bug du formulaire."), assistant([texte("Corrigé.")])].join("\n") + "\n");
+      if (/ALERTE \(TF-3153\)/.test(prepSuite("pas-une-suite", tr).sortie)) throw new Error("alerte à tort sur une demande qui n'est ni une suite ni une proposition");
+      if (!ok.sortie.includes(AJOUT_SUITE_FORMATION) || !CONSIGNE_V2.includes(AJOUT_SUITE_FORMATION) || !CONSIGNE_V2.endsWith(AJOUT_RECOMMANDATION) || !/acquis du précédent, ajouté ici/.test(AJOUT_SUITE_FORMATION) || !/au moins 2 options/.test(AJOUT_SUITE_FORMATION)) throw new Error("le sixième ajout manque à la consigne du relecteur, ou la recommandation n'est plus la dernière");
+    });
+    check("vert (TF-3153) — consigne_relecteur.v2 du référentiel nomme la sixième règle", () => {
+      if (!/sixième règle[^.]*acquis du précédent/.test(REGLES_REEL.consigne_relecteur.v2) || !/TF-3153/.test(REGLES_REEL.consigne_relecteur.v2)) throw new Error("consigne_relecteur.v2 ne nomme pas la sixième règle (TF-3153)");
     });
   }
   // ==== TF-2659 (16/11/2026) : la recommandation d'une décision se juge contre la phrase du porteur ====
