@@ -12,6 +12,8 @@
  * Joué par `oracles\self-tests.mjs` (I2).
  */
 import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -581,6 +583,77 @@ check("rouge TF-3099 — le refus cite la voie `env-session.mjs --executer`", ()
   const r = cmd("Bash", "cat .env");
   for (const attendu of [/env-session\.mjs/, /--executer/]) if (!attendu.test(r.err)) throw new Error(`message sans ${attendu} : ${r.err.slice(0, 300)}`);
 });
+
+// ---------------------------------------------------------------------------------------------------
+// TF-3127 (07/12/2026) — la SORTIE d'un outil (PostToolUse) : une valeur d'un `.env` du produit qui y paraît est signalée.
+// Les `.env` ci-dessous sont FICTIFS, écrits dans un dossier temporaire du poste : aucun vrai `.env` n'est lu.
+// ---------------------------------------------------------------------------------------------------
+const PROJET = mkdtempSync(join(tmpdir(), "hook-env-sortie-"));
+try {
+  const V = { cle: "sk-fictif-A1b2C3d4E5f6", commentee: "hunter2-fictif-Zz91", sous: "motdepasse-sous-dossier-77", court: "abc123", port: "3000", example: "exemple-fictif-Q9w8E7r6" };
+  writeFileSync(join(PROJET, ".env"), [`API_KEY=${V.cle}`, `# DB_PASS=${V.commentee}`, `PIN=${V.court}`, `PORT=${V.port}`, "NODE_ENV=production"].join("\n") + "\n", "utf8");
+  writeFileSync(join(PROJET, ".env.example"), `EXEMPLE_KEY=${V.example}\n`, "utf8");
+  mkdirSync(join(PROJET, "backend"));
+  writeFileSync(join(PROJET, "backend", ".env"), `ADMIN_PASSWORD="${V.sous}"\n`, "utf8");
+  const apres = (tool_name, tool_response, extra = {}) => {
+    const r = spawnSync(process.execPath, [HOOK], { encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: PROJET },
+      input: JSON.stringify({ hook_event_name: "PostToolUse", tool_name, cwd: PROJET, tool_input: {}, tool_response, ...extra }) });
+    let contexte = "";
+    try { contexte = JSON.parse(r.stdout || "{}")?.hookSpecificOutput?.additionalContext || ""; } catch { /* sortie non JSON */ }
+    return { code: r.status, out: r.stdout || "", err: r.stderr || "", contexte };
+  };
+  const sansValeur = (r) => { for (const v of Object.values(V)) for (const frag of [v, v.slice(0, 6), v.slice(-6)]) if (frag.length >= 6 && (r.out + r.err).includes(frag)) return false; return true; };
+  for (const [nom, outil, reponse, cle, fichier] of [
+    ["clé active imprimée par une commande Bash", "Bash", { stdout: `chargé : ${V.cle}\n`, stderr: "", interrupted: false }, "API_KEY", ".env"],
+    ["mot de passe rangé en COMMENTAIRE, imprimé par un script maison (le constat)", "Bash", { stdout: `ancien mot de passe : ${V.commentee}\n` }, "DB_PASS", ".env"],
+    ["valeur d'un `.env` de sous-dossier, rendue par PowerShell", "PowerShell", { stdout: `x ${V.sous} y`, stderr: "" }, "ADMIN_PASSWORD", "backend/.env"],
+    ["valeur rendue par Read (réponse imbriquée)", "Read", { type: "text", file: { filePath: "x.log", content: `ligne\n${V.cle}\n` } }, "API_KEY", ".env"],
+    ["valeur rendue par Grep (chaîne seule)", "Grep", `x.log:3:${V.cle}`, "API_KEY", ".env"],
+  ]) {
+    check(`rouge TF-3127 — ${nom} : signalée (exit 0), clé et fichier nommés, aucune valeur dans le signalement`, () => {
+      const r = apres(outil, reponse);
+      if (r.code !== 0 || !r.contexte.includes(`\`${cle}\``) || !r.contexte.includes(`\`${fichier}\``) || !/TF-3127/.test(r.contexte)) throw new Error(`exit ${r.code} : ${r.out.slice(0, 200)} ${r.err.slice(0, 120)}`);
+      if (!sansValeur(r)) throw new Error("le signalement porte une valeur ou un fragment de valeur");
+    });
+  }
+  check("rouge TF-3127 — la clé rangée en commentaire est dite « en commentaire »", () => {
+    if (!/en commentaire/.test(apres("Bash", { stdout: V.commentee }).contexte)) throw new Error("mention absente");
+  });
+  for (const [nom, outil, reponse] of [
+    ["une sortie sans aucune valeur", "Bash", { stdout: "build ok, 12 fichiers\n", stderr: "" }],
+    ["une valeur de moins de 8 caractères (« abc123 », « 3000 »)", "Bash", { stdout: `${V.court} ${V.port} production\n` }],
+    ["la valeur du seul modèle `.env.example`", "Bash", { stdout: `EXEMPLE_KEY=${V.example}\n` }],
+    ["un outil qui n'est pas jugé (Write)", "Write", { stdout: V.cle }],
+    ["une réponse vide ou absente", "Bash", undefined],
+  ]) {
+    check(`vert TF-3127 — ${nom} : rien n'est signalé`, () => {
+      const r = apres(outil, reponse);
+      if (r.code !== 0 || r.out !== "" || r.err !== "") throw new Error(`exit ${r.code} : ${r.out.slice(0, 200)} ${r.err.slice(0, 120)}`);
+    });
+  }
+  check("vert TF-3127 — le remède joué : la sortie de `env-masque.mjs --cle` (chemins, aucune valeur) ne déclenche rien, et masque bien la valeur", () => {
+    const m = spawnSync(process.execPath, [SCRIPT, join(PROJET, ".env"), "--cle", "API_KEY"], { encoding: "utf8" });
+    if (m.status !== 0 || m.stdout.includes(V.cle)) throw new Error(`remède : exit ${m.status} ${m.stdout}`);
+    const m2 = spawnSync(process.execPath, [SCRIPT, join(PROJET, ".env")], { encoding: "utf8" });
+    const r = apres("Bash", { stdout: m.stdout + m2.stdout });
+    if (r.code !== 0 || r.out !== "") throw new Error(`le remède déclenche le signalement : ${r.out.slice(0, 200)}`);
+  });
+  check("vert TF-3127 — l'appel AVANT l'outil (sans hook_event_name) est jugé comme avant : `cat .env` refusé, jamais signalé comme une sortie", () => {
+    const r = spawnSync(process.execPath, [HOOK], { encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: PROJET },
+      input: JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", cwd: PROJET, tool_input: { command: "cat .env" } }) });
+    if (r.status !== 2 || !/LECTURE DE \.env REFUSÉE/.test(r.stderr)) throw new Error(`exit ${r.status} ${r.stderr.slice(0, 120)}`);
+  });
+  check("vert TF-3127 — un projet sans `.env`, ou une entrée illisible : exit 0, rien", () => {
+    const vide = mkdtempSync(join(tmpdir(), "hook-env-vide-"));
+    try {
+      const r = spawnSync(process.execPath, [HOOK], { encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: vide },
+        input: JSON.stringify({ hook_event_name: "PostToolUse", tool_name: "Bash", cwd: vide, tool_response: { stdout: V.cle } }) });
+      if (r.status !== 0 || r.stdout !== "") throw new Error(`exit ${r.status} ${r.stdout}`);
+      const b = spawnSync(process.execPath, [HOOK], { encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: vide }, input: "{ pas du json" });
+      if (b.status !== 0 || b.stdout !== "") throw new Error(`entrée illisible : exit ${b.status}`);
+    } finally { rmSync(vide, { recursive: true, force: true }); }
+  });
+} finally { rmSync(PROJET, { recursive: true, force: true }); }
 
 console.log(`\nhook-fichiers-env : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

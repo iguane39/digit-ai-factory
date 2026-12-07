@@ -45,6 +45,10 @@
  *     le hook la laisse passer, le refus la cite, et la commande qui suit `--` d'`avec-env.mjs` ou d'`env-session.mjs` se juge à son tour
  *     (`-- cat .env` affichait le fichier entier : le masquage ne couvre que les valeurs passées).
  *
+ * 07/12/2026 (campagne n, TF-3127) — le hook juge AUSSI la sortie d'un outil (PostToolUse, `jugerSortie`) : la valeur d'un `.env` du produit
+ * qui paraît dans ce que `Read`, `Grep`, `Bash` ou `PowerShell` ont rendu est signalée (clé et fichier, jamais la valeur), quelle que soit la
+ * commande ; voir la section « LA SORTIE D'UN OUTIL » plus bas. C'est le seul endroit où le hook LIT un `.env` : en mémoire, jamais affiché.
+ *
  * LA VOIE PERMISE. Le message de refus nomme `node scripts\env-masque.mjs <fichier>` (chaque valeur remplacée
  * par `********`) et `--cles` (les seules clés). Le script lit le fichier lui-même : la session ne voit que
  * le masqué. Le banc joue ce remède (TF-1013) : la commande proposée passe le hook, et le script ne rend
@@ -64,11 +68,12 @@
  *
  * Usage : node oracles\hook-fichiers-env.mjs      (stdin : JSON du hook PreToolUse)
  * Exit : 0 laisse passer · 2 refuse (motif sur stderr).
- * Jamais de lecture de fichier : le hook décide sur des NOMS, jamais sur un contenu.
+ * Jamais de lecture de fichier avant l'outil : le hook décide sur des NOMS, jamais sur un contenu. Après l'outil (PostToolUse, TF-3127), il lit les
+ * `.env` du projet en mémoire pour y chercher leurs valeurs dans la sortie ; il rend alors exit 0 et un `additionalContext` qui ne porte aucune valeur.
  */
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 
 export const OUTILS = new Set(["Read", "Grep", "Bash", "PowerShell"]);
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -593,11 +598,130 @@ export function juger(entree) {
   };
 }
 
+// ---------------------------------------------------------------------------------------------------
+// TF-3127 (07/12/2026) — LA SORTIE D'UN OUTIL (PostToolUse) : une valeur d'un `.env` du produit qui y paraît est signalée
+// ---------------------------------------------------------------------------------------------------
+// LE FAIT. Un script maison qui lisait `.env` a imprimé un mot de passe rangé en commentaire : le refus d'avant l'outil (PreToolUse) ne
+// voit que des NOMS dans la commande, jamais ce qu'un script écrit à l'écran. Après l'outil, le hook LIT les `.env` du produit en mémoire,
+// cherche chaque valeur dans la sortie et SIGNALE (contexte de la session, exit 0 : l'outil a déjà tourné) la clé et le fichier,
+// JAMAIS la valeur, ni sa longueur, ni un fragment. Quelle que soit la commande : la valeur est cherchée dans tout ce que l'outil rend.
+//
+// NON JUGÉ (dit) : une valeur de moins de 8 caractères ; une valeur courte sans nom de secret (`NODE_ENV=production`, `PORT=3000`, un URL
+// sans identifiants) ; une valeur sur plusieurs lignes (certificat) ; un commentaire libre qui n'est pas une affectation `# CLE=valeur` ;
+// une valeur réécrite par la commande (encodée, tronquée, coupée en deux) ; un `.env` hors du dossier du projet et de ses sous-dossiers directs.
+export const OUTILS_SORTIE = new Set(["Read", "Grep", "Bash", "PowerShell"]);
+const CLE_SECRETE = /KEY|SECRET|TOKEN|PASS|PWD|CREDENTIAL|PRIVATE|AUTH|SALT|DSN|CERT|SIGN/i;
+const VALEUR_VIDE_DE_SENS = /^(?:\*+|<.*>|x{3,}|\.{3}|change-?me|todo|true|false|null|undefined|your[-_].*)$/i;
+const DOSSIERS_IGNORES = new Set(["node_modules", ".git", ".venv", "venv", "dist", "build", "__pycache__", ".next", "target", "coverage"]);
+const AFFECTATION_ENV = /^\s*(#\s*)?(?:export\s+)?([A-Za-z_][A-Za-z0-9_.\-]*)\s*=(.*)$/;
+
+/** Une valeur vaut-elle d'être cherchée dans une sortie ? Pur. */
+export function valeurSecrete(cle, valeur) {
+  if (valeur.length < 8 || VALEUR_VIDE_DE_SENS.test(valeur)) return false;
+  if (CLE_SECRETE.test(cle)) return true;
+  if (/\/\/[^\/\s:@]+:[^\/\s@]+@/.test(valeur)) return true;                  // un URL à identifiants
+  if (valeur.includes("://") || /\s/.test(valeur)) return false;
+  return valeur.length >= 20 && [/[a-z]/, /[A-Z]/, /[0-9]/].filter((re) => re.test(valeur)).length >= 2;
+}
+
+/** Les affectations d'un contenu de `.env` retenues : [{ cle, valeur, commentee }]. Pur : rien n'est lu ici. */
+export function valeursDeEnv(contenu) {
+  const trouvees = [];
+  for (const ligne of String(contenu).replace(/^\uFEFF/, "").split(/\r?\n/)) {
+    const a = AFFECTATION_ENV.exec(ligne);
+    if (!a) continue;
+    let v = a[3].trim();
+    const guillemet = /^(["'])(.*)\1/.exec(v);
+    v = guillemet ? guillemet[2] : v.replace(/\s+#.*$/, "").trim();
+    if (valeurSecrete(a[2], v)) trouvees.push({ cle: a[2], valeur: v, commentee: !!a[1] });
+  }
+  return trouvees;
+}
+
+/** Les fichiers `.env` non exempts du dossier du projet et de ses sous-dossiers directs (au plus 40). */
+export function fichiersEnvDuProjet(dossiers) {
+  const fichiers = [];
+  const vus = new Set();
+  const lister = (dir) => {
+    let noms = [];
+    try { noms = readdirSync(dir, { withFileTypes: true }); } catch { return []; }
+    return noms;
+  };
+  for (const racine of dossiers.filter(Boolean).map((d) => resolve(d))) {
+    for (const e of lister(racine)) {
+      const sous = e.isDirectory() && !DOSSIERS_IGNORES.has(e.name) && !e.name.startsWith(".") ? join(racine, e.name) : null;
+      const candidats = [];
+      if (e.isFile()) candidats.push([racine, e.name]);
+      if (sous) for (const f of lister(sous)) if (f.isFile()) candidats.push([sous, f.name]);
+      for (const [dir, nom] of candidats) {
+        const n = nomEnv(nom);
+        if (!n || n.exempt || !NOM_ENV.test(nom)) continue;
+        const chemin = join(dir, nom);
+        if (vus.has(chemin.toLowerCase())) continue;
+        vus.add(chemin.toLowerCase());
+        fichiers.push({ chemin, affiche: relative(racine, chemin).split("\\").join("/") });
+        if (fichiers.length >= 40) return fichiers;
+      }
+    }
+  }
+  return fichiers;
+}
+
+/** Toutes les chaînes d'une réponse d'outil (chaîne, tableau ou objet de profondeur quelconque), jointes par des sauts de ligne. */
+export function texteDeReponse(reponse) {
+  const morceaux = [];
+  const parcourir = (x, profondeur) => {
+    if (profondeur > 8 || x == null) return;
+    if (typeof x === "string") morceaux.push(x);
+    else if (Array.isArray(x)) x.forEach((y) => parcourir(y, profondeur + 1));
+    else if (typeof x === "object") Object.values(x).forEach((y) => parcourir(y, profondeur + 1));
+  };
+  parcourir(reponse, 0);
+  return morceaux.join("\n");
+}
+
+/**
+ * Juge la sortie d'un outil (entrée d'un hook PostToolUse) contre les `.env` du projet. Rend { decision: "laisse" } ou
+ * { decision: "signale", cles: [{ cle, fichier, commentee }], message } ; le message ne porte JAMAIS une valeur.
+ * `dossiers` : où chercher les `.env` (par défaut le dossier du projet de la session et le répertoire de l'appel).
+ */
+export function jugerSortie(entree, dossiers = [process.env.CLAUDE_PROJECT_DIR, entree?.cwd]) {
+  const outil = entree?.tool_name;
+  if (!OUTILS_SORTIE.has(outil)) return { decision: "laisse" };
+  const texte = texteDeReponse(entree?.tool_response);
+  if (texte.length < 8) return { decision: "laisse" };
+  const cles = [];
+  for (const f of fichiersEnvDuProjet(dossiers)) {
+    let contenu;
+    try { if (statSync(f.chemin).size > 256 * 1024) continue; contenu = readFileSync(f.chemin, "utf8"); } catch { continue; }
+    for (const v of valeursDeEnv(contenu)) {
+      if (texte.includes(v.valeur) && !cles.some((c) => c.cle === v.cle && c.fichier === f.affiche)) cles.push({ cle: v.cle, fichier: f.affiche, commentee: v.commentee });
+    }
+  }
+  if (!cles.length) return { decision: "laisse" };
+  const liste = cles.slice(0, 5).map((c) => `\`${c.cle}\` de \`${c.fichier}\`${c.commentee ? " (clé rangée en commentaire)" : ""}`).join(", ") + (cles.length > 5 ? `, et ${cles.length - 5} autre(s)` : "");
+  return {
+    decision: "signale", cles,
+    message: `VALEUR DE .env DANS LA SORTIE DE \`${outil}\` (TF-3127) — la sortie qui vient de s'afficher contient la valeur de ${liste}. Elle est entrée dans la transcription de la session, en clair : `
+      + "ne la répète dans aucun message, fichier ni commande, et traite-la comme exposée (la rotation d'un secret réel revient au porteur). "
+      + `Pour lire ou passer une clé sans la montrer : \`node ${SCRIPT_MASQUE} <fichier> --cle <NOM>\`, \`node ${SCRIPT_AVEC_ENV} <fichier> --cles NOM -- <commande>\` ou \`node ${SCRIPT_ENV_SESSION} --executer NOM -- <commande>\`. `
+      + "La commande qui a imprimé la valeur est à corriger (elle lit le `.env` et l'écrit à l'écran).",
+  };
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   let brut = "";
   try { brut = readFileSync(0, "utf8"); } catch { /* pas de stdin */ }
   let entree = {};
   try { entree = JSON.parse(brut || "{}"); } catch { /* entrée illisible : pas un appel d'outil */ }
+  if (entree?.hook_event_name === "PostToolUse") {
+    // TF-3127 : après l'outil, on signale (contexte de la session), on ne refuse jamais ; une panne du juge se tait.
+    try {
+      const s = jugerSortie(entree);
+      if (s.decision === "signale") process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: s.message } }) + "\n");
+    } catch { /* une panne du juge ne gêne jamais la session */ }
+    process.exit(0);
+  }
   let v = { decision: "laisse" };
   try { v = juger(entree); } catch { /* une panne du juge ne bloque jamais un outil */ }
   if (v.decision === "refuse") { process.stderr.write(v.motif + "\n"); process.exit(2); }
