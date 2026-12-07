@@ -1336,6 +1336,14 @@ poste. Quatre faits, une cause : le principe vivait dans la mémoire des session
   request », sans nommer le champ fautif — introspecter le schéma
   (`__type(name: …) { inputFields }`) AVANT d'écrire une mutation plutôt que la déduire de la
   documentation (`ServiceDomainUpdateInput` exige quatre champs non nuls).
+- **Cinq constats de plateforme sur le pilotage de Railway** (TF-3132, 07/12/2026 : rapportés par un
+  produit, non rejoués par le pilot ; des faits à connaître avant de diagnostiquer, aucune règle nouvelle) :
+  1. un jeton d'espace de travail (préfixe `rlwy_wksp_`) est refusé par `railway init`, `railway link`
+     et `railway me`, et accepté par les mutations GraphQL `projectCreate` et `projectTokenCreate` ;
+  2. l'API crée au plus un projet par 30 secondes et par espace de travail ;
+  3. `serviceDomainUpdate` vers une adresse déjà prise répond « succès » sans changer l'adresse ;
+  4. `claude -p` reste bloqué tant qu'un serveur lancé en arrière-plan tourne ;
+  5. un envoi de code se fait par `POST /project/<projet>/environment/<environnement>/up`.
 
 ## 4 quater. GO par ordre écrit sans dossier : l'infrastructure vide d'abord, la donnée client après le dossier minimal (M-25, TF-3042, D-265 (a) du 03/12/2026)
 
