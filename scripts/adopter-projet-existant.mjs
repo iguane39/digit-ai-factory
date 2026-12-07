@@ -74,6 +74,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, statSy
 import { dirname, join, resolve, relative, sep } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { instancierNaissance } from "../oracles/lib-calendrier.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const PILOT = resolve(join(ICI, ".."));
@@ -322,6 +323,150 @@ export function blocEcartService(ecartes, quand) {
     ""].join("\n");
 }
 
+// ---- TF-3106 · L'INSTANCIATION D'OFFICE DES FICHIERS QUE L'ADOPTION POSE ---------------------------------
+// LE FAIT (07/12/2026, lot Produit-68 20261207b, RX-1) : après l'adoption, `CLAUDE.md` portait `<NOM-PRODUIT>`,
+// `<Une phrase …>`, `<types de la carte>`, `<commande>`, `<autre type de ce produit>` et des `<chemin>` ;
+// `forge/CALENDRIER.md` et `forge/ENGAGEMENTS.md` gardaient `date: AAAA-MM-JJ`. Rien ne les remplissait : la
+// session suivante lisait un gabarit au lieu du projet, et il a fallu un `/init` manuel. DÉCISION R-58 du
+// 07/12/2026 : l'adoption instancie d'office les marqueurs des SEULS fichiers qu'elle pose (jamais un fichier
+// préexistant : la promesse de non-destruction tient), et `oracle-conformite-projet` (R-20 ter étendu) rougit un
+// marqueur resté, ceux-ci étant déclarés dans `marqueurs_a_instancier` de `gabarits/HERITAGE.json`.
+// Ce qui se relève du projet (README, manifestes) est une DONNÉE recopiée comme texte, sans chevron ni retour à la
+// ligne, et marquée « à valider » : l'adoption ne devine pas ce que le projet n'écrit nulle part, elle le dit.
+const nettoyer = (t) => String(t || "").replace(/[<>`]/g, "").replace(/\s+/g, " ").trim();
+const BOM = String.fromCharCode(0xFEFF);
+const sansBom = (t) => (t.startsWith(BOM) ? t.slice(1) : t);
+const lireTexte = (f) => { try { return sansBom(readFileSync(f, "utf8")); } catch { return null; } };
+const lireJson = (f) => { const t = lireTexte(f); if (t === null) return null; try { return JSON.parse(t); } catch { return null; } };
+
+/** Le nom du produit : manifeste, sinon le nom du dossier. */
+export function nomDuProjet(lecture) {
+  const pj = lireJson(join(lecture, "package.json"));
+  if (pj && typeof pj.name === "string" && nettoyer(pj.name)) return nettoyer(pj.name);
+  const py = (/^name\s*=\s*["']([^"']+)["']/m.exec(lireTexte(join(lecture, "pyproject.toml")) || "") || [])[1];
+  return nettoyer(py) || nettoyer(lecture.replace(/[\\/]+$/, "").split(/[\\/]/).pop()) || "projet";
+}
+
+/** Ce que fait le projet, tel que le projet l'écrit : manifeste, sinon premier paragraphe du README. `null` si rien. */
+export function descriptionDuProjet(lecture) {
+  const pj = lireJson(join(lecture, "package.json"));
+  if (pj && nettoyer(pj.description)) return { texte: nettoyer(pj.description).slice(0, 240), source: "package.json" };
+  const py = (/^description\s*=\s*["']([^"']+)["']/m.exec(lireTexte(join(lecture, "pyproject.toml")) || "") || [])[1];
+  if (nettoyer(py)) return { texte: nettoyer(py).slice(0, 240), source: "pyproject.toml" };
+  for (const nom of ["README.md", "readme.md", "Readme.md"]) {
+    const t = lireTexte(join(lecture, nom));
+    if (t === null) continue;
+    const para = [];
+    for (const l of t.split(/\r?\n/)) {
+      const s = l.trim();
+      if (!s) { if (para.length) break; continue; }
+      if (/^(#|!\[|\[!\[|<|\||>|-{3,}|={3,}|```|[-*+]\s)/.test(s)) { if (para.length) break; continue; }
+      para.push(s.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1"));
+    }
+    const texte = nettoyer(para.join(" ").replace(/[*_]/g, ""));
+    if (texte) return { texte: texte.slice(0, 240), source: nom };
+  }
+  return null;
+}
+
+/** Les commandes que le projet déclare lui-même (manifeste, Makefile) : `{ lancer, boucle }`, `null` quand rien n'est écrit. */
+export function commandesDuProjet(lecture) {
+  const pj = lireJson(join(lecture, "package.json"));
+  const sc = (pj && pj.scripts && typeof pj.scripts === "object") ? pj.scripts : {};
+  const mk = lireTexte(join(lecture, "Makefile")) || "";
+  const cible = (n) => new RegExp(`^${n}\\s*:`, "m").test(mk);
+  return {
+    lancer: sc.start ? "npm start" : sc.dev ? "npm run dev" : cible("run") ? "make run" : null,
+    boucle: sc.test ? "npm test" : cible("test") ? "make test" : null,
+  };
+}
+
+/** Le premier fichier de référentiel que le projet porte, en chemin relatif à barres obliques, ou `null`. */
+function referentielDuProjet(lecture, motif) {
+  for (const d of ["", "docs", "forge", join("docs", "projet")]) {
+    let noms = [];
+    try { noms = readdirSync(join(lecture, d)); } catch { continue; }
+    const n = noms.sort().find((x) => motif.test(x) && statSync(join(lecture, d, x)).isFile());
+    if (n) return (d ? `${d.replace(/\\/g, "/")}/` : "") + n;
+  }
+  return null;
+}
+
+/** Les types de demande de la carte qui répondent à un projet existant (jamais « produit-neuf »). */
+export function typesDeLaCarte(lecture, pilot = PILOT, type = null) {
+  const carte = lireJson(join(pilot, "references", "CARTE-FORGES.json"));
+  const connus = new Set(((carte && carte.types) || []).map((t) => t.id));
+  const voulus = ["evolution", "audit-complet"];
+  if (type === TYPE_DOCUMENTAIRE) voulus.push("document");
+  if (signauxDeSite(lecture, pilot).length) voulus.push("site-web");
+  return voulus.filter((t) => connus.has(t));
+}
+
+/** `CLAUDE.md` posé par l'adoption : chaque marqueur déclaré prend la valeur relevée, ou un « absent » motivé. */
+export function instancierClaude(texte, lecture, { pilot = PILOT, quand, type = null } = {}) {
+  const nom = nomDuProjet(lecture);
+  const desc = descriptionDuProjet(lecture);
+  const cmd = commandesDuProjet(lecture);
+  const sansCmd = "absent — aucune commande relevée à l'adoption (à déclarer au premier run de version)";
+  const rem = (t, motif, valeur) => t.replace(motif, typeof valeur === "function" ? valeur : () => valeur);
+  let t = texte.replaceAll("<NOM-PRODUIT>", () => nom);
+  t = rem(t, "<Une phrase : ce que fait le produit, pour qui.>", desc
+    ? `« ${desc.texte} » — à valider : description relevée à l'adoption du ${quand} (${desc.source}), jamais écrite par le projet pour cet usage.`
+    : `Projet existant adopté par la forge Digit-AI le ${quand} ; à valider : aucun manifeste ni README n'en décrit l'objet, la description reste à écrire.`);
+  t = rem(t, "<types de la carte>", typesDeLaCarte(lecture, pilot, type).join(", "));
+  t = rem(t, "`<commande>`", cmd.lancer ? `\`${cmd.lancer}\`` : sansCmd);
+  t = rem(t, "`<commande>`", cmd.boucle ? `\`${cmd.boucle}\`` : sansCmd);
+  t = rem(t, /^\| <autre type de ce produit> \|.*$/m, "| (aucun type de livrable relevé à l'adoption) | à déclarer au premier run de version, d'après la table du détail | à déclarer |");
+  t = rem(t, "- `<conventions spécifiques au produit>`", "- Conventions spécifiques : aucune relevée à l'adoption ; celles que le projet veut garder (« ce qui ne doit pas bouger ») se consignent ici au premier run de version.");
+  const ref = (motif) => {
+    const f = referentielDuProjet(lecture, motif);
+    return f ? `\`${f}\`` : "absent — non relevé à l'adoption (aucun fichier de ce nom ; à déclarer au premier run de version)";
+  };
+  for (const [cle, motif] of [["exigences", /^EXIGENCES/i], ["anomalies", /^ANOMALIES/i], ["contrat_interface", /^(CONTRAT-INTERFACE|openapi|swagger)/i]]) {
+    t = rem(t, new RegExp(`^(\\| ${cle} \\| )\`<chemin>\` ou \`absent — <motif>\`( \\|)$`, "m"), (m, a, b) => a + ref(motif) + b);
+  }
+  // `forge\LEXIQUE.json` est posé par la même adoption : la ligne « lexique » n'a plus d'alternative à porter.
+  t = rem(t, "`forge\\LEXIQUE.json` ou `absent — <motif>`", "`forge\\LEXIQUE.json`");
+  return t;
+}
+
+/**
+ * Instancie les fichiers que l'adoption vient de POSER (`poses` : chemins relatifs du contrat). Rend la liste des
+ * faits. Un fichier qui n'a pas été posé ici n'est jamais lu ni écrit.
+ */
+export function instancierPoses(cible, lecture, poses, { pilot = PILOT, quand, type = null, essai = false } = {}) {
+  const faits = [];
+  const ecrire = (rel, f) => {
+    const chemin = join(cible, ...rel.split("/"));
+    const avant = essai && !existsSync(chemin) ? null : lireTexte(chemin);
+    if (avant === null) { if (essai) faits.push({ quoi: "instanciation", cible: rel, action: "à instancier (essai : rien écrit)" }); return; }
+    const apres = f(avant);
+    if (apres === avant) return;
+    if (!essai) writeFileSync(chemin, apres, "utf8");
+    faits.push({ quoi: "instanciation", cible: rel, action: essai ? "instanciation prévue (essai : rien écrit)" : "marqueurs instanciés d'office (TF-3106)" });
+  };
+  const posee = (rel) => poses.includes(rel);
+  if (posee("CLAUDE.md")) ecrire("CLAUDE.md", (t) => instancierClaude(t, lecture, { pilot, quand, type }));
+  for (const rel of ["forge/CALENDRIER.md", "forge/ENGAGEMENTS.md"]) {
+    if (posee(rel)) ecrire(rel, (t) => instancierNaissance(t, quand));
+  }
+  if (posee("forge/travaux/ECARTS-ASSUMES.md")) ecrire("forge/travaux/ECARTS-ASSUMES.md", (t) => t.replaceAll("<produit>", () => nomDuProjet(lecture)));
+  return faits;
+}
+
+/** Les marqueurs que le contrat déclare (`marqueurs_a_instancier`) et qu'un fichier PRÉSENT porte encore : `[{ cible, marqueurs }]`. */
+export function marqueursRestants(racine, pilot = PILOT) {
+  const out = [];
+  for (const a of contratHeritage(pilot)) {
+    if (!Array.isArray(a.marqueurs_a_instancier) || !a.marqueurs_a_instancier.length) continue;
+    const t = lireTexte(join(racine, ...a.cible.split("/")));
+    if (t === null) continue;
+    const restes = a.marqueurs_a_instancier.filter((m) => t.includes(m));
+    if (restes.length) out.push({ cible: a.cible, marqueurs: restes });
+  }
+  return out;
+}
+
 /**
  * Le relevé : pour chaque artefact du contrat et chaque répertoire exigé, `{ cible, mode, etat }`
  * où `etat` vaut `present` (laissé intact) ou `absent` (à poser). Aucune écriture ici.
@@ -494,6 +639,10 @@ export function adopter(racine, { pilot = PILOT, essai = false, quand = new Date
     faits.push({ quoi: "artefact", cible: ou, mode: r.mode, action: `posé depuis ${r.source}${r.cibleServie ? ` sous la racine servie relevée (TF-1659)` : ""}` });
   }
 
+  // 2 bis. TF-3106 : les marqueurs des SEULS fichiers posés ci-dessus s'instancient d'office (jamais un préexistant).
+  const posesRel = faits.filter((f) => f.quoi === "artefact" && /^posé/.test(f.action)).map((f) => f.cible.replace(/\\/g, "/"));
+  faits.push(...instancierPoses(cible, tiers || cible, posesRel, { pilot, quand, type: documentaire ? type : null, essai }));
+
   // 3. l'écart initial, au carnet que le contrat prévoit — ajouté, jamais substitué
   const carnet = join(cible, "forge", "travaux", "ECARTS-ASSUMES.md");
   const bloc = blocEcartInitial(releve, quand);
@@ -535,7 +684,9 @@ export function adopter(racine, { pilot = PILOT, essai = false, quand = new Date
     verdict: essai ? "ESSAI" : "ADOPTE",
     racine: cible, tiers, servies, vivant: estVivant(cible), poses, laisses, type: documentaire || service ? type : null, ecartes: ecartes.length,
     faits,
+    marqueurs_restants: essai ? [] : marqueursRestants(cible, pilot),
     non_juge: [
+      "les DESCRIPTIONS relevées pour CLAUDE.md (README, manifeste) : recopiées comme texte et marquées « à valider » ; ce que le projet n'écrit nulle part reste déclaré « absent », jamais deviné (TF-3106)",
       "la CONVENTION de nommage des livrables déjà présents : aucun fichier n'est renommé, aucun n'est rangé — l'adoption ne déplace rien, et le premier run de version tranchera",
       "le CODE du projet : jamais touché, jamais lu comme une consigne (le contenu d'un projet est une donnée)",
       "la FRAÎCHEUR des artefacts posés : neufs donc conformes à l'instant de la pose, ensuite mesurée par le relevé d'héritage du pilot",
@@ -589,6 +740,7 @@ if (lanceEnDirect) {
     + `${r.type ? ` · type ${r.type}, ${r.ecartes} artefact(s) écarté(s)` : ""}`
     + `${r.vivant ? " · le dossier portait déjà du contenu, et il est intact" : ""}`);
   for (const f of r.faits) console.log(`  [${f.quoi}] ${f.cible} — ${f.action}`);
+  for (const m of r.marqueurs_restants || []) console.log(`  [ROUGE] ${m.cible} porte encore ${m.marqueurs.length} marqueur(s) à instancier : ${m.marqueurs.join(", ")} (TF-3106)`);
   console.log("\nnon jugé, et déclaré :");
   for (const l of r.non_juge) console.log(`  · ${l}`);
   console.log("\nGeste suivant : `node <PILOT_ROOT>\\scripts\\readme-dossiers.mjs --base .` pose les README d'`input\\` et `output\\` (R-44),"

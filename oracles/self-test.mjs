@@ -58,6 +58,12 @@ for (const a of CONTRAT47.artefacts) {
   if (existsSync(carnet)) writeFileSync(carnet, readFileSync(carnet, "utf8")
     .replaceAll("<produit>", "Produit-test").replace(/^verifie_le:.*$/m, "verifie_le: 2026-09-15"));
 }
+// TF-3106 : le calendrier et le registre des engagements portent des dates d'en-tête que le contrat DÉCLARE à instancier
+// (`date: AAAA-MM-JJ`). Un produit les date à sa naissance ; la verte aussi, sans quoi elle prouverait conforme un gabarit brut.
+for (const rel of ["forge/CALENDRIER.md", "forge/ENGAGEMENTS.md"]) {
+  const p = join(verte, ...rel.split("/"));
+  if (existsSync(p)) writeFileSync(p, readFileSync(p, "utf8").replace(/^(date|verifie_le): AAAA-MM-JJ/gm, "$1: 2026-12-07"));
+}
 writeFileSync(join(verte, "CLAUDE.md"),
   "# Produit\n## Routage forge — obligatoire\nvalider : forge_tests\nauditer le produit : forge-audit, init-audit-workspace\névoluer : run de version\ndéployer : MEP\n## Reprise sur un autre poste (R-64)\nCanal de reprise : absent — un seul poste.\n");
 writeFileSync(join(verte, "README.md"), "# Produit\nDémarrage : 2 commandes.\n");
