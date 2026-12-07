@@ -186,6 +186,23 @@ check("TF-1128 — le refus d'une classe inconnue indique désormais la sortie c
   if (/créer la clé dans todo\/CLASSES\.json/.test(r.sortie)) throw new Error("le refus renvoie encore le producteur au référentiel du pilot");
 });
 
+// TF-3138 (07/12/2026) : 4 lots ingérés le 06/12 avec `classe-a-creer`, dont la classe a été créée
+// ensuite, rendaient [REJET ATOMIQUE] exit 1 au rejeu (« EXISTE déjà au référentiel ») : la forme
+// était jugée avant l'empreinte. Un lot déjà ingéré se reconnaît d'abord, quelle que soit sa forme.
+check("TF-3138 rouge — lot ingéré avec classe-a-creer, classe créée depuis : le rejeu rend « déjà ingéré », exit 0", () => {
+  const nomLot = "PROD - RETOURS - 20260915g";
+  const r1 = ingerer({ nomLot, lignes: [cand({ classe: "classe-a-creer", classe_proposee: PROP })], md: MD_PROP });
+  if (r1.code !== 0) throw new Error(`première ingestion : exit ${r1.code} : ${r1.sortie.slice(0, 300)}`);
+  const registre = join(T, `reg-${serie}.jsonl`);
+  const classes2 = join(T, "CLASSES-apres.json");
+  const ref = JSON.parse(readFileSync(CLASSES, "utf8"));
+  ref.classes.push({ cle: PROP.cle, famille: PROP.famille, libelle: PROP.libelle, creee_le: "2026-09-16", fondee_par: [], regle: "-", oracle: "-", voisines: [] });
+  writeFileSync(classes2, JSON.stringify(ref), "utf8");
+  const r2 = spawnSync(process.execPath, [OUTIL, join(T, `${nomLot}.tf.jsonl`), "--registre", registre, "--sans-fetch", "--classes", classes2], { encoding: "utf8" });
+  const sortie = (r2.stdout || "") + (r2.stderr || "");
+  if (r2.status !== 0 || !/DÉJÀ INGÉRÉ/.test(sortie)) throw new Error(`rejeu : exit ${r2.status}, attendu 0 et [DÉJÀ INGÉRÉ] : ${sortie.slice(0, 300)}`);
+});
+
 check("rouge — référentiel de classes ILLISIBLE : un lot du 03/09 est refusé, jamais admis en silence", () => {
   const r = ingerer({ nomLot: "PROD - RETOURS - 20260903f", lignes: [cand({ classe: "page-html-polices-distantes" })], classes: join(T, "absent.json") });
   if (r.code !== 1) throw new Error(`exit ${r.code} attendu 1`);

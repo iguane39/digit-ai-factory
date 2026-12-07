@@ -199,6 +199,17 @@ const lotSha = createHash("sha256").update(contenu.split("\r\n").join("\n")).dig
 const lotShaBrut = createHash("sha256").update(contenu).digest("hex");
 const lignes = contenu.split("\n").filter((l) => l.trim());
 
+// ---- idempotence : lot déjà ingéré ? ------------------------------------------------------
+// Jugée AVANT la forme (TF-3138, 07/12/2026) : un lot déjà entré se reconnaît à son empreinte,
+// quelle que soit sa forme d'aujourd'hui. Le 07/12, 4 lots ingérés le 06/12 avec `classe-a-creer`
+// rendaient [REJET ATOMIQUE] au rejeu, parce que la classe proposée avait été créée entre-temps.
+const lireEv = (f) => (existsSync(f) ? readFileSync(f, "utf8").split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l)) : []);
+const evenements = lireEv(registre);
+if (evenements.some((e) => e.ev === "ingestion" && (e.lot_sha === lotSha || e.lot_sha === lotShaBrut))) {
+  console.log(`[DÉJÀ INGÉRÉ] empreinte ${lotSha.slice(0, 12)} — 0 création (idempotence)`);
+  process.exit(0);
+}
+
 // ---- R-45 et R-46 : la FORME du lot remis, jugée par le module partagé ---------------------
 // R-45 (21/08) exige que le lot DISE ce qu'il n'a pas remonté ; R-46 (22/08) ce que ses documents
 // ont coûté au gabarit. Les deux valent au moment où le lot ENTRE, pas seulement quand il attend
@@ -403,14 +414,6 @@ let candidatures = lignes.map((l, i) => {
 if (motifs.length) {
   console.error(`[REJET ATOMIQUE] ${sidecarPath} — registre intact. Motifs :\n  - ${motifs.join("\n  - ")}`);
   process.exit(1);
-}
-
-// ---- idempotence : lot déjà ingéré ? ------------------------------------------------------
-const lireEv = (f) => (existsSync(f) ? readFileSync(f, "utf8").split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l)) : []);
-const evenements = lireEv(registre);
-if (evenements.some((e) => e.ev === "ingestion" && (e.lot_sha === lotSha || e.lot_sha === lotShaBrut))) {
-  console.log(`[DÉJÀ INGÉRÉ] empreinte ${lotSha.slice(0, 12)} — 0 création (idempotence)`);
-  process.exit(0);
 }
 
 // ---- TF-0703 : une rectification qui porterait À CÔTÉ est refusée AVANT toute écriture ------
