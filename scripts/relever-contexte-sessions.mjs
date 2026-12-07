@@ -47,6 +47,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "n
 import { basename, dirname, join, resolve } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { dedupliquerParReponse } from "../oracles/lib-usage-transcription.mjs";
 
 export const VERSION = "1.1.0";
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -91,7 +92,7 @@ const estTourHumain = (o) => {
 
 /** Une transcription (texte JSONL) → { reponses: [{ id, contexte, sortie, effort, modele, tour }], tours }. Pur. */
 export function lireTranscription(jsonl) {
-  const parId = new Map();
+  const lignesUsage = [];
   let tour = 0;
   for (const ligne of String(jsonl).split("\n")) {
     if (!ligne.trim()) continue;
@@ -99,17 +100,17 @@ export function lireTranscription(jsonl) {
     if (estTourHumain(o)) { tour++; continue; }
     if (o.type !== "assistant" || !o.message || !o.message.usage) continue;
     const u = o.message.usage;
-    const id = o.message.id || `${parId.size}`;
     if (String(o.message.model || "").startsWith("<")) continue;
-    parId.set(id, {
-      id, tour,
+    lignesUsage.push({
+      id: o.message.id || null, tour,
       contexte: (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0),
       sortie: u.output_tokens || 0,
       effort: o.effort || null,
       modele: o.message.model || null,
     });
   }
-  return { reponses: [...parId.values()], tours: tour };
+  // TF-3128 : la dernière ligne de chaque `message.id` porte l'usage final (lib-usage-transcription.mjs) ; une ligne sans identifiant reste seule.
+  return { reponses: dedupliquerParReponse(lignesUsage, (l) => l.id), tours: tour };
 }
 
 const quantile = (xs, q) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(q * (s.length - 1) + 0.5))]; };

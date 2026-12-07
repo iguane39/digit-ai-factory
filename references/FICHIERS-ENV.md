@@ -42,7 +42,9 @@ Source : `oracles\hook-fichiers-env.mjs` (exit 2, motif sur stderr). Il décide 
 
 `node scripts\env-masque.mjs <fichier>` rend chaque affectation avec la valeur remplacée par `********` (`<vide>` si
 la valeur est vide ; la longueur n'est jamais révélée) ; une clé mise en commentaire est masquée de même ; un
-commentaire libre devient `# …`. Avec `--cles`, il ne rend que la liste des clés actives. Le script lit le fichier
+commentaire libre devient `# …`. Avec `--cles`, il ne rend que la liste des clés actives. Il lit plusieurs fichiers en un
+appel (un en-tête `## <chemin>` précède chaque rendu), et `--cle <NOM>` ne rend que les chemins des fichiers qui portent la
+clé `NOM`, jamais une valeur (TF-3122). Le script lit le fichier
 lui-même : la session ne voit que le masqué. Chez un produit, le message de refus donne le chemin absolu du script du
 pilot, sans copie chez le produit.
 
@@ -73,6 +75,14 @@ pose `ACCES_IDENTIFIANT`, `ACCES_MOT_DE_PASSE` et chaque autre colonne (`ACCES_R
 **Un compose (TF-2996, 05/12/2026).** `docker compose config --quiet` valide sans rien afficher ; `docker compose config --no-interpolate`
 rend le fichier tel qu'écrit (`${CLE}` reste `${CLE}`, un `env_file` reste son chemin).
 
+**La sortie d'un outil (TF-3127, 07/12/2026).** Le refus d'avant l'outil ne voit que des noms dans la commande : un script maison qui lit `.env`
+a imprimé un mot de passe rangé en commentaire sans que rien ne bouge. Après chaque `Read`, `Grep`, `Bash` ou `PowerShell` (PostToolUse), le même hook
+lit en mémoire les `.env` du projet (le dossier du projet et ses sous-dossiers directs) et cherche chaque valeur dans la sortie, clé commentée
+comprise. Une valeur trouvée est signalée à la session (clé et fichier, jamais la valeur, sa longueur ni un fragment) ; l'outil a déjà tourné, rien ne
+bloque. Jugées : les valeurs de 8 caractères et plus, dont la clé porte un nom de secret (`KEY`, `SECRET`, `TOKEN`, `PASS`, `PWD`…), un URL à
+identifiants, ou une chaîne d'au moins 20 caractères mêlant deux sortes de caractères. Non jugées : les valeurs courtes ou banales (`PORT=3000`), les valeurs
+sur plusieurs lignes, un commentaire libre qui n'est pas une affectation, une valeur réécrite par la commande. Recette : `oracles\hook-fichiers-env.test.mjs`.
+
 ## Limites du hook (non jugé, déclaré)
 
 - Un fichier lu par un script dont le texte n'est pas dans la commande (`node outil.mjs`, `python x.py`), une commande
@@ -88,7 +98,7 @@ rend le fichier tel qu'écrit (`${CLE}` reste `${CLE}`, un `env_file` reste son 
 
 ## Câblage
 
-Au pilot : `.claude\settings.json` (matcher `Read|Grep|Bash|PowerShell`). Chez un produit : `gabarits\settings-produit.json`
+Au pilot : `.claude\settings.json` (matcher `Read|Grep|Bash|PowerShell`, en PreToolUse puis, depuis TF-3127, en PostToolUse). Chez un produit : `gabarits\settings-produit.json`
 par le relais `forge\hooks\factory.mjs fichiers-env` (`gabarits\hooks-factory.mjs`), exigé par `gabarits\HERITAGE.json`
 1.44.0. Recettes : `oracles\hook-fichiers-env.test.mjs` (refus, exemptions, faux positifs, remède joué),
 `scripts\env-masque.test.mjs` (aucune valeur ne sort) et `gabarits\hooks-factory.test.mjs`, cas 17.

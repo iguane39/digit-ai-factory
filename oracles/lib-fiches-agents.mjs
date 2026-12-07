@@ -73,6 +73,7 @@ import { fileURLToPath } from "node:url";
 import { sessionCourante } from "./lib-session.mjs";
 import { racineDuProjet } from "./lib-racine-projet.mjs";
 import { arbrePrincipal } from "./lib-sessions.mjs";
+import { dedupliquerParReponse, jetonsDe } from "./lib-usage-transcription.mjs";
 import { releveFrictions } from "./lib-frictions.mjs";
 import { lireFin } from "./lib-suivi-agents.mjs";
 import { GENERIQUES, INTEGRES_FIXES } from "./hook-flotte.mjs";
@@ -207,20 +208,17 @@ export function dureeDesCourses(entrees) {
 
 /** Les mesures d'une transcription lue. `avecTotaux: false` (transcription bornée) : jetons, appels d'outils et frictions à null. */
 export function mesurer(entrees, { avecTotaux = true } = {}) {
-  const reponses = new Map();
   const outils = new Set();
   let sansId = 0;
-  (entrees || []).forEach((e, i) => {
-    if (!estReponse(e) || estErreurApi(e)) return;
-    reponses.set(e.message.id || `#${i}`, e);
-    for (const b of blocs(e)) if (b?.type === "tool_use") { if (b.id) outils.add(b.id); else sansId++; }
-  });
+  const lignesReponse = (entrees || []).filter((e) => estReponse(e) && !estErreurApi(e));
+  const reponses = dedupliquerParReponse(lignesReponse);   // TF-3128 : l'usage d'une réponse se compte une fois, sur sa dernière ligne (lib-usage-transcription.mjs)
+  for (const e of lignesReponse) for (const b of blocs(e)) if (b?.type === "tool_use") { if (b.id) outils.add(b.id); else sansId++; }
   const modeles = {}, efforts = {};
   let entree = 0, sortie = 0;
-  for (const r of reponses.values()) {
-    const u = r.message.usage || {};
-    entree += (Number(u.input_tokens) || 0) + (Number(u.cache_creation_input_tokens) || 0) + (Number(u.cache_read_input_tokens) || 0);
-    sortie += Number(u.output_tokens) || 0;
+  for (const r of reponses) {
+    const j = jetonsDe(r.message.usage);
+    entree += j.entree;
+    sortie += j.sortie;
     if (nonVide(r.message.model)) modeles[r.message.model] = (modeles[r.message.model] || 0) + 1;
     if (nonVide(r.effort)) efforts[r.effort] = (efforts[r.effort] || 0) + 1;
   }

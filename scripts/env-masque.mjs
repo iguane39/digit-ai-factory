@@ -9,6 +9,9 @@
  * Usage :
  *   node scripts\env-masque.mjs <fichier>           chaque valeur remplacée par ******** (vide : <vide>)
  *   node scripts\env-masque.mjs <fichier> --cles    la liste des seules clés, une par ligne
+ *   node scripts\env-masque.mjs <f1> <f2>...        plusieurs fichiers en un appel (TF-3122) : un en-tête « ## <chemin> » précède chaque rendu
+ *   node scripts\env-masque.mjs <f1> <f2>... --cle <NOM>   les seuls fichiers qui portent la clé NOM (clé active, exacte ou dernier segment d'un
+ *                                                   chemin pointé), un chemin par ligne, jamais une valeur ; aucun porteur : un mot sur la sortie d'erreur, exit 0
  *
  * Ce qui est rendu, ligne à ligne :
  *   · `CLE=valeur`, `export CLE=valeur` → `CLE=********` (ou `CLE=<vide>` si la valeur est vide : savoir qu'une
@@ -156,20 +159,53 @@ export function masquerXml(contenu, { cles = false } = {}) {
   return t.endsWith("\n") ? t : t + "\n";
 }
 
+/** Le rendu masqué d'un contenu selon son genre (env, json, xml, fiche) ; avec `cles`, la liste des seules clés. */
+export function rendre(chemin, contenu, { cles = false } = {}) {
+  const genre = genreDe(chemin);
+  return genre === "json" ? masquerJson(contenu, { cles }) : genre === "xml" ? masquerXml(contenu, { cles })
+    : genre === "fiche" ? masquerFiche(contenu, { cles }) : masquer(contenu, { cles });
+}
+
+/**
+ * Ce fichier porte-t-il la clé `nom` ? (TF-3122) Lu sur la liste des seules clés actives (celle de `--cles`), jamais sur une valeur : la clé est exacte, ou
+ * le dernier segment d'un chemin pointé (`Values.Cle` JSON, `element@attribut` XML, `[n]` ôté). Une clé commentée ne compte pas.
+ */
+export function porteLaCle(chemin, contenu, nom) {
+  const SEP = String.fromCharCode(10);
+  return rendre(chemin, contenu, { cles: true }).split(SEP).filter(Boolean)
+    .some((k) => k === nom || k.replace(/\[\d+\]/g, "").split(/[.@]/).pop() === nom);
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const args = process.argv.slice(2);
+  const USAGE = "usage : node scripts/env-masque.mjs <fichier>... [--cles]   (plusieurs fichiers : un en-tête « ## <chemin> » précède chacun)\n"
+    + "        node scripts/env-masque.mjs <fichier>... --cle <NOM>   (les seuls fichiers qui portent la clé NOM, un chemin par ligne, jamais une valeur)\n";
   const cles = args.includes("--cles");
-  const fichiers = args.filter((a) => !a.startsWith("--"));
-  if (fichiers.length !== 1 || args.some((a) => a.startsWith("--") && a !== "--cles")) {
-    process.stderr.write("usage : node scripts/env-masque.mjs <fichier> [--cles]\n");
+  let nomCle = null, iNom = -1;
+  const iCle = args.indexOf("--cle");
+  if (iCle >= 0) { nomCle = args[iCle + 1] ?? null; iNom = iCle + 1; }
+  const fichiers = args.filter((a, k) => !a.startsWith("--") && k !== iNom);
+  const inconnue = args.some((a) => a.startsWith("--") && a !== "--cles" && a !== "--cle");
+  if (!fichiers.length || inconnue || (iCle >= 0 && (!nomCle || nomCle.startsWith("--"))) || (iCle >= 0 && cles)) {
+    process.stderr.write(USAGE);
     process.exit(1);
   }
-  let contenu;
-  try { contenu = readFileSync(fichiers[0], "utf8"); } catch {
-    process.stderr.write(`env-masque : fichier illisible : ${fichiers[0]}\n`);
-    process.exit(1);
+  let code = 0;
+  const porteurs = [];
+  fichiers.forEach((chemin, k) => {
+    let contenu;
+    try { contenu = readFileSync(chemin, "utf8"); } catch {
+      process.stderr.write(`env-masque : fichier illisible : ${chemin}\n`);
+      code = 1;
+      return;
+    }
+    if (nomCle !== null) { if (porteLaCle(chemin, contenu, nomCle)) porteurs.push(chemin); return; }
+    if (fichiers.length > 1) process.stdout.write(`${k ? "\n" : ""}## ${chemin}\n`);
+    process.stdout.write(rendre(chemin, contenu, { cles }));
+  });
+  if (nomCle !== null) {
+    process.stdout.write(porteurs.map((p) => `${p}\n`).join(""));
+    if (!porteurs.length && code === 0) process.stderr.write(`env-masque : aucun des ${fichiers.length} fichier(s) ne porte la clé ${nomCle}\n`);
   }
-  const genre = genreDe(fichiers[0]);
-  process.stdout.write(genre === "json" ? masquerJson(contenu, { cles }) : genre === "xml" ? masquerXml(contenu, { cles })
-    : genre === "fiche" ? masquerFiche(contenu, { cles }) : masquer(contenu, { cles }));
+  process.exitCode = code;
 }

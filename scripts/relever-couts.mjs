@@ -39,6 +39,7 @@ import { join, dirname, basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { hostname, homedir } from "node:os";
 import { dossiersParDefaut } from "./relever-contexte-sessions.mjs";
+import { dedupliquerParReponse } from "../oracles/lib-usage-transcription.mjs";
 
 export const VERSION = "1.0.0";
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -75,7 +76,7 @@ export function estHumain(o) {
 
 /** Une transcription : horodatages des messages, messages humains, réponses dédoublonnées par `message.id`. */
 export function lireTranscription(chemin) {
-  const temps = [], humains = [], reponses = new Map();
+  const temps = [], humains = [], lignesUsage = [];
   for (const o of lignes(chemin)) {
     if (!o.timestamp || (o.type !== "user" && o.type !== "assistant")) continue;
     const t = Date.parse(o.timestamp);
@@ -83,10 +84,11 @@ export function lireTranscription(chemin) {
     temps.push(t);
     if (estHumain(o)) humains.push(t);
     const u = o.message?.usage;
-    if (o.type === "assistant" && u && o.message?.id) reponses.set(o.message.id, { t, u, modele: o.message.model || "inconnu" });
+    if (o.type === "assistant" && u && o.message?.id) lignesUsage.push({ id: o.message.id, t, u, modele: o.message.model || "inconnu" });
   }
   temps.sort((a, b) => a - b);
-  return { temps, humains: new Set(humains), reponses: [...reponses.values()] };
+  // TF-3128 : une réponse s'écrit sur plusieurs lignes qui répètent son usage ; la dernière ligne de chaque `message.id` seule compte (lib-usage-transcription.mjs).
+  return { temps, humains: new Set(humains), reponses: dedupliquerParReponse(lignesUsage, (l) => l.id).map(({ t, u, modele }) => ({ t, u, modele })) };
 }
 
 /** Jalons du journal de run : intervalles d'étape (R4), runs, interventions humaines. */

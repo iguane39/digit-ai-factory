@@ -93,8 +93,8 @@ try {
     const r = jouer(join(dossier, "absent.env"));
     if (r.code !== 1 || !/fichier illisible/.test(r.err) || r.out !== "") throw new Error(`exit ${r.code} ${r.err} ${r.out}`);
   });
-  check("rouge — sans fichier, ou avec deux fichiers, ou une option inconnue : refusé (exit 1) avec l'usage", () => {
-    for (const args of [[], [fichier, fichier], [fichier, "--tout"]]) {
+  check("rouge — sans fichier, ou une option inconnue : refusé (exit 1) avec l'usage (plusieurs fichiers sont admis depuis TF-3122)", () => {
+    for (const args of [[], [fichier, "--tout"]]) {
       const r = jouer(...args);
       if (r.code !== 1 || !/usage/.test(r.err) || r.out !== "") throw new Error(`${args.join(" ")} : exit ${r.code} ${r.err}`);
     }
@@ -176,6 +176,49 @@ try {
     writeFileSync(f, "| Identifiant | Cycle | Oracle | Clé |\n|---|---|---|---|\n| `u` | mensuel | principal | `FAUX-cle-0105` |\n", "utf8");
     const r = jouer(f);
     if (!r.out.includes("| `u` | mensuel | principal | ******** |") || r.out.includes("FAUX-cle-0105")) throw new Error(r.out);
+  });
+
+  // TF-3122 (07/12/2026) : plusieurs fichiers en un appel, et --cle <NOM> : les seuls fichiers qui portent la clé, jamais une valeur
+  const VALEUR_AUTRE = "valeur-autre-fictive-77";
+  const fAutre = join(dossier, "autre.env");
+  writeFileSync(fAutre, `AUTRE_CLE=${VALEUR_AUTRE}\nAPI_KEYS=${VALEUR_AUTRE}\n`, "utf8");
+  check("vert — TF-3122 plusieurs fichiers en un appel : un en-tête « ## <chemin> » puis le rendu masqué de chacun", () => {
+    const r = jouer(fichier, fAutre);
+    if (r.code !== 0 || !r.out.includes(`## ${fichier}\n`) || !r.out.includes(`## ${fAutre}\n`) || !r.out.includes("API_KEY=********") || !r.out.includes("AUTRE_CLE=********")) throw new Error(`exit ${r.code} : ${r.out} ${r.err}`);
+  });
+  check("vert — TF-3122 un seul fichier : sortie inchangée, sans en-tête", () => {
+    if (jouer(fichier).out.includes("## ")) throw new Error("en-tête sur un fichier seul");
+  });
+  check("vert — TF-3122 --cle API_KEY : les seuls fichiers qui portent la clé (clé exacte : « API_KEYS » d'un autre fichier ne compte pas)", () => {
+    const r = jouer(fichier, fAutre, fJson, "--cle", "API_KEY");
+    if (r.code !== 0 || r.out !== `${fichier}\n`) throw new Error(`exit ${r.code} : ${JSON.stringify(r.out)}`);
+  });
+  check("vert — TF-3122 --cle trouve la clé d'un JSON par son dernier segment et celle d'un XML par son attribut ; l'option se place avant les fichiers", () => {
+    const r = jouer("--cle", "CleChiffrement", fichier, fJson);
+    if (r.code !== 0 || r.out !== `${fJson}\n`) throw new Error(`JSON : exit ${r.code} : ${JSON.stringify(r.out)}`);
+    const x = jouer(fXml, fichier, "--cle", "value");
+    if (x.code !== 0 || x.out !== `${fXml}\n`) throw new Error(`XML : exit ${x.code} : ${JSON.stringify(x.out)}`);
+  });
+  check("rouge — TF-3122 une clé seulement commentée (DB_PASS) ne compte pas comme portée", () => {
+    const r = jouer(fichier, fAutre, "--cle", "DB_PASS");
+    if (r.code !== 0 || r.out !== "") throw new Error(`exit ${r.code} : ${JSON.stringify(r.out)}`);
+    if (!/aucun des 2 fichier\(s\) ne porte la clé DB_PASS/.test(r.err)) throw new Error(r.err);
+  });
+  check("rouge — TF-3122 aucune valeur ne sort de --cle ni de l'appel multiple, ni sur la sortie d'erreur", () => {
+    for (const args of [[fichier, fAutre, fJson, "--cle", "API_KEY"], [fichier, fAutre, fJson, "--cle", "AUTRE_CLE"], [fichier, fAutre, fJson], [fichier, fAutre, fJson, "--cles"], [fichier, "--cle", "ABSENTE"]]) {
+      const r = jouer(...args);
+      for (const v of [...VALEURS, VALEUR_AUTRE, ...SECRETS_CONFIG]) if ((r.out + r.err).includes(v)) throw new Error(`fuite de « ${v} » avec ${args.slice(-2).join(" ")}`);
+    }
+  });
+  check("rouge — TF-3122 un fichier illisible parmi d'autres : exit 1, les autres sont rendus, le message ne cite que le chemin", () => {
+    const r = jouer(fichier, join(dossier, "absent.env"), fAutre);
+    if (r.code !== 1 || !/fichier illisible/.test(r.err) || !r.out.includes("AUTRE_CLE=********") || !r.out.includes("API_KEY=********")) throw new Error(`exit ${r.code} ${r.err} ${r.out}`);
+  });
+  check("rouge — TF-3122 --cle sans nom, --cle avec --cles, ou --cle sans fichier : refusé (exit 1) avec l'usage", () => {
+    for (const args of [[fichier, "--cle"], [fichier, "--cle", "--cles"], [fichier, "--cle", "A", "--cles"], ["--cle", "A"]]) {
+      const r = jouer(...args);
+      if (r.code !== 1 || !/usage/.test(r.err) || r.out !== "") throw new Error(`${args.join(" ")} : exit ${r.code} ${r.err}`);
+    }
   });
 } finally { rmSync(dossier, { recursive: true, force: true }); }
 
