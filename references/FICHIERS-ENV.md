@@ -42,7 +42,9 @@ Source : `oracles\hook-fichiers-env.mjs` (exit 2, motif sur stderr). Il décide 
 
 `node scripts\env-masque.mjs <fichier>` rend chaque affectation avec la valeur remplacée par `********` (`<vide>` si
 la valeur est vide ; la longueur n'est jamais révélée) ; une clé mise en commentaire est masquée de même ; un
-commentaire libre devient `# …`. Avec `--cles`, il ne rend que la liste des clés actives. Le script lit le fichier
+commentaire libre devient `# …`. Avec `--cles`, il ne rend que la liste des clés actives. Il lit plusieurs fichiers en un
+appel (un en-tête `## <chemin>` précède chaque rendu), et `--cle <NOM>` ne rend que les chemins des fichiers qui portent la
+clé `NOM`, jamais une valeur (TF-3122). Le script lit le fichier
 lui-même : la session ne voit que le masqué. Chez un produit, le message de refus donne le chemin absolu du script du
 pilot, sans copie chez le produit.
 
