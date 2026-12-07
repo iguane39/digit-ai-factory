@@ -496,6 +496,14 @@ try {
     if (!/consigne_relecteur/.test(JSON.stringify(Object.keys(REGLES_REEL))) || !/D-26 \(a\)/.test(REGLES_REEL.consigne_relecteur.v2) || !/2026-10-18/.test(REGLES_REEL.consigne_relecteur.v2)) throw new Error("la date et la décision de la consigne v2 ne sont pas dites");
     if (!/mot pour mot/.test(REGLES_REEL.consigne_relecteur.v1)) throw new Error("la v1 n'est pas gardée");
   });
+  // TF-3141 (07/12/2026) : la clé consigne_relecteur.v2 s'arrêtait à « une quatrième règle » après l'ajout de TF-3134. Les ordinaux nommés doivent suivre le nombre des ajouts de CONSIGNE_V2.
+  check("vert et rouge — consigne_relecteur.v2 nomme la cinquième règle (TF-3134) comme CONSIGNE_V2 la porte ; la forme d'avant, qui s'arrête à la quatrième, est refusée (TF-3141)", () => {
+    const ditLesCinq = (v2) => /quatrième règle/.test(v2) && /cinquième règle[^.]*version corrigée/.test(v2) && /TF-3134/.test(v2);
+    if (!ditLesCinq(REGLES_REEL.consigne_relecteur.v2)) throw new Error("consigne_relecteur.v2 ne nomme pas la cinquième règle (TF-3134)");
+    const avant = REGLES_REEL.consigne_relecteur.v2.replace(/ Du 2026-12-07, TF-3134 :[^.]*\./, "");
+    if (avant === REGLES_REEL.consigne_relecteur.v2 || ditLesCinq(avant)) throw new Error("la forme d'avant TF-3141 (quatre règles) passe la même mesure");
+    if (!AJOUT_LIVRABLE_CORRIGE || !CONSIGNE_V2.includes(AJOUT_LIVRABLE_CORRIGE)) throw new Error("CONSIGNE_V2 ne porte plus le cinquième ajout");
+  });
   check("vert — les 3 dérives mesurées le 18/10 y sont : le composant de filtres du socle (page, TF-0765), la cascade du produit (étude et exigences, TF-1678), le contenu visible ajouté sans demande (tous, TF-1391)", () => {
     for (const [id, motRegle, motFait] of [["P1", /table-filters/, /TF-0765/], ["E2", /cascade de ce produit/, /TF-1678/], ["X1", /cascade/, /TF-1678/], ["T1", /contenu visible/, /TF-1391/]]) {
       const r = regle(id); if (!r) throw new Error(`règle ${id} absente`);
