@@ -198,6 +198,44 @@ veut(lettresDeReponse("oui, fais-le", 48).length === 0 && lettresDeReponse("il y
     "G27 : la déclaration se lit sur l'entrée du registre (reversible) comme sur celle du ledger (reversibles, par numéro)");
 }
 
+// ── H. TF-3126 (07/12/2026) : le journal hors run compte comme le ledger du run ─────────────────────
+// D-1 et D-2, répondues au hors-run (seq 11 et 12), ont été jugées ouvertes par RÉAFFICHAGE au préjugement.
+{
+  const produitHR = (ledger, horsRun) => {
+    const dossier = join(T, `produit-hr-${++k}`);
+    mkdirSync(join(dossier, "forge"), { recursive: true });
+    if (ledger) writeFileSync(join(dossier, "forge", "ledger.jsonl"), ledger.map((e) => JSON.stringify(e)).join("\n") + "\n", "utf8");
+    if (horsRun) writeFileSync(join(dossier, "forge", "hors-run.jsonl"), horsRun.map((e) => JSON.stringify(e)).join("\n") + "\n", "utf8");
+    return dossier;
+  };
+  const Q = (ts, d = "D-1") => ({ seq: 1, ts, type: "question_humain", decisions_posees: { [d]: "Garde-t-on la règle de nommage proposée ?" } });
+  const R = (ts, d = "D-1", seq = 11) => ({ seq, ts, type: "reponse_humain", decision: d, hors_run: true });
+  const ouv = (dossier) => decisionsSansReponse(dossier, { maintenant: MAINTENANT }).map((d) => d.n).join(",");
+  const rep = (dossier) => [...numerosRepondus(dossier)].join(",");
+  // Rouge avant la correction : la réponse écrite au hors-run, postérieure à la question du ledger, sort la décision.
+  const a = produitHR([Q("2026-11-09T01:00:00Z")], [R("2026-11-09T05:00:00Z")]);
+  veut(ouv(a) === "", `H1 rouge : une réponse du hors-run, postérieure à la question du ledger, ne sort pas D-1 de decisionsSansReponse (lu « ${ouv(a)} »)`);
+  veut(rep(a) === "1", `H2 rouge : numerosRepondus ne lit pas le hors-run — D-1 répondue y est jugée ouverte (lu « ${rep(a)} »)`);
+  // Vert : une réponse hors-run ANTÉRIEURE à la question (décision reposée ensuite) laisse D-1 ouverte.
+  const b = produitHR([Q("2026-11-09T06:00:00Z")], [R("2026-11-09T02:00:00Z")]);
+  veut(ouv(b) === "D-1" && rep(b) === "", `H3 vert : une réponse hors-run antérieure à la question n'est pas une réponse (ouv « ${ouv(b)} », rep « ${rep(b)} »)`);
+  // Vert : une question posée au hors-run puis répondue au hors-run, sans ledger du run (cas du 07/12 : aucun run ouvert).
+  const c = produitHR(null, [Q("2026-11-09T01:00:00Z", "D-2"), R("2026-11-09T05:00:00Z", "D-2", 12)]);
+  veut(ouv(c) === "" && rep(c) === "2", `H4 rouge : un dossier sans ledger du run mais avec hors-run n'est pas lu (ouv « ${ouv(c)} », rep « ${rep(c)} »)`);
+  // Vert : question au hors-run seule, sans réponse, reste rappelée ; l'autre décision n'est pas sortie par la réponse de D-2.
+  const d = produitHR([Q("2026-11-09T01:00:00Z", "D-1")], [Q("2026-11-09T02:00:00Z", "D-2"), R("2026-11-09T05:00:00Z", "D-2", 12)]);
+  veut(ouv(d) === "D-1" && rep(d) === "2", `H5 vert : la réponse hors-run de D-2 ne sort pas D-1 (ouv « ${ouv(d)} », rep « ${rep(d)} »)`);
+  // Vert : sans hors-run, le ledger seul se lit comme avant ; sans aucun des deux, rien.
+  const e = produitHR([Q("2026-11-09T01:00:00Z")], null);
+  veut(ouv(e) === "D-1" && rep(e) === "", `H6 vert : sans hors-run, la décision du ledger reste ouverte (ouv « ${ouv(e)} », rep « ${rep(e)} »)`);
+  const vide = join(T, `produit-hr-${++k}`);
+  mkdirSync(vide, { recursive: true });
+  veut(ouv(vide) === "" && rep(vide) === "", "H7 vert : un dossier sans ledger ni hors-run ne rend rien");
+  // Vert : une question reposée au ledger APRÈS une réponse hors-run n'est pas répondue (même règle de postériorité ; decisionsSansReponse ne juge, comme avant, que la première pose).
+  const f = produitHR([Q("2026-11-09T07:00:00Z")], [Q("2026-11-09T01:00:00Z"), R("2026-11-09T03:00:00Z")]);
+  veut(rep(f) === "", `H8 vert : D-1 reposée au ledger après sa réponse hors-run n'est pas répondue pour numerosRepondus (rep « ${rep(f)} »)`);
+}
+
 rmSync(T, { recursive: true, force: true });
 if (casse.length) { console.error(`lib-decisions : ${casse.length} défaut(s)\n - ${casse.join("\n - ")}`); process.exit(1); }
 console.log(`lib-decisions (S93, TF-2415, TF-2214) : ${n}/${n} PASS (cas rouges du pilot : D-N réservée sans réponse rappelée, la réponse consignée la sort, une seule entrée par décision, jamais le texte du message ; cas rouges : une décision retirée par un type decision_retiree, en champ simple ou en liste, et le rattachement « D-N remplacée par D-M » sortent la décision du rappel ; `
