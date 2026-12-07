@@ -54,8 +54,11 @@
  * Usage : node oracle-cascade-isto.mjs <CASCADE.json> [--exigences <EXIGENCES.json>]
  *                                      [--tests <dossier>] [--motif <regex>]
  *         node oracle-cascade-isto.mjs --self-test
+ * `--motif` : le motif des identifiants d'exigence cherchés dans les tests (M3). Par défaut il se lit sur les préfixes du référentiel donné par
+ * `--exigences` (EF-, ENF-, E-… : `motifDesExigences`, TF-3121) ; sans référentiel, les préfixes E, EF et ENF.
  */
-import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, existsSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -243,6 +246,18 @@ const NON_JUGE = [
   "la COUVERTURE par les tests : M3 lit l'identifiant dans le texte des tests — citée n'est pas testée",
 ];
 
+/**
+ * Le motif par défaut des identifiants d'exigence qu'on cherche dans les tests (TF-3121, 07/12/2026). Il se lit sur les PRÉFIXES du référentiel
+ * (`EF-12`, `EF-102`, `ENF-03`, `E-001` donnent EF, ENF et E, chiffres en nombre quelconque) : l'ancien défaut `\bE-\d{3}\b` ne voyait que `E-001`
+ * et comptait 64 exigences citées par des tests comme « sans test ». Sans référentiel lisible : les préfixes E, EF et ENF.
+ */
+export function motifDesExigences(ids = null) {
+  const prefixes = new Set();
+  for (const id of ids ?? []) { const m = /^([A-Za-z]+(?:-[A-Za-z]+)*)-\d+$/.exec(String(id)); if (m) prefixes.add(m[1]); }
+  if (!prefixes.size) for (const p of ["E", "EF", "ENF"]) prefixes.add(p);
+  return `\\b(?:${[...prefixes].sort((a, b) => b.length - a.length || a.localeCompare(b)).join("|")})-\\d+\\b`;
+}
+
 export function lireTestsCites(dossier, motif) {
   const re = new RegExp(motif, "g");
   const cites = new Set();
@@ -292,6 +307,13 @@ export function fixtureVerte() {
       { version: "1.1.0", date: "2026-10-03", niveau: "S", resume: "STR-2 fusionnée", decision: "D-4 (a)" },
     ],
   };
+}
+
+/** La fixture verte, ses exigences remplacées par `ids` (TF-3121). */
+function fixtureEF(ids) {
+  const c = fixtureVerte();
+  c.tactiques[0].exigences = [...ids];
+  return c;
 }
 
 function selfTest() {
@@ -353,6 +375,23 @@ function selfTest() {
   const rsc = juger(sc, { referentiel: ref });
   cas.push({ nom: "statut de justification commenté", attendu: "PASS + M2",
     ok: verdictDe(rsc.findings) === "PASS" && rsc.mesures.M2_justifications_reconstruites[0] === "TAC-1" });
+  // TF-3121 : le motif par défaut se lit sur les préfixes du référentiel. Rouge d'avant : le défaut `\bE-\d{3}\b` ne voit pas EF-xx ni ENF-xx, et toutes les exigences paraissent sans test.
+  {
+    const ids = ["EF-01", "EF-102", "ENF-03", "E-004"];
+    const motif = motifDesExigences(ids);
+    cas.push({ nom: "motif par défaut : les préfixes du référentiel (EF, ENF, E), chiffres en nombre quelconque", attendu: "motif ordonné", ok: motif === "\\b(?:ENF|EF|E)-\\d+\\b" });
+    cas.push({ nom: "motif par défaut sans référentiel : E, EF et ENF", attendu: "motif ordonné", ok: motifDesExigences() === motif && motifDesExigences([]) === motif });
+    const dossier = mkdtempSync(join(tmpdir(), "cascade-isto-"));
+    try {
+      writeFileSync(join(dossier, "test_exigences.py"), "# couvre EF-01, EF-102 et ENF-03 ; REF-9 et XEF-02 ne sont pas des exigences\n# E-004 aussi\n", "utf8");
+      const ancien = lireTestsCites(dossier, "\\bE-\\d{3}\\b");
+      const nouveau = lireTestsCites(dossier, motif);
+      cas.push({ nom: "cas rouge d'avant — l'ancien défaut E-\\d{3} ne cite que E-004 : EF-01, EF-102 et ENF-03 paraissent sans test", attendu: "3 faux M3",
+        ok: [...ancien].join() === "E-004" && juger(fixtureEF(ids), { referentiel: ids, testsCites: ancien }).mesures.M3_exigences_sans_test.length === 3 });
+      cas.push({ nom: "motif par défaut — les 4 exigences citées sont vues, REF-9 et XEF-02 ne sont pas prises pour des exigences, M3 est vide", attendu: "M3 vide",
+        ok: [...nouveau].sort().join() === "E-004,EF-01,EF-102,ENF-03" && juger(fixtureEF(ids), { referentiel: ids, testsCites: nouveau }).mesures.M3_exigences_sans_test.length === 0 });
+    } finally { rmSync(dossier, { recursive: true, force: true }); }
+  }
   for (const c of cas) console.log(`  [${c.ok ? "PASS" : "FAIL"}] ${c.nom} → ${c.attendu}`);
   const casse = cas.filter((c) => !c.ok);
   console.log(`\noracle-cascade-isto self-test : ${cas.length - casse.length}/${cas.length} PASS`);
@@ -374,7 +413,7 @@ if (LANCE_EN_DIRECT) {
   const fExig = opt("--exigences");
   const referentiel = fExig ? (JSON.parse(readFileSync(fExig, "utf8")).exigences ?? []).map((e) => e.id) : null;
   const dTests = opt("--tests");
-  const testsCites = dTests ? lireTestsCites(dTests, opt("--motif") ?? "\\bE-\\d{3}\\b") : null;
+  const testsCites = dTests ? lireTestsCites(dTests, opt("--motif") ?? motifDesExigences(referentiel)) : null;
   const { findings, mesures } = juger(cascade, { referentiel, testsCites });
   const verdict = verdictDe(findings);
   console.log(JSON.stringify({ oracle: "oracle-cascade-isto", version: VERSION, cible, verdict,

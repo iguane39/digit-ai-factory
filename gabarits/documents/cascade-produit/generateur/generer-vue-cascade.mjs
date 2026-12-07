@@ -32,7 +32,7 @@ import { dirname, join, relative } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { juger, lireTestsCites, fixtureVerte } from "../../../../oracles/oracle-cascade-isto.mjs";
+import { juger, lireTestsCites, fixtureVerte, motifDesExigences } from "../../../../oracles/oracle-cascade-isto.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 export const GABARIT = "gd-cascade-produit";
@@ -168,10 +168,11 @@ export function rendreVue(cascade, { jugement = null, sources = [], citees = nul
 }
 
 /** Lit la source et ses compagnons, juge, et rend `{ vue }` ; lève une erreur si la source est illisible. */
-export function generer(cheminCascade, { exigences = null, tests = null, motif = "\\bE-\\d{3}\\b", squelette = false, racine = null } = {}) {
+export function generer(cheminCascade, { exigences = null, tests = null, motif = null, squelette = false, racine = null } = {}) {
   const cascade = JSON.parse(readFileSync(cheminCascade, "utf8"));
   const referentiel = exigences ? (JSON.parse(readFileSync(exigences, "utf8")).exigences ?? []).map((e) => e.id) : null;
-  const citees = tests ? lireTestsCites(tests, motif) : null;
+  // TF-3121 : sans `--motif`, les préfixes du référentiel (EF-, ENF-, E-…), comme l'oracle ; l'ancien défaut `E-\d{3}` ne voyait que E-001.
+  const citees = tests ? lireTestsCites(tests, motif ?? motifDesExigences(referentiel)) : null;
   const rel = (p) => (racine ? relative(racine, p) : p).split("\\").join("/");
   const sources = [cheminCascade, exigences, tests].filter(Boolean).map(rel);
   const jugement = squelette ? null : (() => {
@@ -243,7 +244,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let vue;
   try {
     const sortieOpt = opt("--sortie");
-    ({ vue } = generer(cible, { exigences: opt("--exigences"), tests: opt("--tests"), motif: opt("--motif") ?? "\\bE-\\d{3}\\b",
+    ({ vue } = generer(cible, { exigences: opt("--exigences"), tests: opt("--tests"), motif: opt("--motif"),
       squelette: args.includes("--squelette"), racine: sortieOpt ? dirname(sortieOpt) : null }));
   } catch (e) { console.error(`source illisible : ${e.message}`); process.exit(2); }
   const sortie = opt("--sortie");
