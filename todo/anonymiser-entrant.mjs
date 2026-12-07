@@ -50,7 +50,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
-import { cheminsTables, pseudoDe, formesDe } from "../scripts/lib-confidentiel.mjs";
+import { cheminsTables, pseudoDe, formesDe, nomsCommerciauxDe } from "../scripts/lib-confidentiel.mjs";
 import { PRODUITS_DE_L_ECOSYSTEME, estNomPublicDeLEcosysteme } from "../scripts/lib-parc.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -534,7 +534,9 @@ export function anonymiser(texte, { code = false, noms = false, fichier = null }
   // TF-1456 : nom de client replié (minuscules, sans accent) → pseudonyme, pour les variantes de clé.
   const parNom = new Map();
   for (const [de, vers] of clients.table) { const k = plier(de).toLowerCase(); if (!parNom.has(k)) parNom.set(k, vers); }
-  for (const [nom, entree] of Object.entries(produits.produits || {}).sort(parLongueur)) {
+  // TF-3117 : les NOMS COMMERCIAUX du bloc `noms_commerciaux` (lib-confidentiel) suivent le même jeu de règles que les clés de
+  // produits, sous le pseudonyme du produit. Ils entrent dans `remplaces` comme elles : la recherche des formes restantes les voit.
+  for (const [nom, entree] of [...Object.entries(produits.produits || {}), ...nomsCommerciauxDe(produits)].sort(parLongueur)) {
     const pseudo = pseudoDe(entree);
     if (!pseudo) throw new Error(`entrée de produit sans pseudonyme lisible dans ${CHEMIN_PRODUITS()} — `
       + "l'ingestion s'arrête : anonymiser à moitié serait pire que ne pas anonymiser");
@@ -929,6 +931,35 @@ if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase().replaceAll("
     if (anonymiser("décision de Bertrand", { code: true }).refuses.length) casse.push("TF-3107 : sans l'option noms, la garde s'arme quand même (elle refuserait des commits légitimes)");
   }
 
+  // 3 undecies) TF-3117 (07/12/2026) — LE NOM COMMERCIAL D'UN PRODUIT, DANS LES DEUX SENS, SUR UNE TABLE JETABLE. Noms INVENTÉS.
+  //             Sens rouge : le nom commercial (bloc `noms_commerciaux`) est remplacé sous le pseudonyme de son produit, dans
+  //             ses graphies (espacée, tiretée, collée, minuscule) ET inscrit aux `remplaces`, d'où la recherche des formes
+  //             restantes le voit. Sens vert : un texte qui n'en porte pas ne bouge pas, un mot voisin n'est pas mordu, une
+  //             table SANS le bloc se comporte comme avant, et un bloc malformé (liste) est ignoré sans faire tomber le convoi.
+  {
+    const avantTable = process.env.FORGE_PRODUITS_PSEUDO;
+    const f2 = join(dir, "produits-commerciaux.json");
+    const ecrire = (bloc) => writeFileSync(f2, JSON.stringify({ produits: { "CalculatriceZorglubZAP": "Produit-01" }, ...bloc }), "utf8");
+    process.env.FORGE_PRODUITS_PSEUDO = f2;
+    try {
+      ecrire({ noms_commerciaux: { "Boulangerie Lumineuse": "Produit-01", "Maisonlune": "Produit-02" } });
+      const rc = anonymiser("Commandez chez Boulangerie Lumineuse, boulangerie-lumineuse.fr ou BoulangerieLumineuse ; Maisonlune livre aussi.");
+      if (/lumineuse|maisonlune/i.test(rc.texte)) casse.push("TF-3117 : un nom commercial traverse : " + rc.texte);
+      if ((rc.texte.match(/Produit-01/g) || []).length !== 3 || !rc.texte.includes("Produit-02 livre"))
+        casse.push("TF-3117 : le nom commercial n'est pas remplacé sous le pseudonyme de son produit : " + rc.texte);
+      if (!rc.remplaces.includes("Boulangerie Lumineuse") || !rc.remplaces.includes("Maisonlune"))
+        casse.push("TF-3117 : le nom commercial n'entre pas aux remplaces (la recherche des formes restantes ne le verrait pas) : " + JSON.stringify(rc.remplaces));
+      const rv = anonymiser("Une boulangerie ordinaire, une salle lumineuse et une maison lunaire ne sont pas ces noms.");
+      if (rv.remplaces.length || /Produit-0/.test(rv.texte)) casse.push("TF-3117 : un texte sans nom commercial est modifié : " + rv.texte);
+      ecrire({});
+      if (anonymiser("Boulangerie Lumineuse").texte !== "Boulangerie Lumineuse") casse.push("TF-3117 : sans le bloc, un nom est remplacé quand même");
+      ecrire({ noms_commerciaux: ["Boulangerie Lumineuse"] });
+      let tombe = false;
+      try { if (anonymiser("Boulangerie Lumineuse").texte !== "Boulangerie Lumineuse") casse.push("TF-3117 : un bloc malformé remplace quand même"); } catch { tombe = true; }
+      if (tombe) casse.push("TF-3117 : un bloc malformé fait tomber le convoi");
+    } finally { process.env.FORGE_PRODUITS_PSEUDO = avantTable; }
+  }
+
   // 4) référentiel ABSENT → refus, jamais un passage silencieux
   process.env.FORGE_NOMS_INTERDITS = join(dir, "absent.json");
   let refuse = false;
@@ -936,7 +967,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase().replaceAll("
   if (!refuse) casse.push("référentiel absent et le texte passe quand même — le convoi n'est pas arrêté");
 
   for (const m of casse) console.log("  [FAIL] " + m);
-  console.log(`\nSelf-test anonymiseur d'entrants : ${14 - casse.length}/14 cas, ${casse.length} FAIL`
+  console.log(`\nSelf-test anonymiseur d'entrants : ${15 - casse.length}/15 cas, ${casse.length} FAIL`
     + (casse.length ? "" : " — cas rouges : référentiel absent REFUSÉ sans laisser passer le texte, extension de la table hors banc REFUSÉE avec la variable à poser nommée"));
   process.exit(casse.length ? 1 : 0);
 }

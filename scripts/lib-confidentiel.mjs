@@ -42,6 +42,19 @@ export function cheminsTables(racine = racineParc()) {
 /** Le pseudonyme d'une entrée : la valeur elle-même, ou son champ `pseudo` ; sinon `null`. */
 export const pseudoDe = (v) => (typeof v === "string" ? v
   : (v && typeof v === "object" && typeof v.pseudo === "string" ? v.pseudo : null));
+// TF-3117 (07/12/2026, retour de Produit-82, lot 20261206l) — LES NOMS COMMERCIAUX D'UN PRODUIT. La table des produits
+// ne porte que le nom de DÉPÔT (la clé de `produits`) ; le nom sous lequel le produit se vend, lui, n'y figurait pas, et
+// il est parti 64 fois dans un dossier de lecture destiné à deux tiers sans qu'aucune garde le voie. Le canal confidentiel
+// porte donc un bloc racine NOMMÉ `noms_commerciaux`, à côté de `produits` : `{ "<nom commercial>": "Produit-NN" }`, le
+// pseudonyme étant celui du produit (une chaîne, ou une entrée objet `{ pseudo }` comme pour `produits`). Un nom
+// commercial se traite comme une clé de `produits` (littéral, variantes de graphie, forme collée, casse) : un seul
+// jeu de règles, pas un second. Le REMPLISSAGE du bloc est un geste de la session, au canal ; ce module ne l'écrit jamais.
+/** Les noms commerciaux d'une table de produits lue : `[[nom, entrée]]`, `[]` quand le bloc est absent ou malformé. */
+export const nomsCommerciauxDe = (table) => {
+  const b = table && typeof table === "object" ? table.noms_commerciaux : null;
+  if (!b || typeof b !== "object" || Array.isArray(b)) return [];
+  return Object.entries(b).filter(([nom]) => typeof nom === "string" && nom.trim());
+};
 /** Les graphies déclarées d'une entrée objet, ou `null` : la clé nue vaut alors seule. */
 export const formesDe = (v) => {
   if (!v || typeof v !== "object" || Array.isArray(v) || !Array.isArray(v.formes)) return null;
