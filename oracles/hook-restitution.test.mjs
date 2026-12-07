@@ -1861,6 +1861,23 @@ try {
       || fichierServi("D:\\mesures\\agent5-ag\\lanceur.js", { racine: PILOT, pages: ["<p>autre.js</p>"] }).servi !== false
       || fichierServi("D:\\mesures\\agent5-ag\\lanceur.js", { racine: "" }).servi !== true)
       echecs.push("59 duodevicies bis (TF-2598) : un .js hors du dépôt cible est servi seulement si une page du tour le nomme ; sans racine connue, la règle ne s'applique pas");
+    // TF-3144 (07/12/2026) : un fichier écrit hors de tout dépôt (aucun `.git` en remontant) n'est pas servi, même quand la racine du projet retombe sur le répertoire courant de l'agent.
+    // ROUGE avant : la fixture `src/i.js` d'un caractère, dans un dossier sans dépôt qui est aussi le répertoire courant, était servie et la remise refusée. VERTS : le même fichier
+    // sous un dossier qui porte un `.git` reste servi (aucun assouplissement) ; un chemin relatif ou un dossier absent du disque reste jugé comme avant. `estBrouillon` est écarté (le dossier de la recette est temporaire).
+    {
+      const horsDepot = mkdtempSync(join(base, "hors-depot-3144-")), dansDepot = mkdtempSync(join(base, "dans-depot-3144-"));
+      mkdirSync(join(horsDepot, "src"), { recursive: true }); mkdirSync(join(dansDepot, "src"), { recursive: true }); mkdirSync(join(dansDepot, ".git"), { recursive: true });
+      const pasBrouillon = () => false;
+      const fixture = join(horsDepot, "src", "i.js"), dedans = join(dansDepot, "src", "i.js");
+      const tour = (fichier, cwd) => [{ type: "assistant", timestamp: "2026-12-07T10:00:00Z", cwd, message: { content: [{ type: "tool_use", id: "t3144", name: "Write", input: { file_path: fichier, content: "x" } }] } }];
+      const hors = fichierServi(fixture, { racine: horsDepot, texte: "x", estBrouillon: pasBrouillon });
+      const dans = fichierServi(dedans, { racine: dansDepot, texte: "x", estBrouillon: pasBrouillon });
+      const remiseHors = controlerCritique({ critique: critiqueDuTour(tour(fixture, horsDepot), { racine: horsDepot, estBrouillon: pasBrouillon }) });
+      const remiseDans = controlerCritique({ critique: critiqueDuTour(tour(dedans, dansDepot), { racine: dansDepot, estBrouillon: pasBrouillon }) });
+      if (hors.servi !== false || !/hors de tout dépôt/.test(hors.motif || "") || dans.servi !== true || remiseHors.verdict === "FAIL" || remiseDans.verdict !== "FAIL"
+        || fichierServi("src/i.js", { racine: horsDepot, estBrouillon: pasBrouillon }).motif === hors.motif || fichierServi("C:/dev/produit-essai/absent/x.html", { racine: "C:/dev/produit-essai", estBrouillon: pasBrouillon }).servi !== true)
+        echecs.push(`59 duodevicies ter (TF-3144) : un .js sans dépôt n'est pas servi et sa remise passe (obtenu ${hors.servi} « ${hors.motif} », remise ${remiseHors.verdict}) ; le même sous un .git reste servi et refusé (obtenu ${dans.servi}, remise ${remiseDans.verdict}) ; un chemin relatif ou absent du disque est jugé comme avant`);
+    }
     // Les lectures unitaires : verdict, cibles, couverture.
     const lectures = [
       [verdictDeCritique(SORTIE_PASS), "PASS"], [verdictDeCritique(SORTIE_FAIL), "FAIL"], [verdictDeCritique(SORTIE_SKIP), "SKIP"],
@@ -2173,7 +2190,8 @@ try {
       const BROUILLON62 = join(tmpdir(), "page-62.html");
       const PAGE62 = "<html><body><p>x</p></body></html>";
       const brouillonReel = critiqueDuTour(ecriture62(PROJ62, BROUILLON62, PAGE62)).servis.length;
-      const brouillonLeve = critiqueDuTour(ecriture62(PROJ62, BROUILLON62, PAGE62), { estBrouillon: aucunBrouillon }).servis.length;
+      // TF-3144 (07/12/2026) : le dossier temporaire n'a pas de `.git` ; ce cas juge la seule règle du brouillon, la règle « hors de tout dépôt » (cas 59 duodevicies ter) est levée avec elle.
+      const brouillonLeve = critiqueDuTour(ecriture62(PROJ62, BROUILLON62, PAGE62), { estBrouillon: aucunBrouillon, horsDepot: aucunBrouillon }).servis.length;
       if (brouillonReel !== 0) echecs.push(`62 quinquies : un script de navigateur écrit dans le dossier temporaire, règle réelle → attendu 0 fichier servi (brouillon), obtenu ${brouillonReel}`);
       if (brouillonLeve !== 1) echecs.push(`62 quinquies bis : le même fichier, règle du brouillon levée par l'appelant → attendu 1 fichier servi, obtenu ${brouillonLeve}`);
       if (depuisSous !== 1) echecs.push(`62 : un script de navigateur écrit sous src/scripts/ par un tour dont le cwd est src/ → attendu 1 fichier servi (la critique est exigée), obtenu ${depuisSous} : le hook a lu le sous-dossier comme racine`);
