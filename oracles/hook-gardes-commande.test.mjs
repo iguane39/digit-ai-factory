@@ -148,6 +148,22 @@ const LANCEMENT_ROUGES = [
   ["Bash", "node x.mjs & disown", "disown"],
   ["Bash", "bash -c 'node x.mjs &'", "& sous bash -c"],
   ["PowerShell", "powershell -Command \"Start-Process node -ArgumentList x\"", "Start-Process sous powershell -Command"],
+  // 07/12/2026 (TF-3094, reste 1) : toute commande qui ouvre une console visible, au-delà de la liste des programmes console
+  ["PowerShell", "Start-Process docker -ArgumentList 'compose up'", "Start-Process docker (programme console hors de la première liste)"],
+  ["PowerShell", "Start-Process dotnet -ArgumentList 'run'", "Start-Process dotnet"],
+  ["PowerShell", "Start-Process cargo -ArgumentList build -WindowStyle Normal -Wait", "Start-Process cargo -Wait en fenêtre normale"],
+  ["PowerShell", "Start-Process wt -ArgumentList 'x'", "Start-Process wt (Windows Terminal : une console visible par construction)"],
+  ["PowerShell", "Start-Process .\\recette.bat", "Start-Process d'un script .bat"],
+  ["PowerShell", "Start-Process -FilePath 'C:\\x\\recette.cmd' -ArgumentList a", "Start-Process d'un script .cmd"],
+  ["PowerShell", "Start-Process .\\banc.ps1", "Start-Process d'un script .ps1"],
+  ["PowerShell", "Start-Process self_test.py", "Start-Process d'un script .py"],
+  ["Bash", "cmd /c start recette.bat", "start de cmd d'un script .bat"],
+  ["Bash", "cmd /c start docker compose up", "start de cmd d'un programme console hors de la première liste"],
+  ["PowerShell", "[System.Diagnostics.Process]::Start('node','x.mjs')", "Process.Start de .NET (aucun masque, aucune borne)"],
+  ["PowerShell", "$i = New-Object System.Diagnostics.ProcessStartInfo; $i.FileName = 'node'", "ProcessStartInfo de .NET"],
+  ["PowerShell", "Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine='node x.mjs'}", "Win32_Process Create par CIM"],
+  ["PowerShell", "Invoke-WmiMethod -Class Win32_Process -Name Create -ArgumentList 'node x.mjs'", "Win32_Process Create par WMI"],
+  ["Bash", "wmic process call create 'node x.mjs'", "wmic process call create"],
 ];
 for (const [outil, commande, nom] of LANCEMENT_ROUGES) {
   check(`rouge (TF-3094) — ${nom} : refusé`, () => {
@@ -171,6 +187,18 @@ const LANCEMENT_VERTS = [
   ["Bash", "grep -rn nohup scripts/ | head", "le mot nohup en argument"],
   ["Bash", `node ${SCRIPT_PROCESSUS} lancer --fichier-pid p.json --sortie s.txt -- python self_test.py`, "le remède : processus-par-pid lancer"],
   ["Bash", "git commit -F - <<'EOF'\nFond : nohup x &\nEOF", "un message de commit qui cite nohup et &"],
+  // 07/12/2026 (TF-3094, reste 1) : les cas que l'élargissement laisse passer
+  ["PowerShell", "Start-Process docker -ArgumentList 'compose up' -Wait -WindowStyle Hidden", "Start-Process docker masqué et borné par -Wait"],
+  ["PowerShell", "Start-Process .\\recette.bat -Wait -NoNewWindow", "Start-Process d'un script -Wait -NoNewWindow"],
+  ["PowerShell", "Start-Process rapport.html", "Start-Process d'une page"],
+  ["PowerShell", "Start-Process 'C:\\x\\note.docx'", "Start-Process d'un document Word"],
+  ["PowerShell", "Start-Process notepad", "Start-Process d'une application à fenêtre"],
+  ["PowerShell", "[System.Diagnostics.Process]::Start('https://example.invalid/page')", "Process.Start d'une adresse"],
+  ["PowerShell", "Get-CimInstance Win32_Process | Select-Object ProcessId", "Win32_Process en lecture"],
+  ["PowerShell", "Get-CimInstance -ClassName Win32_Process -Filter \"Name='node.exe'\"", "Win32_Process en lecture, filtre cité"],
+  ["Bash", "wmic process get name,processid", "wmic process en lecture"],
+  ["Bash", "git commit -m \"garde : Win32_Process Create et ProcessStartInfo refusés\"", "un message de commit entre guillemets qui cite ces API"],
+  ["Bash", "cmd /c start /b /wait recette.bat", "start /b /wait d'un script"],
 ];
 for (const [outil, commande, nom] of LANCEMENT_VERTS) {
   check(`vert (TF-3094) — ${nom} : passe`, () => {
