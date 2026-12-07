@@ -27,6 +27,10 @@
  * - EMBALLEMENT : les mêmes recettes tournaient encore 30 minutes après la fin de l'agent qui les avait lancées. Le relais coupe la commande et ses
  *   descendants passé `--duree-max-min` (défaut FORGE_TACHE_DUREE_MAX_MIN, sinon 90), s'inscrit au registre des tâches du poste (FORGE_TACHES_DIR, sinon
  *   %LOCALAPPDATA%\digit-ai\taches), et `lancer` refuse une tâche de plus que FORGE_TACHES_MAX (défaut 8) tâches vivantes.
+ * LE MASQUE PYTHON (07/12/2026, TF-3094 reste 2). `lancer` met `scripts\poste\masque-python` en tête de PYTHONPATH de la commande (sous Windows) : le `sitecustomize.py` de ce
+ *   dossier charge `scripts\poste\sans-fenetre-python.py`, qui pose CREATE_NO_WINDOW sur les programmes console que le Python de la commande, ou ceux de ses descendants qui héritent de l'environnement,
+ *   lancent par subprocess. Rien n'est écrit dans l'installation de Python ni dans le dossier utilisateur. `FORGE_SANS_FENETRE_PYTHON=0` le retire ; un sitecustomize déjà présent sur le
+ *   PYTHONPATH est chargé à son tour. Non couvert : `python -I`, `-S`, un Python qui vide son environnement.
  * Le relais écrit à la fin, au fichier de PID, `fin`, `code_sortie` (null si la commande n'a pas démarré) et `arret: "duree_max"` quand il a coupé.
  * Le script ne vise JAMAIS un processus par son nom ni par sa ligne de commande : seulement un PID donné ou lu dans le fichier noté au lancement.
  * NON JUGÉ : la réutilisation d'un PID par un autre processus entre le lancement et l'arrêt (le fichier note la date de début ; un PID réutilisé se voit à une date de
@@ -35,11 +39,24 @@
 import { spawn, spawnSync } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const attendre = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 const SCRIPT = fileURLToPath(import.meta.url);
+/** Le dossier dont le `sitecustomize.py` pose CREATE_NO_WINDOW sur les enfants console d'un Python (TF-3094, reste 2) : mis en tête de PYTHONPATH de la commande lancée. */
+export const MASQUE_PYTHON = join(dirname(SCRIPT), "poste", "masque-python");
+/**
+ * L'environnement de la commande lancée. Sous Windows, PYTHONPATH reçoit le masque Python en tête (le PYTHONPATH d'origine suit) : le Python de la commande et ceux de ses descendants
+ * ne font plus ouvrir de fenêtre à leurs enfants console, sans rien écrire dans l'installation de Python. `FORGE_SANS_FENETRE_PYTHON=0` le retire. Une copie : `env` n'est jamais modifié.
+ */
+export function envDuLancement(env = process.env, plateforme = process.platform) {
+  const sortie = { ...env };
+  if (plateforme !== "win32" || String(env.FORGE_SANS_FENETRE_PYTHON ?? "") === "0") return sortie;
+  const deja = String(env.PYTHONPATH ?? "").split(delimiter).filter(Boolean);
+  if (!deja.some((d) => resolve(d).toLowerCase() === MASQUE_PYTHON.toLowerCase())) sortie.PYTHONPATH = [MASQUE_PYTHON, ...deja].join(delimiter);
+  return sortie;
+}
 const nombrePositif = (v) => /^\d+(\.\d+)?$/.test(String(v ?? "")) && Number(v) > 0;
 const entierPositif = (v, defaut) => (nombrePositif(v) ? Number(v) : defaut);
 /** Le registre des tâches du poste : un fichier <pid du relais>.json par tâche vivante. */
@@ -225,7 +242,7 @@ export function principal(argv, sortie = (t) => process.stdout.write(t + "\n"), 
     const fichierPid = resolve(argv[f + 1]);
     // Le relais, détaché, survit à ce script ; la commande, lancée par lui avec windowsHide, a une console masquée que ses descendants héritent.
     const enfant = spawn(process.execPath, [SCRIPT, "relais", "--fichier-pid", fichierPid, "--duree-max-min", String(dureeMin), "--", cmd, ...args],
-      { detached: true, stdio: fd === null ? "ignore" : ["ignore", fd, fd], windowsHide: true, cwd: c >= 0 ? resolve(argv[c + 1]) : process.cwd() });
+      { detached: true, stdio: fd === null ? "ignore" : ["ignore", fd, fd], windowsHide: true, cwd: c >= 0 ? resolve(argv[c + 1]) : process.cwd(), env: envDuLancement() });
     if (fd !== null) closeSync(fd);
     if (!enfant.pid) return usage(`le relais de la commande « ${cmd} » n'a pas démarré`);
     const table = listerProcessus();

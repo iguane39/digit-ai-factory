@@ -213,11 +213,21 @@ export function fautesArretParMotif(commande, profondeur = 0) {
 // `-WindowStyle Hidden` (fenêtre visible) ; `start` de cmd d'un programme console sans `/b` et `/wait` ; sous Bash, une commande mise en fond par `&` sans `wait` dans la même
 // commande, `nohup`, `setsid`, `disown`. Il LAISSE PASSER : `Start-Process` d'une application à fenêtre (Docker Desktop, Word, un navigateur, une adresse), `Start-Process -Wait
 // -NoNewWindow`, `start /b /wait`, `a & b & wait` (parallélisme borné par la commande), `&&`, `2>&1`, `&>`, l'opérateur d'appel `&` de PowerShell.
+// 07/12/2026 (TF-3094, reste 1, « toute commande qui ouvre une console visible ») : la liste des programmes console s'étend (terminal `wt`, docker, dotnet, ssh, make, cargo, go…), un script
+// lancé par son extension (`.bat`, `.cmd`, `.ps1`, `.sh`, `.py`, `.js`, `.mjs`, `.cjs`) vaut un programme console, et la création de processus par l'API est refusée hors guillemets :
+// `[Diagnostics.Process]::Start` (sauf une adresse), `ProcessStartInfo`, `Win32_Process` avec `Create` (CIM, WMI), `wmic process call create`. Rejoué le 07/12/2026 sur 44 701 commandes
+// distinctes de 7 jours (777 transcriptions) : 0 refus de plus que le garde d'avant (202 des deux côtés).
 // NON JUGÉ (déclaré) : un lancement écrit dans un script dont le texte n'est pas dans la commande, ou entre guillemets (`bash -c "x &"`) ; `Start-Job` (son processus meurt avec
 // l'appel d'outil) ; un programme console absent de la liste ci-dessous.
 const PROGRAMMES_CONSOLE = new Set(["node", "nodejs", "python", "python3", "py", "bash", "sh", "cmd", "powershell", "pwsh", "git", "npm", "npx", "pnpm", "yarn", "uv", "uvx",
-  "claude", "pytest", "deno", "bun", "gh", "az", "wsl", "conhost", "ping", "curl", "wrangler", "codex", "gemini"]);
+  "claude", "pytest", "deno", "bun", "gh", "az", "wsl", "conhost", "ping", "curl", "wrangler", "codex", "gemini",
+  // 07/12/2026 (TF-3094, reste 1) : « toute commande qui ouvre une console visible » — les autres programmes console courants du parc, et le terminal lui-même
+  "wt", "docker", "dotnet", "ssh", "scp", "make", "cargo", "rustc", "go", "java", "ruby", "perl", "php", "tsc", "tsx", "ts-node", "vite", "terraform", "kubectl", "railway", "vercel",
+  "supabase", "gcloud", "aws", "psql", "ruff", "mypy", "pip", "pip3", "poetry", "cscript"]);
+/** Un script lancé par son extension ouvre l'interpréteur associé, donc une console (`Start-Process recette.bat`, `start self_test.py`). */
+const EST_SCRIPT = /\.(?:bat|cmd|ps1|sh|py|js|mjs|cjs)$/i;
 const sansQuotes = (m) => String(m ?? "").replace(/^["']|["']$/g, "");
+const estConsole = (cible) => PROGRAMMES_CONSOLE.has(base(sansQuotes(cible))) || EST_SCRIPT.test(sansQuotes(cible));
 
 /** Les fautes de lancement hors de l'outil commun dans une commande ; `outil` vaut "Bash" ou "PowerShell". */
 export function fautesLancementHorsOutil(commande, outil = "Bash", profondeur = 0) {
@@ -254,7 +264,7 @@ export function fautesLancementHorsOutil(commande, outil = "Bash", profondeur = 
     if (facon === "cmd") {
       const libres = args.filter((a) => !a.startsWith("/"));
       const cible = libres.find((a) => a !== "");   // le titre `""` de start est vide
-      if (!PROGRAMMES_CONSOLE.has(base(sansQuotes(cible)))) continue;
+      if (!estConsole(cible)) continue;
       if (!(bas.includes("/b") && bas.includes("/wait"))) fautes.push(`\`start ${base(sansQuotes(cible))}\` sans \`/b\` et \`/wait\` : une fenêtre visible ou une tâche de fond`);
     }
   }
@@ -270,11 +280,18 @@ export function fautesLancementHorsOutil(commande, outil = "Bash", profondeur = 
       for (let i = 0; i < mots.length; i++) { if (/^-/.test(mots[i])) { if (!/^-(?:wait|nonewwindow|passthru|usenewenvironment)$/i.test(mots[i])) i++; continue; } cible = mots[i]; break; }
     }
     const nom = base(sansQuotes(cible));
-    if (!PROGRAMMES_CONSOLE.has(nom)) continue;
+    if (!estConsole(cible)) continue;
     const masque = /-nonewwindow\b/.test(drapeaux) || /-windowstyle\s+hidden\b/.test(sansGuillemets(instruction.replace(/["']hidden["']/gi, "hidden")).toLowerCase());
     if (!/-wait\b/.test(drapeaux)) fautes.push(`\`Start-Process ${nom}\` sans \`-Wait\` : une tâche de fond hors de l'outil commun`);
     else if (!masque) fautes.push(`\`Start-Process ${nom}\` sans \`-NoNewWindow\` ni \`-WindowStyle Hidden\` : une fenêtre visible`);
   }
+  // Création de processus par l'API (07/12/2026, TF-3094 reste 1) : ni masque de console ni borne de durée, comme `Start-Process` sans drapeau. Jugée hors guillemets : un message de commit
+  // qui cite ces noms n'est pas un lancement ; `Process.Start` d'une adresse (ouvre le navigateur) et la lecture de `Win32_Process` passent.
+  const hors = sansGuillemets(texte);
+  if (/\[(?:system\.)?diagnostics\.process\]\s*::\s*start\b/i.test(hors) && !/https?:/i.test(texte)) fautes.push("`[Diagnostics.Process]::Start` : un processus créé sans masque de console ni borne de durée");
+  if (/\bProcessStartInfo\b/i.test(hors)) fautes.push("`ProcessStartInfo` : un processus créé sans masque de console ni borne de durée");
+  if (/\bWin32_Process\b/i.test(hors) && /\bCreate\b/i.test(hors)) fautes.push("`Win32_Process` `Create` (CIM ou WMI) : un processus créé hors de l'outil commun, sans masque ni borne");
+  if (/\bwmic\b[^\n]*\bprocess\b[^\n]*\bcall\b[^\n]*\bcreate\b/i.test(hors)) fautes.push("`wmic process call create` : un processus créé hors de l'outil commun, sans masque ni borne");
   return [...new Set(fautes)];
 }
 
