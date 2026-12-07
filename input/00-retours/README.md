@@ -118,6 +118,8 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `digit-ai-marketing - RETOURS - 20261207a.tf.jsonl` | fichier | 3,1 Ko | 3 ligne(s) JSONL |
 | `digit-ai-marketing - RETOURS - 20261207b.md` | fichier | 3,1 Ko | Retours forges — digit-ai-marketing — 20261207b |
 | `digit-ai-marketing - RETOURS - 20261207b.tf.jsonl` | fichier | 1020 o | 1 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261207c.md` | fichier | 3,4 Ko | Retours forges — digit-ai-marketing — 20261207c |
+| `digit-ai-marketing - RETOURS - 20261207c.tf.jsonl` | fichier | 1,1 Ko | 1 ligne(s) JSONL |
 | `factory-digit-ai-fr - RETOURS - 20261114a.md` | fichier | 2,9 Ko | Retours forges — factory-digit-ai-fr — 20261114a |
 | `factory-digit-ai-fr - RETOURS - 20261114a.tf.jsonl` | fichier | 1,5 Ko | 1 ligne(s) JSONL |
 | `factory-digit-ai-fr - RETOURS - 20261114b.md` | fichier | 3,4 Ko | Retours forges — factory-digit-ai-fr — 20261114b |
@@ -380,6 +382,8 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-12 - RETOURS - 20261206a.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
 | `Produit-12 - RETOURS - 20261206b.md` | fichier | 3,7 Ko | Retours forges — Produit-12 — 20261206b |
 | `Produit-12 - RETOURS - 20261206b.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `Produit-12 - RETOURS - 20261207a.md` | fichier | 5,0 Ko | Retours forges — Produit-12 — 20261207a |
+| `Produit-12 - RETOURS - 20261207a.tf.jsonl` | fichier | 1,0 Ko | 1 ligne(s) JSONL |
 | `Produit-61 - RETOURS - 20261123a.md` | fichier | 4,6 Ko | Retours forges — Produit-61 — 20261123a |
 | `Produit-61 - RETOURS - 20261123a.tf.jsonl` | fichier | 1,2 Ko | 1 ligne(s) JSONL |
 | `Produit-64 - RETOURS - 20261020a.md` | fichier | 5,9 Ko | Lot de retours — Produit-64 → digit-ai-factory (garde R-62, `oracles/hook-identite-sortant |
@@ -424,6 +428,10 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-68 - RETOURS - 20261207b.tf.jsonl` | fichier | 1,5 Ko | 1 ligne(s) JSONL |
 | `Produit-68 - RETOURS - 20261207c.md` | fichier | 5,6 Ko | Retours forges — Produit-68 — 20261207c |
 | `Produit-68 - RETOURS - 20261207c.tf.jsonl` | fichier | 3,1 Ko | 3 ligne(s) JSONL |
+| `Produit-68 - RETOURS - 20261207d.md` | fichier | 1,6 Ko | Retours forges — Produit-68 — 20261207d |
+| `Produit-68 - RETOURS - 20261207d.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `Produit-68 - RETOURS - 20261207e.md` | fichier | 1,6 Ko | Retours forges — Produit-68 — 20261207e |
+| `Produit-68 - RETOURS - 20261207e.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
 | `Produit-73 - RETOURS - 20261019a.md` | fichier | 5,6 Ko | Retours forges — Produit-73 — 20261019a |
 | `Produit-73 - RETOURS - 20261019a.tf.jsonl` | fichier | 2,4 Ko | 2 ligne(s) JSONL |
 | `Produit-73 - RETOURS - 20261026a.md` | fichier | 8,2 Ko | Retours forges — Produit-73 — 20261026a |
@@ -748,6 +756,8 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-82 - RETOURS - 20261207a.tf.jsonl` | fichier | 888 o | 1 ligne(s) JSONL |
 | `Produit-82 - RETOURS - 20261207b.md` | fichier | 3,1 Ko | Retours forges — Produit-82 — 20261207b |
 | `Produit-82 - RETOURS - 20261207b.tf.jsonl` | fichier | 1,3 Ko | 1 ligne(s) JSONL |
+| `Produit-82 - RETOURS - 20261207c.md` | fichier | 2,8 Ko | Retours forges — Produit-82 — 20261207c |
+| `Produit-82 - RETOURS - 20261207c.tf.jsonl` | fichier | 1,0 Ko | 1 ligne(s) JSONL |
 | `Produit-84 - RETOURS - 20261016a - PJ - oracle-format-a4.py` | fichier | 2,4 Ko | PY |
 | `Produit-84 - RETOURS - 20261016a.md` | fichier | 6,3 Ko | Retours forges — Produit-84 — 20261016a |
 | `Produit-84 - RETOURS - 20261016a.tf.jsonl` | fichier | 2,3 Ko | 2 ligne(s) JSONL |
@@ -999,4 +1009,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-91 - RETOURS - 20261207c.md` | fichier | 5,4 Ko | Retours forges — Produit-91 — 20261207c |
 | `Produit-91 - RETOURS - 20261207c.tf.jsonl` | fichier | 2,6 Ko | 3 ligne(s) JSONL |
 
-_980 fichier(s), 2 sous-dossier(s)_
+_990 fichier(s), 2 sous-dossier(s)_
