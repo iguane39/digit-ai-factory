@@ -54,7 +54,8 @@
  *         campagne (worktree git lié), où elles ne s'inscrivent pas seules (TF-2480).
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { appendFileSync, readdirSync, readFileSync, writeSync } from "node:fs";
+import { Worker } from "node:worker_threads";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -126,6 +127,48 @@ const oracles = readdirSync(ICI)
   .filter((f, i, t) => t.indexOf(f) === i).sort();
 const resultats = [];
 
+// ── L'AVANCEMENT DE LA RECETTE (TF-3140, 07/12/2026) ─────────────────────────────────────────────────────────────────────────────
+// Le fait : le 07/12/2026, un lancement de la recette entière n'a rien écrit pendant 3 h, et 4 autres sont morts sans sortie : le harnais jouait chaque recette
+// par `spawnSync` et n'imprimait son verdict qu'à la fin, donc un lancement muet ne se distinguait ni d'un blocage ni d'une mort. Désormais, sur la SORTIE D'ERREUR
+// (la sortie standard garde sa forme) : une ligne `[AVANCEMENT hh:mm:ss]` à la fin de chaque recette jouée (rang, nom, verdict, durée), et un `[BATTEMENT]` toutes les
+// FORGE_RECETTE_BATTEMENT_S secondes (60 par défaut) qui nomme la recette en cours et son âge, écrit par un fil d'exécution à part (le fil principal est bloqué dans `spawnSync`).
+// `FORGE_RECETTE_AVANCEMENT=<fichier>` ajoute les mêmes événements en JSONL. Limite dite : le verdict de la recette entière reste celui de la fin.
+const heure = () => new Date().toTimeString().slice(0, 8);
+const secondes = (ms) => (ms / 1000).toFixed(1).replace(".", ",");
+const FICHIER_AVANCEMENT = process.env.FORGE_RECETTE_AVANCEMENT || null;
+const BATTEMENT_S = Number(process.env.FORGE_RECETTE_BATTEMENT_S) > 0 ? Number(process.env.FORGE_RECETTE_BATTEMENT_S) : 60;
+const emettre = (ligne, objet) => {
+  try { writeSync(2, ligne + "\n"); } catch { /* sortie d'erreur fermée : le fichier, s'il est demandé, garde l'événement */ }
+  if (FICHIER_AVANCEMENT) { try { appendFileSync(FICHIER_AVANCEMENT, JSON.stringify({ ts: new Date().toISOString(), ...objet }) + "\n"); } catch { /* fichier inaccessible : la sortie d'erreur l'a dit */ } }
+};
+const battement = new Worker(`
+  const { parentPort, workerData } = require("node:worker_threads");
+  const { writeSync, appendFileSync } = require("node:fs");
+  const debut = Date.now();
+  let etat = { nom: null, depuis: 0, faites: 0 };
+  parentPort.on("message", (m) => { etat = m; });
+  setInterval(() => {
+    const hms = new Date().toTimeString().slice(0, 8);
+    const age = etat.nom ? ((Date.now() - etat.depuis) / 1000).toFixed(1).replace(".", ",") : null;
+    const ligne = "  [BATTEMENT " + hms + "] +" + Math.round((Date.now() - debut) / 1000) + " s depuis le début · " + etat.faites + " recette(s) jouée(s) · " + (etat.nom ? "en cours : " + etat.nom + " depuis " + age + " s" : "entre deux recettes");
+    try { writeSync(2, ligne + "\\n"); } catch (e) { /* sortie d'erreur fermée */ }
+    if (workerData.fichier) { try { appendFileSync(workerData.fichier, JSON.stringify({ ts: new Date().toISOString(), evenement: "battement", faites: etat.faites, en_cours: etat.nom, age_s: age === null ? null : Number(age.replace(",", ".")) }) + "\\n"); } catch (e) { /* fichier inaccessible */ } }
+  }, workerData.periode * 1000);
+`, { eval: true, workerData: { periode: BATTEMENT_S, fichier: FICHIER_AVANCEMENT } });
+battement.unref();
+let recettesJouees = 0;
+/** Joue une recette (`jouer` rend un résultat de spawnSync) en écrivant son début au fil du battement et sa fin, avec verdict et durée, à l'avancement. */
+const suivre = (nom, jouer, verdict = (r) => (r.status === 0 ? "OK" : "ECHEC")) => {
+  const t0 = Date.now();
+  battement.postMessage({ nom, depuis: t0, faites: recettesJouees });
+  const r = jouer();
+  recettesJouees++;
+  const v = verdict(r), duree = Date.now() - t0;
+  battement.postMessage({ nom: null, depuis: 0, faites: recettesJouees });
+  emettre(`  [AVANCEMENT ${heure()}] ${recettesJouees} ${nom} : ${v} en ${secondes(duree)} s`, { evenement: "recette", rang: recettesJouees, nom, verdict: v, duree_s: Number((duree / 1000).toFixed(1)) });
+  return r;
+};
+
 for (const nom of oracles) {
   const source = readFileSync(join(ICI, nom), "utf8");
   const interne = source.includes('"--self-test"');
@@ -140,7 +183,7 @@ for (const nom of oracles) {
   const [cmd, args] = interne
     ? [join(ICI, nom), ["--self-test"]]
     : [join(ICI, dedie), []];
-  const r = garde.jouer(nom, () => spawnSync(process.execPath, [cmd, ...args], { encoding: "utf8" }));
+  const r = garde.jouer(nom, () => suivre(nom, () => spawnSync(process.execPath, [cmd, ...args], { encoding: "utf8" })));
   const lignes = (r.stdout || "").split("\n").filter((l) => l.trim());
   // `detail` est tronqué pour l'affichage ; `resume` garde la ligne ENTIÈRE. Lire un compte de
   // cas dans une chaîne coupée à 72 caractères reviendrait à mesurer la mise en page.
@@ -251,8 +294,8 @@ for (const zone of zonesTests) {
     // Windows, python imprime en cp1252 quand sa sortie est redirigée : « [NON JOUÉ] » devenait « JOU\ufffd »,
     // la déclaration de TF-1434 n'était plus lue, et le cliquet comptait « 8 → 4 cas perdus » au lieu de
     // « 4 joués + 4 non joués » (simulation du circuit hébergé sur un clone sans socle, 12/10/2026).
-    const r = garde.jouer(`${zone}/${nom}`, () => spawnSync(estPython ? PYTHON : process.execPath, [join(RACINE, zone, nom), ...args],
-      { encoding: "utf8", env: estPython ? { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" } : process.env }));
+    const r = garde.jouer(`${zone}/${nom}`, () => suivre(`${zone}/${nom}`, () => spawnSync(estPython ? PYTHON : process.execPath, [join(RACINE, zone, nom), ...args],
+      { encoding: "utf8", env: estPython ? { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" } : process.env })));
     const lignes = (r.stdout || "").trim().split("\n").filter((l) => l.trim());
     const resume = lignes[lignes.length - 1] || r.stderr?.split("\n")[0] || "aucune sortie";
     resultats.push({
@@ -465,7 +508,7 @@ for (const { nom, remede, args: argsParc } of ETAT_DU_PARC) {
   // existe pour eteindre. Un chemin relatif se resout depuis la racine du pilot.
   // Un argument d'option (`--verifier`) passe tel quel ; seul un chemin se résout depuis la racine.
   const cibles = (argsParc || []).map((c) => (c.startsWith("--") ? c : join(ICI, "..", c)));
-  const r = garde.jouer(`${nom} (parc réel)`, () => spawnSync(process.execPath, [join(ICI, nom), ...cibles], { encoding: "utf8" }));
+  const r = garde.jouer(`${nom} (parc réel)`, () => suivre(`${nom} (parc réel)`, () => spawnSync(process.execPath, [join(ICI, nom), ...cibles], { encoding: "utf8" }), (x) => (x.status === 0 || x.status === 2 ? "OK" : "ECHEC")));
   let verdict = null, sansObjet = null;
   try {
     const j = JSON.parse(r.stdout || "{}");

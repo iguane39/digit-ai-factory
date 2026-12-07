@@ -94,6 +94,9 @@ async function selfTest(temoin) {
     copyFileSync(SOURCE, join(dossier, "charge", "sitecustomize.py"));
     const r = py("import subprocess, sys; print(getattr(subprocess.Popen, '_sans_fenetre', False) == (sys.platform == 'win32'))", { ...process.env, PYTHONPATH: join(dossier, "charge") });
     resultats.push({ nom: "le module se charge et enveloppe subprocess.Popen", ok: r.stdout.trim() === "True", ...(r.stdout.trim() === "True" ? {} : { sortie: (r.stdout + r.stderr).slice(0, 300) }) });
+    // Cas ROUGE (TF-3154, I6) : sans le module (`-s` écarte le dossier utilisateur, PYTHONPATH vide), Popen n'est PAS enveloppé : le contrôle de chargement sait refuser.
+    const nu = spawnSync(PYTHON, ["-s", "-c", "import subprocess; print(getattr(subprocess.Popen, '_sans_fenetre', False))"], { encoding: "utf8", windowsHide: true, env: { ...process.env, PYTHONPATH: "" } });
+    resultats.push({ nom: "cas ROUGE : sans le module (python -s, PYTHONPATH vide), subprocess.Popen n'est pas enveloppé", ok: nu.status === 0 && nu.stdout.trim() === "False", ...(nu.stdout.trim() === "False" ? {} : { sortie: (nu.stdout + nu.stderr).slice(0, 300) }) });
     const s = py("import subprocess, sys; r = subprocess.run([sys.executable, '-c', 'print(42)'], capture_output=True, text=True); print(r.stdout.strip())", { ...process.env, PYTHONPATH: join(dossier, "charge") });
     resultats.push({ nom: "un Python avec console garde la sortie de ses enfants", ok: s.stdout.trim() === "42", sortie: (s.stdout + s.stderr).slice(0, 200) });
     if (process.platform === "win32") {

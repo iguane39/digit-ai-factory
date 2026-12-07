@@ -32,12 +32,14 @@
  *   lancent par subprocess. Rien n'est écrit dans l'installation de Python ni dans le dossier utilisateur. `FORGE_SANS_FENETRE_PYTHON=0` le retire ; un sitecustomize déjà présent sur le
  *   PYTHONPATH est chargé à son tour. Non couvert : `python -I`, `-S`, un Python qui vide son environnement.
  * Le relais écrit à la fin, au fichier de PID, `fin`, `code_sortie` (null si la commande n'a pas démarré) et `arret: "duree_max"` quand il a coupé.
+ * LE JOURNAL (07/12/2026, TF-3140). `journal.jsonl`, dans le dossier du registre, reçoit une ligne par fin de tâche (`code_sortie`, `signal`, `arret`, durée) et par inscription effacée ou gardée
+ *   malgré une liste incomplète, avec sa raison. Une liste des processus vide ou illisible n'efface plus aucune inscription ; un relais absent de la liste mais connu du système est gardé.
  * Le script ne vise JAMAIS un processus par son nom ni par sa ligne de commande : seulement un PID donné ou lu dans le fichier noté au lancement.
  * NON JUGÉ : la réutilisation d'un PID par un autre processus entre le lancement et l'arrêt (le fichier note la date de début ; un PID réutilisé se voit à une date de
  * création postérieure, que la liste de Windows donne et que ce script compare).
  */
 import { spawn, spawnSync } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -140,17 +142,40 @@ export function arreter(pid, { arbre = false, attenteS = 10, debut = null, liste
   return { code: 0, dits, cibles, restants };
 }
 
-/** Les tâches du registre dont le relais est encore dans la liste ; les inscriptions mortes (relais tué, PID réutilisé) sont effacées au passage. */
-export function tachesActives(lister = listerProcessus) {
+/** Le journal des tâches du poste (TF-3140) : une ligne JSON par fin de tâche et par inscription effacée, ajoutée au dossier du registre. Jamais bloquant. */
+export const journalTaches = () => join(dossierTaches(), "journal.jsonl");
+export function journaliser(evenement) {
+  try { mkdirSync(dossierTaches(), { recursive: true }); appendFileSync(journalTaches(), JSON.stringify({ ts: new Date().toISOString(), ...evenement }) + "\n"); } catch { /* journal inaccessible : la tâche n'en dépend pas */ }
+}
+/** Le système connaît-il ce PID ? Seconde voie, indépendante de la liste PowerShell (EPERM : le processus existe, il n'est pas à nous). */
+export function pidVivantSysteme(pid) {
+  try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; }
+}
+
+/**
+ * Les tâches du registre dont le relais est encore dans la liste. TF-3140 (07/12/2026) : le registre s'était vidé vers 16:15 alors que des processus vivaient — une liste
+ * des processus vide ou tronquée (PowerShell coupé à 60 s sous charge) faisait effacer toutes les inscriptions. Une inscription ne s'efface plus que si la liste est lisible
+ * ET que le relais en est absent ET que le système ne le connaît pas, ou que la liste le date autrement (PID réutilisé) ; une liste illisible n'efface rien ; chaque
+ * effacement est journalisé avec sa raison.
+ */
+export function tachesActives(lister = listerProcessus, vivantSysteme = pidVivantSysteme) {
   const d = dossierTaches();
   if (!existsSync(d)) return [];
   const table = lister();
   const vivantes = [];
+  const efface = (f, j, raison) => { try { rmSync(join(d, f), { force: true }); } catch { /* repris au prochain passage */ } journaliser({ evenement: "inscription_effacee", pid: j?.pid ?? Number(f.slice(0, -5)), commande: String(j?.commande ?? "?").slice(0, 160), raison }); };
+  let illisibleDit = false;
   for (const f of readdirSync(d).filter((x) => /^\d+\.json$/.test(x))) {
     let j = null;
     try { j = JSON.parse(readFileSync(join(d, f), "utf8")); } catch { /* inscription en cours d'écriture : comptée vivante par prudence */ vivantes.push({ pid: Number(f.slice(0, -5)), commande: "?" }); continue; }
-    if (Number.isInteger(j.pid) && present(table, j.pid, j.debut_systeme)) vivantes.push(j);
-    else { try { rmSync(join(d, f), { force: true }); } catch { /* repris au prochain passage */ } }
+    if (!Number.isInteger(j.pid)) { efface(f, j, "inscription sans PID"); continue; }
+    if (!table.size) {
+      vivantes.push(j);
+      if (!illisibleDit) { illisibleDit = true; journaliser({ evenement: "liste_illisible", raison: "la liste des processus est vide ou illisible : aucune inscription effacée" }); }
+    } else if (present(table, j.pid, j.debut_systeme)) vivantes.push(j);
+    else if (table.has(j.pid)) efface(f, j, "PID réutilisé : la liste le date autrement que l'inscription");
+    else if (vivantSysteme(j.pid)) { vivantes.push(j); journaliser({ evenement: "inscription_gardee", pid: j.pid, raison: "absent de la liste des processus mais connu du système : liste incomplète, inscription gardée" }); }
+    else efface(f, j, "relais absent de la liste des processus et du système");
   }
   return vivantes;
 }
@@ -179,15 +204,18 @@ function relais(argv) {
   } catch { /* registre inaccessible : la tâche tourne, sans compter au plafond */ }
   let coupe = false, fini = false;
   const minuteur = setTimeout(() => { coupe = true; if (enfant.pid) tuer(enfant.pid); }, dureeMin * 60000);
-  const finir = (code, erreur) => {
+  const debutMs = Date.now();
+  const finir = (code, erreur, signal) => {
     if (fini) return; fini = true;
     clearTimeout(minuteur);
     try { rmSync(inscription, { force: true }); } catch { /* effacée au prochain relevé du registre */ }
-    if (fichierPid) completerFichierPid(fichierPid, process.pid, { fin: new Date().toISOString(), code_sortie: code, ...(coupe ? { arret: "duree_max", duree_max_min: dureeMin } : {}), ...(erreur ? { erreur } : {}) });
+    // TF-3140 : la fin de chaque tâche est journalisée (code, signal), pour que la fin d'une tâche ne se déduise plus de l'absence de son inscription.
+    journaliser({ evenement: "fin_de_tache", pid: process.pid, pid_commande: enfant.pid ?? null, commande: [cmd, ...args].join(" ").slice(0, 160), code_sortie: code ?? null, signal: signal ?? null, duree_s: Math.round((Date.now() - debutMs) / 1000), ...(coupe ? { arret: "duree_max" } : {}), ...(erreur ? { erreur } : {}) });
+    if (fichierPid) completerFichierPid(fichierPid, process.pid, { fin: new Date().toISOString(), code_sortie: code, ...(signal ? { signal } : {}), ...(coupe ? { arret: "duree_max", duree_max_min: dureeMin } : {}), ...(erreur ? { erreur } : {}) });
     process.exit(code ?? 127);
   };
   enfant.on("error", (e) => finir(null, `la commande « ${cmd} » n'a pas démarré : ${e.code || e.message}`));
-  enfant.on("exit", (code) => finir(code));
+  enfant.on("exit", (code, signal) => finir(code, undefined, signal));
 }
 
 function lirePid(a) {

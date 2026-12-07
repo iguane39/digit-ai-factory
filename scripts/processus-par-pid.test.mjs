@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn, spawnSync } from "node:child_process";
-import { arreter, descendants, envDuLancement, listerProcessus, MASQUE_PYTHON, present } from "./processus-par-pid.mjs";
+import { arreter, descendants, envDuLancement, listerProcessus, MASQUE_PYTHON, present, tachesActives } from "./processus-par-pid.mjs";
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "processus-par-pid.mjs");
 let pass = 0, fail = 0;
@@ -230,6 +230,61 @@ try {
     const t = listerProcessus();
     att(!present(t, Number(a.out.trim())) && !present(t, Number(b.out.trim())), "une tâche survit à tout-arreter");
     att(/aucune tâche vivante/.test(jouer("lister").out), "le registre garde une tâche arrêtée");
+  });
+  // TF-3140 (07/12/2026) : le registre des tâches s'était vidé vers 16:15 alors que des processus vivaient. Un registre à part, `FORGE_TACHES_DIR` posé le temps du cas.
+  const avecRegistre = (nom, fn) => {
+    const dossier = join(base, `taches-${nom}`), ancien = process.env.FORGE_TACHES_DIR;
+    mkdirSync(dossier, { recursive: true }); process.env.FORGE_TACHES_DIR = dossier;
+    try { fn(dossier); } finally { process.env.FORGE_TACHES_DIR = ancien; }
+  };
+  const inscrire = (dossier, pid, debut_systeme) => { const f = join(dossier, `${pid}.json`); writeFileSync(f, JSON.stringify({ pid, commande: "relais du banc", debut: new Date().toISOString(), debut_systeme }) + "\n"); return f; };
+  const lignesJournal = (dossier) => (existsSync(join(dossier, "journal.jsonl")) ? readFileSync(join(dossier, "journal.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
+  check("rouge — 07/12/2026 (TF-3140) : une liste des processus vide ou tronquée n'efface PAS l'inscription d'un relais vivant (le registre ne se vide pas pendant que des processus vivent)", () => {
+    avecRegistre("liste-vide", (dossier) => {
+      const f = inscrire(dossier, process.pid, "debut-quelconque");
+      const vide = tachesActives(() => new Map());
+      att(vide.length === 1 && existsSync(f), `liste vide : ${vide.length} tâche(s) rendue(s), inscription ${existsSync(f) ? "gardée" : "EFFACÉE alors que le relais vit"}`);
+      const tronquee = tachesActives(() => new Map([[4242424, { ppid: 1, debut: "d" }]]));
+      att(tronquee.length === 1 && existsSync(f), `liste tronquée (le relais n'y figure pas, le système le connaît) : ${tronquee.length} tâche(s), inscription ${existsSync(f) ? "gardée" : "EFFACÉE alors que le relais vit"}`);
+    });
+  });
+  check("vert — 07/12/2026 (TF-3140) : un relais mort (absent de la liste lisible et du système) et un PID réutilisé (la liste le date autrement) voient toujours leur inscription effacée", () => {
+    avecRegistre("mort", (dossier) => {
+      const mort = spawnSync(process.execPath, ["-e", "1"], { windowsHide: true }).pid;
+      const fMort = inscrire(dossier, mort, "d1"), fReutilise = inscrire(dossier, process.pid, "debut-d-avant");
+      const vivantes = tachesActives(() => new Map([[process.pid, { ppid: 1, debut: "debut-d-aujourd-hui" }], [4242424, { ppid: 1, debut: "d" }]]));
+      att(vivantes.length === 0 && !existsSync(fMort) && !existsSync(fReutilise), `${vivantes.length} vivante(s) ; relais mort ${existsSync(fMort) ? "gardé" : "effacé"}, PID réutilisé ${existsSync(fReutilise) ? "gardé" : "effacé"}`);
+    });
+  });
+  check("rouge — 07/12/2026 (TF-3140) : un effacement d'inscription et une inscription gardée malgré une liste incomplète sont journalisés avec leur raison", () => {
+    avecRegistre("journal-registre", (dossier) => {
+      const mort = spawnSync(process.execPath, ["-e", "1"], { windowsHide: true }).pid;
+      inscrire(dossier, mort, "d1"); inscrire(dossier, process.pid, "d2");
+      tachesActives(() => new Map([[4242424, { ppid: 1, debut: "d" }]]));
+      const l = lignesJournal(dossier);
+      att(l.some((x) => x.evenement === "inscription_effacee" && x.pid === mort && /absent de la liste/.test(x.raison)), `effacement non journalisé : ${JSON.stringify(l)}`);
+      att(l.some((x) => x.evenement === "inscription_gardee" && x.pid === process.pid && /liste incomplète/.test(x.raison)), `inscription gardée non journalisée : ${JSON.stringify(l)}`);
+    });
+  });
+  check("rouge — 07/12/2026 (TF-3140) : la fin de chaque tâche est journalisée (code de sortie, signal, durée), la coupe passé la durée maximale aussi", () => {
+    const pidF = join(base, "pid-fin-7.json");
+    const r = jouer("lancer", "--fichier-pid", pidF, "--", process.execPath, "-e", "process.exit(7)");
+    att(r.code === 0, `lancer : exit ${r.code} ${r.err}`);
+    const relaisPid = Number(r.out.trim()); aTuer.add(relaisPid);
+    const note = lireNote(pidF, "fin");
+    att(note.code_sortie === 7, `fichier de PID : ${JSON.stringify(note)}`);
+    const dossier = process.env.FORGE_TACHES_DIR;
+    let ligne = null;
+    for (let i = 0; i < 40 && !ligne; i++) { ligne = lignesJournal(dossier).find((x) => x.evenement === "fin_de_tache" && x.pid === relaisPid); if (!ligne) attendre(250); }
+    att(ligne && ligne.code_sortie === 7 && "signal" in ligne && Number.isInteger(ligne.duree_s), `fin non journalisée : ${JSON.stringify(lignesJournal(dossier).slice(-3))}`);
+    const pidC = join(base, "pid-fin-coupee.json");
+    const c = jouer("lancer", "--fichier-pid", pidC, "--duree-max-min", "0.05", "--", process.execPath, "-e", "setInterval(()=>{},1000)");
+    att(c.code === 0, `lancer : exit ${c.code} ${c.err}`);
+    const coupePid = Number(c.out.trim()); aTuer.add(coupePid);
+    lireNote(pidC, "fin");
+    let coupee = null;
+    for (let i = 0; i < 40 && !coupee; i++) { coupee = lignesJournal(dossier).find((x) => x.evenement === "fin_de_tache" && x.pid === coupePid); if (!coupee) attendre(250); }
+    att(coupee && coupee.arret === "duree_max", `coupe non journalisée : ${JSON.stringify(coupee)}`);
   });
   check("rouge — le script refuse de viser lui-même ou son parent (exit 2), un PID invalide, et un usage incomplet", () => {
     const parent = jouer("arreter", "--pid", String(process.pid));

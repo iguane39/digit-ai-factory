@@ -29,6 +29,7 @@ import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { marquesSensRouge } from "./lib-sens-rouge.mjs";
 
 export const VERSION = "1.0.0";
 const BLOQUANT = /\b(?:bloquante?s?|blocking|blocker|FAIL)\b/i;
@@ -88,6 +89,7 @@ if (lanceEnDirect && process.argv.includes("--self-test")) {
   const juge = (texte, ledger = null) => jugerTextes([{ fichier: "rapport.md", texte }], ledger);
   const ROUGE = "| V1 | débordement de l'en-tête à 390 px | bloquant | déjà connu |";
   const racine = mkdtempSync(join(tmpdir(), "constats-connus-"));
+  const resume = (nn) => `oracle-constats-connus --self-test : ${nn} PASS, 0 FAIL — cas ROUGES joués et refusés (bloquant « déjà connu » sans référence compté nouveau, seq inventé CK2, codes de sortie 1 et 2), remèdes joués (seq, TF, RT, RP), négation, non bloquant`;
   try {
     let r = juge(ROUGE);
     v("1 ROUGE — un bloquant « déjà connu » sans référence est refusé et compté nouveau", r.verdict === "FAIL" && r.decompte.bloquants_connus_sans_reference_comptes_nouveaux === 1 && /compté NOUVEAU/.test(r.findings[0].message) && r.findings[0].ou === "rapport.md:1", JSON.stringify(r));
@@ -126,9 +128,12 @@ if (lanceEnDirect && process.argv.includes("--self-test")) {
       const jouerPrescrite = (revue) => { const script = prescrite[1].split(" ")[1]; const p = spawnSync(process.execPath, [join(dirname(ici), "..", script.replaceAll("\\", "/")), revue, "--ledger", ledgerF], { encoding: "utf8" }); return p.status; };
       v("11 ter — la commande prescrite, jouée sur une critique fautive, sort en 1 ; sur la critique référencée, en 0", jouerPrescrite(rouge) === 1 && jouerPrescrite(vert) === 0, `codes ${jouerPrescrite(rouge)} / ${jouerPrescrite(vert)}`);
     }
+    // I6 (TF-3154) : le résumé déclare ses cas ROUGES dans le vocabulaire fermé que lit `lib-sens-rouge.mjs` ; l'ancien résumé n'en déclarait aucun lisible.
+    v("12 VERT — le résumé déclare au moins un cas rouge lisible par l'I6 du harnais", marquesSensRouge(resume(0)).length > 0, "le résumé n'est pas lu comme sens rouge");
+    v("12 bis ROUGE — l'ancien résumé, sans mot rouge, n'était pas lu comme sens rouge (la sonde sait refuser)", marquesSensRouge("oracle-constats-connus --self-test : 19 PASS, 0 FAIL — bloquant « déjà connu » sans référence refusé et compté nouveau, remèdes joués (seq, TF, RT, RP), négation, non bloquant, seq inventé (CK2), codes de sortie 1, 0 et 2").length === 0, "la sonde lit un sens rouge dans l'ancien résumé");
   } finally { rmSync(racine, { recursive: true, force: true }); }
   if (echecs.length) { console.error(`oracle-constats-connus --self-test : ${echecs.length} échec(s)\n  - ${echecs.join("\n  - ")}`); process.exit(1); }
-  console.log(`oracle-constats-connus --self-test : ${n} PASS, 0 FAIL — bloquant « déjà connu » sans référence refusé et compté nouveau, remèdes joués (seq, TF, RT, RP), négation, non bloquant, seq inventé (CK2), codes de sortie 1, 0 et 2`);
+  console.log(resume(n));
   process.exit(0);
 }
 

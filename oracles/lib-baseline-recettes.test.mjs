@@ -254,7 +254,7 @@ check("TF-1434 — la lecture : plusieurs déclarations s'additionnent, fins de 
   const { spawnSync } = await import("node:child_process");
   const { dirname, join: jn } = await import("node:path");
   const { fileURLToPath } = await import("node:url");
-  const { copyFileSync, mkdirSync: mk } = await import("node:fs");
+  const { copyFileSync, mkdirSync: mk, existsSync, rmSync } = await import("node:fs");
   const { arbreLie, arbreDeCampagne, decisionInscription } = await import("./lib-baseline-recettes.mjs");
   const ICI = dirname(fileURLToPath(import.meta.url));
   const montee = { montees: [{ nom: "a.test.mjs", avant: 3, vu: 5, nonJoues: 0 }], baisses: [], disparues: [] };
@@ -313,6 +313,40 @@ check("TF-1434 — la lecture : plusieurs déclarations s'additionnent, fins de 
     att(/arbre de campagne \(worktree git lié\) : 1 hausse\(s\) vue\(s\) et NON inscrite\(s\)/.test(sortieLie), `l'arbre de campagne ne dit pas la hausse non inscrite : ${sortieLie.split("\n").filter((l) => /CLIQUET/.test(l)).join(" / ")}`);
     jouer(lie, "--ecrire-baseline");
     att(baseDe(lie) === 5, `--ecrire-baseline n'a pas inscrit la hausse (${baseDe(lie)})`);
+  });
+
+  // TF-3140 (07/12/2026) : un lancement de la recette entière n'a rien écrit pendant 3 h. Le harnais écrit désormais, sur la sortie d'erreur, une ligne par recette jouée et un battement.
+  const jouerAvecErreur = (dossier, env = {}) => { const r = spawnSync(process.execPath, [join(dossier, "oracles", "self-tests.mjs")], { cwd: dossier, encoding: "utf8", env: { ...process.env, ...env }, timeout: 120000 }); return { out: r.stdout || "", err: r.stderr || "", code: r.status }; };
+  check("rouge — TF-3140 : le harnais écrit sur la sortie d'erreur UNE ligne d'avancement par recette jouée (rang, nom, verdict, durée), et la sortie standard garde sa forme", () => {
+    const { out, err } = jouerAvecErreur(principal);
+    att(/\[AVANCEMENT \d\d:\d\d:\d\d\] 1 oracle-fictif\.mjs : OK en \d+,\d s/.test(err), `aucune ligne d'avancement pour oracle-fictif.mjs : « ${err.slice(0, 300)} »`);
+    att(/\[OK    \] oracle-fictif\.mjs/.test(out) && !/AVANCEMENT|BATTEMENT/.test(out), `la sortie standard a changé de forme ou porte l'avancement : « ${out.slice(0, 300)} »`);
+  });
+  check("rouge — TF-3140 : une recette ÉCHOUÉE est dite ECHEC dans l'avancement, et `FORGE_RECETTE_AVANCEMENT` reçoit les mêmes événements en JSONL", () => {
+    const TF = mkdtempSync(join(tmpdir(), "avancement-recette-"));
+    try {
+      mk(join(TF, "oracles"), { recursive: true }); mk(join(TF, "scripts"), { recursive: true });
+      for (const f of ["self-tests.mjs", "lib-baseline-recettes.mjs", "lib-sens-rouge.mjs", "lib-garde-arbre-suivi.mjs", "lib-recettes-dediees.mjs", "lib-racine-parc.mjs"]) copyFileSync(join(ICI, f), join(TF, "oracles", f));
+      copyFileSync(join(ICI, "..", "scripts", "lib-parc.mjs"), join(TF, "scripts", "lib-parc.mjs"));
+      writeFileSync(join(TF, "oracles", "oracle-casse.mjs"), "if (process.argv.includes(\"--self-test\")) { console.log(\"oracle-casse : 1 PASS, 1 FAIL\"); process.exit(1); }\n");
+      const journal = join(TF, "avancement.jsonl");
+      const { err } = jouerAvecErreur(TF, { FORGE_RECETTE_AVANCEMENT: journal });
+      att(/\[AVANCEMENT \d\d:\d\d:\d\d\] 1 oracle-casse\.mjs : ECHEC en \d+,\d s/.test(err), `l'échec n'est pas dit : « ${err.slice(0, 300)} »`);
+      const lignes = existsSync(journal) ? readFileSync(journal, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
+      att(lignes.some((l) => l.evenement === "recette" && l.nom === "oracle-casse.mjs" && l.verdict === "ECHEC" && l.rang === 1 && typeof l.duree_s === "number"), `fichier d'avancement : ${JSON.stringify(lignes)}`);
+    } finally { rmSync(TF, { recursive: true, force: true }); }
+  });
+  check("rouge — TF-3140 : pendant une recette lente, un battement nomme la recette en cours et son âge (écrit par un fil à part, le fil principal est bloqué dans spawnSync)", () => {
+    const TF = mkdtempSync(join(tmpdir(), "battement-recette-"));
+    try {
+      mk(join(TF, "oracles"), { recursive: true }); mk(join(TF, "scripts"), { recursive: true });
+      for (const f of ["self-tests.mjs", "lib-baseline-recettes.mjs", "lib-sens-rouge.mjs", "lib-garde-arbre-suivi.mjs", "lib-recettes-dediees.mjs", "lib-racine-parc.mjs"]) copyFileSync(join(ICI, f), join(TF, "oracles", f));
+      copyFileSync(join(ICI, "..", "scripts", "lib-parc.mjs"), join(TF, "scripts", "lib-parc.mjs"));
+      writeFileSync(join(TF, "oracles", "oracle-lent.mjs"), "if (process.argv.includes(\"--self-test\")) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2500); console.log(\"oracle-lent : 1 PASS, 0 FAIL (cas rouge joué)\"); process.exit(0); }\n");
+      const { err } = jouerAvecErreur(TF, { FORGE_RECETTE_BATTEMENT_S: "0.5" });
+      const battements = err.split("\n").filter((l) => /\[BATTEMENT/.test(l) && /en cours : oracle-lent\.mjs depuis \d+,\d s/.test(l));
+      att(battements.length >= 2, `moins de 2 battements pendant une recette de 2,5 s au rythme de 0,5 s : ${battements.length} — « ${err.slice(0, 400)} »`);
+    } finally { rmSync(TF, { recursive: true, force: true }); }
   });
 }
 

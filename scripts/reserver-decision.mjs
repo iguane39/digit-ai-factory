@@ -42,6 +42,10 @@
  * SORTIE D'ERREUR avec le temps écoulé (« [reserver-decision +12.3 s] écrivain du ledger… ») : la dernière ligne vue dit où l'outil attend. La sortie
  * standard reste UNE ligne JSON. Au pilot, la réservation est instantanée et ne dit rien.
  *
+ * BORNE DE L'ÉTAPE « ORIGINE » (TF-3151, 07/12/2026). Chaque appel git de l'étape (rev-parse, fetch, rev-list, show) est borné à 20 s et l'étape entière à 45 s (`numerosDeLOrigine`, `oracles/lib-decisions.mjs`).
+ * Un appel hors borne ou le budget épuisé fait retomber le numéro sur le ledger LOCAL : la sortie dit `origine.raison` (l'appel, sa durée réelle, la borne) et la sortie d'erreur affiche la même ligne.
+ * Le 07/12/2026 un `--prochain` a dépassé 120 s et la réservation suivante a rendu +359,7 s ; la cause du blocage n'est pas établie (le `git fetch` du distant, un verrou, la charge, `dossierGitCommun` non borné).
+ *
  * Sortie : une ligne JSON { reserve: "D-34", question, registre, ... } ; exit 0 = numéro inscrit, 1 = refus (message), 2 = usage.
  * Le libellé réservé est celui qu'on AFFICHE : « > **D-34 — <cette question>** ». Le contrôle RÉSERVATION du hook de fin de tour
  * (oracles/hook-restitution.mjs) compare le sens, par les mots, et refuse une D-N absente du registre ou prise pour une autre question.

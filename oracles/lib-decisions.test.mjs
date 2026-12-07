@@ -236,6 +236,47 @@ veut(lettresDeReponse("oui, fais-le", 48).length === 0 && lettresDeReponse("il y
   veut(rep(f) === "", `H8 vert : D-1 reposée au ledger après sa réponse hors-run n'est pas répondue pour numerosRepondus (rep « ${rep(f)} »)`);
 }
 
+// ── I. TF-3151 (07/12/2026) : chaque appel git de l'étape « origine » est borné, l'étape l'est aussi, et le repli sur le ledger local se dit ─────────
+// Le fait : un `--prochain` a dépassé 120 s, la réservation suivante a rendu +359,7 s (cause non établie). Banc : un exécuteur git SIMULÉ à horloge simulée (aucun réseau, aucun délai réel) ;
+// `cout` donne la durée simulée de chaque appel, un appel qui dépasse sa borne rend ETIMEDOUT comme spawnSync, et l'horloge avance de la borne (+ `grace` : le temps de tuer le processus).
+{
+  const LEDGER_ORIGINE = JSON.stringify({ seq: 9, type: "question_humain", decisions_posees: { "D-997": "Question posée chez l'origine ?" } }) + "\n";
+  const banc = (cout = {}, { grace = 0, delaiMs = 20_000, budgetMs = 45_000, fetch = true } = {}) => {
+    let t = 1_000_000; const vus = [], dits = [];
+    const executer = (args, timeout) => {
+      const nom = args[0]; vus.push({ nom, timeout });
+      const c = cout[nom] ?? 100;
+      if (c > timeout) { t += timeout + grace; return { status: null, stdout: "", stderr: "", error: Object.assign(new Error("spawnSync git ETIMEDOUT"), { code: "ETIMEDOUT" }) }; }
+      t += c;
+      if (nom === "rev-parse") return { status: 0, stdout: "origin/main\n", stderr: "" };
+      if (nom === "fetch") return { status: 0, stdout: "", stderr: "" };
+      if (nom === "rev-list") return { status: 0, stdout: "1\n", stderr: "" };
+      return args[1].endsWith("forge/ledger.jsonl") ? { status: 0, stdout: LEDGER_ORIGINE, stderr: "" } : { status: 128, stdout: "", stderr: "fatal: path absent" };
+    };
+    const o = numerosDeLOrigine(join(T, "produit-simule"), { fetch, delaiMs, budgetMs, executer, horloge: () => t, etape: (x) => dits.push(x) });
+    return { o, vus, dits };
+  };
+  const tous = banc();
+  veut(tous.o.disponible && tous.o.max === 997 && tous.o.retard === 1 && !tous.o.hors_borne && tous.vus.map((v) => v.nom).join() === "rev-parse,fetch,rev-list,show,show",
+    `I1 vert : des appels qui rendent à temps lisent l'origine (D-997, retard 1), sans repli : ${JSON.stringify({ ...tous.o, numeros: undefined })} ${tous.vus.map((v) => v.nom)}`);
+  const rl = banc({ "rev-list": 200_000 }, { grace: 40_000 });
+  veut(rl.o.disponible === false && rl.o.hors_borne === "rev-list" && rl.o.max === 0 && /HORS BORNE/.test(rl.o.raison) && /ledger LOCAL/.test(rl.o.raison) && /git rev-list a duré 60,0 s pour une borne de 20,0 s/.test(rl.o.raison),
+    `I2 rouge : un git rev-list hors borne retombe sur le ledger local en le disant, durée réelle comprise (avant : NaN lu sans un mot, l'origine comptée lue) : ${rl.o.raison}`);
+  veut(rl.dits.some((d) => /HORS BORNE/.test(d) && /rev-list/.test(d)), `I3 rouge : l'étape hors borne s'affiche à la sortie d'erreur avec sa durée réelle : ${rl.dits.join(" | ")}`);
+  const sh = banc({ show: 200_000 });
+  veut(sh.o.disponible === false && sh.o.hors_borne === "show" && sh.o.max === 0 && /HORS BORNE/.test(sh.o.raison),
+    `I4 rouge : un git show hors borne retombe sur le ledger local en le disant (avant : le ledger de l'origine sauté en silence, numéro trop bas) : ${sh.o.raison}`);
+  const budget = banc({ "rev-parse": 15_000, fetch: 15_000, "rev-list": 15_000, show: 15_000 });
+  veut(budget.o.disponible === false && budget.o.hors_borne === "show" && /budget de 45,0 s épuisé/.test(budget.o.raison) && budget.vus.filter((v) => v.nom === "show").length === 0,
+    `I5 rouge : 4 appels chacun SOUS leur borne de 20 s mais 45 s au total épuisent le budget de l'étape : le show suivant n'est pas lancé, repli dit : ${budget.o.raison} ; appels ${budget.vus.map((v) => v.nom + ":" + v.timeout)}`);
+  veut(budget.vus.find((v) => v.nom === "rev-list")?.timeout === 15_000, `I5 bis : la borne d'un appel est ramenée au budget restant (rev-list : 15 s restantes, lu ${budget.vus.find((v) => v.nom === "rev-list")?.timeout} ms)`);
+  const ft = banc({ fetch: 200_000 });
+  veut(ft.o.disponible === true && ft.o.max === 997 && /ÉCHOUÉ/.test(ft.o.fetch) && /borne de 20,0 s/.test(ft.o.fetch) && !ft.o.hors_borne,
+    `I6 vert : un fetch hors borne reste toléré comme avant (l'état local de la branche amont se lit, la sortie dit ÉCHOUÉ et la durée) : ${ft.o.fetch}`);
+  const sf = banc({}, { fetch: false });
+  veut(sf.o.disponible && sf.vus.every((v) => v.nom !== "fetch") && /non joué/.test(sf.o.fetch), "I7 vert : --sans-fetch ne joue aucun fetch");
+}
+
 rmSync(T, { recursive: true, force: true });
 if (casse.length) { console.error(`lib-decisions : ${casse.length} défaut(s)\n - ${casse.join("\n - ")}`); process.exit(1); }
 console.log(`lib-decisions (S93, TF-2415, TF-2214) : ${n}/${n} PASS (cas rouges du pilot : D-N réservée sans réponse rappelée, la réponse consignée la sort, une seule entrée par décision, jamais le texte du message ; cas rouges : une décision retirée par un type decision_retiree, en champ simple ou en liste, et le rattachement « D-N remplacée par D-M » sortent la décision du rappel ; `
