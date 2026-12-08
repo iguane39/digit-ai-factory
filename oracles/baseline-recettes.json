@@ -157,8 +157,8 @@
   "vu_le": "2026-10-02"
  },
  "oracle-conformite-projet.mjs": {
-  "cas": 313,
-  "vu_le": "2026-12-07"
+  "cas": 314,
+  "vu_le": "2026-12-08"
  },
  "oracle-constantes-externes.mjs": {
   "cas": 12,
@@ -980,8 +980,8 @@
   "vu_le": "2026-10-12"
  },
  "scripts/relecture-intention.test.mjs": {
-  "cas": 136,
-  "vu_le": "2026-12-07"
+  "cas": 141,
+  "vu_le": "2026-12-08"
  },
  "scripts/relever-appelants.test.mjs": {
   "cas": 21,
@@ -1008,8 +1008,8 @@
   "vu_le": "2026-11-15"
  },
  "scripts/relever-heritage.test.mjs": {
-  "cas": 57,
-  "vu_le": "2026-12-06"
+  "cas": 58,
+  "vu_le": "2026-12-08"
  },
  "scripts/renommer-livrable.test.mjs": {
   "cas": 33,
