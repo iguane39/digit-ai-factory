@@ -61,6 +61,20 @@
       "doc": "references/PRODUITS.md",
       "extraire": "\\*\\*(\\d+) produits connus du registre\\*\\*",
       "sonde": { "type": "compter_distincts_jsonl", "depot": "digit-ai-factory", "fichiers": ["todo/TODO.jsonl", "todo/TODO-ARCHIVE.jsonl"], "ev": "creation", "champs": ["demandeur", "source"], "motif": "Produit-\\d{2}(?!\\d)" }
+    },
+    {
+      "id": "borne-boucle-fermeture-noyau",
+      "doc": "CLAUDE.md",
+      "extraire": "boucle de fermeture bornée \\(≤ (\\d+) cycles",
+      "sonde": { "type": "extraire_doc", "depot": "digit-ai-factory", "fichier": "references/ETAPES-RUN.md", "motif": "Au plus (\\d+) cycles" },
+      "pourquoi": "TF-3178 (08/12/2026) : la borne de la boucle de fermeture vit dans ETAPES-RUN.md étape 5 ; une copie qui en divergeait a fait écrire 3 cycles dans un guide de formation"
+    },
+    {
+      "id": "borne-boucle-fermeture-accueil",
+      "doc": "references/ACCUEIL.md",
+      "interdit": "boucle bornée \\d+ cycles",
+      "sonde": { "type": "extraire_doc", "depot": "digit-ai-factory", "fichier": "references/ETAPES-RUN.md", "motif": "Au plus (\\d+) cycles" },
+      "pourquoi": "TF-3178 (08/12/2026) : l'accueil renvoie à ETAPES-RUN.md et ne recopie plus de borne chiffrée"
     }
   ]
 }
