@@ -53,7 +53,7 @@
  *
  * Usage : node todo/accueillir-lot.mjs [--essai]   ·   exit 0 si rien à faire ou tout accueilli.
  */
-import { readdirSync, existsSync, mkdirSync, renameSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { readdirSync, existsSync, mkdirSync, renameSync, writeFileSync, readFileSync, rmSync, chmodSync } from "node:fs";
 import { dirname, join, basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
@@ -219,6 +219,18 @@ export function accueillir({ arrivee = ARRIVEE, boite = BOITE, essai = false, ra
     const designations = designationsAQualifier([nomPropre.texte, contenu.texte]);
 
     if (existsSync(cible)) {
+      // TF-3180 (08/12/2026) — LA REMISE EN DOUBLE D'UN LOT DÉJÀ ACCUEILLI. Le soir du 08/12, un produit a remis au sas
+      // ses 7 lots des 06 et 07/12, déjà accueillis sous pseudonyme et ingérés : l'accueil les refusait, le sas restait
+      // plein et la boîte d'entrée en FAIL (B9) sans issue. Un fichier dont le contenu pseudonymisé est celui du lot
+      // déjà déposé, aux fins de ligne près, n'apporte rien : il quitte le sas, et le dire suffit. Un contenu qui
+      // diffère reste refusé, comme avant : un lot déposé ne s'écrase jamais.
+      const memeContenu = (() => { try { return readFileSync(cible, "utf8").replace(/\r\n/g, "\n") === contenu.texte.replace(/\r\n/g, "\n"); } catch { return false; } })();
+      if (memeContenu) {
+        if (!essai) { try { chmodSync(source, 0o666); } catch { /* lecture seule levée si possible */ } rmSync(source); }
+        faits.push({ de: nom, vers: nomPropre.texte, nom_reecrit: nomPropre.texte !== nom, contenu_reecrit: contenu.texte !== brut,
+          ecrit: false, deja_accueilli: true, retire_du_sas: !essai, adresses_ip_a_qualifier: [], noms_de_personnes_a_qualifier: [], designations_a_qualifier: [] });
+        continue;
+      }
       refuses.push({ fichier: nom, motif: "un lot du même nom existe déjà dans la boîte suivie — "
         + "un lot déposé ne s'écrase jamais, le suivant est un fichier daté distinct" });
       continue;
@@ -238,7 +250,7 @@ export function accueillir({ arrivee = ARRIVEE, boite = BOITE, essai = false, ra
       produit_neuf_inscrit: produitInscrit });
   }
   // TF-2559 : le juge de forme, une fois tous les lots (et leurs sidecars) déposés, sur le fichier tel qu'il est déposé — en essai, sur celui de l'arrivée.
-  for (const f of faits) if (estUnLot(f.vers)) f.juge_de_forme = jugerFormeDuLot(f.ecrit ? join(boite, f.vers) : join(arrivee, f.de));
+  for (const f of faits) if (estUnLot(f.vers)) f.juge_de_forme = jugerFormeDuLot(f.ecrit || f.deja_accueilli ? join(boite, f.vers) : join(arrivee, f.de));
   return { arrivee, boite, en_attente: entrants.length, faits, refuses };
 }
 
@@ -270,6 +282,26 @@ async function selfTest() {
     if (/Zorglub/i.test(corps)) casse.push("le CONTENU déposé porte encore le nom réel : " + corps.trim());
   }
   if (readdirSync(arr).length !== 0) casse.push("le lot reste dans l'arrivée après accueil — il serait accueilli deux fois");
+
+  // 1 bis) TF-3180 — LA REMISE EN DOUBLE. Le même lot, remis une seconde fois sous son nom réel et en lecture seule,
+  // quitte le sas sans écraser le lot déposé ; une remise du même nom au contenu DIFFÉRENT reste refusée et reste au sas.
+  {
+    const { chmodSync: ch } = await import("node:fs");
+    const reNom = join(arr, "CalculatriceZorglubZAP - RETOURS - 20260908a.md");
+    writeFileSync(reNom, "lot de CalculatriceZorglubZAP\r\n", "utf8");
+    try { ch(reNom, 0o444); } catch { /* poste sans droits de fichier */ }
+    const rd = accueillir({ arrivee: arr, boite: bo });
+    if (rd.refuses.length || !rd.faits.some((f) => f.deja_accueilli && f.retire_du_sas))
+      casse.push(`TF-3180 : une remise identique d'un lot déjà accueilli n'est pas retirée du sas : ${JSON.stringify({ faits: rd.faits, refuses: rd.refuses })}`);
+    if (readdirSync(arr).length !== 0) casse.push("TF-3180 : la remise identique reste dans l'arrivée");
+    if (readdirSync(bo).length !== 1) casse.push(`TF-3180 : la boîte a changé de contenu : ${JSON.stringify(readdirSync(bo))}`);
+    writeFileSync(reNom, "lot de CalculatriceZorglubZAP, autre contenu\n", "utf8");
+    const rx = accueillir({ arrivee: arr, boite: bo });
+    if (rx.refuses.length !== 1 || !/existe déjà/.test(rx.refuses[0]?.motif || ""))
+      casse.push(`TF-3180 : une remise du même nom au contenu différent n'est plus refusée : ${JSON.stringify(rx)}`);
+    if (readdirSync(arr).length !== 1) casse.push("TF-3180 : la remise au contenu différent a quitté l'arrivée — elle serait perdue");
+    rmSync(reNom);
+  }
 
   // 2) SECOND SENS : un lot PROPRE traverse sans être réécrit, et son nom ne bouge pas.
   writeFileSync(join(arr, "Produit-09 - RETOURS - 20260908b.md"), "rien a voir ici\n", "utf8");
@@ -471,7 +503,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase().replaceAll("
   for (const f of r.faits) { const m = messageFormeDuLot(f.vers, f.juge_de_forme); if (m) console.error(m); }
   const enForme = r.faits.filter((f) => f.juge_de_forme && f.juge_de_forme.verdict === "FAIL").length;
   console.log(JSON.stringify({ ...r, message: r.en_attente
-    ? `${r.faits.length} lot(s) accueilli(s), ${r.refuses.length} refusé(s)${enForme ? `, ${enForme} au juge de forme FAIL (refusé(s) à l'ingestion tels quels)` : ""}`
+    ? `${r.faits.filter((f) => !f.deja_accueilli).length} lot(s) accueilli(s), ${r.faits.filter((f) => f.deja_accueilli).length} remise(s) en double retirée(s) du sas, ${r.refuses.length} refusé(s)${enForme ? `, ${enForme} au juge de forme FAIL (refusé(s) à l'ingestion tels quels)` : ""}`
     : "rien n'attend dans l'arrivée" }, null, 1));
   process.exit(r.refuses.length ? 1 : 0);
 }
