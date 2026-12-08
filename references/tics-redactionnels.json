@@ -1,6 +1,7 @@
 {
   "format": "pilot/tics-redactionnels@1",
-  "version": "1.11.0",
+  "version": "1.11.1",
+  "evolution_1_11_1": "TF-3169 (RP-251, lot digit-ai-marketing 20261208b, 08/12/2026) : le métier « formateur » (et « formatrice ») entre aux `blocs_de_code.lecteurs_executants`. Le fait : un runbook de formation déclaré « Lecteur : formateur » a dû retirer son lecteur pour passer EC-10, alors que le formateur déroule les commandes devant ses participants. Le participant, lui, n'exécute pas : un guide de participant à commandes reste refusé (fixtures de l'oracle).",
   "evolution_1_11_0": "TF-2812 (retour factory-digit-ai-fr du 14/11/2026, reprise A-12 du 06/12/2026, lot h1) : EC-14 juge un texte de site. Un texte qui déclare `contenu: site` en en-tête est un écrit à un tiers, quel que soit son `destinataire:`, et reçoit en plus un budget de mots par section (`ecrit_a_un_tiers.contenu_site.section_mots_max`, 150 ; règle EC-14-section, A_REJOUER jamais FAIL). La valeur vient de la mesure des sections des gabarits de page de contenu etude-de-cas-client et kit-partenaire (16 sections, médiane 92, troisième quartile 136,5, 14 sur 16 sous 150), détaillée à `contenu_site.source`. Un texte sans l'en-tête, ou avec une autre valeur de `contenu:`, est jugé comme avant ; aucun dossier de contenus de site n'est déclaré (le pilot n'en porte aucun).",
   "evolution_1_10_0": "TF-2812 (retour factory-digit-ai-fr du 14/11/2026, lot p2b de la campagne du 05/12/2026) : la famille annonce-vide lit désormais les phrases méta d'une page de site que le créateur a refusées (« au sens précis suivant », « voici ce que », « les faits ci-dessous sont », « le tableau suivant range ») ; un texte de 2 464 mots qui en portait 4 rendait PASS parce que la famille n'avait aucun de ces motifs et que son seuil d'avertissement (2 pour mille) ne tombait qu'à 5 occurrences. Le seuil d'avertissement passe de 2 à 1 pour mille : mesuré le 05/12/2026 sur 778 textes suivis du pilot (output/03-etudes, output/04-plans, references, gabarits, docs), aucun ne dépasse 1 pour mille avec les motifs neufs (0 avertissement avant, 0 après, 6 occurrences en tout), donc le corpus reste PASS à 100 %. La famille est relue le 05/12/2026 contre ses sources (EC-13). Reste à décider, rendu à la session : juger EC-14 sur un texte de site, avec un budget de mots par section.",
   "evolution_1_9_0": "D-230 (b) du 22/11/2026 (étude output/03-etudes/Digit-AI - Étude - Statuts courts et ASD-STE100 - 20261122a.md) : le plancher se resserre vers les seuils de l'ASD-STE100, l'anglais technique simplifié des manuels de maintenance aéronautique. Nouvelle clé `plancher_ste`, jouée par 3 règles en AVERTISSEMENT seulement : EC-19, une phrase de plus de 25 mots ; EC-20, un paragraphe de plus de 6 phrases ; EC-21, une consigne qui ne commence pas par un verbe (cellule d'une colonne « Action », élément numéroté sous un titre d'étapes). Le fait : sur les 10 dernières synthèses, 16 % des phrases (84 sur 524) dépassaient 25 mots ; sur 1 891 cellules « Action » d'output/, 240 (13 %) ne commençaient pas par un verbe.",
@@ -325,6 +326,11 @@
         "motif": "session\\s+(?:de\\s+)?claude|claude\\s*code|sous-agents?|agents?\\s+(?:claude|ia\\b|de\\s+campagne|autonomes?)",
         "pourquoi": "un prompt dont le lecteur est une SESSION ou un AGENT (Claude Code, sous-agent, agent de campagne) est exécuté par lui : le bloc de commande est l'instruction même, pas une compétence imposée à un humain (TF-1886, lot Produit-84 20261016c RT-5, 19/10/2026). « agent » seul n'en fait pas partie : un agent commercial ou immobilier est un humain qui n'exécute pas",
         "depuis": "2026-10-19"
+      },
+      {
+        "motif": "\\bformat(?:eur|rice)s?\\b",
+        "pourquoi": "un formateur déroule les commandes d'un runbook de formation devant ses participants : le bloc est son instruction, pas une compétence imposée à un lecteur qui n'exécute pas (TF-3169, RP-251, lot digit-ai-marketing 20261208b, 08/12/2026). Le participant n'en fait pas partie : il suit, il n'exécute pas",
+        "depuis": "2026-12-08"
       }
     ],
     "non_juge": [

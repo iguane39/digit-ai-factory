@@ -53,7 +53,7 @@
  * plancher se resserre vers l'ASD-STE100, l'anglais technique simplifié des manuels de maintenance aéronautique).
  * Un AVERT n'échoue jamais : il nomme, et c'est ce qui permet à l'oracle de rester branché.
  *
- * Usage : node oracles\oracle-ecriture.mjs <fichier.md> [--donnee <tics.json>] [--chemin-relatif <x>] [--aujourd-hui AAAA-MM-JJ] [--langue <fr|en|…>] [--passe <1-9>] [--json]
+ * Usage : node oracles\oracle-ecriture.mjs <fichier.md> [--donnee <tics.json>] [--chemin-relatif <x>] [--aujourd-hui AAAA-MM-JJ] [--langue <fr|en|…>] [--passe <1-9>] [--produit <dossier>] [--json]
  *         node oracles\oracle-ecriture.mjs --baseline <dossier> [--donnee <tics.json>]
  *         node oracles\oracle-ecriture.mjs --self-test
  * Exit : 0 PASS ou SKIP · 1 FAIL · 2 erreur (fichier introuvable, donnée illisible).
@@ -545,6 +545,7 @@ const MOTS_OUTILS = new Set([
 export function juger(texte, options = {}) {
   const donnee = options.donnee;
   const findings = [];
+  const nonJugeEnPlus = []; // ce que CE jugement n'a pas pu juger (TF-3167 : le lexique d'un fichier hors de tout produit)
   const pousser = (regle, statut, message, ligne) => findings.push(
     ligne === undefined ? { regle, statut, message } : { regle, statut, message, ligne });
 
@@ -832,10 +833,25 @@ export function juger(texte, options = {}) {
   // haute, jamais PASS par silence. Les citations ne sont pas jugées (`termesEmployes` retire le
   // code) : un nom de champ n'est pas une déclaration d'intention de l'auteur.
   {
-    const lex = chargerLexique({ cheminJuge: options.cheminJuge || null });
-    if (!lex.trouve)
-      pousser("EC-7", "SKIP", "aucun lexique de client dans le socle de ce projet (forge\\LEXIQUE.json, docs\\projet\\LEXIQUE.json ou references\\LEXIQUE.json) — vocabulaire du destinataire non jugé");
-    else if (lex.illisible)
+    const lex = chargerLexique({ cheminJuge: options.cheminJuge || null, produit: options.produit || null });
+    if (!lex.trouve) {
+      // TF-3167 (08/12/2026) — TROIS sens de « pas de lexique », qui ne se confondent pas. Un agent a lancé cet oracle depuis son
+      // dossier de travail sur un fichier hors du produit : « aucun lexique » a été lu comme « le produit n'en a pas », et le
+      // livrable est passé sans que son vocabulaire soit jugé. Le lexique se cherche depuis le fichier jugé, puis depuis le
+      // dossier de lancement ; hors de tout produit, la règle le dit et nomme le moyen de désigner le produit.
+      const p = lex.produit || {};
+      const depuis = (p.cherche_depuis || []).map((d) => d.replace(/\\/g, "/")).join(" ni depuis ");
+      let motif;
+      if (p.introuvable)
+        motif = `dossier du produit introuvable : « ${p.introuvable.replace(/\\/g, "/")} » (--produit) — vocabulaire du destinataire NON JUGÉ, ce n'est pas un produit sans lexique`;
+      else if (!p.racine)
+        motif = `aucun produit trouvé depuis ${depuis} (aucun dossier parent ne porte .git, forge\\ ou CLAUDE.md) — le fichier vit hors d'un produit : `
+          + "ce n'est pas un produit sans lexique, le lexique n'a pas été cherché au bon endroit ; nommer le produit par --produit <dossier> — vocabulaire du destinataire NON JUGÉ";
+      else
+        motif = `aucun lexique de client dans le socle du produit ${String(p.racine).replace(/\\/g, "/")} (forge\\LEXIQUE.json, docs\\projet\\LEXIQUE.json ou references\\LEXIQUE.json) — vocabulaire du destinataire non jugé`;
+      pousser("EC-7", "SKIP", motif);
+      if (p.introuvable || !p.racine) nonJugeEnPlus.push(`EC-7 : ${motif}`);
+    } else if (lex.illisible)
       pousser("EC-7", "SKIP", `lexique ILLISIBLE (${lex.chemin}) : ${lex.illisible} — ce n'est pas un constat sur le texte`);
     else if (!lex.termes.length)
       pousser("EC-7", "SKIP", `lexique présent et VIDE (${lex.chemin}) — aucun terme n'a encore coûté d'aller-retour`);
@@ -1460,7 +1476,7 @@ export function juger(texte, options = {}) {
   }
 
   const verdict = findings.some((f) => f.statut === "FAIL") ? "FAIL" : "PASS";
-  return { mots, verdict, findings, non_juge: nonJuge(donnee), a_rejouer: aRejouer };
+  return { mots, verdict, findings, non_juge: [...nonJuge(donnee), ...nonJugeEnPlus], a_rejouer: aRejouer };
 }
 
 function nonJuge(donnee) {
@@ -1718,6 +1734,50 @@ function selfTest() {
     casse.push("EC-7 : le MEME texte avec le terme retenu est accuse — la citation entre accents graves est comptee " +
       `comme une intention de l'auteur : ${JSON.stringify(f7v)}`);
 
+  // 7 bis (TF-3167, 08/12/2026) — EC-7 LANCÉ HORS DU PRODUIT. Un agent a lancé l'oracle depuis son dossier de travail sur un
+  // fichier qui vivait hors du produit : « aucun lexique » a été lu comme « produit sans lexique » et le livrable est passé.
+  // Quatre sens à tenir : un fichier DU produit rend le même verdict lancé de deux dossiers (la recette du retour RP-249) ;
+  // hors de tout produit, la règle dit « aucun produit trouvé » et le déclare au non_juge, sans se confondre avec un produit
+  // sans lexique ; `--produit` nomme le produit et le MÊME texte y est refusé (rouge) ou passe (vert) ; un produit nommé
+  // introuvable se dit aussi.
+  const jouerDepuis = (cwd, chemin, args = []) => {
+    const r = spawnSync(process.execPath, [moi, chemin, ...args], { encoding: "utf8", cwd });
+    let j = null;
+    try { j = JSON.parse(r.stdout || "{}"); } catch { /* illisible */ }
+    const ec7 = (j?.findings || []).find((f) => f.regle === "EC-7");
+    return { statut: r.status, j, ec7, nonJugeEc7: (j?.non_juge || []).some((n) => /^EC-7/.test(n)) };
+  };
+  mkdirSync(join(dir, "hors-produit"), { recursive: true });
+  mkdirSync(join(dir, "produit-sans-lexique", "forge"), { recursive: true });
+  writeFileSync(join(dir, "hors-produit", "note-rouge.md"), LEX_ROUGE, "utf8");
+  writeFileSync(join(dir, "hors-produit", "note-verte.md"), LEX_VERTE, "utf8");
+  writeFileSync(join(dir, "produit-sans-lexique", "note.md"), LEX_VERTE, "utf8");
+  const dansProduit = join(dir, "produit", "lexique-rouge.md");
+  const deHors = jouerDepuis(join(dir, "hors-produit"), dansProduit);
+  const deDedans = jouerDepuis(join(dir, "produit"), dansProduit);
+  if (!(deHors.ec7?.statut === "FAIL" && deDedans.ec7?.statut === "FAIL" && deHors.ec7?.message === deDedans.ec7?.message && deHors.statut === deDedans.statut))
+    casse.push("EC-7 (TF-3167) : le MEME fichier du produit ne rend pas le meme verdict lance de deux dossiers — " +
+      `hors du produit ${JSON.stringify(deHors.ec7)}, dans le produit ${JSON.stringify(deDedans.ec7)}`);
+  const horsRougeRes = jouerDepuis(join(dir, "hors-produit"), join(dir, "hors-produit", "note-rouge.md"));
+  if (!(horsRougeRes.ec7?.statut === "SKIP" && /aucun produit trouvé/.test(horsRougeRes.ec7?.message || "") && /--produit/.test(horsRougeRes.ec7?.message || "")))
+    casse.push("EC-7 (TF-3167) : un fichier hors de tout produit, lance hors de tout produit, ne dit pas « aucun produit trouve » avec le moyen de nommer le produit — " +
+      `obtenu ${JSON.stringify(horsRougeRes.ec7)}`);
+  if (!horsRougeRes.nonJugeEc7)
+    casse.push("EC-7 (TF-3167) : « aucun produit trouve » n'est pas declare au non_juge — le SKIP resterait noye dans un verdict PASS");
+  const sansLex = jouerDepuis(join(dir, "hors-produit"), join(dir, "produit-sans-lexique", "note.md"));
+  if (!(sansLex.ec7?.statut === "SKIP" && /socle du produit/.test(sansLex.ec7?.message || "") && !/aucun produit trouvé/.test(sansLex.ec7?.message || "") && !sansLex.nonJugeEc7))
+    casse.push("EC-7 (TF-3167) : un produit SANS lexique se confond avec « aucun produit trouve » (ou l'inverse) — " +
+      `obtenu ${JSON.stringify(sansLex.ec7)}, non_juge EC-7 : ${sansLex.nonJugeEc7}`);
+  const nommeRouge = jouerDepuis(join(dir, "hors-produit"), join(dir, "hors-produit", "note-rouge.md"), ["--produit", join(dir, "produit")]);
+  const nommeVert = jouerDepuis(join(dir, "hors-produit"), join(dir, "hors-produit", "note-verte.md"), ["--produit", join(dir, "produit")]);
+  if (nommeRouge.ec7?.statut !== "FAIL" || nommeRouge.statut !== 1)
+    casse.push(`EC-7 (TF-3167) : --produit ne fait pas juger un fichier hors produit contre le lexique du produit nomme : ${JSON.stringify(nommeRouge.ec7)}, exit ${nommeRouge.statut}`);
+  if (nommeVert.ec7?.statut !== "PASS")
+    casse.push(`EC-7 (TF-3167) : le MEME fichier avec le terme retenu n'est pas PASS sous --produit : ${JSON.stringify(nommeVert.ec7)}`);
+  const nommeAbsent = jouerDepuis(join(dir, "hors-produit"), join(dir, "hors-produit", "note-rouge.md"), ["--produit", join(dir, "n-existe-pas")]);
+  if (!(nommeAbsent.ec7?.statut === "SKIP" && /introuvable/.test(nommeAbsent.ec7?.message || "") && nommeAbsent.nonJugeEc7))
+    casse.push(`EC-7 (TF-3167) : un produit nomme introuvable n'est pas dit SKIP « introuvable » et declare au non_juge : ${JSON.stringify(nommeAbsent.ec7)}`);
+
   // 8, 9 et 10 (TF-1137) — EC-8, LA POSITION. Trois sens, parce que deux ne suffisent pas ici :
   // la tournure REFUSEE en titre et en en-tete, la meme tournure ADMISE dans le corps (sans quoi
   // la regle serait un interdit lexical, que la lecon N4 fait desactiver dans la semaine), et le
@@ -1971,6 +2031,26 @@ function selfTest() {
     const f = fEC10(lecteurEC10(lecteur));
     if (f?.statut !== "FAIL")
       casse.push(`TF-1886 : la règle est desserrée — un lecteur HUMAIN qui n'exécute pas (« ${lecteur} ») passe EC-10 : ${JSON.stringify(f)}`);
+  }
+
+  // TF-3169 (RP-251, lot digit-ai-marketing 20261208b, 08/12/2026) — LE FORMATEUR EXÉCUTE, LE PARTICIPANT SUIT. Un runbook de
+  // formation déclaré « Lecteur : formateur » a dû retirer son lecteur pour passer EC-10 : le métier manquait aux lecteurs
+  // exécutants. VERT : le runbook du formateur, commandes comprises, passe. ROUGE : le guide du participant, mêmes
+  // commandes, reste refusé — sans lui, la règle serait desserrée pour tout lecteur qui touche à une formation.
+  const RUNBOOK_FORMATEUR = EC10_ROUGE.replace("role: guide", "role: runbook").replace("developpeurs assistes par IA", "formateur")
+    .replace("# Guide", "# Runbook de la formation");
+  const GUIDE_PARTICIPANT = RUNBOOK_FORMATEUR.replace("role: runbook", "role: guide").replace("role_destinataire: formateur", "role_destinataire: participant a la formation")
+    .replace("# Runbook de la formation", "# Guide du participant");
+  const f3169v = fEC10(jouer("tf3169-formateur.md", RUNBOOK_FORMATEUR));
+  if (f3169v?.statut !== "PASS" || !/EST un ex/.test(f3169v?.message || ""))
+    casse.push(`TF-3169 : un runbook de formation dont le lecteur déclaré est « formateur », commandes comprises, est refusé par EC-10 (ou passe sans le dire) : ${JSON.stringify(f3169v)}`);
+  const f3169r = fEC10(jouer("tf3169-participant.md", GUIDE_PARTICIPANT));
+  if (f3169r?.statut !== "FAIL" || !/az repos list/.test(f3169r?.message || ""))
+    casse.push(`TF-3169 : la règle est desserrée — un guide de PARTICIPANT à commandes passe EC-10 : ${JSON.stringify(f3169r)}`);
+  for (const lecteur of ["formatrice", "les formateurs de la session"]) {
+    const f = fEC10(lecteurEC10(lecteur));
+    if (f?.statut !== "PASS")
+      casse.push(`TF-3169 : un lecteur déclaré « ${lecteur} » (forme proche de « formateur ») est refusé par EC-10 : ${JSON.stringify(f)}`);
   }
 
   // 4. ANTERIORITE — le meme texte rouge, sous un chemin declare, rend SKIP et jamais FAIL.
@@ -2473,7 +2553,7 @@ function selfTest() {
   rmSync(dir, { recursive: true, force: true });
   console.log(casse.length
     ? `Self-test ${NOM} : ${casse.length} DEFAUT(S)\n - ${casse.join("\n - ")}`
-    : `Self-test ${NOM} : ${58 + BILAN_14} cas, 0 défaut (${58 + BILAN_14}/${58 + BILAN_14} PASS — EC-19, EC-20 et EC-21 en AVERTISSEMENT (D-230 (b)) : une phrase de 30 mots signalée à sa ligne sans échec, la même coupée en deux PASS, un texte court SKIP ; un paragraphe de 7 phrases signalé, les mêmes en deux paragraphes PASS ; une cellule « Action » qui ouvre sur un article signalée, l'infinitif, l'impératif, la négation, un complément suivi d'une virgule et un code en tête PASS ; sous « Étapes » seul l'élément sans verbe signalé ; sans clé plancher_ste les trois SKIP ; EC-18 en FAIL (TF-2604) : une fiche de 69 lignes dont l'UTF-8 a été relu en Windows-1252 refusée avec son compte et sa première ligne, la MÊME fiche saine PASS, un bloc de code, un code en ligne ou des guillemets français qui citent les séquences PASS, un bloc qui cite ne couvre pas une ligne corrompue hors bloc, chacune des quatre séquences accuse seule ; EC-17 (D-114 (a)) : comparatif sans rubrique AVERT, avec rubrique PASS, sans comparateur PASS ; EC-2 (D-115 (a)) : 15 phrases longues non consécutives AVERT, 14 PASS ; page HTML jugée sur son texte visible (TF-1968) : sept phrases de 40 mots d'affilée refusées par EC-2 à la ligne de la page, les mêmes mots en phrases de 10 mots PASS, <script> et <pre> non comptés, un titre « Ce que » en <h2> refusé par EC-8 à la ligne de la page, source html dite ; EC-8 titre NUMÉROTÉ (TF-2020) : « 7. », « 7) », « 2.1 » et « 3 · » refusés, le même titre qui nomme son contenu PASS, un fichier de la liste d'antériorité admis en le disant, le même texte hors liste ou non numéroté refusé ; EC-8 titre imposé par contrat (TF-1974) : déclaré avec son contrat admis et compté, sans contrat refusé, un autre titre fautif refusé ; EC-16 en AVERTISSEMENT (TF-1977) : « 194 $ par mois, dont 105 $ » signalé, la même en USD et en signe échappé PASS, les « $ » de code non comptés ; EC-14 et EC-15 en A_REJOUER, jamais FAIL (TF-1960, D-78 (c) amendée du 26/10/2026) : ${BILAN_14} cas — un courriel à un tiers dont un paragraphe fait 90 mots est à rejouer avec sa ligne, ses mesures et sa consigne, le MÊME courriel réécrit PASS, une phrase de 29 mots et une énumération de 5 éléments sont à rejouer, les 3 éléments et la liste à puces PASS ; un document de travail à destinataire humain, long, est non concerné (SKIP dit), une fiche de conception aussi, un en-tête destinataire: qui nomme un tiers rend la règle applicable ; un texte « contenu: site » est jugé avec un budget de mots par section (TF-2812) — une section de plus de 150 mots est à rejouer avec son titre, les MÊMES paragraphes sous deux titres PASS, sans l'en-tête SKIP, « destinataire: humain » n'y change rien ; un courriel anglais sans --langue est à rejouer, le même avec --langue en ou langue: en PASS, une langue sans liste SKIP dit ; la passe 3 dit de remettre avec les écarts nommés, une passe hors 1-9 rend 2 ; le jugement par défaut sous output/ ne vaut que pour les écrits neufs (TF-2259) — le même texte daté d'avant le seuil est écarté, dit au verdict et déclaré au non_juge, daté du seuil il est à rejouer, un en-tête tiers, un type de nom de tiers ou un nom sans date restent jugés, sans seuil dans la donnée tout est jugé ; EC-13 en AVERTISSEMENT (revue des listes de tournures datée, TF-1926), cas rouge : deux revues dépassées et une date absente nommées, AVERT sans FAIL ; la donnée réelle PASS ; le remède PASS ; le jour dit PASS, le lendemain AVERT ; une date invalide rend 2 ; EC-12 en AVERTISSEMENT (E-11 sur le Markdown, TF-1847), cas rouge : « Comment faire : 1) … 2) … 3) » en ligne, hors restitution, AVERT sans FAIL ; la MÊME information en liste numérotée PASS ; une restitution SKIP, laissée à S80 ; la forme interdite montrée entre guillemets français non comptée ; EC-11 en AVERTISSEMENT, cas rouge : une question de décision qui ne nomme rien, transposée du 16/09/2026, AVERT sans FAIL ; le même texte avec le nom PASS ; une restitution SKIP, laissée à S47 ; une question citée ou rhétorique non comptée (TF-1392) ; rouge FAIL sur ${reglesRouges.size} règles, verte PASS sans FAIL, courte PASS densités non jugées, antériorité SKIP ; EC-7 dans ses TROIS sens — sans lexique SKIP et dit, deux emplois en prose FAIL, le terme retenu PASS avec la citation entre accents graves épargnée (TF-1045) ; EC-9 dans ses TROIS sens (E-14) — des mesures en toutes lettres FAIL, les MÊMES faits en chiffres PASS, et de la prose ordinaire — « un défaut », « un banc neuf », « l'un des deux » — PASS, la frontière étant le déclencheur à DROITE et jamais le mot-nombre seul ; EC-8 dans ses TROIS sens — titre et en-tête de colonne FAIL, la même tournure dans le corps PASS, le tableau d'options imposé par le gabarit PASS, et les 2 ANCIENS libellés désormais FAIL depuis que D-2 (a) a levé leur exemption (TF-1137) ; EC-10 dans ses TROIS sens — une commande de console FAIL quand le lecteur déclaré n'exécute pas, la MÊME commande PASS pour un exploitant, aucun lecteur déclaré SKIP et dit, le bloc qui se RECOPIE jamais compté (TF-1138) ; EC-4-gras dans ses TROIS sens (TF-1488) — un gras d'UN caractère « **0** » ne fait plus glisser l'appariement et les lignes du faux FAIL du 28/09 PASS, les mêmes sans ce gras PASS, et de vrais passages de 12 mots en gras placés après lui FAIL, comptés pour eux-mêmes ; EC-10 pour un lecteur qui EXÉCUTE dans ses DEUX sens (TF-1886) — une session Claude Code, un sous-agent, un agent de campagne PASS, un agent commercial, un agent immobilier et des développeurs assistés par IA restent FAIL)`);
+    : `Self-test ${NOM} : ${60 + BILAN_14} cas, 0 défaut (${60 + BILAN_14}/${60 + BILAN_14} PASS — EC-19, EC-20 et EC-21 en AVERTISSEMENT (D-230 (b)) : une phrase de 30 mots signalée à sa ligne sans échec, la même coupée en deux PASS, un texte court SKIP ; un paragraphe de 7 phrases signalé, les mêmes en deux paragraphes PASS ; une cellule « Action » qui ouvre sur un article signalée, l'infinitif, l'impératif, la négation, un complément suivi d'une virgule et un code en tête PASS ; sous « Étapes » seul l'élément sans verbe signalé ; sans clé plancher_ste les trois SKIP ; EC-18 en FAIL (TF-2604) : une fiche de 69 lignes dont l'UTF-8 a été relu en Windows-1252 refusée avec son compte et sa première ligne, la MÊME fiche saine PASS, un bloc de code, un code en ligne ou des guillemets français qui citent les séquences PASS, un bloc qui cite ne couvre pas une ligne corrompue hors bloc, chacune des quatre séquences accuse seule ; EC-17 (D-114 (a)) : comparatif sans rubrique AVERT, avec rubrique PASS, sans comparateur PASS ; EC-2 (D-115 (a)) : 15 phrases longues non consécutives AVERT, 14 PASS ; page HTML jugée sur son texte visible (TF-1968) : sept phrases de 40 mots d'affilée refusées par EC-2 à la ligne de la page, les mêmes mots en phrases de 10 mots PASS, <script> et <pre> non comptés, un titre « Ce que » en <h2> refusé par EC-8 à la ligne de la page, source html dite ; EC-8 titre NUMÉROTÉ (TF-2020) : « 7. », « 7) », « 2.1 » et « 3 · » refusés, le même titre qui nomme son contenu PASS, un fichier de la liste d'antériorité admis en le disant, le même texte hors liste ou non numéroté refusé ; EC-8 titre imposé par contrat (TF-1974) : déclaré avec son contrat admis et compté, sans contrat refusé, un autre titre fautif refusé ; EC-16 en AVERTISSEMENT (TF-1977) : « 194 $ par mois, dont 105 $ » signalé, la même en USD et en signe échappé PASS, les « $ » de code non comptés ; EC-14 et EC-15 en A_REJOUER, jamais FAIL (TF-1960, D-78 (c) amendée du 26/10/2026) : ${BILAN_14} cas — un courriel à un tiers dont un paragraphe fait 90 mots est à rejouer avec sa ligne, ses mesures et sa consigne, le MÊME courriel réécrit PASS, une phrase de 29 mots et une énumération de 5 éléments sont à rejouer, les 3 éléments et la liste à puces PASS ; un document de travail à destinataire humain, long, est non concerné (SKIP dit), une fiche de conception aussi, un en-tête destinataire: qui nomme un tiers rend la règle applicable ; un texte « contenu: site » est jugé avec un budget de mots par section (TF-2812) — une section de plus de 150 mots est à rejouer avec son titre, les MÊMES paragraphes sous deux titres PASS, sans l'en-tête SKIP, « destinataire: humain » n'y change rien ; un courriel anglais sans --langue est à rejouer, le même avec --langue en ou langue: en PASS, une langue sans liste SKIP dit ; la passe 3 dit de remettre avec les écarts nommés, une passe hors 1-9 rend 2 ; le jugement par défaut sous output/ ne vaut que pour les écrits neufs (TF-2259) — le même texte daté d'avant le seuil est écarté, dit au verdict et déclaré au non_juge, daté du seuil il est à rejouer, un en-tête tiers, un type de nom de tiers ou un nom sans date restent jugés, sans seuil dans la donnée tout est jugé ; EC-13 en AVERTISSEMENT (revue des listes de tournures datée, TF-1926), cas rouge : deux revues dépassées et une date absente nommées, AVERT sans FAIL ; la donnée réelle PASS ; le remède PASS ; le jour dit PASS, le lendemain AVERT ; une date invalide rend 2 ; EC-12 en AVERTISSEMENT (E-11 sur le Markdown, TF-1847), cas rouge : « Comment faire : 1) … 2) … 3) » en ligne, hors restitution, AVERT sans FAIL ; la MÊME information en liste numérotée PASS ; une restitution SKIP, laissée à S80 ; la forme interdite montrée entre guillemets français non comptée ; EC-11 en AVERTISSEMENT, cas rouge : une question de décision qui ne nomme rien, transposée du 16/09/2026, AVERT sans FAIL ; le même texte avec le nom PASS ; une restitution SKIP, laissée à S47 ; une question citée ou rhétorique non comptée (TF-1392) ; rouge FAIL sur ${reglesRouges.size} règles, verte PASS sans FAIL, courte PASS densités non jugées, antériorité SKIP ; EC-7 dans ses TROIS sens — sans lexique SKIP et dit, deux emplois en prose FAIL, le terme retenu PASS avec la citation entre accents graves épargnée (TF-1045) ; EC-7 lancé hors du produit (TF-3167) — le MÊME fichier du produit rend le même verdict lancé de deux dossiers, un fichier hors de tout produit rend SKIP « aucun produit trouvé » avec --produit nommé et le déclare au non_juge sans se confondre avec un produit sans lexique, --produit juge le fichier contre le lexique du produit nommé (rouge FAIL, vert PASS), un produit nommé introuvable est dit ; EC-9 dans ses TROIS sens (E-14) — des mesures en toutes lettres FAIL, les MÊMES faits en chiffres PASS, et de la prose ordinaire — « un défaut », « un banc neuf », « l'un des deux » — PASS, la frontière étant le déclencheur à DROITE et jamais le mot-nombre seul ; EC-8 dans ses TROIS sens — titre et en-tête de colonne FAIL, la même tournure dans le corps PASS, le tableau d'options imposé par le gabarit PASS, et les 2 ANCIENS libellés désormais FAIL depuis que D-2 (a) a levé leur exemption (TF-1137) ; EC-10 dans ses TROIS sens — une commande de console FAIL quand le lecteur déclaré n'exécute pas, la MÊME commande PASS pour un exploitant, aucun lecteur déclaré SKIP et dit, le bloc qui se RECOPIE jamais compté (TF-1138) ; EC-4-gras dans ses TROIS sens (TF-1488) — un gras d'UN caractère « **0** » ne fait plus glisser l'appariement et les lignes du faux FAIL du 28/09 PASS, les mêmes sans ce gras PASS, et de vrais passages de 12 mots en gras placés après lui FAIL, comptés pour eux-mêmes ; EC-10 pour un lecteur qui EXÉCUTE dans ses DEUX sens (TF-1886) — une session Claude Code, un sous-agent, un agent de campagne PASS, un agent commercial, un agent immobilier et des développeurs assistés par IA restent FAIL ; EC-10 pour un FORMATEUR (TF-3169) — un runbook de formation à commandes dont le lecteur est « formateur », « formatrice » ou « les formateurs » PASS, le guide d'un participant aux mêmes commandes reste FAIL)`);
   return casse.length ? 1 : 0;
 }
 
@@ -2497,7 +2577,7 @@ if (lanceEnDirect) {
   const dossier = valeur("--baseline");
   if (dossier) modeBaseline(dossier, donnee);
 
-  const DRAPEAUX_A_VALEUR = new Set(["--donnee", "--chemin-relatif", "--baseline", "--aujourd-hui", "--langue", "--passe"]);
+  const DRAPEAUX_A_VALEUR = new Set(["--donnee", "--chemin-relatif", "--baseline", "--aujourd-hui", "--langue", "--passe", "--produit"]);
   const cible = args.find((a, i) => !a.startsWith("--") && !(i > 0 && DRAPEAUX_A_VALEUR.has(args[i - 1])));
   if (!cible) erreur("cible absente — usage : node oracle-ecriture.mjs <fichier.md> [--donnee <tics.json>] | --baseline <dossier> | --self-test");
   if (!existsSync(cible)) erreur(`fichier introuvable : ${cible}`);
@@ -2514,7 +2594,8 @@ if (lanceEnDirect) {
   // TF-1968 : une page HTML est jugée sur son TEXTE VISIBLE (`texteDeHtml`), et les lignes du verdict sont celles de la PAGE.
   const estHtml = /\.html?$/i.test(String(cible));
   const page = estHtml ? texteDeHtml(texte) : null;
-  const r = juger(page ? page.texte : texte, { donnee, cheminRelatif, cheminJuge: resolve(cible), aujourdhui, langue, passe: passeBrute ? Number(passeBrute) : undefined });
+  const produit = valeur("--produit"); // TF-3167 : le produit nommé, quand le fichier jugé vit hors de lui
+  const r = juger(page ? page.texte : texte, { donnee, cheminRelatif, cheminJuge: resolve(cible), aujourdhui, langue, produit, passe: passeBrute ? Number(passeBrute) : undefined });
   const dePage = (n) => (page && Number.isInteger(n) && page.lignes[n - 1] ? page.lignes[n - 1] : n);
   if (page) {
     // Les numéros de ligne cités DANS un message (« l.66 », « ligne 66 ») sont ceux du texte extrait : ils se disent ceux de la page.

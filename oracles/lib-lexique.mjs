@@ -93,18 +93,51 @@ function premierLexique(departs, emplacements, origine) {
   return { trouve: false, chemin: null, termes: [] };
 }
 
-export function chargerLexique({ cheminJuge = null, cwd = process.cwd() } = {}) {
-  const departs = [];
-  if (cheminJuge) {
-    try {
-      const abs = resolve(cheminJuge);
-      departs.push(statSync(abs).isDirectory() ? abs : dirname(abs));
-    } catch { /* chemin non résolu : on se rabat sur le cwd */ }
+/**
+ * La racine du PRODUIT qui porte `depart` (TF-3167, 08/12/2026) : le premier parent qui porte un `.git`, un dossier
+ * `forge` ou un `CLAUDE.md`. `null` = le chemin vit hors de tout produit, ce que « aucun lexique » ne dit pas : un
+ * produit sans lexique est un fait du produit, un chemin hors produit est un lexique qui n'a pas été cherché au bon endroit.
+ */
+export function racineDuProduit(depart) {
+  let d = resolve(depart);
+  for (;;) {
+    if (existsSync(join(d, ".git")) || existsSync(join(d, "CLAUDE.md"))) return d;
+    try { if (statSync(join(d, "forge")).isDirectory()) return d; } catch { /* pas de dossier forge ici */ }
+    const parent = dirname(d);
+    if (parent === d) return null;
+    d = parent;
   }
-  departs.push(resolve(cwd));
+}
+
+/**
+ * `produit` (TF-3167) : le dossier du produit nommé par l'appelant (`--produit <dossier>` des oracles). Il est EXCLUSIF :
+ * un produit nommé se juge contre son propre lexique, jamais contre celui d'un dossier de lancement qui n'est pas le sien.
+ * Le résultat porte `produit: { explicite, racine, introuvable, cherche_depuis }` : de quoi dire POURQUOI il n'y a pas
+ * de lexique (aucun produit trouvé, produit nommé introuvable, ou produit sans lexique).
+ */
+export function chargerLexique({ cheminJuge = null, cwd = process.cwd(), produit: produitNomme = null } = {}) {
+  const departs = [];
+  let introuvable = null;
+  if (produitNomme) {
+    try {
+      const abs = resolve(produitNomme);
+      if (!statSync(abs).isDirectory()) throw new Error("pas un dossier");
+      departs.push(abs);
+    } catch { introuvable = String(produitNomme); }
+  } else {
+    if (cheminJuge) {
+      try {
+        const abs = resolve(cheminJuge);
+        departs.push(statSync(abs).isDirectory() ? abs : dirname(abs));
+      } catch { /* chemin non résolu : on se rabat sur le cwd */ }
+    }
+    departs.push(resolve(cwd));
+  }
+  const racine = produitNomme ? (departs[0] ?? null) : (departs.map(racineDuProduit).find(Boolean) ?? null);
+  const origineProduit = { explicite: Boolean(produitNomme), racine, introuvable, cherche_depuis: departs };
   const produit = premierLexique(departs, EMPLACEMENTS, "produit");
   const transverse = premierLexique(departs, EMPLACEMENTS_TRANSVERSE, "transverse");
-  if (!produit.trouve && !transverse.trouve) return { trouve: false, chemin: null, chemins: [], termes: [] };
+  if (!produit.trouve && !transverse.trouve) return { trouve: false, chemin: null, chemins: [], termes: [], produit: origineProduit };
   // UN SEUL TERME PAR MOT PROSCRIT, et c'est le lexique du PRODUIT qui l'emporte : son lecteur est
   // nommé, et il a pu retenir un autre remplacement que le décideur. Le cumul n'est pas une fusion
   // aveugle — deux constats pour le même mot feraient corriger deux fois la même phrase.
@@ -123,6 +156,7 @@ export function chargerLexique({ cheminJuge = null, cwd = process.cwd() } = {}) 
     chemin: chemins.join(" + "),
     chemins,
     termes,
+    produit: origineProduit,
     ...(illisible && !termes.length ? { illisible } : {}),
   };
 }
