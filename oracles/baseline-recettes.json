@@ -67,8 +67,8 @@
   "vu_le": "2026-11-16"
  },
  "gabarits/oracle-lot-retours.test.mjs": {
-  "cas": 120,
-  "vu_le": "2026-12-06"
+  "cas": 137,
+  "vu_le": "2026-12-08"
  },
  "gabarits/oracle-revue-deck.test.mjs": {
   "cas": 21,
@@ -197,8 +197,8 @@
   "vu_le": "2026-08-26"
  },
  "oracle-ecriture.mjs": {
-  "cas": 150,
-  "vu_le": "2026-12-06"
+  "cas": 152,
+  "vu_le": "2026-12-08"
  },
  "oracle-empreintes.mjs": {
   "cas": 13,
@@ -404,8 +404,8 @@
   "vu_le": "2026-10-18"
  },
  "oracle-trace-mutation-mep.mjs": {
-  "cas": 111,
-  "vu_le": "2026-12-06"
+  "cas": 115,
+  "vu_le": "2026-12-08"
  },
  "oracle-unicite.mjs": {
   "cas": 14,
@@ -468,8 +468,8 @@
   "vu_le": "2026-12-07"
  },
  "oracles/hook-flotte.test.mjs": {
-  "cas": 55,
-  "vu_le": "2026-11-22"
+  "cas": 64,
+  "vu_le": "2026-12-08"
  },
  "oracles/hook-gardes-commande.test.mjs": {
   "cas": 177,
@@ -568,8 +568,8 @@
   "vu_le": "2026-11-03"
  },
  "oracles/lib-decisions.test.mjs": {
-  "cas": 77,
-  "vu_le": "2026-12-07"
+  "cas": 79,
+  "vu_le": "2026-12-08"
  },
  "oracles/lib-enumeration-liste.test.mjs": {
   "cas": 39,
@@ -768,8 +768,8 @@
   "vu_le": "2026-10-30"
  },
  "scripts/contrat-agent-campagne.test.mjs": {
-  "cas": 36,
-  "vu_le": "2026-12-06"
+  "cas": 43,
+  "vu_le": "2026-12-08"
  },
  "scripts/controle-comprehension.test.mjs": {
   "cas": 12,
@@ -816,8 +816,8 @@
   "vu_le": "2026-11-16"
  },
  "scripts/generer-lisezmoi-output.test.mjs": {
-  "cas": 4,
-  "vu_le": "2026-10-02"
+  "cas": 5,
+  "vu_le": "2026-12-08"
  },
  "scripts/generer-page-etude.mjs": {
   "cas": 28,
@@ -980,7 +980,7 @@
   "vu_le": "2026-10-12"
  },
  "scripts/relecture-intention.test.mjs": {
-  "cas": 141,
+  "cas": 153,
   "vu_le": "2026-12-08"
  },
  "scripts/relever-appelants.test.mjs": {
@@ -1076,8 +1076,8 @@
   "vu_le": "2026-10-15"
  },
  "scripts/verifier-exigences-fatales.test.mjs": {
-  "cas": 22,
-  "vu_le": "2026-10-17"
+  "cas": 26,
+  "vu_le": "2026-12-08"
  },
  "scripts/verifier-familles-mesure.mjs": {
   "cas": 11,

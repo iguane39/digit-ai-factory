@@ -4211,10 +4211,11 @@
    "libelle": "Une consigne d'agent part sans les rubriques que le contrat d'agent exige.",
    "creee_le": "2026-11-16",
    "fondee_par": [
-    "TF-2663"
+    "TF-2663",
+    "TF-3171"
    ],
    "regle": "Retour de produit du 13/11/2026 : Une consigne d'agent part sans les rubriques que le contrat d'agent exige.",
-   "oracle": "à porter par la forge cible (digit-ai-factory) à la clôture du sujet fondateur — porteur à outiller"
+   "oracle": "oracles/hook-flotte.mjs, jugerRubriques : refus (exit 2) du lancement d'un constructeur ou Opus sans ses rubriques ; recette hook-flotte.test.mjs (pilot 3a806ec3, TF-3171)"
   },
   {
    "cle": "voie-de-lecture-des-secrets-non-nommee",
@@ -4773,6 +4774,102 @@
    "voisines": [
     "analyse-de-depot-sur-copie-perimee"
    ]
+  },
+  {
+   "cle": "forme-pptx-hors-ooxml",
+   "famille": "skill-ou-oracle-non-invoque",
+   "libelle": "Un PPTX écrit par la bibliothèque de génération porte un XML que PowerPoint refuse ou lit mal (géométrie prédéfinie hors de ST_ShapeType, propriétés de paragraphe répétées au milieu d'un paragraphe), et l'oracle du PPTX le juge PASS. Mesure du 08/12/2026 : FOLDED_CORNER de pptxgenjs 4.0.1 écrit folderCorner, PowerPoint refuse d'ouvrir le fichier ; 61 <a:pPr> intermédiaires retirés à la main d'un seul deck.",
+   "creee_le": "2026-12-08",
+   "fondee_par": [
+    "TF-3164",
+    "TF-3165"
+   ],
+   "regle": "quality-oracles/scripts/oracle-pptx.mjs de forge-agents : PG1 (géométrie hors de references/geometries-ooxml.json) et PP1 (<a:pPr> qui n'est pas le premier enfant de son paragraphe, champ <a:fld> excepté) ; digit-ai-pptx 2.11.0 : garde-pptxgenjs.mjs et retirer-ppr-intermediaires.py",
+   "oracle": "self-test de quality-oracles, fixtures pptx-geometrie et pptx-ppr-intermediaire (forge-agents 7f73d0c)",
+   "voisines": [
+    "insecable-perdu-par-le-generateur-pptx"
+   ]
+  },
+  {
+   "cle": "contraste-sans-transparence",
+   "famille": "skill-ou-oracle-non-invoque",
+   "libelle": "Un oracle de contraste lit la couleur d'un aplat sans sa transparence et mesure un contraste faux. Mesure du 08/12/2026 : 1,00:1 sur le PPTX d'un deck dont le PDF montre 4,24:1 pour le même bandeau.",
+   "creee_le": "2026-12-08",
+   "fondee_par": [
+    "TF-3166"
+   ],
+   "regle": "oracles/lib/lire_document_imprime.py de forge-design : l'opacité d'un aplat PPTX se lit dans <a:alpha>, et DP2 compose l'aplat sur son fond avant le calcul",
+   "oracle": "oracles/self-test.mjs de forge-design, fixtures aplat-alpha-*.pptx (forge-design e62f496)"
+  },
+  {
+   "cle": "lexique-resolu-par-le-dossier-de-lancement",
+   "famille": "skill-ou-oracle-non-invoque",
+   "libelle": "Un oracle lexical cherche le lexique du destinataire depuis le fichier jugé et le dossier de lancement ; quand les deux vivent hors de tout produit (dossier temporaire d'un agent), il répond « aucun lexique », indiscernable d'un produit sans lexique, et le livrable passe.",
+   "creee_le": "2026-12-08",
+   "fondee_par": [
+    "TF-3167"
+   ],
+   "regle": "oracles/lib-lexique.mjs du pilot : racineDuProduit et option produit ; oracle-ecriture --produit, et S5 de oracle-charte-pptx-semantique --produit (forge-agents a446b52)",
+   "oracle": "oracle-ecriture --self-test, cas « EC-7 lancé hors du produit » (pilot 4093c8d9)"
+  },
+  {
+   "cle": "lecteur-executant-manquant",
+   "famille": "skill-ou-oracle-non-invoque",
+   "libelle": "Un métier qui exécute les commandes d'un document manque à la liste des lecteurs exécutants : l'oracle refuse les commandes d'un runbook légitime, et l'auteur retire son lecteur déclaré pour passer. Fait du 08/12/2026 : runbook de formateur.",
+   "creee_le": "2026-12-08",
+   "fondee_par": [
+    "TF-3169"
+   ],
+   "regle": "references/tics-redactionnels.json 1.11.1, blocs_de_code.lecteurs_executants",
+   "oracle": "oracle-ecriture --self-test, cas « EC-10 pour un FORMATEUR » (pilot 67cb3d75)"
+  },
+  {
+   "cle": "nom-impose-sans-reservation",
+   "famille": "versionnement-livrable",
+   "libelle": "Une consigne d'agent impose un nom de livrable daté dont l'indice n'est pas réservé : deux agents parallèles reçoivent la même lettre du jour, et R-4 échoue à leur retour. Fait du 08/12/2026 : 7 radicaux réindexés.",
+   "creee_le": "2026-12-08",
+   "fondee_par": [
+    "TF-3168"
+   ],
+   "regle": "gabarits/AGENT-CAMPAGNE.md ; scripts/relecture-intention.mjs --preparer consigne, indicesDatesNonReserves",
+   "oracle": "scripts/relecture-intention.test.mjs (pilot 0b4c5074)",
+   "voisines": [
+    "lot-de-fiches-sans-indice-commun",
+    "indice-date-sans-lettre-ignore"
+   ]
+  },
+  {
+   "cle": "mesure-claude-sans-isolement",
+   "famille": "contrat-interface-forge",
+   "libelle": "Une mesure par claude -p tourne avec le profil réel du porteur avant d'être isolée : ses transcriptions restent sous le profil réel. Fait du 08/12/2026 : 2 mesures sous ~/.claude/projects.",
+   "creee_le": "2026-12-08",
+   "fondee_par": [
+    "TF-3170"
+   ],
+   "regle": "gabarits/AGENT-CAMPAGNE.md : CLAUDE_CONFIG_DIR et dossier de téléchargements à part dès le premier appel ; scripts/relecture-intention.mjs, mesureClaudePSansProfil",
+   "oracle": "scripts/relecture-intention.test.mjs (pilot c4e2786a)"
+  },
+  {
+   "cle": "rattachement-non-rejoue",
+   "famille": "tracabilite-ledger",
+   "libelle": "Un lot de retours porte un tableau de rattachement dont les comptes ne sortent pas de la commande citée, et le juge du lot l'accepte. Fait du 08/12/2026 : 3 comptes faux sur 3.",
+   "creee_le": "2026-12-08",
+   "fondee_par": [
+    "TF-3172"
+   ],
+   "regle": "gabarits/oracle-lot-retours.mjs 1.13.0, règle LOT-COMPTES : recompte en JavaScript, sans jamais exécuter la commande du lot",
+   "oracle": "gabarits/oracle-lot-retours.test.mjs (pilot 658384f5)"
+  },
+  {
+   "cle": "arbre-de-campagne-jamais-retire",
+   "famille": "contrat-interface-forge",
+   "libelle": "Les arbres de travail que les campagnes d'agents créent par git worktree add ne sont jamais retirés une fois leur branche fusionnée et publiée : ils s'accumulent sous la racine du parc et alourdissent chaque parcours du parc. Mesure du 08/12/2026 : 79 arbres, dont 72 sans rien de propre ; recette du relevé d'ouverture à 2552 s.",
+   "creee_le": "2026-12-08",
+   "fondee_par": [
+    "TF-3174"
+   ],
+   "regle": "à poser par la réponse à D-281 (fin de campagne, skill todo et gabarits/AGENT-CAMPAGNE.md)",
+   "oracle": "bootstrap.mjs --pull : avertissement « SECOND CLONE … hors de la liste des dépôts » par arbre (détection existante, sans retrait)"
   }
  ],
  "cliquet_porteur": {
