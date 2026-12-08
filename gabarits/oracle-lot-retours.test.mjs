@@ -1095,6 +1095,138 @@ check("rouge TF-1752 — une section R-46 sans rattachement ni absence déclaré
   });
 }
 
+// ---- TF-3172 (08/12/2026, RP-254) : UN COMPTE DE RATTACHEMENT SE REJOUE, IL NE SE CROIT PAS (LOT-COMPTES) ---------------------
+// Le fait : un lot remis avec 3 comptes `grep -c` faux sur 3. Le juge recompte chaque motif en JavaScript sur le registre du pilot et ne
+// lance JAMAIS la commande du lot. Registre de fixture (FORGE_REGISTRE) : la recette n'écrit ni ne lit le registre réel. Rouge : un compte
+// faux (motif, écrit et mesuré cités). Vert : des comptes qui sortent du registre de fixture, `\|` compris. Non jugé : forme inconnue, motif
+// qui demanderait l'exécution du shell, registre introuvable — jamais PASS. Silences : lot remis, lot ingéré, lot au pilot, lot antérieur.
+{
+  const { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join, dirname } = await import("node:path");
+  const { fileURLToPath } = await import("node:url");
+  const { spawnSync } = await import("node:child_process");
+  const { rejouerGrepCompte, motifBreVersRegExp, SEUIL_COMPTES } = await import("./oracle-lot-retours.mjs");
+  const ICI = dirname(fileURLToPath(import.meta.url));
+  const T = mkdtempSync(join(tmpdir(), "lot-comptes-"));
+  const registre = join(T, "TODO.jsonl");
+  const LIGNES = [
+    '{"id":"TF-0001","titre":"alpha beta"}', '{"id":"TF-0002","titre":"alpha gamma"}', '{"id":"TF-0003","titre":"alpha delta"}',
+    '{"id":"TF-0004","titre":"beta seul"}', '{"id":"TF-0005","titre":"profil isol\\u00e9"}',
+    '{"ev":"ingestion","fichier":"input/00-retours/PROD - RETOURS - 20261208k.tf.jsonl","lot_sha":"x"}',
+  ];
+  writeFileSync(registre, LIGNES.join("\n") + "\n", "utf8");
+  const avant = process.env.FORGE_REGISTRE;
+  process.env.FORGE_REGISTRE = registre;
+  const TAB = (lignes) => `\n## Rattachement\n\nRegistre interrogé le 08/12/2026, une commande par retour, sans borne :\n\n| id | Commande jouée | Lignes | Items |\n|---|---|---|---|\n${lignes.join("\n")}\n`;
+  const L = (cmd, n) => `| RP-1 | \`${cmd}\` → ${n} ligne(s) trouvée(s) | ${n} | aucun |`;
+  const LOT = (corps, statut = "a_remettre") => `# lot\n\n- **Statut** : ${statut}\n\n${R45}\n${R46}\n${corps}`;
+  const cc = (nom, txt, opts = { aujourdhui: "20261208" }) => verifier(nom, txt, opts).constats.filter((c) => c.regle === "LOT-COMPTES");
+  const un = (nom, txt, opts) => cc(nom, txt, opts)[0];
+  const attendre = (c, statut, re) => { if (!c || c.statut !== statut || (re && !re.test(c.message))) throw new Error(`statut ${c ? c.statut : "absent"} — ${c && c.message}`); };
+  try {
+    check("rouge TF-3172 — un compte faux FAIL : le motif, le compte écrit et le compte mesuré sont cités, le verdict est FAIL", () => {
+      const r = verifier(lot("20261208a"), LOT(TAB([L('grep -c "alpha" todo/TODO.jsonl', 5)])), { aujourdhui: "20261208" });
+      const c = r.constats.find((x) => x.regle === "LOT-COMPTES");
+      attendre(c, "FAIL", /« alpha » — écrit 5, mesuré 3/);
+      if (r.verdict !== "FAIL") throw new Error(`verdict ${r.verdict}`);
+      if (!/rejouer chaque commande/.test(c.remede || "")) throw new Error("le remède ne dit pas de rejouer la commande");
+    });
+    check("rouge TF-3172 — le cas du lot fautif : 3 comptes faux sur 3, tous nommés", () => {
+      const c = un(lot("20261208a"), LOT(TAB([L('grep -c "alpha" todo/TODO.jsonl', 1), L('grep -c "profil isol" todo/TODO.jsonl', 0), L('grep -c "TF-000" todo/TODO.jsonl', 4)])));
+      attendre(c, "FAIL", /3 compte\(s\) de rattachement faux sur 3/);
+      for (const m of ["« alpha » — écrit 1, mesuré 3", "« profil isol » — écrit 0, mesuré 1", "« TF-000 » — écrit 4, mesuré 5"]) if (!c.message.includes(m)) throw new Error(`manque ${m} : ${c.message}`);
+    });
+    check("verte TF-3172 — des comptes qui sortent du registre de fixture : PASS (guillemets simples, alternative \\|, ancres, crochets)", () => {
+      const c = un(lot("20261208a"), LOT(TAB([
+        L('grep -c "alpha" todo/TODO.jsonl', 3), L("grep -c 'beta' todo/TODO.jsonl", 2), L('grep -c "gamma\\|delta" todo/TODO.jsonl', 2),
+        L('grep -c "^{\\"id\\":\\"TF-000[1-3]" todo/TODO.jsonl', 3), L('grep -c "seul\\"}$" todo/TODO.jsonl', 1),
+        L('grep -c "TF-0001" todo\\TODO.jsonl', 1), L('grep -c "zzz" todo/TODO.jsonl', 0)])));
+      attendre(c, "PASS", /7 compte\(s\) de rattachement rejoué\(s\)/);
+    });
+    check("verte TF-3172 — la sémantique de grep -c : des LIGNES qui contiennent le motif, pas des occurrences", () => {
+      const r = rejouerGrepCompte('grep -c "a" todo/TODO.jsonl', ["aaa", "b", "ab a", ""]);
+      if (!r.jugee || r.mesure !== 2) throw new Error(JSON.stringify(r));
+      const v = rejouerGrepCompte('grep -c "" todo/TODO.jsonl', ["x", "", "y"]);
+      if (!v.jugee || v.mesure !== 3) throw new Error(`motif vide : ${JSON.stringify(v)}`);
+    });
+    check("verte TF-3172 — le motif BRE traduit : « a\\.c » littéral, « a.c » joker, « * » en tête littéral, « x\\+ »", () => {
+      const compte = (bre, lignes) => { const t = motifBreVersRegExp(bre); if (!t.regex) throw new Error(`${bre} : ${t.raison}`); return lignes.filter((l) => t.regex.test(l)).length; };
+      if (compte("a\\.c", ["a.c", "abc"]) !== 1) throw new Error("a\\.c");
+      if (compte("a.c", ["a.c", "abc", "ac"]) !== 2) throw new Error("a.c");
+      if (compte("*x", ["*x", "x"]) !== 1) throw new Error("*x");
+      if (compte("bx\\+", ["bx", "bxxx", "b"]) !== 2) throw new Error("bx\\+");
+      if (compte("a+b", ["a+b", "aab"]) !== 1) throw new Error("a+b : le + du BRE est littéral");
+      if (compte("^a\\|b$", ["axx", "xxb", "xax", "xbx"]) !== 2) throw new Error("^a\\|b$");
+      if (compte("(a)", ["(a)", "a"]) !== 1) throw new Error("(a) : les parenthèses du BRE sont littérales");
+    });
+    check("non jugé TF-3172 — une forme de commande inconnue n'est JAMAIS PASS : dite non jugée, aucun FAIL", () => {
+      const r = verifier(lot("20261208a"), LOT(TAB([
+        L('grep -c "alpha" todo/TODO.jsonl | head -5', 99), L('Select-String -Pattern alpha todo/TODO.jsonl', 99),
+        L('grep -ci "alpha" todo/TODO.jsonl', 99), L('grep -c "alpha" ailleurs.jsonl', 99)])), { aujourdhui: "20261208" });
+      const cs = r.constats.filter((x) => x.regle === "LOT-COMPTES");
+      if (cs.length !== 1 || cs[0].statut !== "SANS_OBJET" || !/4 ligne\(s\) de rattachement NON JUGÉE\(S\), jamais PASS/.test(cs[0].message)) throw new Error(JSON.stringify(cs));
+      if (r.constats.some((x) => x.regle === "LOT-COMPTES" && (x.statut === "PASS" || x.statut === "FAIL"))) throw new Error("une forme inconnue est jugée");
+    });
+    check("non jugé TF-3172 — un motif hors du sous-ensemble BRE (\\w, \\1, [[:alpha:]], \\{2\\}, groupe répété, $VAR, $(…)) est non jugé, aucun PASS", () => {
+      for (const motif of ["\\walpha", "\\(a\\)\\1", "[[:alpha:]]", "a\\{2\\}", "\\(ab\\)*", "$HOME", "$(ls)", "a**", "a*b*c*", "x".repeat(201)]) {
+        const c = un(lot("20261208a"), LOT(TAB([L(`grep -c "${motif}" todo/TODO.jsonl`, 3)])));
+        attendre(c, "SANS_OBJET", /NON JUGÉE/);
+      }
+    });
+    check("non jugé TF-3172 — un compte juste mais sans « → N » après la commande : non jugé (le motif est rejoué, le compte écrit manque)", () => {
+      const c = un(lot("20261208a"), LOT(TAB(["| RP-1 | `grep -c \"alpha\" todo/TODO.jsonl` | 3 | aucun |"])));
+      attendre(c, "SANS_OBJET", /compte écrit introuvable/);
+    });
+    check("rouge TF-3172 — la commande du lot n'est JAMAIS exécutée : ni la forme à injection, ni le motif à substitution ne laissent de trace", () => {
+      const piege = join(T, "piege.txt").split("\\").join("/");
+      const r1 = un(lot("20261208a"), LOT(TAB([L(`grep -c "alpha" todo/TODO.jsonl; echo x > ${piege}`, 3), L(`grep -c "$(echo x > ${piege})" todo/TODO.jsonl`, 3), L(`node -e "require('fs').writeFileSync('${piege}','x')" todo/TODO.jsonl`, 3)])));
+      attendre(r1, "SANS_OBJET", /3 ligne\(s\) de rattachement NON JUGÉE\(S\)/);
+      if (existsSync(piege)) throw new Error("la commande du lot a été exécutée");
+    });
+    check("non jugé TF-3172 — registre introuvable : les lignes sont dites non jugées, jamais PASS", () => {
+      process.env.FORGE_REGISTRE = join(T, "absent.jsonl");
+      try { attendre(un(lot("20261208a"), LOT(TAB([L('grep -c "alpha" todo/TODO.jsonl', 3)]))), "SANS_OBJET", /registre du pilot introuvable \(1 ligne\(s\) de rattachement NON JUGÉES, jamais PASS\)/); }
+      finally { process.env.FORGE_REGISTRE = registre; }
+    });
+    check("borne TF-3172 — le lot FAUX d'un lot « remis le … » n'est pas jugé : le registre a bougé depuis la remise", () => {
+      attendre(un(lot("20261208a"), LOT(TAB([L('grep -c "alpha" todo/TODO.jsonl', 5)]), "remis le 08/12/2026")), "SANS_OBJET", /ne se rejouent qu'AVANT la remise/);
+    });
+    check("borne TF-3172 — un lot sans ligne de statut n'est pas jugé (la règle ne juge que ce qui se dit a_remettre)", () => {
+      attendre(un(lot("20261208a"), `# lot\n\n${R45}\n${R46}\n${TAB([L('grep -c "alpha" todo/TODO.jsonl', 5)])}`), "SANS_OBJET", /aucune ligne « Statut : a_remettre »/);
+    });
+    check("borne TF-3172 — un lot déjà INGÉRÉ au registre n'est pas jugé, même faux (sidecar nommé à un événement d'ingestion)", () => {
+      attendre(un(lot("20261208k"), LOT(TAB([L('grep -c "alpha" todo/TODO.jsonl', 5)]))), "SANS_OBJET", /déjà ingéré/);
+    });
+    check("borne TF-3172 — un lot posé dans la boîte ou le sas du pilot n'est pas jugé (les portes jouent ce juge sur des lots remis) ; --comptes le rejoue", () => {
+      const sas = join("input", "00-retours", "_arrivee", lot("20261208a"));
+      attendre(un(sas, LOT(TAB([L('grep -c "alpha" todo/TODO.jsonl', 5)]))), "SANS_OBJET", /boîte ou le sas du pilot/);
+      attendre(un(sas, LOT(TAB([L('grep -c "alpha" todo/TODO.jsonl', 5)])), { aujourdhui: "20261208", rejouerComptes: true }), "FAIL", /écrit 5, mesuré 3/);
+    });
+    check("borne TF-3172 — un lot antérieur à l'entrée en vigueur n'est pas accusé, et le seuil est celui du 08/12/2026", () => {
+      if (SEUIL_COMPTES !== "20261208") throw new Error(`seuil ${SEUIL_COMPTES}`);
+      attendre(un(lot("20261207a"), LOT(TAB([L('grep -c "alpha" todo/TODO.jsonl', 5)])), { aujourdhui: "20261208" }), "SANS_OBJET", /antérieur à l'entrée en vigueur/);
+    });
+    check("borne TF-3172 — un lot sans commande de rattachement : sans objet", () => {
+      attendre(un(lot("20261208a"), LOT("")), "SANS_OBJET", /rien à rejouer/);
+    });
+    check("CLI TF-3172 — par la ligne de commande : sans --comptes le lot du sas est muet, avec --comptes le compte faux rend FAIL et exit 1", () => {
+      const sas = join(T, "00-retours", "_arrivee");
+      mkdirSync(sas, { recursive: true });
+      const f = join(sas, "PROD - RETOURS - 20261208a.md");
+      writeFileSync(f, LOT(TAB([L('grep -c "alpha" todo/TODO.jsonl', 5)])), "utf8");
+      const jouer = (...extra) => { const r = spawnSync(process.execPath, [join(ICI, "oracle-lot-retours.mjs"), f, "--json", ...extra], { encoding: "utf8", env: { ...process.env, FORGE_REGISTRE: registre } }); return { code: r.status, c: (JSON.parse(r.stdout).constats || []).find((x) => x.regle === "LOT-COMPTES") }; };
+      const sans = jouer();
+      if (!sans.c || sans.c.statut !== "SANS_OBJET") throw new Error(`sans --comptes : ${sans.c && sans.c.statut}`);
+      const avec = jouer("--comptes");
+      if (!avec.c || avec.c.statut !== "FAIL" || avec.code !== 1) throw new Error(`avec --comptes : ${avec.c && avec.c.statut}, exit ${avec.code}`);
+    });
+  } finally {
+    if (avant === undefined) delete process.env.FORGE_REGISTRE; else process.env.FORGE_REGISTRE = avant;
+    try { rmSync(T, { recursive: true, force: true }); } catch { /* verrou toléré */ }
+  }
+}
+
 // ---- TF-1759 (15/10/2026) : LE PRODUIT JOUE LE MODULE DU PILOT PAR UN RELAIS, PLUS UNE COPIE -------
 // Recopié chez chaque produit, le module entier dérivait de l'histoire du produit, et une copie jouée
 // avant sa recopie a fait refuser deux lots (TF-1568, TF-1569). Vert : le relais posé chez un produit
