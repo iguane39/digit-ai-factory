@@ -31,7 +31,10 @@
  *   PE-2  elle nomme la chaîne (un fichier de pipeline du produit, ou la chaîne de l'hébergeur
  *         déclenchée par la poussée) ET cite une exécution (identifiant, numéro ou adresse) — ou dit
  *         « aucun environnement géré : <motif> », ou « Dérogation : <motif> » adossée à une décision
- *         (partiel au référentiel) ;
+ *         (partiel au référentiel) ; ou, pour un PRODUIT D'EXERCICE seulement et tant qu'il n'a pas de
+ *         chaîne qui déploie (D-279 (b) du 08/12/2026, TF-3125), « Produit d'exercice : oui » avec
+ *         « Script rejouable : `<chemin>` » (un fichier du produit) et « Trace du déploiement :
+ *         exécution <identifiant>… » ; une déclaration d'exercice sans script ou sans trace est refusée ;
  *   PE-3  aucune commande de déploiement DIRECT vers un environnement géré (`railway up`, `az webapp
  *         deploy`, `vercel --prod`, `terraform apply`…) n'est prescrite par le dossier, ni
  *         `docker compose up` sous un titre de production. Une section dont le titre (ou un titre
@@ -75,6 +78,7 @@ const NON_JUGE = [
   "la configuration réelle du fournisseur d'identité et la politique MFA : le verbe exige qu'elles soient nommées, la capture de la configuration (preuve de CTL-D03-01) reste un geste d'audit",
   "une authentification locale écrite autrement que par un champ mot de passe ou une bibliothèque de hachage connue",
   "un dossier de MEP plus profond que quatre niveaux sous le produit",
+  "que le produit soit RÉELLEMENT un produit d'exercice, et que le script nommé se rejoue : le verbe lit la déclaration « Produit d'exercice : oui », la présence du script dans le produit et une trace citée ; le statut d'exercice est celui que le dossier déclare, il ne se prouve pas hors ligne",
 ];
 
 const IGNORES = new Set(["node_modules", ".git", ".venv", "venv", "__pycache__", "dist", "build", ".next", "output", "input", "forge", ".terraform", "coverage", "old"]);
@@ -212,6 +216,10 @@ const SECTION_CHAINE = /cha[iî]ne de d[ée]ploiement|pipeline de d[ée]ploiemen
 const AUCUN_ENV_GERE = /aucun environnement g[ée]r[ée]\s*[:\-—–]\s*(\S.{9,})/i;
 const DEROGATION = /d[ée]rogation\s*[:\-—–]\s*\S/i;
 const DECISION = /\b(?:D-\d+|TF-\d{3,5})\b|d[ée]cision humaine du/i;
+// L'exception des produits d'exercice (D-279 (b), TF-3125) : la déclaration, le script, la trace.
+const EXERCICE = /produit d['’]exercice\s*:\s*oui\b/i;
+const SCRIPT_REJOUABLE = /script rejouable\s*:\s*`([^`\n]+)`/i;
+const TRACE_DEPLOIEMENT = /trace(?: du d[ée]ploiement)?\s*:\s*(\S[^\n]*)/i;
 const CHAINE_HEBERGEUR = /(?:d[ée]clench[ée]e?|d[ée]ploie|d[ée]ploy[ée]e?)\s+(?:par|à|a|sur|au)\s+(?:la\s+|chaque\s+)?pouss[ée]e|d[ée]ploiement automatique|auto-?deploy/i;
 const EXECUTION = /(?:ex[ée]cution|\brun\b|\bbuild\b|d[ée]ploiement|journal)[^\n]*?(?:#\d{2,}|\b\d{3,}\b|https?:\/\/\S+|\b[0-9a-f]{7,40}\b)/i;
 
@@ -223,6 +231,7 @@ function jugerChaine(racine, nom, texte, ko, ok, mesure) {
   mesure.commandes_anterieures += cmds.length - actives.length;
   const ref = `${REF}, M-16 ; CTL-D09-01 « Tout déploiement vers un environnement géré transite exclusivement par un pipeline CI/CD automatisé ; chaque exécution produit un journal immuable et horodaté (auteur, version, cible, résultat). »`;
   let derogation = false;
+  let exerciceTenu = false;
   const chaines = releverChaines(racine);
   mesure.chaines = chaines.length;
   if (!s.length) {
@@ -231,6 +240,28 @@ function jugerChaine(racine, nom, texte, ko, ok, mesure) {
     const corps = s.map((x) => x.titre + "\n" + x.corps).join("\n");
     if (AUCUN_ENV_GERE.test(corps)) {
       ok("PE-2", nom, `aucun environnement géré déclaré : ${AUCUN_ENV_GERE.exec(corps)[1].trim().slice(0, 120)}`);
+    } else if (EXERCICE.test(corps) && !chaines.some((c) => c.deploie)) {
+      // Produit d'exercice SEULEMENT, et tant qu'il n'a pas de chaîne qui déploie : une chaîne présente
+      // renvoie au jugement ordinaire (la section la nomme et cite son exécution).
+      const manques = [];
+      const sc = SCRIPT_REJOUABLE.exec(corps);
+      if (!sc) manques.push("aucun script rejouable nommé (« Script rejouable : `<chemin du fichier du produit>` »)");
+      else {
+        const chemin = resolve(racine, sc[1].trim());
+        const rel = relative(racine, chemin);
+        let fichier = false;
+        try { fichier = statSync(chemin).isFile(); } catch { /* absent */ }
+        if (rel.startsWith("..") || isAbsolute(rel) || !fichier) manques.push(`le script rejouable nommé (${sc[1].trim()}) n'est pas un fichier du produit`);
+      }
+      const tr = TRACE_DEPLOIEMENT.exec(corps);
+      if (!tr || !EXECUTION.test(tr[1])) manques.push("aucune trace du déploiement (« Trace du déploiement : exécution <identifiant>, version, cible, résultat »)");
+      if (manques.length) {
+        ko("PE-2", nom, `produit d'exercice déclaré, mais ${manques.join(" ; ")} : l'exception de D-279 (b) exige le script rejouable ET la trace du déploiement — ${ref}`);
+      } else {
+        exerciceTenu = true;
+        mesure.exercice += 1;
+        ok("PE-2", nom, `produit d'exercice sans chaîne : déploiement depuis le poste par le script rejouable ${sc[1].trim()}, trace citée (exception de D-279 (b), TF-3125) — CTL-D09-01 reste « partiel » au référentiel d'audit, jamais « conforme »`);
+      }
     } else if (DEROGATION.test(corps) && DECISION.test(corps)) {
       derogation = true;
       ok("PE-2", nom, "dérogation déclarée et adossée à une décision — « partiel » au référentiel d'audit (exceptions documentées et dérogées), jamais « conforme »");
@@ -251,6 +282,7 @@ function jugerChaine(racine, nom, texte, ko, ok, mesure) {
   if (actives.length) {
     const liste = actives.slice(0, 4).map((c) => `\`${c.commande}\` (ligne ${c.ligne})`).join(", ") + (actives.length > 4 ? ", …" : "");
     if (derogation) ok("PE-3", nom, `commande(s) de déploiement direct couvertes par la dérogation déclarée : ${liste}`);
+    else if (exerciceTenu) ok("PE-3", nom, `commande(s) de déploiement direct couvertes par la déclaration de produit d'exercice : ${liste}`);
     else ko("PE-3", nom, `le dossier prescrit ${actives.length} commande(s) de déploiement DIRECT vers un environnement géré : ${liste}. La route manuelle n'existe plus : la commande s'exécute DANS la chaîne (secret de la chaîne, porte d'approbation ou poussée d'un commit nommé), jamais depuis un poste — ${ref}`);
   } else if (s.length) {
     ok("PE-3", nom, `aucune commande de déploiement direct prescrite${cmds.length ? ` (${cmds.length} antérieure(s) au ${ENTREE}, sous un titre daté, non accusée(s))` : ""}`);
@@ -373,7 +405,7 @@ export const REGLES = { pipeline: "PE", sauvegarde: "SR", identite: "FI" };
 export function jugerProduit(racine, { document = null, regle = null } = {}) {
   const findings = [];
   const nonJuge = [];
-  const mesure = { dossiers: 0, refus: 0, chaines: 0, commandes_directes: 0, commandes_anterieures: 0 };
+  const mesure = { dossiers: 0, refus: 0, chaines: 0, commandes_directes: 0, commandes_anterieures: 0, exercice: 0 };
   const dossiers = document ? [resolve(racine, document)] : dossiersMep(racine);
   mesure.dossiers = dossiers.length;
   if (!dossiers.length) return { findings, mesure, nonJuge, rienAJuger: true, motif: "aucun DOSSIER-MEP*.md sous ce produit : l'étape de mise en production n'a pas été atteinte, rien à juger (M-16, M-17, M-18 sans objet)" };

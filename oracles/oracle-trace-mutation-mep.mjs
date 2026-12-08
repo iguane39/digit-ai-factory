@@ -57,7 +57,9 @@
  *        bloque depuis le même jour : décision humaine « Traite A1 » sur TF-1688, prise sur son bruit
  *        mesuré, 0 dossier accusé sur les 6 dossiers de MEP du poste.
  *   TM11 le dossier porte la section « Chaîne de déploiement » : la chaîne qui déploie et l'exécution
- *        citée, sans commande de déploiement direct depuis un poste (M-16, CTL-D09-01) ;
+ *        citée, sans commande de déploiement direct depuis un poste (M-16, CTL-D09-01) ; seul un
+ *        PRODUIT D'EXERCICE sans chaîne qui déploie peut déclarer un déploiement depuis le poste, par un
+ *        script rejouable nommé et sa trace (D-279 (b) du 08/12/2026, TF-3125) ;
  *   TM12 le dossier porte la section « Sauvegarde et restauration » : la déclaration de sauvegarde
  *        jugée par O-19 de forge-ops, ou « aucun actif de données critique » motivé (M-17, CTL-D05-09,
  *        CTL-D12-06, CTL-D16-09) ;
@@ -325,7 +327,9 @@ function confronterExigenceFatale(racine, regle, porte, pass) {
   return { statut: "AVERTISSEMENT", message: "règle neuve du 17/10/2026, non bloquante (précédent D-70 (b)) — " + r.message };
 }
 const confronterChaine = (racine) => confronterExigenceFatale(racine, "pipeline", "M-16",
-  (j) => `déploiement par la chaîne déclaré au dossier (${(j.mesure || {}).chaines || 0} chaîne(s) relevée(s), `
+  (j) => (j.mesure || {}).exercice
+    ? `produit d'exercice sans chaîne : déploiement depuis le poste par un script rejouable, avec sa trace au dossier (exception de D-279 (b), TF-3125) — CTL-D09-01 reste « partiel » au référentiel d'audit`
+    : `déploiement par la chaîne déclaré au dossier (${(j.mesure || {}).chaines || 0} chaîne(s) relevée(s), `
     + `${(j.mesure || {}).commandes_directes || 0} commande de déploiement direct prescrite) — CTL-D09-01`);
 const confronterSauvegarde = (racine) => confronterExigenceFatale(racine, "sauvegarde", "M-17",
   (j) => `sauvegarde des actifs critiques déclarée au dossier${(j.mesure || {}).o19 ? `, O-19 ${(j.mesure || {}).o19}` : ""} — CTL-D05-09, CTL-D12-06, CTL-D16-09`);
@@ -1034,6 +1038,23 @@ function selfTest() {
   attendre("tm11-aligne", aligne, "TM11", "PASS");
   attendre("tm12-aligne", aligne, "TM12", "PASS");
   attendre("tm13-aligne", aligne, "TM13", "PASS");
+  // L'EXCEPTION DES PRODUITS D'EXERCICE (D-279 (b) du 08/12/2026, TF-3125) : le même déploiement depuis le poste,
+  // par un script rejouable, avec sa trace. SANS la déclaration d'exercice il reste averti (ROUGE conservé) ; AVEC,
+  // le script et la trace, il passe ; la déclaration sans trace est avertie (ROUGE neuf).
+  const AUTRES_SECTIONS = "\n## Sauvegarde et restauration\n\nAucun actif de données critique : exercice sans donnée gardée, rien à restaurer ici.\n\n"
+    + "## Fournisseur d'identité\n\nAucun accès humain authentifié : exercice sans compte ni espace d'administration.\n";
+  const L_SCRIPT_EX = "Script rejouable : `scripts/deployer.mjs`\n";
+  const L_TRACE_EX = "Trace du déploiement : exécution 20261207 du 2026-12-07, version 6f78b88, cible exercice, résultat succès.\n";
+  const exercice = (nom, lignes) => {
+    const racine = produit(nom, `${DOSSIER_OK}\n## Chaîne de déploiement\n\n${lignes}\n## Mise en ligne\n\n\`\`\`bash\nrailway up --detach --service app\n\`\`\`\n${AUTRES_SECTIONS}`, MARQUEUR);
+    mkdirSync(join(racine, "scripts"), { recursive: true });
+    writeFileSync(join(racine, "scripts", "deployer.mjs"), "console.log('deploie');\n", "utf8");
+    return racine;
+  };
+  attendre("tm11-poste-sans-declaration", exercice("tm11-poste-sans-declaration", L_SCRIPT_EX + L_TRACE_EX), "TM11", "AVERTISSEMENT");
+  attendre("tm11-exercice", exercice("tm11-exercice", "Produit d'exercice : oui — aucune chaîne.\n" + L_SCRIPT_EX + L_TRACE_EX), "TM11", "PASS");
+  attendre("tm11-exercice-sans-trace", exercice("tm11-exercice-sans-trace", "Produit d'exercice : oui — aucune chaîne.\n" + L_SCRIPT_EX), "TM11", "AVERTISSEMENT");
+  attendre("tm11-exercice-sans-script", exercice("tm11-exercice-sans-script", "Produit d'exercice : oui — aucune chaîne.\n" + L_TRACE_EX), "TM11", "AVERTISSEMENT");
   // ET ILS NE BLOQUENT PAS : règles neuves, sortie 0, et le refus se lit au verdict JSON.
   {
     const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), manuel], { encoding: "utf8" });
@@ -1253,7 +1274,7 @@ function selfTest() {
   rmSync(dir, { recursive: true, force: true });
   console.log(casse.length
     ? `Self-test trace-mutation-MEP : ${casse.length} DÉFAUT(S)\n - ${casse.join("\n - ")}`
-    : "Self-test trace-mutation-MEP : 111/111 PASS (campagne jouée, chiffrée et adossée au marqueur PASS ; "
+    : "Self-test trace-mutation-MEP : 115/115 PASS (campagne jouée, chiffrée et adossée au marqueur PASS ; "
       + "dossier MUET FAIL — le cas fondateur ; campagne jouée SANS preuve chiffrée FAIL ; campagne jouée "
       + "SANS marqueur FAIL — la règle qu'une phrase ne peut pas satisfaire ; marqueur SANS point de "
       + "référence FAIL ; campagne PROPOSÉE puis refusée PASS avec TM2 et TM3 sans objet ; produit sans "
@@ -1276,7 +1297,9 @@ function selfTest() {
       + "TM10 bloque depuis TF-1688, code de sortie 1 vérifié ; TM11 à TM13 dossier qui prescrit `railway up` "
       + "et ne dit rien de la sauvegarde ni du fournisseur d'identité AVERTISSEMENT ×3 — le cas fondateur du "
       + "09/09/2026 (TF-1212) ; TM11 à TM13 chaîne nommée avec son exécution, « aucun » motivés PASS ×3 ; TM11 à "
-      + "TM13 ne bloquent PAS, code de sortie 0 vérifié ; TM14 dossier muet sur la revue de code AVERTISSEMENT — le "
+      + "TM13 ne bloquent PAS, code de sortie 0 vérifié ; TM11 déploiement depuis le poste SANS déclaration de produit d'exercice "
+      + "AVERTISSEMENT, avec la déclaration, le script rejouable et la trace PASS, la déclaration sans trace ou sans script "
+      + "AVERTISSEMENT ×2 (D-279 (b), TF-3125) ; TM14 dossier muet sur la revue de code AVERTISSEMENT — le "
       + "cas fondateur du 03/11/2026 ; TM14 revue jouée avec rapport, constats et jetons PASS ; TM14 revue proposée "
       + "et refusée PASS ; TM14 revue jouée sans preuve AVERTISSEMENT ; TM14 section sans état, preuve placée hors "
       + "section AVERTISSEMENT ; TM14 ne bloque PAS, code de sortie 0 vérifié ; TM15 dossier muet sur les réglages de plateforme "

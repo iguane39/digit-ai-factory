@@ -11,7 +11,9 @@
  * « aucun accès humain » chez un produit qui porte un champ mot de passe ; une authentification
  * locale sans procédure.
  * Verts : la chaîne nommée avec son exécution, ou la chaîne de l'hébergeur ; « aucun environnement
- * géré » motivé ; une dérogation adossée à une décision ; la déclaration de sauvegarde PASS à O-19 ;
+ * géré » motivé ; une dérogation adossée à une décision ; un produit d'exercice qui déclare son statut,
+ * son script rejouable et la trace de son déploiement (D-279 (b), TF-3125 ; rouges : sans déclaration,
+ * sans script, script absent, sans trace, produit qui porte une chaîne) ; la déclaration de sauvegarde PASS à O-19 ;
  * « aucun actif critique » motivé sans persistance ; Entra ID et MFA ; le compte local de secours écrit.
  * Bornes : une commande directe sous un titre daté d'avant le 17/10/2026 n'est pas accusée ; un produit
  * sans dossier de MEP est sans objet ; `--regle` restreint le jugement.
@@ -131,6 +133,51 @@ check("vert PE-2/PE-3 : une dérogation adossée à une décision couvre la comm
   avec({ [D_MEP]: DOSSIER("## Chaîne de déploiement\n\nDérogation : pas le temps.\n", cmd, SAUVEGARDE_AUCUN, IDENTITE_AUCUN) }, (D) => {
     const r = jugerProduit(D); attendu(r, "PE-2", "FAIL"); attendu(r, "PE-3", "FAIL");
   });
+});
+
+// ---- M-16, l'exception des produits d'exercice (D-279 (b) du 08/12/2026, TF-3125) ----------------------
+const SCRIPT_EX = "scripts/deployer.mjs";
+const SECTION_EX = (...l) => ["## Chaîne de déploiement", "", ...l, ""].join("\n");
+const L_EXERCICE = "Produit d'exercice : oui — aucune chaîne, mise en ligne depuis le poste.";
+const L_SCRIPT = `Script rejouable : \`${SCRIPT_EX}\``;
+const L_TRACE = "Trace du déploiement : exécution 20261207 du 2026-12-07, version 6f78b88, cible exercice, résultat succès.";
+const CMD_POSTE = "## Mise en ligne\n\n```bash\nrailway up --detach --service app\n```\n";
+check("rouge conservé : un déploiement depuis le poste SANS déclaration d'exercice (script et trace écrits) reste refusé en PE-2 et PE-3, exit 1", () => avec({
+  [D_MEP]: DOSSIER(SECTION_EX(L_SCRIPT, L_TRACE), CMD_POSTE, SAUVEGARDE_AUCUN, IDENTITE_AUCUN), [SCRIPT_EX]: "console.log('deploie');\n" }, (D) => {
+  const r = jugerProduit(D);
+  attendu(r, "PE-2", "FAIL"); attendu(r, "PE-3", "FAIL");
+  if (lancer(D).code !== 1) throw new Error("le verbe ne sort pas en 1");
+}));
+check("vert neuf : produit d'exercice déclaré, script rejouable présent et trace citée → PE-2 et PE-3 PASS (la commande directe est couverte), exit 0", () => avec({
+  [D_MEP]: DOSSIER(SECTION_EX(L_EXERCICE, L_SCRIPT, L_TRACE), CMD_POSTE, SAUVEGARDE_AUCUN, IDENTITE_AUCUN), [SCRIPT_EX]: "console.log('deploie');\n" }, (D) => {
+  const r = jugerProduit(D);
+  attendu(r, "PE-2", "PASS"); attendu(r, "PE-3", "PASS");
+  if (!/D-279 \(b\)/.test(r.findings.find((f) => f.regle === "PE-2").message) || !/partiel/.test(r.findings.find((f) => f.regle === "PE-2").message)) throw new Error("l'exception ne cite pas sa décision ou se dit conforme");
+  if (r.mesure.exercice !== 1) throw new Error(JSON.stringify(r.mesure));
+  const c = lancer(D);
+  if (c.code !== 0 || c.j?.verdict !== "PASS") throw new Error(`exit ${c.code} ${c.j?.verdict}`);
+}));
+check("rouge neuf : la déclaration d'exercice sans script nommé, avec un script absent du produit, ou sans trace → PE-2 refusé, motif nommé", () => {
+  const motifs = [
+    [[L_EXERCICE, L_TRACE], { }, /aucun script rejouable nommé/],
+    [[L_EXERCICE, L_SCRIPT, L_TRACE], { }, /n'est pas un fichier du produit/],
+    [[L_EXERCICE, "Script rejouable : `../hors-produit.mjs`", L_TRACE], { }, /n'est pas un fichier du produit/],
+    [[L_EXERCICE, L_SCRIPT], { [SCRIPT_EX]: "x\n" }, /aucune trace du déploiement/],
+    [[L_EXERCICE, L_SCRIPT, "Trace du déploiement : fait à la main hier."], { [SCRIPT_EX]: "x\n" }, /aucune trace du déploiement/],
+  ];
+  for (const [lignes, fichiers, motif] of motifs) {
+    avec({ [D_MEP]: DOSSIER(SECTION_EX(...lignes), CMD_POSTE, SAUVEGARDE_AUCUN, IDENTITE_AUCUN), ...fichiers }, (D) => {
+      const r = jugerProduit(D);
+      attendu(r, "PE-2", "FAIL"); attendu(r, "PE-3", "FAIL");
+      if (!motif.test(r.findings.find((f) => f.regle === "PE-2").message)) throw new Error(`motif attendu ${motif} : ${r.findings.find((f) => f.regle === "PE-2").message.slice(0, 200)}`);
+    });
+  }
+});
+check("borne : « Produit d'exercice : oui » ne couvre pas un produit qui porte une chaîne qui déploie — le jugement ordinaire s'applique (chaîne nommée avec exécution : PASS ; non nommée : refus)", () => {
+  avec({ [D_MEP]: DOSSIER(SECTION_EX(L_EXERCICE, L_SCRIPT, L_TRACE), SAUVEGARDE_AUCUN, IDENTITE_AUCUN), [SCRIPT_EX]: "x\n", ".github/workflows/deploiement.yml": WORKFLOW },
+    (D) => attendu(jugerProduit(D), "PE-2", "FAIL"));
+  avec({ [D_MEP]: DOSSIER(SECTION_EX(L_EXERCICE, "Chaîne : `.github/workflows/deploiement.yml`.", "Exécution 15452 du 2026-12-07 : version 6f78b88, résultat succès."), SAUVEGARDE_AUCUN, IDENTITE_AUCUN), ".github/workflows/deploiement.yml": WORKFLOW },
+    (D) => { const r = jugerProduit(D); attendu(r, "PE-2", "PASS"); if (r.mesure.exercice !== 0) throw new Error("l'exception a servi malgré la chaîne"); });
 });
 
 // ---- M-17 : la sauvegarde -----------------------------------------------------------------------------
