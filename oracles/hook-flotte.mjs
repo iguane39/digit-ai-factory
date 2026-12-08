@@ -17,8 +17,9 @@
  *   · un agent générique (`general-purpose`, `claude`, `Explore`, `Plan`, ou aucun type) quand l'appel déclare À LA
  *     FOIS `model` et `effort` : c'est une dérogation dite, que le relevé de flotte comptera.
  * Sinon il AVERTIT : un rappel entre dans le contexte de la session (`additionalContext`), qui nomme la
- * flotte disponible et ce qui manque à l'appel. Il ne bloque JAMAIS en v1 : la décision D-19 (a) prévoit
- * l'avertissement d'abord, le blocage seulement après la revue du 2026-11-01 sur le relevé de flotte.
+ * flotte disponible et ce qui manque à l'appel. L'avertissement reste le défaut (D-19 (a)) ; les seuls refus
+ * (exit 2) sont ceux que ce fichier nomme : isolation (TF-2426), copie occupée (TF-2621) et consigne
+ * d'agent constructeur ou Opus sans ses rubriques (TF-3171).
  *
  * NON JUGÉ (déclaré). Le choix du BON agent pour la tâche (un `explorateur` lancé sur une construction
  * passe) ; les sous-agents lancés par un script ou une CLI (`claude -p`), qui ne passent pas par l'outil.
@@ -35,7 +36,7 @@
  * consigne ne nomme pas le dépôt de la copie de travail (TF-2426, voir `jugerIsolation`).
  *
  * Usage : node oracles\hook-flotte.mjs      (stdin : JSON du hook PreToolUse)
- * Exit : 0 ; l'avertissement sort sur stdout en JSON `hookSpecificOutput.additionalContext`. 2 pour un refus d'isolation (TF-2426), motif sur stderr.
+ * Exit : 0 ; l'avertissement sort sur stdout en JSON `hookSpecificOutput.additionalContext`. 2 pour un refus (isolation TF-2426, copie occupée TF-2621, rubriques TF-3171), motif sur stderr.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -223,6 +224,43 @@ export function jugerOccupation(entree, { maison, env = process.env, maintenant 
 }
 
 /**
+ * TF-3171 (08/12/2026, RP-253 du lot digit-ai-marketing 20261208b) — UNE CONSIGNE D'AGENT CONSTRUCTEUR OU OPUS NE PART PAS SANS SES RUBRIQUES.
+ * Le fait : le 08/12/2026, 2 consignes d'agent `constructeur` d'un produit sont parties sans raison d'affectation à Opus, sans dossier temporaire ni version de départ ;
+ * mesuré le même jour, ce hook ne faisait que rappeler la relecture d'intention (exit 0) et seul `relecture-intention.mjs --preparer consigne`, quand la session le jouait,
+ * refusait. Le hook lit désormais le `prompt` de l'appel avec la MÊME fonction que cette commande (`rubriquesDeConsigne`, exportée, jamais recopiée) et REFUSE (exit 2)
+ * quand l'appel vise `constructeur`, ou porte `model: opus`, et que le prompt ne dit pas les rubriques exigées (dossier temporaire, raison de l'affectation, version de départ,
+ * commit porteur, marqueur de gabarit resté, appels payants quand une recette de produit est demandée). Restent en avertissement, comme avant : `campagne` et les autres agents
+ * sans `model: opus`, les agents de lecture seule (`AGENTS_LECTURE_SEULE`), une consigne qui dit « lecture seule » vers un générique, et la « Relecture d'intention » elle-même.
+ * NON JUGÉ, dit : la JUSTESSE d'une rubrique présente (comme la commande), une consigne passée par un fichier que l'agent lit (le hook ne voit que le `prompt`), un appel hors de
+ * l'outil, et une copie du hook sans `scripts/relecture-intention.mjs` à côté (le refus n'est alors pas joué, l'avertissement de flotte reste).
+ */
+let RELECTURE = null;
+try { RELECTURE = await import("../scripts/relecture-intention.mjs"); } catch { /* copie du hook sans le script du pilot : le refus ne se joue pas */ }
+export const AGENTS_LECTURE_SEULE = new Set(["relecteur", "explorateur", "verificateur", "analyste-echecs"]);
+export function jugerRubriques(entree, env = process.env, relecture = RELECTURE) {
+  if (!relecture || !OUTILS.has(entree?.tool_name)) return null;
+  const ti = entree?.tool_input || {};
+  const type = typeof ti.subagent_type === "string" ? ti.subagent_type.trim() : "";
+  const description = typeof ti.description === "string" ? ti.description.trim() : "";
+  if (/^Relecture d'intention/i.test(description)) return null;
+  const constructeur = type === "constructeur";
+  const opus = typeof ti.model === "string" && /opus/i.test(ti.model);
+  if (!constructeur && !opus) return null;
+  const prompt = typeof ti.prompt === "string" ? ti.prompt : "";
+  if (!constructeur && (AGENTS_LECTURE_SEULE.has(type) || LECTURE_SEULE.test(`${prompt}\n${description}`))) return null;
+  const racine = env?.FORGE_ROOT || join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+  const r = relecture.rubriquesDeConsigne(prompt, { depot: relecture.depotDeConsigne(prompt, entree?.cwd ?? null, { racine }), modeleFort: true });
+  if (!r.manquantes.length) return null;
+  return "CONSIGNE D'AGENT SANS SES RUBRIQUES (TF-3171, 08/12/2026) — cet appel vise « " + (constructeur ? "constructeur" : (type || "agent générique") + " avec model: " + ti.model.trim())
+    + " » et son prompt ne porte pas " + r.manquantes.length + " rubrique(s) que le contrat d'agent exige : "
+    + r.manquantes.map((m) => m.id + " (" + m.constat + ")").join(" ; ") + ". Le 08/12/2026, 2 consignes d'agent constructeur d'un produit sont parties sans raison d'affectation à Opus, "
+    + "sans dossier temporaire ni version de départ, et ce hook ne faisait que rappeler la relecture. Remède : écrire le squelette par "
+    + "`node scripts/relecture-intention.mjs --gabarit-consigne --lot <lot> --arbre <copie> --modele opus --sortie <consigne.md>` (l'arbre, le dossier temporaire et le départ sont relevés par la machine), "
+    + "remplacer les marqueurs « <à écrire … > », jouer `--preparer consigne --fichier <consigne.md>`, puis passer le texte complet de la consigne en `prompt`. "
+    + "Détail par rubrique : " + r.manquantes.map((m) => m.id + " — " + m.remede).join(" ; ") + ".";
+}
+
+/**
  * TF-2705 (22/11/2026, constat du 15/11/2026) — UN AGENT HÉRITE DU `FORGE_ROOT` DE LA SESSION, ET CELUI-CI PEUT NE PORTER AUCUN PILOT.
  * Le fait : la session de l'agent a hérité `FORGE_ROOT=C:/dev/digit-ai-factory/.claude/worktrees`, un dossier sans catalogue ; la recette du
  * produit est tombée en 102 erreurs de fixture (`FileNotFoundError catalogue.jsonl`) avant toute modification. Le harnais ne filtre pas
@@ -268,6 +306,8 @@ export function juger(entree, options = {}) {
   if (refus) return { decision: "refuse", message: refus };
   const occupee = jugerOccupation(entree, options);
   if (occupee) return { decision: "refuse", message: occupee };
+  const sansRubriques = jugerRubriques(entree, options.env ?? process.env);
+  if (sansRubriques) return { decision: "refuse", message: sansRubriques };
   const v = jugerFlotte(entree, options);
   const racine = OUTILS.has(entree?.tool_name) ? racineEnMinuscule(entree) : null;
   const avertissements = [racine && messageRacine(racine), jugerForgeRootHerite(entree, options.env ?? process.env), jugerLectureSeule(entree)].filter(Boolean);

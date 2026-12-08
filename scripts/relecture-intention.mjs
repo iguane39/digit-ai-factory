@@ -1351,15 +1351,20 @@ export function depotDeConsigne(texte, defaut, { racine = null } = {}) {
   return defaut;
 }
 
-/** Les rubriques que la consigne ne porte pas : { manquantes: [{ id, constat, remede }], notes: [string] }. Le texte est celui de la consigne seule. */
-export function rubriquesDeConsigne(texte, { depot = null } = {}) {
+/**
+ * Les rubriques que la consigne ne porte pas : { manquantes: [{ id, constat, remede }], notes: [string] }. Le texte est celui de la consigne seule.
+ * `modeleFort` (TF-3171, 08/12/2026) : l'appelant sait que l'agent est `constructeur` ou tourne sur Opus (le hook de lancement le lit dans l'appel) ;
+ * la raison de l'affectation est alors exigée même si le texte ne nomme ni l'un ni l'autre.
+ */
+export function rubriquesDeConsigne(texte, { depot = null, modeleFort = false } = {}) {
   const manquantes = [], notes = [];
   const t = String(texte);
   if (!RE_DOSSIER.test(t))
     manquantes.push({ id: "dossier-temporaire", constat: "aucun dossier temporaire propre à l'agent n'est nommé", remede: "nommer `<dossier temporaire de la session>\\agent-<lot>\\` (contrat AGENT-CAMPAGNE.md, TF-2437) : un chemin dont un segment commence par `agent-`" });
-  if (RE_MODELE_FORT.test(t) && !RE_RAISON.test(t))
+  const fort = modeleFort || RE_MODELE_FORT.test(t);
+  if (fort && !RE_RAISON.test(t))
     manquantes.push({ id: "raison-affectation", constat: "la consigne nomme `constructeur` ou Opus sans dire la raison de l'affectation", remede: "écrire la raison : complexité manifeste, ou escalade avec l'oracle rouge qui la fonde (arbitre de `constructeur`)" });
-  else if (!RE_MODELE_FORT.test(t)) notes.push("raison d'affectation non exigée : ni `constructeur` ni Opus nommés (agent au modèle par défaut)");
+  else if (!fort) notes.push("raison d'affectation non exigée : ni `constructeur` ni Opus nommés (agent au modèle par défaut)");
   if (MARQUEUR_GABARIT.test(t))
     manquantes.push({ id: "gabarit-non-rempli", constat: "la consigne porte encore un marqueur « <à écrire … > » du gabarit", remede: "remplacer chaque marqueur par le texte demandé (`--gabarit-consigne`, TF-3008) : la raison de l'affectation et la mission" });
   const depart = RE_DEPART.exec(t);

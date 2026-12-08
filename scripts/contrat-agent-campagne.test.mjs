@@ -111,6 +111,27 @@ check("rouge (TF-2663) — le contrat privé de la section ne nomme plus les rub
   vrai(mutant !== CONTRAT && !RUBRIQUES_CONSIGNE.section.test(mutant) && !RUBRIQUES_CONSIGNE.exemption.test(mutant), "la chirurgie n'a pas retiré la section");
 });
 
+// ---- TF-3171 : le hook de lancement refuse la consigne qui n'a pas ses rubriques -----------------------------------------------------
+const HOOK_REFUSE = {
+  titre: /\*\*Le hook de lancement refuse la consigne qui n'a pas ses rubriques \(TF-3171/,
+  hook: /`oracles\\hook-flotte\.mjs` \(PreToolUse sur `Agent\|Task`\) lit le `prompt` de l'appel avec la fonction de contrôle de `relecture-intention\.mjs`/,
+  refus: /refuse le lancement \(exit 2, motif sur stderr qui nomme les rubriques absentes et la commande `--gabarit-consigne`\)/,
+  cible: /d'un agent `constructeur`, ou de tout agent dont l'appel porte `model: opus`/,
+  avertissement: /restent en avertissement/,
+};
+check("vert (TF-3171) — le contrat dit que le hook de lancement refuse (exit 2) la consigne de constructeur ou d'Opus sans ses rubriques, et ce qui reste en avertissement", () => {
+  for (const [nom, motif] of Object.entries(HOOK_REFUSE)) vrai(motif.test(CONTRAT), `le contrat ne porte plus « ${nom} » (${motif})`);
+  vrai(!/que le hook ne signale qu'en alerte/.test(CONTRAT), "le contrat dit encore que le hook ne signale qu'en alerte");
+});
+check("vert (TF-3171) — les fichiers que le contrat nomme portent le refus : jugerRubriques dans hook-flotte, rubriquesDeConsigne exportée par relecture-intention", () => {
+  vrai(/export function jugerRubriques/.test(readFileSync(join(RACINE, "oracles", "hook-flotte.mjs"), "utf8")), "hook-flotte ne porte plus jugerRubriques");
+  vrai(/export function rubriquesDeConsigne/.test(readFileSync(join(RACINE, "scripts", "relecture-intention.mjs"), "utf8")), "relecture-intention n'exporte plus rubriquesDeConsigne");
+});
+check("rouge (TF-3171) — le contrat privé du paragraphe ne dit plus que le hook refuse : le contrôle voit la différence", () => {
+  const mutant = sansBloc(CONTRAT, /Le hook de lancement refuse la consigne/);
+  vrai(mutant !== CONTRAT && !HOOK_REFUSE.refus.test(mutant), "la chirurgie n'a pas retiré le paragraphe");
+});
+
 // ---- TF-2705, TF-2720 : FORGE_ROOT hérité, jugé avant la première recette -----------------------------------------------
 const RACINE_HERITEE = {
   titre: /\*\*Variables héritées : `FORGE_ROOT` se juge avant la première recette \(TF-2705, TF-2720/,
