@@ -31,7 +31,8 @@
  *        temporaire propre à l'agent, raison de l'affectation au modèle quand `constructeur` ou Opus est nommé, version de départ, commit qui la porte, vérifié
  *        dans git) ; il en manque une, exit 1, rien n'est préparé. `--sans-rubriques "<motif de 20 caractères au moins>"` déclare une consigne qui n'est pas
  *        une délégation d'écriture (consigne commune d'une campagne, agent en lecture seule) : le motif est écrit dans la sortie. Le même refus vise (TF-3168, 08/12/2026)
- *        un nom de livrable daté du jour imposé dont l'indice n'est pas réservé au registre des sessions du produit (`allouer-indice --reserver`) ;
+ *        un nom de livrable daté du jour imposé dont l'indice n'est pas réservé au registre des sessions du produit (`allouer-indice --reserver`), et (TF-3170) une demande
+ *        de lancer `claude -p` qui ne nomme pas le profil isolé de la mesure (`CLAUDE_CONFIG_DIR`, dossier de téléchargements à part) ;
  *   --preparer reception --fichier <livrable> [--type <type>]
  *        (D-47 (a) du 19/10/2026) relit UN livrable d'agent dès sa réception, en entier : le livrable `.md` passe d'abord
  *        `oracles/oracle-ecriture.mjs` (A-2) — FAIL : rien n'est préparé, exit 1, la forme se corrige avant de dépenser une relecture ;
@@ -1457,6 +1458,37 @@ function nomsPresents(depot, { jour, indice, extension }) {
 }
 
 /**
+ * TF-3170 (08/12/2026, RP-252 du lot digit-ai-marketing 20261208b) — UNE MESURE PAR `claude -p` TOURNE DANS UN PROFIL ISOLÉ DÈS SON PREMIER APPEL.
+ * Le fait : un agent a lancé 2 mesures `claude -p` avec le profil réel du porteur avant d'isoler son poste simulé ; leurs transcriptions sont restées sous
+ * `~\.claude\projects\`, dans le profil du porteur. `--preparer consigne` REFUSE (exit 1, rien n'est préparé) une consigne qui demande de lancer `claude -p`
+ * (ou `claude --print`) sans nommer le profil isolé : `CLAUDE_CONFIG_DIR`, la variable que Claude Code lit pour son dossier de configuration, et un dossier de
+ * téléchargements à part. Une phrase qui INTERDIT le lancement (« ne lance aucun `claude -p` », « jamais ») ne le demande pas : elle passe.
+ * NON JUGÉ, dit : que le profil nommé soit bien posé sur le PREMIER appel (la consigne le dit, la mesure se relit au rapport) ; la variable du dossier de téléchargements
+ * (la consigne exige qu'il soit nommé, pas laquelle) ; un `claude -p` lancé par un script que la consigne désigne sans l'écrire ; une interdiction dite autrement que par
+ * les tournures de `NEGATION_CLAUDE_P`. Faux refus connu : une consigne qui DÉCRIT la règle sans demander le lancement (la mission de ce contrôle lui-même) est lue comme une demande ;
+ * elle nomme le profil, ou se relit avec `--sans-rubriques "<motif>"` (la forme se refuse plutôt que de laisser passer un lancement sans profil).
+ */
+const RE_CLAUDE_P = /\bclaude(?:\.exe)?(?:\s+--?[\w-]+(?:[= ](?!-)\S+)?)*\s+(?:-p|--print)(?![\w-])/gi;
+const NEGATION_CLAUDE_P = /\b(?:aucun|aucune|jamais|interdit|interdite|interdiction|pas\s+de|sans\s+lancer|pas\s+(?:lancer|jouer|appeler|utiliser|employer)|ne\s+(?:pas\s+)?(?:lance|lances|lancer|joue|joues|jouer|appelle|appelles|appeler|utilise|utilises|utiliser))\b|\bn['’](?:appelle|utilise|emploie|ex[ée]cute)\w*/i;
+export function mesureClaudePSansProfil(texte) {
+  const manquantes = [], notes = [];
+  const t = String(texte);
+  const demandes = [];
+  for (const m of t.matchAll(RE_CLAUDE_P)) {
+    const ligne = t.slice(t.lastIndexOf("\n", m.index) + 1, m.index);
+    const phrase = ligne.slice(Math.max(ligne.lastIndexOf(". "), ligne.lastIndexOf("; ")) + 1);
+    if (!NEGATION_CLAUDE_P.test(phrase)) demandes.push(m[0]);
+  }
+  if (!demandes.length) { notes.push("profil isolé non exigé : la consigne ne demande aucun lancement de `claude -p`"); return { manquantes, notes }; }
+  const absents = [!/\bCLAUDE_CONFIG_DIR\b/.test(t) && "`CLAUDE_CONFIG_DIR` (le dossier de configuration à part)", !/t[ée]l[ée]chargements?|\bdownloads?\b/i.test(t) && "le dossier de téléchargements à part"].filter(Boolean);
+  if (absents.length)
+    manquantes.push({ id: "profil-isole-claude-p", constat: `la consigne demande de lancer « ${demandes[0]} » sans nommer le profil isolé de la mesure : ${absents.join(" et ")} manque(nt) — une mesure lancée avec le profil réel du porteur laisse ses transcriptions sous ~\\.claude\\projects\\ (RP-252, 08/12/2026)`,
+      remede: "écrire le profil isolé, posé dès le PREMIER appel : `CLAUDE_CONFIG_DIR=<dossier à part sous le dossier temporaire de l'agent>` sur chaque `claude -p`, et un dossier de téléchargements à part ; les transcriptions de la mesure restent sous ce dossier, jamais sous le profil du porteur" });
+  else notes.push("profil isolé contrôlé : `CLAUDE_CONFIG_DIR` et un dossier de téléchargements sont nommés (sa pose sur le premier appel n'est pas jugée)");
+  return { manquantes, notes };
+}
+
+/**
  * TF-3008 (RP-112 de Produit-82, 01/12/2026) — LE GABARIT D'UNE CONSIGNE D'AGENT, PRÉ-REMPLI.
  * Le fait : 2 consignes d'agents écrites par l'orchestrateur ne portaient pas les rubriques de TF-2663 (dossier temporaire, raison de l'affectation à Opus,
  * version de départ), et la relecture d'intention n'avait pas été jouée ; le hook ne l'a signalée qu'en alerte. `--gabarit-consigne --lot <nom> --arbre <copie>`
@@ -1715,8 +1747,8 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
     } else {
       const depotC = depotDeConsigne(pieces[0].texte, cwd, { racine: contexte.racineParc || env.FORGE_ROOT || resolve(ICI, "..", "..") });
       const r = rubriquesDeConsigne(pieces[0].texte, { depot: depotC });
-      // TF-3168 : le contrôle des indices datés imposés s'ajoute aux rubriques, au même refus (exit 1, rien n'est préparé).
-      for (const s of [indicesDatesNonReserves(pieces[0].texte, { depot: depotC, maintenant })]) { r.manquantes.push(...s.manquantes); r.notes.push(...s.notes); }
+      // TF-3168 et TF-3170 : deux contrôles du contrat d'agent s'ajoutent aux rubriques, au même refus (exit 1, rien n'est préparé).
+      for (const s of [indicesDatesNonReserves(pieces[0].texte, { depot: depotC, maintenant }), mesureClaudePSansProfil(pieces[0].texte)]) { r.manquantes.push(...s.manquantes); r.notes.push(...s.notes); }
       if (r.manquantes.length) return { code: 1, sortie: [
         `relecture-intention ${VERSION} — point « consigne » : ${r.manquantes.length} rubrique(s) exigée(s) par le contrat d'agent absente(s) de ${a.fichiers[0]} — rien n'est préparé (TF-2663 : le 13/11/2026, une consigne de constructeur sans dossier temporaire, sans raison d'affectation, au départ antérieur à son commit, a été relevée par l'agent à son arrivée).`,
         ...r.manquantes.map((m) => `  - ${m.id} : ${m.constat}. Remède : ${m.remede}.`),

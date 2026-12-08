@@ -20,7 +20,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { executer, STRICTE, FORME_JSON, FORME_JSON_V1, CONSIGNE_V2, AJOUT_CONTENU_VISIBLE, AJOUT_REGLES, AJOUT_NATURE, AJOUT_RECOMMANDATION, AJOUT_LIVRABLE_CORRIGE, livrableCorrigeAbsent, AJOUT_SUITE_FORMATION, suiteOuPropositionIncomplete,consigneRelecteur, rubriquesDeConsigne, indicesDatesNonReserves, MAX_PASSES, TYPES, texteHumain, lireVerdict, etatChaine, releverRegistre, numerosDeDecision, problemesReferentiel, verifierSources, reglesDesTypes, relusALaReception, sectionsDeConclusion, jugerForme, ecrituresParCommande } from "./relecture-intention.mjs";
+import { executer, STRICTE, FORME_JSON, FORME_JSON_V1, CONSIGNE_V2, AJOUT_CONTENU_VISIBLE, AJOUT_REGLES, AJOUT_NATURE, AJOUT_RECOMMANDATION, AJOUT_LIVRABLE_CORRIGE, livrableCorrigeAbsent, AJOUT_SUITE_FORMATION, suiteOuPropositionIncomplete,consigneRelecteur, rubriquesDeConsigne, indicesDatesNonReserves, mesureClaudePSansProfil, MAX_PASSES, TYPES, texteHumain, lireVerdict, etatChaine, releverRegistre, numerosDeDecision, problemesReferentiel, verifierSources, reglesDesTypes, relusALaReception, sectionsDeConclusion, jugerForme, ecrituresParCommande } from "./relecture-intention.mjs";
 import { SCHEMA } from "../oracles/lib-fiches-agents.mjs";
 import { SCHEMA_VERDICT } from "./noter-fiche.mjs";
 
@@ -1507,6 +1507,51 @@ try {
       egal(jours(`nom X - ${JOUR}a.md`, hier).manquantes.length, 0, "nom du jour d'après pour un autre `maintenant`");
       egal(jours(`nom Y - ${JOUR}za.md`, d).manquantes[0]?.id, "indice-non-reserve", "double suffixe");
       egal(jours(`nom Y - ${JOUR}.md et nom Z - ${JOUR}a`, d).manquantes.length, 0, "sans lettre, sans extension : non jugés");
+    });
+  }
+  // ==== TF-3170 (RP-252, 08/12/2026) : une mesure par `claude -p` tourne dans un profil isolé dès son premier appel ====
+  // Le fait : un agent a lancé 2 mesures `claude -p` avec le profil réel du porteur avant d'isoler son poste simulé ; leurs transcriptions sont restées sous ~\.claude\projects\.
+  {
+    const DEPOT = join(T, "depot-3170"); mkdirSync(DEPOT, { recursive: true });
+    const g = (...a) => spawnSync("git", ["-C", DEPOT, "-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...a], { encoding: "utf8" });
+    g("init", "-q", "-b", "main"); writeFileSync(join(DEPOT, "a.txt"), "a\n"); g("add", "-A"); g("commit", "-q", "-m", "c1");
+    const C = g("rev-parse", "--short=8", "HEAD").stdout.trim();
+    const AGENT = String.raw`C:\Users\x\Temp\session\scratchpad\agent-mesure`;
+    const consigne = (...lignes) => [`Lot « mesure ». Arbre : ${DEPOT}, branche camp-mesure, départ ${C}.`, `Dossier temporaire de l'agent : ${AGENT}`, `Le commit qui porte la décision : ${C}.`, ...lignes].join("\n") + "\n";
+    const jouer = (nom, texte) => {
+      const c = join(T, `consigne-${nom}.md`); writeFileSync(c, texte);
+      return executer(["--preparer", "consigne", "--fichier", c, "--transcript", TRANSCRIPT, "--sortie", join(T, `s-cp-${nom}`)], {}, new Date(), CTX);
+    };
+    const MESURE = "Mesure la latence : lance `claude -p \"bonjour\" --output-format json` trois fois.";
+    const PROFIL = `Profil isolé, posé dès le premier appel : CLAUDE_CONFIG_DIR=${AGENT}\\profil sur chaque claude -p, et un dossier de téléchargements à part : ${AGENT}\\telechargements.`;
+    check("rouge (TF-3170) — une consigne qui demande de lancer `claude -p` sans nommer le profil isolé : refusée (exit 1), CLAUDE_CONFIG_DIR et le dossier de téléchargements nommés, rien n'est préparé", () => {
+      const r = jouer("sans-profil", consigne(MESURE));
+      egal(r.code, 1, "exit");
+      if (!r.sortie.includes("profil-isole-claude-p") || !r.sortie.includes("CLAUDE_CONFIG_DIR") || !/téléchargements/.test(r.sortie) || !/RP-252/.test(r.sortie)) throw new Error(`le refus ne dit pas la rubrique, la variable ou le dossier : ${r.sortie.slice(0, 600)}`);
+      egal(existsSync(join(T, "s-cp-sans-profil")), false, "dossier de sortie créé par un refus");
+    });
+    check("rouge (TF-3170) — le profil à moitié nommé est refusé : CLAUDE_CONFIG_DIR sans dossier de téléchargements, et l'inverse, disent chacun ce qui manque", () => {
+      const a = jouer("moitie-a", consigne(MESURE, `Pose CLAUDE_CONFIG_DIR=${AGENT}\\profil sur chaque appel.`));
+      egal(a.code, 1, "exit a"); if (!/téléchargements/.test(a.sortie) || /`CLAUDE_CONFIG_DIR` \(le dossier/.test(a.sortie)) throw new Error(`le manque n'est pas le dossier de téléchargements : ${a.sortie.slice(0, 500)}`);
+      const b = jouer("moitie-b", consigne(MESURE, `Un dossier de téléchargements à part : ${AGENT}\\telechargements.`));
+      egal(b.code, 1, "exit b"); if (!/`CLAUDE_CONFIG_DIR` \(le dossier/.test(b.sortie)) throw new Error(`le manque n'est pas CLAUDE_CONFIG_DIR : ${b.sortie.slice(0, 500)}`);
+    });
+    check("vert (TF-3170) — remède joué : la même consigne qui nomme CLAUDE_CONFIG_DIR et un dossier de téléchargements à part passe, la note dit ce qui n'est pas jugé", () => {
+      const r = jouer("avec-profil", consigne(MESURE, PROFIL));
+      egal(r.code, 0, `exit : ${r.sortie.slice(0, 400)}`);
+      if (!/profil isolé contrôlé/.test(r.sortie) || !/pose sur le premier appel n'est pas jugée/.test(r.sortie)) throw new Error(`la note est absente : ${r.sortie.slice(-500)}`);
+    });
+    check("vert (TF-3170) — une phrase qui INTERDIT `claude -p` ne le demande pas : « Ne lance toi-même aucun `claude -p` », « jamais de claude -p » passent sans profil ; une consigne sans claude -p aussi", () => {
+      for (const [nom, ligne] of [["interdit-a", "Ne lance toi-même aucun `claude -p`."], ["interdit-b", "Jamais de `claude -p` dans ce lot."], ["interdit-c", "Corrige le script ; il ne doit pas utiliser `claude -p`."], ["sans", "Corrige la liste des fichiers."]]) {
+        const r = jouer(nom, consigne(ligne));
+        egal(r.code, 0, `exit (${nom}) : ${r.sortie.slice(0, 400)}`);
+      }
+    });
+    check("pur (TF-3170) — mesureClaudePSansProfil : les formes `claude -p`, `claude --print`, `claude.exe -p`, `claude --model sonnet -p` demandent le profil ; « claude code », « claude -pas » et « claude --version » non", () => {
+      for (const forme of ["claude -p \"x\"", "claude --print \"x\"", "claude.exe -p x", "claude --model sonnet -p x", "claude --bare -p x"])
+        egal(mesureClaudePSansProfil(`Lance ${forme}.\n`).manquantes.length, 1, `forme « ${forme} » non reconnue`);
+      for (const forme of ["claude code en session", "claude -pas", "claude --version", "le profil claude du porteur"])
+        egal(mesureClaudePSansProfil(`Lis ${forme}.\n`).manquantes.length, 0, `forme « ${forme} » reconnue à tort`);
     });
   }
   // ==== TF-2831 (RP-224 de digit-ai-marketing, 22/11/2026) : une demande par renvoi se lit avec le fichier qu'elle cite ====

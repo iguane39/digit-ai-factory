@@ -148,6 +148,23 @@ check("rouge (TF-3168) — le contrat privé du paragraphe ne prescrit plus la r
   vrai(mutant !== CONTRAT && !NOM_RESERVE.commande.test(mutant) && !NOM_RESERVE.refus.test(mutant), "la chirurgie n'a pas retiré le paragraphe");
 });
 
+// ---- TF-3170 : une mesure par `claude -p` tourne dans un profil isolé dès son premier appel -------------------------------------------
+const PROFIL_ISOLE = {
+  section: /^## Une mesure par `claude -p` tourne dans un profil isolé dès son premier appel \(TF-3170/m,
+  fait: /leurs transcriptions sont restées sous `~\\\.claude\\projects\\`/,
+  variable: /désigné par `CLAUDE_CONFIG_DIR` \(la variable que Claude Code lit pour cela\), et un dossier de téléchargements à part/,
+  premier: /Le profil isolé existe avant le premier appel/,
+  refus: /`node scripts\\relecture-intention\.mjs --preparer consigne` refuse \(exit 1, rien n'est préparé\) une consigne qui demande de lancer `claude -p` sans nommer `CLAUDE_CONFIG_DIR`/,
+};
+check("vert (TF-3170) — le contrat prescrit le profil isolé dès le premier appel de toute mesure `claude -p`, avec son fait, et dit le refus de --preparer consigne", () => {
+  for (const [nom, motif] of Object.entries(PROFIL_ISOLE)) vrai(motif.test(CONTRAT), `le contrat ne porte plus « ${nom} » (${motif})`);
+  vrai(/export function mesureClaudePSansProfil/.test(readFileSync(join(RACINE, "scripts", "relecture-intention.mjs"), "utf8")), "relecture-intention ne porte plus mesureClaudePSansProfil");
+});
+check("rouge (TF-3170) — le contrat privé de la section ne prescrit plus le profil isolé : le contrôle voit la différence", () => {
+  const mutant = sansBloc(CONTRAT, /Une mesure par `claude -p` tourne dans un profil isolé|Le fait, le 08\/12\/2026\.\*\* Un agent a lancé|Le profil isolé existe avant|La consigne le nomme/);
+  vrai(mutant !== CONTRAT && !PROFIL_ISOLE.section.test(mutant) && !PROFIL_ISOLE.premier.test(mutant) && !PROFIL_ISOLE.refus.test(mutant), "la chirurgie n'a pas retiré la section");
+});
+
 // ---- TF-2705, TF-2720 : FORGE_ROOT hérité, jugé avant la première recette -----------------------------------------------
 const RACINE_HERITEE = {
   titre: /\*\*Variables héritées : `FORGE_ROOT` se juge avant la première recette \(TF-2705, TF-2720/,
