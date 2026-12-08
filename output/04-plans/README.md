@@ -247,6 +247,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Retours et TODOs du 05-12 au 06-12 - 20261206b.md` | fichier | 7,3 Ko | markdown |
 | `Digit-AI - Synthese Mandat - Retours et TODOs du 06-11 - 20261106a.md` | fichier | 9,6 Ko | Synthèse Mandat — 12 lots de retours ingérés, 34 sujets du registre clos (06/11/2026) |
 | `Digit-AI - Synthese Mandat - Retours et TODOs du 06-11 seconde passe - 20261106b.md` | fichier | 13,2 Ko | Synthèse Mandat — 11 lots de retours ingérés, 44 sujets du registre clos (06/11/2026, seco |
+| `Digit-AI - Synthese Mandat - Retours et TODOs du 07-12 au 08-12 - 20261208a.md` | fichier | 8,0 Ko | markdown |
 | `Digit-AI - Synthese Mandat - Retours et TODOs du 09-11 - 20261109d.md` | fichier | 10,5 Ko | Synthèse Mandat — 14 sujets du registre clos, boîte des retours vide (09/11/2026) |
 | `Digit-AI - Synthese Mandat - Retours et TODOs du 09-11 au soir - 20261109h.md` | fichier | 13,6 Ko | Synthèse Mandat — 10 lots reçus, 17 sujets clos, 82 candidats en attente de tri (09/11/202 |
 | `Digit-AI - Synthese Mandat - Retours et TODOs du 14-11 - 20261114a.md` | fichier | 16,0 Ko | Synthèse Mandat — 45 sujets du registre clos, 4 lots ingérés ou refusés, une variable de p |
@@ -289,4 +290,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` | fichier | 4,4 Ko | Synthèse Mandat — trois chantiers fusionnés sur quatre : écrits à un tiers rejoués au lieu |
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 
-_268 fichier(s), 4 sous-dossier(s)_
+_269 fichier(s), 4 sous-dossier(s)_
