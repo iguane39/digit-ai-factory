@@ -23,7 +23,7 @@ File vide : `etat-file.mjs` rend « reste 0 » à 18:14 (exit 0) : 0 au sas d'ar
 > - **De quoi s'agit-il** : les dossiers `C:\dev\_wt-*` que chaque campagne d'agents crée par `git worktree add`, 79 ce soir, du 16/11 au 08/12/2026.
 > - **Le problème** : rien ne les retire. Mesuré ce soir, 75 sont propres et leur branche est publiée, 3 portent des fichiers modifiés, 1 porte des commits non publiés. Le relevé d'ouverture les parcourt tous : sa recette a pris 42 minutes sur les 113 de la recette entière du pilot.
 > - **Pourquoi vous** : supprimer un répertoire est un geste que la règle des gestes humains vous réserve ; le faire d'office à chaque fin de campagne change cette règle pour ce cas.
-> - **Recommandation : (a)** — un arbre propre dont la branche est publiée ne porte rien que son dépôt n'ait déjà. Source consultée : la règle R-29 de `REGLES-PROJET.md` (supprimer un répertoire reste un geste humain) et le sujet du registre `todo/TODO.jsonl` sur les arbres de campagne.
+> - **Recommandation : (a)** — un arbre propre dont la branche est publiée ne porte rien que son dépôt n'ait déjà. Source consultée : la règle R-29 de `REGLES-PROJET.md` (supprimer un répertoire reste un geste humain) et le sujet du registre `todo/TODO.jsonl` sur les arbres de campagne. Options détaillées : [Synthèse du mandat Retours et TODOs du 08-12](output/04-plans/Digit-AI%20-%20Synthese%20Mandat%20-%20Retours%20et%20TODOs%20du%2008-12%20-%2020261208b.md).
 
 | Option | Ce qui se passe | Coût | Retour arrière |
 |---|---|---|---|
@@ -37,7 +37,7 @@ File vide : `etat-file.mjs` rend « reste 0 » à 18:14 (exit 0) : 0 au sas d'ar
 > - **De quoi s'agit-il** : l'étape MEP des produits d'exercice de formation, au paragraphe que votre réponse « 279b pour les exercices » a ouvert dans `ETAPE-MEP.md`.
 > - **Le problème** : le staging local et deux contrôles de la porte (construction du conteneur, retour arrière) supposent Docker ; la qualif hébergée se déploie avant le GO. Le poste type des exercices n'a ni Docker ni droit d'administrateur : la dernière étape d'un exercice y reste sans voie.
 > - **Pourquoi vous** : c'est une règle de MEP opposable aux produits ; votre réponse du matin ne couvrait que la chaîne de déploiement.
-> - **Recommandation : (a)** — la plateforme hébergée de l'exercice sait déjà construire, servir et revenir en arrière. Source consultée : `ETAPE-MEP.md` (staging, contrôles de la porte et paragraphe des produits d'exercice ouvert par D-279 b) et le lot `digit-ai-marketing - RETOURS - 20261208h`.
+> - **Recommandation : (a)** — la plateforme hébergée de l'exercice sait déjà construire, servir et revenir en arrière. Source consultée : `ETAPE-MEP.md` (staging, contrôles de la porte et paragraphe des produits d'exercice ouvert par D-279 b) et le lot `digit-ai-marketing - RETOURS - 20261208h`. Options détaillées : [Synthèse du mandat Retours et TODOs du 08-12](output/04-plans/Digit-AI%20-%20Synthese%20Mandat%20-%20Retours%20et%20TODOs%20du%2008-12%20-%2020261208b.md).
 
 | Option | Ce qui se passe | Coût | Retour arrière |
 |---|---|---|---|
