@@ -187,7 +187,9 @@ if (verifierSeulement) {
   // La comparaison ignore la ligne d'ÉTAT : ce qui compte est que chaque livrable présent soit
   // indexé, pas que le fichier ait été régénéré aujourd'hui. Comparer la date ferait échouer le
   // contrôle chaque lendemain — un rouge quotidien sans défaut est un rouge qu'on apprend à ignorer.
-  const sansEtat = (t) => t.split("\n").filter((x) => !x.startsWith("**État**")).join("\n");
+  // Les fins de ligne ne comptent pas non plus (TF-3163, 08/12/2026) : le générateur écrit un fichier aux fins de ligne
+  // mêlées, git le ramène tout en CRLF à l'extraction, et chaque copie neuve (git worktree, clone) rendait FAIL un index juste.
+  const sansEtat = (t) => t.replace(/\r\n/g, "\n").split("\n").filter((x) => !x.startsWith("**État**")).join("\n");
   if (sansEtat(readFileSync(chemin, "utf8")) !== sansEtat(attendu)) {
     console.error(`FAIL — l'index de ${NOM} a DÉRIVÉ de son dossier : un livrable présent n'y est pas, ou un indexé n'existe plus. Rejouer : node scripts/generer-lisezmoi-output.mjs`);
     process.exit(1);

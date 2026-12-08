@@ -111,5 +111,22 @@ check("rouge → vert — lancé comme un crochet d'arbre de travail lié (GIT_D
   } finally { rmSync(W, { recursive: true, force: true }); rmSync(D, { recursive: true, force: true }); }
 });
 
+// TF-3163 (08/12/2026) : une copie neuve (git worktree, clone) ramène LISEZMOI.md tout en CRLF ; --verifier rendait FAIL un
+// index juste, parce qu'il comparait les octets. Le cas rouge garde le refus d'un index qui a vraiment dérivé.
+check("rouge → vert — TF-3163 : un index juste réécrit tout en CRLF passe --verifier ; un index qui perd un livrable reste refusé", () => {
+  const D = depot("lf", false);
+  try {
+    indexDe(D);
+    const chemin = join(D, "output", "LISEZMOI.md");
+    const juste = readFileSync(chemin, "utf8");
+    writeFileSync(chemin, juste.replace(/\r\n/g, "\n").split("\n").join("\r\n"), "utf8");
+    const v = spawnSync(process.execPath, [OUTIL, join(D, "output"), "--verifier"], { encoding: "utf8" });
+    if (v.status !== 0) throw new Error(`index juste tout en CRLF refusé : exit ${v.status} ${String(v.stderr).slice(0, 160)}`);
+    writeFileSync(chemin, juste.split("\n").filter((l) => !l.includes("Synthese de recette")).join("\n"), "utf8");
+    const r = spawnSync(process.execPath, [OUTIL, join(D, "output"), "--verifier"], { encoding: "utf8" });
+    if (r.status !== 1) throw new Error(`index amputé d'un livrable admis : exit ${r.status}`);
+  } finally { rmSync(D, { recursive: true, force: true }); }
+});
+
 console.log(`\ngenerer-lisezmoi-output (TF-1243) : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);
