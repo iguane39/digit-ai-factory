@@ -557,9 +557,15 @@ export const REGISTRE_COMMUN_NOM = "forge-decisions.jsonl";
 export const VERROU_COMMUN = { essais: 800, pauseMs: 50, perimeMs: 30_000 };
 
 /** Le dossier git commun du dépôt qui porte `dossier` (partagé par tous ses arbres de travail), ou la raison pour laquelle il n'y en a pas. */
-export function dossierGitCommun(dossier) {
+// TF-3162 (08/12/2026) : l'appel git était sans délai, hors de l'étape « origine » que TF-3151 a bornée ; c'était l'une des
+// pistes du blocage de reserver-decision du 07/12. Il est borné comme les appels de l'étape « origine », et un dépassement se dit.
+export const BORNE_GIT_COMMUN_MS = 20000;
+export function dossierGitCommun(dossier, { borneMs = BORNE_GIT_COMMUN_MS } = {}) {
   const env = { ...process.env }; for (const k of ["GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"]) delete env[k];
-  const r = spawnSync("git", ["rev-parse", "--git-common-dir"], { encoding: "utf8", cwd: dossier, env });
+  const debut = Date.now();
+  const r = spawnSync("git", ["rev-parse", "--git-common-dir"], { encoding: "utf8", cwd: dossier, env, timeout: borneMs, windowsHide: true });
+  if (r.error && r.error.code === "ETIMEDOUT")
+    return { ok: false, hors_borne: true, raison: `git rev-parse --git-common-dir HORS BORNE : ${((Date.now() - debut) / 1000).toFixed(1).replace(".", ",")} s pour une borne de ${(borneMs / 1000).toFixed(1).replace(".", ",")} s — registre commun non lu` };
   if (r.error) return { ok: false, raison: `git introuvable ou illisible (${r.error.code || r.error.message})` };
   const sortie = String(r.stdout || "").trim();
   if (r.status !== 0 || !sortie) return { ok: false, raison: `${resolve(dossier)} n'est pas dans un dépôt git (${String(r.stderr || "").trim().slice(0, 120) || "git rev-parse a échoué"})` };

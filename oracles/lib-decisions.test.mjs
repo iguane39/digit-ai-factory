@@ -14,7 +14,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { decisionsSansReponse, decisionsRetirees, DECISION_RETIREE, decisionsPiloteSansReponse, consignerReponse, lettresDeReponse, reponsesDuRegistre, lireRegistrePilot, numerosDuLedger, numerosDeLOrigine,
-  controlerReversible, lireDelai, reversibleDe, jugerApplication, appliquerAuPilot, decisionsDuRegistrePilot, APPLICATION_PAR_DELAI, numerosRepondus, PILOT } from "./lib-decisions.mjs";
+  controlerReversible, lireDelai, reversibleDe, jugerApplication, appliquerAuPilot, decisionsDuRegistrePilot, APPLICATION_PAR_DELAI, numerosRepondus, PILOT,
+  dossierGitCommun } from "./lib-decisions.mjs";
 
 const casse = [];
 let n = 0;
@@ -275,6 +276,15 @@ veut(lettresDeReponse("oui, fais-le", 48).length === 0 && lettresDeReponse("il y
     `I6 vert : un fetch hors borne reste toléré comme avant (l'état local de la branche amont se lit, la sortie dit ÉCHOUÉ et la durée) : ${ft.o.fetch}`);
   const sf = banc({}, { fetch: false });
   veut(sf.o.disponible && sf.vus.every((v) => v.nom !== "fetch") && /non joué/.test(sf.o.fetch), "I7 vert : --sans-fetch ne joue aucun fetch");
+}
+
+// TF-3162 (08/12/2026) : dossierGitCommun borne son appel git et dit un dépassement, au lieu d'attendre sans fin.
+{
+  const vert = dossierGitCommun(PILOT);
+  veut(vert.ok === true && !vert.hors_borne, `J1 vert : sur le pilot, la borne par défaut laisse git répondre : ${JSON.stringify(vert).slice(0, 160)}`);
+  const rouge = dossierGitCommun(PILOT, { borneMs: 1 });
+  veut(rouge.ok === false && rouge.hors_borne === true && /HORS BORNE/.test(rouge.raison) && /borne de 0,0 s/.test(rouge.raison),
+    `J2 rouge : une borne de 1 ms coupe git et le dit (hors_borne, durée, borne) : ${JSON.stringify(rouge).slice(0, 200)}`);
 }
 
 rmSync(T, { recursive: true, force: true });
