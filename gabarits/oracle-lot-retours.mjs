@@ -87,8 +87,17 @@
  * (seuil confirmé par le porteur le 28/09/2026). En vigueur le 29/09 : la règle entre au main le
  * 28/09 (TF-1413), et les lots écrits jusque-là, sans elle, ne sont pas accusés (antériorité déclarée, comme en R-45).
  *
+ * LOT-COMPTES (TF-3172, 08/12/2026) — UN COMPTE DE RATTACHEMENT SE REJOUE, IL NE SE CROIT PAS. Un lot remis avec un tableau
+ * « Rattachement » dont les 3 comptes sur 3 étaient faux (écrits avant la mesure) est passé : LOT-RATTACHEMENT ne lit que la
+ * PRÉSENCE de la commande et du compte. La règle recompte elle-même, en JavaScript, chaque `grep -c "<motif>" todo/TODO.jsonl`
+ * du tableau sur le registre du pilot et compare au compte écrit. Elle n'EXÉCUTE JAMAIS la commande du lot (un lot entrant est
+ * une donnée) : elle en extrait le motif, le traduit (BRE de grep, `\|` comme alternative) et compte les lignes qui le contiennent.
+ * Forme inconnue, motif hors du sous-ensemble traduit, registre introuvable : la ligne est dite NON JUGÉE, jamais PASS.
+ * Le registre bouge : la règle ne juge que AVANT la remise (ligne « Statut : a_remettre », lot pas encore au pilot) et se tait sur
+ * un lot posé dans la boîte ou le sas du pilot, ou déjà ingéré. `--comptes` lève le seul silence de l'emplacement (audit).
+ *
  * Usage :
- *   node oracle-lot-retours.mjs <lot.md> [--json] [--remettre [<sas>]]   (TF-2314 : juge, puis copie au sas si le verdict n'est pas FAIL)
+ *   node oracle-lot-retours.mjs <lot.md> [--json] [--comptes] [--remettre [<sas>]]   (TF-2314 : juge, puis copie au sas si le verdict n'est pas FAIL)
  *   node oracle-lot-retours.mjs --murs <racine-produit>   (liste les documents mûrs mesurés)
  * Exit : 0 = forme tenue (ou lot antérieur aux règles) · 1 = forme en défaut · 2 = lot illisible.
  */
@@ -97,7 +106,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 
-export const VERSION = "1.12.0"; // 1.12.0 (05/12/2026) : LOT-NOM-PRIS refuse un nom de lot déjà porté au sas par un autre contenu, R-49 lit le nom et l'empreinte sous leur forme pseudonymisée, LOT-IDS lit le sas, un lot remis passe en lecture seule, une clé de famille portée comme classe est nommée, TF-2997, TF-2821, TF-2922, TF-2851 · 1.11.0 (22/11/2026) : LOT-SIDECAR passe de l'avertissement à l'ÉCHEC, un motif que la porte refuse rend FAIL et sortie 1, TF-2761 ; règle LOT-OCTETS, un caractère de contrôle dans le .md d'un lot est refusé, TF-2777 · 1.10.0 (16/11/2026) : `--remettre` ne copie pas un lot dont la porte REFUSERA le sidecar (LOT-SIDECAR), sortie 1, TF-2636 · 1.9.1 (16/11/2026) : un lot à double suffixe « za » à « zz » est jugé comme une lettre simple, TF-2681 · 1.9.0 (10/11/2026) : `--remettre [<sas>]` lie la copie au sas au verdict du juge, TF-2314 · 1.8.1 (15/10/2026) : le lancement direct se reconnaît par le chemin réel, un chemin à nom court Windows ne rend plus le module muet · 1.8.0 (15/10/2026) : LOT-IDS lit les copies reçues par le pilot (TF-1813), LOT-SIDECAR sans exemption de date et refus prédit dit au verdict (TF-1814), « gabarit non marqué » rattache en R-46 (TF-1752), règle LOT-RATTACHEMENT avertissante (TF-1757) · 1.7.0 (13/10/2026) : délai de grâce d'une règle neuve, TF-1570 · 1.6.0 (13/10/2026) : règle LOT-SIDECAR en avertissement, TF-1591 · 1.5.0 (02/10/2026) : règle GFP-LOT, TF-1526 · 1.4.1 (28/09/2026) : le remède nomme le gabarit canonique, TF-1430 · 1.4.0 (28/09/2026) : règles R-57 et LOT-MURS, TF-1413 · 1.3.0 (26/09/2026) : règle LOT-DATE, TF-1358
+export const VERSION = "1.13.0"; // 1.13.0 (08/12/2026) : règle LOT-COMPTES, les comptes `grep -c` du tableau de rattachement sont recomptés sur le registre du pilot avant la remise, TF-3172 · 1.12.0 (05/12/2026) : LOT-NOM-PRIS refuse un nom de lot déjà porté au sas par un autre contenu, R-49 lit le nom et l'empreinte sous leur forme pseudonymisée, LOT-IDS lit le sas, un lot remis passe en lecture seule, une clé de famille portée comme classe est nommée, TF-2997, TF-2821, TF-2922, TF-2851 · 1.11.0 (22/11/2026) : LOT-SIDECAR passe de l'avertissement à l'ÉCHEC, un motif que la porte refuse rend FAIL et sortie 1, TF-2761 ; règle LOT-OCTETS, un caractère de contrôle dans le .md d'un lot est refusé, TF-2777 · 1.10.0 (16/11/2026) : `--remettre` ne copie pas un lot dont la porte REFUSERA le sidecar (LOT-SIDECAR), sortie 1, TF-2636 · 1.9.1 (16/11/2026) : un lot à double suffixe « za » à « zz » est jugé comme une lettre simple, TF-2681 · 1.9.0 (10/11/2026) : `--remettre [<sas>]` lie la copie au sas au verdict du juge, TF-2314 · 1.8.1 (15/10/2026) : le lancement direct se reconnaît par le chemin réel, un chemin à nom court Windows ne rend plus le module muet · 1.8.0 (15/10/2026) : LOT-IDS lit les copies reçues par le pilot (TF-1813), LOT-SIDECAR sans exemption de date et refus prédit dit au verdict (TF-1814), « gabarit non marqué » rattache en R-46 (TF-1752), règle LOT-RATTACHEMENT avertissante (TF-1757) · 1.7.0 (13/10/2026) : délai de grâce d'une règle neuve, TF-1570 · 1.6.0 (13/10/2026) : règle LOT-SIDECAR en avertissement, TF-1591 · 1.5.0 (02/10/2026) : règle GFP-LOT, TF-1526 · 1.4.1 (28/09/2026) : le remède nomme le gabarit canonique, TF-1430 · 1.4.0 (28/09/2026) : règles R-57 et LOT-MURS, TF-1413 · 1.3.0 (26/09/2026) : règle LOT-DATE, TF-1358
 
 /**
  * Le gabarit que le remède de R-45, R-46 et R-57 fait ouvrir, sous sa cible CANONIQUE chez le
@@ -485,7 +494,116 @@ function jugerSidecar(cheminLot, texteMd, date) {
   return { lignes, motifs, nonJugees, sansReferentiel };
 }
 
-export function verifier(cheminLot, texteFourni, { aujourdhui = jourLocal() } = {}) {
+// ---- LOT-COMPTES : le rejeu d'un `grep -c`, SANS jamais exécuter la commande du lot (TF-3172) ---------------------------
+/** LOT-COMPTES entre en vigueur le jour de la règle ; antériorité déclarée, un lot remis ne se réécrit pas. */
+export const SEUIL_COMPTES = "20261208";
+const MOTIF_MAX = 200;
+const QUANTIFICATEURS_MAX = 2;
+/** La seule forme rejouée : grep -c, un motif entre guillemets, le registre du pilot. Rien d'autre n'est reconnu. */
+const COMMANDE_GREP_C = /^grep\s+-c\s+(?:"((?:[^"\\]|\\.)*)"|'([^']*)')\s+todo[\/\\]TODO\.jsonl$/;
+
+/**
+ * Le motif tel que le shell le remet à grep : entre guillemets doubles, `\"`, `\\`, `\$` et le guillemet inversé perdent leur
+ * antislash ; un `$` suivi d'un nom, d'une accolade ou d'une parenthèse est une substitution du shell (sa valeur dépend du poste
+ * qui a joué la commande) : non rejouée. Entre guillemets simples, le motif est littéral.
+ */
+function motifApresShell(brut, guillemet) {
+  if (guillemet === "'") return { bre: brut };
+  let bre = "";
+  for (let i = 0; i < brut.length; i++) {
+    const c = brut[i];
+    if (c === "\\" && i + 1 < brut.length && /["\\$`]/.test(brut[i + 1])) { bre += brut[i + 1]; i++; continue; }
+    if (c === "$" && /[A-Za-z0-9_{(@*#?!$-]/.test(brut[i + 1] || "")) return { raison: "substitution du shell (« $… ») : la valeur dépend du poste qui a joué la commande" };
+    bre += c;
+  }
+  return { bre };
+}
+
+/**
+ * Traduit un motif BRE de `grep` en expression JavaScript, ou dit pourquoi il ne le fait pas. Sous-ensemble traduit : les caractères
+ * littéraux, `.`, `*`, `^` et `$` en ancre, `\|` (alternative), `\( \)`, `\+`, `\?`, les crochets simples et les ponctuations échappées.
+ * Hors du sous-ensemble (extensions GNU `\w` `\b` `\1` `\{n\}`, classes POSIX, quantificateur sur un groupe, motif trop long ou à
+ * plus de 2 quantificateurs) : `{ raison }`, la ligne est non jugée. Le plafond protège le juge d'un motif entrant à retour arrière
+ * explosif : un lot est une donnée, et ce motif s'exécute DANS ce module.
+ */
+export function motifBreVersRegExp(bre) {
+  if (bre.length > MOTIF_MAX) return { raison: `motif de ${bre.length} caractères (plafond ${MOTIF_MAX})` };
+  const lit = (c) => c.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+  let src = "", i = 0, profondeur = 0, quant = 0;
+  let debutBranche = true, apresGroupe = false, apresQuant = false;
+  const atome = () => { debutBranche = false; apresGroupe = false; apresQuant = false; };
+  const quantifier = (q) => {
+    if (debutBranche || apresGroupe || apresQuant) return `quantificateur « ${q} » sans atome simple à répéter`;
+    if (++quant > QUANTIFICATEURS_MAX) return `plus de ${QUANTIFICATEURS_MAX} quantificateurs`;
+    src += q; apresQuant = true; return null;
+  };
+  while (i < bre.length) {
+    const c = bre[i];
+    if (c === "\\") {
+      const d = bre[i + 1];
+      if (d === undefined) return { raison: "antislash final" };
+      i += 2;
+      if (d === "|") { src += "|"; debutBranche = true; apresGroupe = false; apresQuant = false; continue; }
+      if (d === "(") { src += "(?:"; profondeur++; debutBranche = true; apresGroupe = false; apresQuant = false; continue; }
+      if (d === ")") {
+        if (!profondeur) return { raison: "parenthèse fermante sans ouvrante" };
+        profondeur--; src += ")"; debutBranche = false; apresGroupe = true; apresQuant = false; continue;
+      }
+      if (d === "+" || d === "?") { const e = quantifier(d); if (e) return { raison: e }; continue; }
+      if (/[A-Za-z0-9{}<>'`]/.test(d)) return { raison: `séquence « \\${d} » (extension GNU, lue par grep et non par ce juge) non rejouée` };
+      src += lit(d); atome(); continue;
+    }
+    if (c === "*") {
+      i++;
+      if (debutBranche) { src += "\\*"; atome(); continue; }
+      const e = quantifier("*"); if (e) return { raison: e };
+      continue;
+    }
+    if (c === ".") { src += "."; atome(); i++; continue; }
+    if (c === "^") { i++; if (debutBranche) src += "^"; else { src += "\\^"; atome(); } continue; }
+    if (c === "$") {
+      const ancre = i === bre.length - 1 || bre.startsWith("\\|", i + 1) || bre.startsWith("\\)", i + 1);
+      i++; src += ancre ? "$" : "\\$"; atome(); continue;
+    }
+    if (c === "[") {
+      let j = i + 1, membres = "", premier = true;
+      const nie = bre[j] === "^";
+      if (nie) j++;
+      for (;;) {
+        if (j >= bre.length) return { raison: "crochet non fermé" };
+        const k = bre[j];
+        if (k === "]" && !premier) break;
+        if (k === "[" && /[:.=]/.test(bre[j + 1] || "")) return { raison: "classe de caractères POSIX non rejouée" };
+        membres += (k === "\\" || k === "]" || k === "[" || k === "^") ? "\\" + k : k;
+        premier = false; j++;
+      }
+      src += `[${nie ? "^" : ""}${membres}]`; atome(); i = j + 1; continue;
+    }
+    src += lit(c); atome(); i++;
+  }
+  if (profondeur) return { raison: "parenthèse ouvrante non fermée" };
+  try { return { regex: new RegExp(src, "s") }; } catch (e) { return { raison: `motif non traduisible : ${e.message}` }; }
+}
+
+/**
+ * Rejoue en JavaScript une commande de rattachement sur les lignes du registre. Rend `{ jugee: true, motif, mesure }` ou
+ * `{ jugee: false, raison }`. Sémantique de `grep -c` : le nombre de LIGNES qui contiennent le motif. Rien n'est exécuté.
+ */
+export function rejouerGrepCompte(commande, lignesRegistre) {
+  const m = COMMANDE_GREP_C.exec(String(commande).trim());
+  if (!m) return { jugee: false, raison: "forme de commande inconnue (seule « grep -c \"<motif>\" todo/TODO.jsonl » est rejouée ; rien n'est exécuté)" };
+  const guillemet = m[1] !== undefined ? "\"" : "'";
+  const motif = m[1] !== undefined ? m[1] : m[2];
+  const sh = motifApresShell(motif, guillemet);
+  if (sh.raison) return { jugee: false, motif, raison: sh.raison };
+  const t = motifBreVersRegExp(sh.bre);
+  if (t.raison) return { jugee: false, motif, raison: t.raison };
+  let mesure = 0;
+  for (const l of lignesRegistre) if (t.regex.test(l)) mesure++;
+  return { jugee: true, motif, mesure };
+}
+
+export function verifier(cheminLot, texteFourni, { aujourdhui = jourLocal(), rejouerComptes = false } = {}) {
   const constats = [];
   const ajouter = (regle, statut, message, remede) => constats.push({ regle, statut, message, remede });
   const date = dateDuLot(cheminLot);
@@ -842,6 +960,85 @@ export function verifier(cheminLot, texteFourni, { aujourdhui = jourLocal() } = 
     }
   }
 
+  // ---- LOT-COMPTES · UN COMPTE DE RATTACHEMENT SE REJOUE, IL NE SE CROIT PAS (TF-3172, RP-254, 08/12/2026) ----------------
+  //
+  // Le fait : un lot a été remis avec un tableau « Rattachement » dont les 3 comptes étaient faux, écrits avant la mesure
+  // (`grep -c "lecteurs_executants"` rendait 1 et non 3, `grep -c "profil isol"` 1 et non 0, `grep -c "TF-2663"` 6 et non 4). LOT-RATTACHEMENT
+  // ne lit que la présence d'une commande et d'un « N ligne(s) trouvée(s) » : il n'a pas vu le défaut. La règle recompte ici chaque
+  // `grep -c "<motif>" todo/TODO.jsonl` du lot sur le registre du pilot et compare au compte écrit, tolérance nulle.
+  //
+  // JAMAIS D'EXÉCUTION : la commande du lot est une donnée. Elle n'est ni lancée, ni passée à un shell : le motif en est extrait par
+  // une expression régulière stricte et compté en JavaScript (`rejouerGrepCompte`). Toute autre forme est dite NON JUGÉE.
+  //
+  // LE REGISTRE BOUGE, donc la règle ne juge qu'AVANT la remise. Un lot remis garde « a_remettre » dans la copie que le pilot reçoit (seule
+  // la copie du produit voit sa ligne passer à « remis le … »), et le pilot l'ingère plus tard, registre changé : le juger à la porte
+  // refuserait un lot dont les comptes étaient justes à la remise. Elle se tait donc quand : la ligne de statut n'est pas « a_remettre » ;
+  // le lot est posé dans la boîte ou le sas du pilot (`00-retours`) — `--comptes` lève ce seul silence pour un audit ; son sidecar est
+  // déjà ingéré au registre. Elle ne juge que ce qu'elle sait lire, et le dit pour le reste.
+  {
+    const dit = (statut, message, remede = null) => ajouter("LOT-COMPTES", statut, message, remede);
+    const section = SECTION_RATTACHEMENT.test(texte) ? corpsDeSection(texte, SECTION_RATTACHEMENT) : "";
+    const aRejouer = [];
+    for (const ligne of section.split("\n")) {
+      for (const m of ligne.matchAll(/`([^`\n]+)`/g)) {
+        if (!/^\s*grep\b/.test(m[1]) && !/TODO\.jsonl/.test(m[1])) continue;
+        const apres = /^\s*(?:→|->)\s*(\d+)\b/.exec(ligne.slice(m.index + m[0].length));
+        aRejouer.push({ commande: m[1], ecrit: apres ? Number(apres[1]) : null });
+      }
+    }
+    const statutLot = /^[ \t]*[-*][ \t]+\*\*Statut\*\*[ \t]*:[ \t]*`?([^\r\n`]*)/im.exec(texte);
+    const segments = resolve(String(cheminLot)).split(/[\\/]/).map((s) => s.toLowerCase());
+    const sidecarLot = String(cheminLot).replace(/\.md$/i, ".tf.jsonl");
+    if (date < SEUIL_COMPTES) {
+      dit("SANS_OBJET", `lot du ${date}, antérieur à l'entrée en vigueur de LOT-COMPTES (${SEUIL_COMPTES}) — antériorité déclarée`);
+    } else if (!aRejouer.length) {
+      dit("SANS_OBJET", "aucune commande de rattachement (« grep … todo/TODO.jsonl » entre accents graves) sous « ## Rattachement » — rien à rejouer");
+    } else if (!statutLot || !/^a_remettre\b/i.test(statutLot[1].trim())) {
+      dit("SANS_OBJET", `${statutLot ? `ligne de statut « ${statutLot[1].trim()} »` : "aucune ligne « Statut : a_remettre »"} — les comptes ne se rejouent qu'AVANT la remise, le registre a bougé depuis`);
+    } else if (!rejouerComptes && segments.includes("00-retours")) {
+      dit("SANS_OBJET", "lot posé dans la boîte ou le sas du pilot : déjà remis, le registre a bougé depuis la remise — les comptes se jugent chez le produit, avant la remise (`--comptes` les rejoue pour un audit)");
+    } else if (!existsSync(registre)) {
+      dit("SANS_OBJET", `registre du pilot introuvable (${aRejouer.length} ligne(s) de rattachement NON JUGÉES, jamais PASS) — copie du module hors du pilot, ou FORGE_REGISTRE mal posé`);
+    } else {
+      let lignesRegistre = null;
+      try { lignesRegistre = readFileSync(registre, "utf8").split("\n"); if (lignesRegistre[lignesRegistre.length - 1] === "") lignesRegistre.pop(); }
+      catch (e) { dit("SANS_OBJET", `registre du pilot illisible (${e.code || e.message}) — ${aRejouer.length} ligne(s) de rattachement NON JUGÉES, jamais PASS`); }
+      if (lignesRegistre) {
+        // Le lot déjà ingéré : le nom de son sidecar figure à un événement d'ingestion (sous le nom réel et sous le pseudonyme, comme R-49).
+        const cles = new Set([basename(sidecarLot).toLowerCase()]);
+        if (anonymiserPilot) { try { cles.add(String(anonymiserPilot(basename(sidecarLot)).texte).toLowerCase()); } catch { /* tables introuvables : le nom brut seul */ } }
+        const dejaIngere = lignesRegistre.some((l) => {
+          if (!l.includes("\"ev\":\"ingestion\"")) return false;
+          try { const e = JSON.parse(l); return e.ev === "ingestion" && typeof e.fichier === "string" && cles.has(basename(e.fichier.split("\\").join("/")).toLowerCase()); } catch { return false; }
+        });
+        if (dejaIngere) {
+          dit("SANS_OBJET", "lot déjà ingéré au registre du pilot — le registre a bougé depuis la remise, les comptes ne se rejouent plus");
+        } else {
+          const jugees = [], nonJugees = [];
+          for (const { commande, ecrit } of aRejouer) {
+            const r = rejouerGrepCompte(commande, lignesRegistre);
+            if (!r.jugee) nonJugees.push({ commande, raison: r.raison });
+            else if (ecrit === null) nonJugees.push({ commande, raison: `compte écrit introuvable après la commande (attendu « → N ») ; mesuré ${r.mesure}` });
+            else jugees.push({ commande, motif: r.motif, ecrit, mesure: r.mesure });
+          }
+          const faux = jugees.filter((j) => j.ecrit !== j.mesure);
+          if (faux.length) {
+            dit("FAIL",
+              `${faux.length} compte(s) de rattachement faux sur ${jugees.length} rejoué(s) au registre du pilot (${lignesRegistre.length} ligne(s)) : `
+              + faux.map((j) => `motif « ${j.motif} » — écrit ${j.ecrit}, mesuré ${j.mesure}`).join(" ; ")
+              + " — un compte écrit avant la mesure fait lire les items recoupés sur un chiffre qui n'est pas celui du registre",
+              "rejouer chaque commande du tableau sur le registre du pilot, recopier le compte MESURÉ (et celui de la colonne « Lignes trouvées »), relire les items recoupés sur ce compte, puis rejouer le juge ; un lot déjà remis ne se corrige pas, la rectification passe par l'indice suivant (TF-3172)");
+          } else if (jugees.length) {
+            dit("PASS", `${jugees.length} compte(s) de rattachement rejoué(s) en JavaScript sur le registre du pilot (${lignesRegistre.length} ligne(s)), tous égaux au compte écrit — aucune commande exécutée`);
+          }
+          if (nonJugees.length) {
+            dit("SANS_OBJET", `${nonJugees.length} ligne(s) de rattachement NON JUGÉE(S), jamais PASS : ${nonJugees.slice(0, 6).map((n) => `« ${n.commande.length > 80 ? n.commande.slice(0, 80) + "…" : n.commande} » (${n.raison})`).join(" ; ")}${nonJugees.length > 6 ? ` ; et ${nonJugees.length - 6} autre(s)` : ""}`);
+          }
+        }
+      }
+    }
+  }
+
   // ---- LOT-IDS · UN IDENTIFIANT DE RETOUR N'EST JAMAIS REPRIS (TF-1039) ----------------------
   if (date < SEUIL_IDS) {
     ajouter("LOT-IDS", "SANS_OBJET", `lot du ${date}, antérieur à l'entrée en vigueur de LOT-IDS (${SEUIL_IDS}) — antériorité déclarée`, null);
@@ -933,10 +1130,11 @@ if (LANCE_DIRECTEMENT || import.meta.url === `file://${process.argv[1]?.split("\
     process.exit(0);
   }
   if (!cible) {
-    console.error("usage : node oracle-lot-retours.mjs <lot.md> [--json] [--remettre [<sas>]]");
+    console.error("usage : node oracle-lot-retours.mjs <lot.md> [--json] [--comptes] [--remettre [<sas>]]");
     process.exit(2);
   }
-  const r = verifier(cible);
+  // TF-3172 : `--comptes` rejoue aussi les comptes d'un lot déjà posé au pilot (audit) ; sans lui, la règle LOT-COMPTES se tait sur un lot remis.
+  const r = verifier(cible, undefined, { rejouerComptes: args.includes("--comptes") });
   if (jsonSeul) {
     process.stdout.write(JSON.stringify({ oracle: "oracle-lot-retours", version: VERSION, cible, ...r }, null, 1) + "\n");
   } else {
