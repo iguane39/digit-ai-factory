@@ -132,6 +132,22 @@ check("rouge (TF-3171) — le contrat privé du paragraphe ne dit plus que le ho
   vrai(mutant !== CONTRAT && !HOOK_REFUSE.refus.test(mutant), "la chirurgie n'a pas retiré le paragraphe");
 });
 
+// ---- TF-3168 : un nom de livrable daté imposé à un agent porte un indice réservé ---------------------------------------------------------
+const NOM_RESERVE = {
+  titre: /\*\*Un nom de livrable daté imposé à un agent porte un indice réservé \(TF-3168/,
+  commande: /node scripts\\allouer-indice\.mjs --dossier <dossier> --prefixe "<radical> - " --jour <AAAAMMJJ> --extension <\.ext> --reserver/,
+  registre: /registre des sessions du produit \(`forge\/sessions\.jsonl`\)/,
+  refus: /`--preparer consigne` refuse \(exit 1, rien n'est préparé\) un nom du jour que ce registre ne porte pas/,
+};
+check("vert (TF-3168) — le contrat prescrit de réserver l'indice de chaque nom daté imposé (allouer-indice --reserver) et dit le refus de --preparer consigne", () => {
+  for (const [nom, motif] of Object.entries(NOM_RESERVE)) vrai(motif.test(CONTRAT), `le contrat ne porte plus « ${nom} » (${motif})`);
+  vrai(/--reserver/.test(readFileSync(join(RACINE, "scripts", "allouer-indice.mjs"), "utf8")) && /export function indicesDatesNonReserves/.test(readFileSync(join(RACINE, "scripts", "relecture-intention.mjs"), "utf8")), "allouer-indice ne porte plus --reserver, ou relecture-intention ne porte plus indicesDatesNonReserves");
+});
+check("rouge (TF-3168) — le contrat privé du paragraphe ne prescrit plus la réservation : le contrôle voit la différence", () => {
+  const mutant = sansBloc(CONTRAT, /Un nom de livrable daté imposé à un agent porte un indice réservé/);
+  vrai(mutant !== CONTRAT && !NOM_RESERVE.commande.test(mutant) && !NOM_RESERVE.refus.test(mutant), "la chirurgie n'a pas retiré le paragraphe");
+});
+
 // ---- TF-2705, TF-2720 : FORGE_ROOT hérité, jugé avant la première recette -----------------------------------------------
 const RACINE_HERITEE = {
   titre: /\*\*Variables héritées : `FORGE_ROOT` se juge avant la première recette \(TF-2705, TF-2720/,
