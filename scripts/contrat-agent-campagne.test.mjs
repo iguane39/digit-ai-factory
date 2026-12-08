@@ -111,6 +111,60 @@ check("rouge (TF-2663) — le contrat privé de la section ne nomme plus les rub
   vrai(mutant !== CONTRAT && !RUBRIQUES_CONSIGNE.section.test(mutant) && !RUBRIQUES_CONSIGNE.exemption.test(mutant), "la chirurgie n'a pas retiré la section");
 });
 
+// ---- TF-3171 : le hook de lancement refuse la consigne qui n'a pas ses rubriques -----------------------------------------------------
+const HOOK_REFUSE = {
+  titre: /\*\*Le hook de lancement refuse la consigne qui n'a pas ses rubriques \(TF-3171/,
+  hook: /`oracles\\hook-flotte\.mjs` \(PreToolUse sur `Agent\|Task`\) lit le `prompt` de l'appel avec la fonction de contrôle de `relecture-intention\.mjs`/,
+  refus: /refuse le lancement \(exit 2, motif sur stderr qui nomme les rubriques absentes et la commande `--gabarit-consigne`\)/,
+  cible: /d'un agent `constructeur`, ou de tout agent dont l'appel porte `model: opus`/,
+  avertissement: /restent en avertissement/,
+};
+check("vert (TF-3171) — le contrat dit que le hook de lancement refuse (exit 2) la consigne de constructeur ou d'Opus sans ses rubriques, et ce qui reste en avertissement", () => {
+  for (const [nom, motif] of Object.entries(HOOK_REFUSE)) vrai(motif.test(CONTRAT), `le contrat ne porte plus « ${nom} » (${motif})`);
+  vrai(!/que le hook ne signale qu'en alerte/.test(CONTRAT), "le contrat dit encore que le hook ne signale qu'en alerte");
+});
+check("vert (TF-3171) — les fichiers que le contrat nomme portent le refus : jugerRubriques dans hook-flotte, rubriquesDeConsigne exportée par relecture-intention", () => {
+  vrai(/export function jugerRubriques/.test(readFileSync(join(RACINE, "oracles", "hook-flotte.mjs"), "utf8")), "hook-flotte ne porte plus jugerRubriques");
+  vrai(/export function rubriquesDeConsigne/.test(readFileSync(join(RACINE, "scripts", "relecture-intention.mjs"), "utf8")), "relecture-intention n'exporte plus rubriquesDeConsigne");
+});
+check("rouge (TF-3171) — le contrat privé du paragraphe ne dit plus que le hook refuse : le contrôle voit la différence", () => {
+  const mutant = sansBloc(CONTRAT, /Le hook de lancement refuse la consigne/);
+  vrai(mutant !== CONTRAT && !HOOK_REFUSE.refus.test(mutant), "la chirurgie n'a pas retiré le paragraphe");
+});
+
+// ---- TF-3168 : un nom de livrable daté imposé à un agent porte un indice réservé ---------------------------------------------------------
+const NOM_RESERVE = {
+  titre: /\*\*Un nom de livrable daté imposé à un agent porte un indice réservé \(TF-3168/,
+  commande: /node scripts\\allouer-indice\.mjs --dossier <dossier> --prefixe "<radical> - " --jour <AAAAMMJJ> --extension <\.ext> --reserver/,
+  registre: /registre des sessions du produit \(`forge\/sessions\.jsonl`\)/,
+  refus: /`--preparer consigne` refuse \(exit 1, rien n'est préparé\) un nom du jour que ce registre ne porte pas/,
+};
+check("vert (TF-3168) — le contrat prescrit de réserver l'indice de chaque nom daté imposé (allouer-indice --reserver) et dit le refus de --preparer consigne", () => {
+  for (const [nom, motif] of Object.entries(NOM_RESERVE)) vrai(motif.test(CONTRAT), `le contrat ne porte plus « ${nom} » (${motif})`);
+  vrai(/--reserver/.test(readFileSync(join(RACINE, "scripts", "allouer-indice.mjs"), "utf8")) && /export function indicesDatesNonReserves/.test(readFileSync(join(RACINE, "scripts", "relecture-intention.mjs"), "utf8")), "allouer-indice ne porte plus --reserver, ou relecture-intention ne porte plus indicesDatesNonReserves");
+});
+check("rouge (TF-3168) — le contrat privé du paragraphe ne prescrit plus la réservation : le contrôle voit la différence", () => {
+  const mutant = sansBloc(CONTRAT, /Un nom de livrable daté imposé à un agent porte un indice réservé/);
+  vrai(mutant !== CONTRAT && !NOM_RESERVE.commande.test(mutant) && !NOM_RESERVE.refus.test(mutant), "la chirurgie n'a pas retiré le paragraphe");
+});
+
+// ---- TF-3170 : une mesure par `claude -p` tourne dans un profil isolé dès son premier appel -------------------------------------------
+const PROFIL_ISOLE = {
+  section: /^## Une mesure par `claude -p` tourne dans un profil isolé dès son premier appel \(TF-3170/m,
+  fait: /leurs transcriptions sont restées sous `~\\\.claude\\projects\\`/,
+  variable: /désigné par `CLAUDE_CONFIG_DIR` \(la variable que Claude Code lit pour cela\), et un dossier de téléchargements à part/,
+  premier: /Le profil isolé existe avant le premier appel/,
+  refus: /`node scripts\\relecture-intention\.mjs --preparer consigne` refuse \(exit 1, rien n'est préparé\) une consigne qui demande de lancer `claude -p` sans nommer `CLAUDE_CONFIG_DIR`/,
+};
+check("vert (TF-3170) — le contrat prescrit le profil isolé dès le premier appel de toute mesure `claude -p`, avec son fait, et dit le refus de --preparer consigne", () => {
+  for (const [nom, motif] of Object.entries(PROFIL_ISOLE)) vrai(motif.test(CONTRAT), `le contrat ne porte plus « ${nom} » (${motif})`);
+  vrai(/export function mesureClaudePSansProfil/.test(readFileSync(join(RACINE, "scripts", "relecture-intention.mjs"), "utf8")), "relecture-intention ne porte plus mesureClaudePSansProfil");
+});
+check("rouge (TF-3170) — le contrat privé de la section ne prescrit plus le profil isolé : le contrôle voit la différence", () => {
+  const mutant = sansBloc(CONTRAT, /Une mesure par `claude -p` tourne dans un profil isolé|Le fait, le 08\/12\/2026\.\*\* Un agent a lancé|Le profil isolé existe avant|La consigne le nomme/);
+  vrai(mutant !== CONTRAT && !PROFIL_ISOLE.section.test(mutant) && !PROFIL_ISOLE.premier.test(mutant) && !PROFIL_ISOLE.refus.test(mutant), "la chirurgie n'a pas retiré la section");
+});
+
 // ---- TF-2705, TF-2720 : FORGE_ROOT hérité, jugé avant la première recette -----------------------------------------------
 const RACINE_HERITEE = {
   titre: /\*\*Variables héritées : `FORGE_ROOT` se juge avant la première recette \(TF-2705, TF-2720/,

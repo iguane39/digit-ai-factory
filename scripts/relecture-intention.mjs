@@ -30,7 +30,9 @@
  *        (TF-2663, 16/11/2026) le premier `--fichier` est la consigne d'UN agent : elle doit porter les quatre rubriques que le contrat d'agent exige (dossier
  *        temporaire propre à l'agent, raison de l'affectation au modèle quand `constructeur` ou Opus est nommé, version de départ, commit qui la porte, vérifié
  *        dans git) ; il en manque une, exit 1, rien n'est préparé. `--sans-rubriques "<motif de 20 caractères au moins>"` déclare une consigne qui n'est pas
- *        une délégation d'écriture (consigne commune d'une campagne, agent en lecture seule) : le motif est écrit dans la sortie ;
+ *        une délégation d'écriture (consigne commune d'une campagne, agent en lecture seule) : le motif est écrit dans la sortie. Le même refus vise (TF-3168, 08/12/2026)
+ *        un nom de livrable daté du jour imposé dont l'indice n'est pas réservé au registre des sessions du produit (`allouer-indice --reserver`), et (TF-3170) une demande
+ *        de lancer `claude -p` qui ne nomme pas le profil isolé de la mesure (`CLAUDE_CONFIG_DIR`, dossier de téléchargements à part) ;
  *   --preparer reception --fichier <livrable> [--type <type>]
  *        (D-47 (a) du 19/10/2026) relit UN livrable d'agent dès sa réception, en entier : le livrable `.md` passe d'abord
  *        `oracles/oracle-ecriture.mjs` (A-2) — FAIL : rien n'est préparé, exit 1, la forme se corrige avant de dépenser une relecture ;
@@ -82,6 +84,8 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { dossiersParDefaut } from "./relever-contexte-sessions.mjs";
 import { decouperCommande } from "../oracles/lib-decoupe-commande.mjs";
+import { INDICE } from "../oracles/lib-indice-nom.mjs";
+import { etatDesSessions, lireRegistre as lireRegistreDesSessions, racineDeSession, registreDe } from "../oracles/lib-sessions.mjs";
 
 // TF-2146 (05/11/2026) : le journal `todo/relectures-intention.jsonl` est SUIVI par un dépôt public. Le 04/11, cinq lignes non commitées y portaient
 // le nom réel d'un produit, neuf fois (champ `projet` = nom du dossier ; demandes citées mot pour mot) : le commit suivant aurait rebloqué toute
@@ -1351,15 +1355,20 @@ export function depotDeConsigne(texte, defaut, { racine = null } = {}) {
   return defaut;
 }
 
-/** Les rubriques que la consigne ne porte pas : { manquantes: [{ id, constat, remede }], notes: [string] }. Le texte est celui de la consigne seule. */
-export function rubriquesDeConsigne(texte, { depot = null } = {}) {
+/**
+ * Les rubriques que la consigne ne porte pas : { manquantes: [{ id, constat, remede }], notes: [string] }. Le texte est celui de la consigne seule.
+ * `modeleFort` (TF-3171, 08/12/2026) : l'appelant sait que l'agent est `constructeur` ou tourne sur Opus (le hook de lancement le lit dans l'appel) ;
+ * la raison de l'affectation est alors exigée même si le texte ne nomme ni l'un ni l'autre.
+ */
+export function rubriquesDeConsigne(texte, { depot = null, modeleFort = false } = {}) {
   const manquantes = [], notes = [];
   const t = String(texte);
   if (!RE_DOSSIER.test(t))
     manquantes.push({ id: "dossier-temporaire", constat: "aucun dossier temporaire propre à l'agent n'est nommé", remede: "nommer `<dossier temporaire de la session>\\agent-<lot>\\` (contrat AGENT-CAMPAGNE.md, TF-2437) : un chemin dont un segment commence par `agent-`" });
-  if (RE_MODELE_FORT.test(t) && !RE_RAISON.test(t))
+  const fort = modeleFort || RE_MODELE_FORT.test(t);
+  if (fort && !RE_RAISON.test(t))
     manquantes.push({ id: "raison-affectation", constat: "la consigne nomme `constructeur` ou Opus sans dire la raison de l'affectation", remede: "écrire la raison : complexité manifeste, ou escalade avec l'oracle rouge qui la fonde (arbitre de `constructeur`)" });
-  else if (!RE_MODELE_FORT.test(t)) notes.push("raison d'affectation non exigée : ni `constructeur` ni Opus nommés (agent au modèle par défaut)");
+  else if (!fort) notes.push("raison d'affectation non exigée : ni `constructeur` ni Opus nommés (agent au modèle par défaut)");
   if (MARQUEUR_GABARIT.test(t))
     manquantes.push({ id: "gabarit-non-rempli", constat: "la consigne porte encore un marqueur « <à écrire … > » du gabarit", remede: "remplacer chaque marqueur par le texte demandé (`--gabarit-consigne`, TF-3008) : la raison de l'affectation et la mission" });
   const depart = RE_DEPART.exec(t);
@@ -1381,6 +1390,101 @@ export function rubriquesDeConsigne(texte, { depot = null } = {}) {
   if (RE_RECETTE_PRODUIT.test(t) && !RE_APPELS_PAYANTS.test(t))
     manquantes.push({ id: "appels-payants", constat: "la consigne demande la recette d'un produit sans dire si elle appelle des fournisseurs payants", remede: "écrire « Appels payants : <aucun | possibles> » et, s'ils sont possibles, comment les masquer avant de jouer la recette (retirer les clés fournisseurs de l'environnement de la commande, ou la recette en mode simulé) ; le fichier d'environnement du produit ne se lit pas, la consigne le dit" });
   else if (!RE_RECETTE_PRODUIT.test(t)) notes.push("appels payants non exigés : la consigne ne demande aucune recette de produit (make test, pytest, npm test…)");
+  return { manquantes, notes };
+}
+
+
+/**
+ * TF-3168 (08/12/2026, RP-250 du lot digit-ai-marketing 20261208a) — UN NOM DE LIVRABLE DATÉ IMPOSÉ À UN AGENT PORTE UN INDICE RÉSERVÉ.
+ * Le fait : 2 agents lancés en parallèle ont reçu des noms de livrable à l'indice « a » du jour, déjà pris dans le dossier ; R-4 (un indice par jour et par dossier,
+ * tous radicaux confondus) a échoué à leur retour et 7 radicaux ont été réindexés par `scripts\allouer-indice.mjs --reserver`, qui inscrit le nom au registre des sessions
+ * du produit (`forge/sessions.jsonl`, revendication d'origine « allouer-indice --reserver », valable tant que sa session vit, 15 minutes après sa dernière preuve de vie).
+ * `--preparer consigne` REFUSE (exit 1, rien n'est préparé) une consigne qui impose un nom daté du jour (motif R-4 ` - AAAAMMJJ<indice>.<extension>`) que ce registre ne porte pas.
+ * Un nom qui existe déjà dans le dépôt (un entrant que la consigne cite) n'est pas un nom à créer : il passe.
+ * NON JUGÉ, dit : un nom daté d'un AUTRE jour que `maintenant` (un entrant, pas une allocation du jour) ; un nom écrit sans extension ou sans lettre d'indice ; un dépôt qui n'est sous aucun produit
+ * (pas de dossier `forge/`, donc aucun registre : la note le dit, `--reserver` y est impossible) ; un registre illisible (noté) ; deux postes, invisibles l'un à l'autre
+ * (limite de `allouer-indice`) ; une réservation prise pour un AUTRE dossier que celui où l'agent écrira (le registre se lit au nom du fichier).
+ */
+const RE_NOM_DATE = new RegExp(`\\s-\\s(\\d{8})(${INDICE})(\\.[A-Za-z0-9]{2,5})(?![\\w-])`, "g");
+const ORIGINE_RESERVATION = "allouer-indice --reserver";
+const normeNom = (s) => String(s).replace(/\s+/g, " ").toLowerCase();
+const jourLocal = (d) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+
+export function indicesDatesNonReserves(texte, { depot = null, maintenant = new Date() } = {}) {
+  const manquantes = [], notes = [];
+  const t = String(texte);
+  const jour = jourLocal(maintenant);
+  const vus = new Set(), imposes = [];
+  for (const m of t.matchAll(RE_NOM_DATE)) {
+    if (m[1] !== jour) continue;
+    const suffixe = `- ${m[1]}${m[2]}${m[3]}`;
+    // Le radical, pour dire le nom en entier : en arrière jusqu'au premier délimiteur (saut de ligne, guillemet, accent grave, séparateur de chemin).
+    const debut = Math.max(t.lastIndexOf("\n", m.index), t.lastIndexOf("`", m.index), t.lastIndexOf('"', m.index), t.lastIndexOf("«", m.index), t.lastIndexOf("\\", m.index), t.lastIndexOf("/", m.index)) + 1;
+    const nom = `${t.slice(debut, m.index).trim()} ${suffixe}`.trim();
+    const cle = normeNom(nom);
+    if (vus.has(cle)) continue;
+    vus.add(cle);
+    imposes.push({ nom, avant: normeNom(t.slice(0, m.index + m[0].length)), jour: m[1], indice: m[2], extension: m[3], radical: t.slice(debut, m.index).trim() });
+  }
+  if (!imposes.length) { notes.push("indices datés non exigés : aucun nom de livrable daté du jour (« - AAAAMMJJ<indice>.<extension> ») dans la consigne"); return { manquantes, notes }; }
+  let reserves = null;
+  if (depot && existsSync(depot)) {
+    const reg = registreDe(racineDeSession({ depart: depot, env: {} }));
+    if (!reg.fichier) notes.push(`indices datés imposés non vérifiés : ${depot} n'est sous aucun produit (aucun dossier forge/ en remontant), donc aucun registre de réservations (la commande --reserver y est impossible)`);
+    else {
+      try {
+        const etat = etatDesSessions(lireRegistreDesSessions(reg.racines).lignes, { maintenant: maintenant.getTime() });
+        reserves = [];
+        for (const s of etat.vivantes) for (const r of s.tient.values()) if (r.origine === ORIGINE_RESERVATION) reserves.push(String(r.chemin).split("/").pop());
+      } catch (e) { notes.push(`indices datés imposés non vérifiés : registre des sessions illisible (${String(e.message).slice(0, 120)})`); }
+    }
+  } else notes.push("indices datés imposés non vérifiés : aucun dépôt retrouvé pour lire le registre des réservations");
+  if (reserves === null) return { manquantes, notes };
+  for (const x of imposes) {
+    const connus = [...reserves, ...nomsPresents(depot, x)];
+    if (connus.some((n) => n && x.avant.endsWith(normeNom(n)))) continue;
+    manquantes.push({ id: "indice-non-reserve", constat: `la consigne impose le nom daté « ${x.nom} » dont l'indice ${x.jour}${x.indice} n'est pas réservé au registre des sessions du produit (forge/sessions.jsonl) : deux agents lancés ensemble peuvent recevoir la même lettre, et R-4 échoue à leur retour (RP-250, 08/12/2026)`,
+      remede: `jouer AVANT le lancement, pour chaque nom à imposer, \`node scripts\\allouer-indice.mjs --dossier <dossier du livrable> --prefixe "<le radical du nom, jusqu'à « - » inclus>" --jour ${x.jour} --extension ${x.extension} --reserver\`, puis écrire dans la consigne le nom que la commande rend` });
+  }
+  if (!manquantes.length) notes.push(`indices datés contrôlés : ${imposes.length} nom(s) daté(s) du jour, réservé(s) au registre ou déjà présent(s) dans le dépôt`);
+  return { manquantes, notes };
+}
+
+/** Les noms de fichier du dépôt (suivis ou non, hors ignorés) qui portent ce jour, cet indice et cette extension : un nom déjà écrit n'est pas un nom à réserver. */
+function nomsPresents(depot, { jour, indice, extension }) {
+  if (!depot || !existsSync(depot)) return [];
+  const g = gitRub(depot, "ls-files", "--cached", "--others", "--exclude-standard", "--", `:(glob)**/*${jour}${indice}${extension}`);
+  return g.status === 0 ? String(g.stdout).split(/\r?\n/).filter(Boolean).map((p) => p.split("/").pop()) : [];
+}
+
+/**
+ * TF-3170 (08/12/2026, RP-252 du lot digit-ai-marketing 20261208b) — UNE MESURE PAR `claude -p` TOURNE DANS UN PROFIL ISOLÉ DÈS SON PREMIER APPEL.
+ * Le fait : un agent a lancé 2 mesures `claude -p` avec le profil réel du porteur avant d'isoler son poste simulé ; leurs transcriptions sont restées sous
+ * `~\.claude\projects\`, dans le profil du porteur. `--preparer consigne` REFUSE (exit 1, rien n'est préparé) une consigne qui demande de lancer `claude -p`
+ * (ou `claude --print`) sans nommer le profil isolé : `CLAUDE_CONFIG_DIR`, la variable que Claude Code lit pour son dossier de configuration, et un dossier de
+ * téléchargements à part. Une phrase qui INTERDIT le lancement (« ne lance aucun `claude -p` », « jamais ») ne le demande pas : elle passe.
+ * NON JUGÉ, dit : que le profil nommé soit bien posé sur le PREMIER appel (la consigne le dit, la mesure se relit au rapport) ; la variable du dossier de téléchargements
+ * (la consigne exige qu'il soit nommé, pas laquelle) ; un `claude -p` lancé par un script que la consigne désigne sans l'écrire ; une interdiction dite autrement que par
+ * les tournures de `NEGATION_CLAUDE_P`. Faux refus connu : une consigne qui DÉCRIT la règle sans demander le lancement (la mission de ce contrôle lui-même) est lue comme une demande ;
+ * elle nomme le profil, ou se relit avec `--sans-rubriques "<motif>"` (la forme se refuse plutôt que de laisser passer un lancement sans profil).
+ */
+const RE_CLAUDE_P = /\bclaude(?:\.exe)?(?:\s+--?[\w-]+(?:[= ](?!-)\S+)?)*\s+(?:-p|--print)(?![\w-])/gi;
+const NEGATION_CLAUDE_P = /\b(?:aucun|aucune|jamais|interdit|interdite|interdiction|pas\s+de|sans\s+lancer|pas\s+(?:lancer|jouer|appeler|utiliser|employer)|ne\s+(?:pas\s+)?(?:lance|lances|lancer|joue|joues|jouer|appelle|appelles|appeler|utilise|utilises|utiliser))\b|\bn['’](?:appelle|utilise|emploie|ex[ée]cute)\w*/i;
+export function mesureClaudePSansProfil(texte) {
+  const manquantes = [], notes = [];
+  const t = String(texte);
+  const demandes = [];
+  for (const m of t.matchAll(RE_CLAUDE_P)) {
+    const ligne = t.slice(t.lastIndexOf("\n", m.index) + 1, m.index);
+    const phrase = ligne.slice(Math.max(ligne.lastIndexOf(". "), ligne.lastIndexOf("; ")) + 1);
+    if (!NEGATION_CLAUDE_P.test(phrase)) demandes.push(m[0]);
+  }
+  if (!demandes.length) { notes.push("profil isolé non exigé : la consigne ne demande aucun lancement de `claude -p`"); return { manquantes, notes }; }
+  const absents = [!/\bCLAUDE_CONFIG_DIR\b/.test(t) && "`CLAUDE_CONFIG_DIR` (le dossier de configuration à part)", !/t[ée]l[ée]chargements?|\bdownloads?\b/i.test(t) && "le dossier de téléchargements à part"].filter(Boolean);
+  if (absents.length)
+    manquantes.push({ id: "profil-isole-claude-p", constat: `la consigne demande de lancer « ${demandes[0]} » sans nommer le profil isolé de la mesure : ${absents.join(" et ")} manque(nt) — une mesure lancée avec le profil réel du porteur laisse ses transcriptions sous ~\\.claude\\projects\\ (RP-252, 08/12/2026)`,
+      remede: "écrire le profil isolé, posé dès le PREMIER appel : `CLAUDE_CONFIG_DIR=<dossier à part sous le dossier temporaire de l'agent>` sur chaque `claude -p`, et un dossier de téléchargements à part ; les transcriptions de la mesure restent sous ce dossier, jamais sous le profil du porteur" });
+  else notes.push("profil isolé contrôlé : `CLAUDE_CONFIG_DIR` et un dossier de téléchargements sont nommés (sa pose sur le premier appel n'est pas jugée)");
   return { manquantes, notes };
 }
 
@@ -1641,7 +1745,10 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
       if (a.sansRubriques.trim().length < MOTIF_SANS_RUBRIQUES_MIN) return usage(`--sans-rubriques attend un motif d'au moins ${MOTIF_SANS_RUBRIQUES_MIN} caractères (consigne commune d'une campagne, agent en lecture seule…) : une exemption se dit, elle ne se tait pas`);
       noteRubriques = `rubriques de consigne NON contrôlées (TF-2663), exemption déclarée : « ${a.sansRubriques.trim()} »`;
     } else {
-      const r = rubriquesDeConsigne(pieces[0].texte, { depot: depotDeConsigne(pieces[0].texte, cwd, { racine: contexte.racineParc || env.FORGE_ROOT || resolve(ICI, "..", "..") }) });
+      const depotC = depotDeConsigne(pieces[0].texte, cwd, { racine: contexte.racineParc || env.FORGE_ROOT || resolve(ICI, "..", "..") });
+      const r = rubriquesDeConsigne(pieces[0].texte, { depot: depotC });
+      // TF-3168 et TF-3170 : deux contrôles du contrat d'agent s'ajoutent aux rubriques, au même refus (exit 1, rien n'est préparé).
+      for (const s of [indicesDatesNonReserves(pieces[0].texte, { depot: depotC, maintenant }), mesureClaudePSansProfil(pieces[0].texte)]) { r.manquantes.push(...s.manquantes); r.notes.push(...s.notes); }
       if (r.manquantes.length) return { code: 1, sortie: [
         `relecture-intention ${VERSION} — point « consigne » : ${r.manquantes.length} rubrique(s) exigée(s) par le contrat d'agent absente(s) de ${a.fichiers[0]} — rien n'est préparé (TF-2663 : le 13/11/2026, une consigne de constructeur sans dossier temporaire, sans raison d'affectation, au départ antérieur à son commit, a été relevée par l'agent à son arrivée).`,
         ...r.manquantes.map((m) => `  - ${m.id} : ${m.constat}. Remède : ${m.remede}.`),

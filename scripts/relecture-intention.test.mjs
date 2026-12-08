@@ -20,7 +20,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { executer, STRICTE, FORME_JSON, FORME_JSON_V1, CONSIGNE_V2, AJOUT_CONTENU_VISIBLE, AJOUT_REGLES, AJOUT_NATURE, AJOUT_RECOMMANDATION, AJOUT_LIVRABLE_CORRIGE, livrableCorrigeAbsent, AJOUT_SUITE_FORMATION, suiteOuPropositionIncomplete,consigneRelecteur, rubriquesDeConsigne, MAX_PASSES, TYPES, texteHumain, lireVerdict, etatChaine, releverRegistre, numerosDeDecision, problemesReferentiel, verifierSources, reglesDesTypes, relusALaReception, sectionsDeConclusion, jugerForme, ecrituresParCommande } from "./relecture-intention.mjs";
+import { executer, STRICTE, FORME_JSON, FORME_JSON_V1, CONSIGNE_V2, AJOUT_CONTENU_VISIBLE, AJOUT_REGLES, AJOUT_NATURE, AJOUT_RECOMMANDATION, AJOUT_LIVRABLE_CORRIGE, livrableCorrigeAbsent, AJOUT_SUITE_FORMATION, suiteOuPropositionIncomplete,consigneRelecteur, rubriquesDeConsigne, indicesDatesNonReserves, mesureClaudePSansProfil, MAX_PASSES, TYPES, texteHumain, lireVerdict, etatChaine, releverRegistre, numerosDeDecision, problemesReferentiel, verifierSources, reglesDesTypes, relusALaReception, sectionsDeConclusion, jugerForme, ecrituresParCommande } from "./relecture-intention.mjs";
 import { SCHEMA } from "../oracles/lib-fiches-agents.mjs";
 import { SCHEMA_VERDICT } from "./noter-fiche.mjs";
 
@@ -1432,6 +1432,128 @@ try {
     });
   }
 
+  // ==== TF-3168 (RP-250, 08/12/2026) : un nom de livrable daté imposé à un agent porte un indice RÉSERVÉ au registre des sessions du produit ====
+  // Le fait : 2 agents lancés en parallèle ont reçu des noms à l'indice « a » du jour, déjà pris ; R-4 a échoué et 7 radicaux ont été réindexés par `allouer-indice --reserver`.
+  // Produit jetable (dépôt git + dossier forge/), réservations écrites par la VRAIE commande `allouer-indice --reserver` : le remède du refus est joué.
+  {
+    const d = new Date(), JOUR = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+    const PRODUIT = join(T, "produit-3168"), PLANS = join(PRODUIT, "output", "04-plans");
+    mkdirSync(join(PRODUIT, "forge"), { recursive: true }); mkdirSync(PLANS, { recursive: true });
+    const g = (...a) => spawnSync("git", ["-C", PRODUIT, "-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...a], { encoding: "utf8" });
+    g("init", "-q", "-b", "main"); writeFileSync(join(PRODUIT, "a.txt"), "a\n"); g("add", "-A"); g("commit", "-q", "-m", "c1");
+    const DEPART = g("rev-parse", "--short=8", "HEAD").stdout.trim();
+    const AGENT = String.raw`C:\Users\x\Temp\session\scratchpad\agent-lot`;
+    const SANS_PRODUIT = join(T, "depot-sans-produit"); mkdirSync(SANS_PRODUIT, { recursive: true });
+    const gs = (...a) => spawnSync("git", ["-C", SANS_PRODUIT, "-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...a], { encoding: "utf8" });
+    gs("init", "-q", "-b", "main"); writeFileSync(join(SANS_PRODUIT, "a.txt"), "a\n"); gs("add", "-A"); gs("commit", "-q", "-m", "c1");
+    const DEPART_S = gs("rev-parse", "--short=8", "HEAD").stdout.trim();
+    const consigne = (noms, { arbre = PRODUIT, depart = DEPART } = {}) => [
+      `Lot « lot » de la campagne. Arbre : ${arbre}, branche camp-lot, départ ${depart}.`, `Dossier temporaire de l'agent : ${AGENT}`, `Le commit qui porte la décision : ${depart}.`,
+      ...noms.map((n) => `Écris le livrable sous le nom ${n} dans output\\04-plans\\.`),
+    ].join("\n") + "\n";
+    const jouer = (nom, texte) => {
+      const c = join(T, `consigne-${nom}.md`); writeFileSync(c, texte);
+      return executer(["--preparer", "consigne", "--fichier", c, "--transcript", TRANSCRIPT, "--sortie", join(T, `s-ind-${nom}`)], {}, new Date(), CTX);
+    };
+    const reserver = (session, prefixe) => {
+      const r = spawnSync(process.execPath, [join(RACINE, "scripts", "allouer-indice.mjs"), "--dossier", PLANS, "--prefixe", prefixe, "--jour", JOUR, "--extension", ".md", "--reserver"],
+        { encoding: "utf8", env: { ...process.env, CLAUDE_CODE_SESSION_ID: "", FORGE_SESSION_ID: session } });
+      if (r.status !== 0) throw new Error(`allouer-indice --reserver : exit ${r.status} ${r.stderr}`);
+      return r.stdout.trim();
+    };
+    const NOM = (radical, lettre) => `${radical}${JOUR}${lettre}.md`;
+    check("rouge (TF-3168) — un nom daté du jour imposé sans réservation : refusée (exit 1), le nom, la commande allouer-indice --reserver et le fait nommés, rien n'est préparé", () => {
+      const nom = NOM("Produit - Etude - X - ", "a");
+      const r = jouer("non-reserve", consigne([nom]));
+      egal(r.code, 1, "exit");
+      if (!r.sortie.includes("indice-non-reserve") || !r.sortie.includes(nom) || !/allouer-indice\.mjs --dossier/.test(r.sortie) || !/--reserver/.test(r.sortie) || !/RP-250/.test(r.sortie)) throw new Error(`le refus ne dit pas la rubrique, le nom ou la commande : ${r.sortie.slice(0, 600)}`);
+      egal(existsSync(join(T, "s-ind-non-reserve")), false, "dossier de sortie créé par un refus");
+    });
+    check("vert (TF-3168) — remède joué : la lettre que `allouer-indice --reserver` rend, écrite dans la consigne, passe ; deux agents parallèles à deux radicaux passent avec leurs deux lettres", () => {
+      const a = reserver("session-3168", "Produit - Etude - X - "), b = reserver("session-3168", "Produit - Brief - Y - ");
+      egal(a, "a", "lettre du premier agent"); egal(b, "b", "lettre du second agent : « a » est déjà réservée");
+      const r = jouer("reserves", consigne([NOM("Produit - Etude - X - ", a), NOM("Produit - Brief - Y - ", b)]));
+      egal(r.code, 0, `exit : ${r.sortie.slice(0, 400)}`);
+      if (!/indices datés contrôlés : 2 nom\(s\)/.test(r.sortie)) throw new Error(`la sortie ne dit pas le contrôle : ${r.sortie.slice(-500)}`);
+    });
+    check("rouge (TF-3168) — la collision de l'incident : deux radicaux, la MÊME lettre « a » pour les deux (un seul est réservé) : refusée, le nom non réservé est cité", () => {
+      const r = jouer("meme-lettre", consigne([NOM("Produit - Etude - X - ", "a"), NOM("Produit - Brief - Y - ", "a")]));
+      egal(r.code, 1, "exit");
+      if (!r.sortie.includes(NOM("Produit - Brief - Y - ", "a"))) throw new Error(`le nom en collision n'est pas cité : ${r.sortie.slice(0, 500)}`);
+      if (r.sortie.includes(`« ${NOM("Produit - Etude - X - ", "a")} » dont l'indice`)) throw new Error("le nom réservé est refusé à tort");
+    });
+    check("vert (TF-3168) — un nom déjà écrit dans le dépôt (un entrant cité), un nom d'un AUTRE jour, et une consigne sans nom daté ne sont pas à réserver", () => {
+      writeFileSync(join(PLANS, NOM("Produit - Note - Z - ", "e")), "déjà écrit\n");
+      const r = jouer("existant", consigne([NOM("Produit - Note - Z - ", "e"), "Produit - Etude - Vieux - 20250101a.md"]));
+      egal(r.code, 0, `exit : ${r.sortie.slice(0, 400)}`);
+      egal(jouer("sans-nom", consigne([])).code, 0, "consigne sans nom daté");
+    });
+    check("rouge (TF-3168) — une réservation dont la session n'a plus de preuve de vie depuis plus de 15 minutes ne vaut plus : refusée", () => {
+      const vieille = { schema: "pilot/sessions@1", ev: "revendique", session: "session-morte", ts: new Date(Date.now() - 40 * 60_000).toISOString(), chemin: `output/04-plans/${NOM("Produit - Plan - W - ", "q")}`, origine: "allouer-indice --reserver" };
+      writeFileSync(join(PRODUIT, "forge", "sessions.jsonl"), readFileSync(join(PRODUIT, "forge", "sessions.jsonl"), "utf8") + JSON.stringify(vieille) + "\n");
+      const r = jouer("expiree", consigne([NOM("Produit - Plan - W - ", "q")]));
+      egal(r.code, 1, "exit"); if (!r.sortie.includes("indice-non-reserve")) throw new Error(r.sortie.slice(0, 300));
+    });
+    check("vert (TF-3168) — hors d'un produit (aucun dossier forge/, donc aucun registre : `--reserver` y est impossible), le nom n'est pas jugé et la note le dit ; --sans-rubriques exempte", () => {
+      const r = jouer("hors-produit", consigne([NOM("Pilot - Etude - X - ", "a")], { arbre: SANS_PRODUIT, depart: DEPART_S }));
+      egal(r.code, 0, `exit : ${r.sortie.slice(0, 400)}`);
+      if (!/non vérifiés : .* n'est sous aucun produit/.test(r.sortie)) throw new Error(`la vérification non faite n'est pas dite : ${r.sortie.slice(-500)}`);
+      const c = join(T, "consigne-exemptee.md"); writeFileSync(c, consigne([NOM("Produit - Etude - Z - ", "a")]));
+      egal(executer(["--preparer", "consigne", "--fichier", c, "--transcript", TRANSCRIPT, "--sortie", join(T, "s-ind-exemptee"), "--sans-rubriques", "recette : consigne commune d'une campagne, sans délégation d'écriture"], {}, new Date(), CTX).code, 0, "exemption");
+    });
+    check("pur (TF-3168) — indicesDatesNonReserves : le jour se lit à `maintenant` ; un nom « za » (27e du jour) et des noms sans lettre ou sans extension sont lus comme R-4 les lit", () => {
+      const jours = (txt, m) => indicesDatesNonReserves(txt, { depot: PRODUIT, maintenant: m });
+      const hier = new Date(Date.now() - 36 * 3600 * 1000);
+      egal(jours(`nom X - ${JOUR}a.md`, hier).manquantes.length, 0, "nom du jour d'après pour un autre `maintenant`");
+      egal(jours(`nom Y - ${JOUR}za.md`, d).manquantes[0]?.id, "indice-non-reserve", "double suffixe");
+      egal(jours(`nom Y - ${JOUR}.md et nom Z - ${JOUR}a`, d).manquantes.length, 0, "sans lettre, sans extension : non jugés");
+    });
+  }
+  // ==== TF-3170 (RP-252, 08/12/2026) : une mesure par `claude -p` tourne dans un profil isolé dès son premier appel ====
+  // Le fait : un agent a lancé 2 mesures `claude -p` avec le profil réel du porteur avant d'isoler son poste simulé ; leurs transcriptions sont restées sous ~\.claude\projects\.
+  {
+    const DEPOT = join(T, "depot-3170"); mkdirSync(DEPOT, { recursive: true });
+    const g = (...a) => spawnSync("git", ["-C", DEPOT, "-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...a], { encoding: "utf8" });
+    g("init", "-q", "-b", "main"); writeFileSync(join(DEPOT, "a.txt"), "a\n"); g("add", "-A"); g("commit", "-q", "-m", "c1");
+    const C = g("rev-parse", "--short=8", "HEAD").stdout.trim();
+    const AGENT = String.raw`C:\Users\x\Temp\session\scratchpad\agent-mesure`;
+    const consigne = (...lignes) => [`Lot « mesure ». Arbre : ${DEPOT}, branche camp-mesure, départ ${C}.`, `Dossier temporaire de l'agent : ${AGENT}`, `Le commit qui porte la décision : ${C}.`, ...lignes].join("\n") + "\n";
+    const jouer = (nom, texte) => {
+      const c = join(T, `consigne-${nom}.md`); writeFileSync(c, texte);
+      return executer(["--preparer", "consigne", "--fichier", c, "--transcript", TRANSCRIPT, "--sortie", join(T, `s-cp-${nom}`)], {}, new Date(), CTX);
+    };
+    const MESURE = "Mesure la latence : lance `claude -p \"bonjour\" --output-format json` trois fois.";
+    const PROFIL = `Profil isolé, posé dès le premier appel : CLAUDE_CONFIG_DIR=${AGENT}\\profil sur chaque claude -p, et un dossier de téléchargements à part : ${AGENT}\\telechargements.`;
+    check("rouge (TF-3170) — une consigne qui demande de lancer `claude -p` sans nommer le profil isolé : refusée (exit 1), CLAUDE_CONFIG_DIR et le dossier de téléchargements nommés, rien n'est préparé", () => {
+      const r = jouer("sans-profil", consigne(MESURE));
+      egal(r.code, 1, "exit");
+      if (!r.sortie.includes("profil-isole-claude-p") || !r.sortie.includes("CLAUDE_CONFIG_DIR") || !/téléchargements/.test(r.sortie) || !/RP-252/.test(r.sortie)) throw new Error(`le refus ne dit pas la rubrique, la variable ou le dossier : ${r.sortie.slice(0, 600)}`);
+      egal(existsSync(join(T, "s-cp-sans-profil")), false, "dossier de sortie créé par un refus");
+    });
+    check("rouge (TF-3170) — le profil à moitié nommé est refusé : CLAUDE_CONFIG_DIR sans dossier de téléchargements, et l'inverse, disent chacun ce qui manque", () => {
+      const a = jouer("moitie-a", consigne(MESURE, `Pose CLAUDE_CONFIG_DIR=${AGENT}\\profil sur chaque appel.`));
+      egal(a.code, 1, "exit a"); if (!/téléchargements/.test(a.sortie) || /`CLAUDE_CONFIG_DIR` \(le dossier/.test(a.sortie)) throw new Error(`le manque n'est pas le dossier de téléchargements : ${a.sortie.slice(0, 500)}`);
+      const b = jouer("moitie-b", consigne(MESURE, `Un dossier de téléchargements à part : ${AGENT}\\telechargements.`));
+      egal(b.code, 1, "exit b"); if (!/`CLAUDE_CONFIG_DIR` \(le dossier/.test(b.sortie)) throw new Error(`le manque n'est pas CLAUDE_CONFIG_DIR : ${b.sortie.slice(0, 500)}`);
+    });
+    check("vert (TF-3170) — remède joué : la même consigne qui nomme CLAUDE_CONFIG_DIR et un dossier de téléchargements à part passe, la note dit ce qui n'est pas jugé", () => {
+      const r = jouer("avec-profil", consigne(MESURE, PROFIL));
+      egal(r.code, 0, `exit : ${r.sortie.slice(0, 400)}`);
+      if (!/profil isolé contrôlé/.test(r.sortie) || !/pose sur le premier appel n'est pas jugée/.test(r.sortie)) throw new Error(`la note est absente : ${r.sortie.slice(-500)}`);
+    });
+    check("vert (TF-3170) — une phrase qui INTERDIT `claude -p` ne le demande pas : « Ne lance toi-même aucun `claude -p` », « jamais de claude -p » passent sans profil ; une consigne sans claude -p aussi", () => {
+      for (const [nom, ligne] of [["interdit-a", "Ne lance toi-même aucun `claude -p`."], ["interdit-b", "Jamais de `claude -p` dans ce lot."], ["interdit-c", "Corrige le script ; il ne doit pas utiliser `claude -p`."], ["sans", "Corrige la liste des fichiers."]]) {
+        const r = jouer(nom, consigne(ligne));
+        egal(r.code, 0, `exit (${nom}) : ${r.sortie.slice(0, 400)}`);
+      }
+    });
+    check("pur (TF-3170) — mesureClaudePSansProfil : les formes `claude -p`, `claude --print`, `claude.exe -p`, `claude --model sonnet -p` demandent le profil ; « claude code », « claude -pas » et « claude --version » non", () => {
+      for (const forme of ["claude -p \"x\"", "claude --print \"x\"", "claude.exe -p x", "claude --model sonnet -p x", "claude --bare -p x"])
+        egal(mesureClaudePSansProfil(`Lance ${forme}.\n`).manquantes.length, 1, `forme « ${forme} » non reconnue`);
+      for (const forme of ["claude code en session", "claude -pas", "claude --version", "le profil claude du porteur"])
+        egal(mesureClaudePSansProfil(`Lis ${forme}.\n`).manquantes.length, 0, `forme « ${forme} » reconnue à tort`);
+    });
+  }
   // ==== TF-2831 (RP-224 de digit-ai-marketing, 22/11/2026) : une demande par renvoi se lit avec le fichier qu'elle cite ====
   // Le fait : demande.txt ne portait que « exécute le prompt : <chemin> » ; le relecteur a rendu « sert » (confiance faible) sur un livrable que le porteur a rejeté en entier.
   {

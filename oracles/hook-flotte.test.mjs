@@ -8,13 +8,16 @@
  * Isolation (TF-2426) : `isolation: "worktree"` refusée (exit 2) quand le dossier courant est le dépôt d'un autre produit que celui de la session, ou
  * quand la consigne ne nomme pas le dépôt de la copie de travail ; elle passe pour un arbre lié du même dépôt, un sous-dossier, un dépôt nommé, sans
  * isolation, ou hors d'un dépôt git (non jugé). Dépôts git réels jetables.
+ * Rubriques de consigne (TF-3171, 08/12/2026) : un `constructeur`, ou un agent qui porte `model: opus`, dont le prompt ne porte pas les rubriques que
+ * `relecture-intention.mjs` exige est refusé (exit 2) ; la consigne écrite par `--gabarit-consigne` puis complétée passe ; `campagne`, les agents de lecture
+ * seule, une « Relecture d'intention » et une consigne « lecture seule » restent en avertissement.
  * Joué par `oracles\self-tests.mjs` (I2).
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { racineDuProjet } from "./lib-racine-projet.mjs";
 
 const HOOK = join(dirname(fileURLToPath(import.meta.url)), "hook-flotte.mjs");
@@ -39,6 +42,20 @@ const jouer = (entree, projetDir = null) => {
   return { code: r.status, ctx, out: r.stdout || "", err: r.stderr || "" };
 };
 const appel = (tool_input, tool_name = "Agent") => ({ tool_name, tool_input: { prompt: "x", description: "y", ...tool_input }, cwd: projet });
+
+// TF-3171 (08/12/2026) — UNE CONSIGNE DE CONSTRUCTEUR OU D'OPUS PART AVEC SES RUBRIQUES. Les cas qui testent AUTRE CHOSE chez `constructeur` (le rappel de relecture) portent
+// une consigne conforme : celle que la MACHINE écrit (`--gabarit-consigne`, dépôt git jetable), dont les deux marqueurs sont remplis. C'est le remède du refus, joué.
+const SCRIPT_RELECTURE = join(dirname(HOOK), "..", "scripts", "relecture-intention.mjs");
+const depotConsigne = join(racine, "depot-consigne"); mkdirSync(depotConsigne, { recursive: true });
+const gitC = (...a) => spawnSync("git", ["-C", depotConsigne, "-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...a], { encoding: "utf8" });
+gitC("init", "-q", "-b", "main"); writeFileSync(join(depotConsigne, "a.txt"), "a\n"); gitC("add", "-A"); gitC("commit", "-q", "-m", "c1");
+const DEPART = gitC("log", "-1", "--format=%h").stdout.trim();
+const gabaritMachine = join(racine, "consigne-gabarit.md");
+const rGabarit = spawnSync(process.execPath, [SCRIPT_RELECTURE, "--gabarit-consigne", "--lot", "essai", "--arbre", depotConsigne, "--modele", "opus", "--sortie", gabaritMachine], { encoding: "utf8" });
+if (rGabarit.status !== 0) throw new Error(`le gabarit de consigne ne s'écrit pas : exit ${rGabarit.status} ${rGabarit.stderr}${rGabarit.stdout}`);
+const GABARIT_BRUT = readFileSync(gabaritMachine, "utf8");
+let remplis = 0;
+const CONSIGNE_VERTE = GABARIT_BRUT.replace(/<à écrire[^>\n]*>/g, () => (remplis++ === 0 ? "complexité manifeste : code neuf d'ampleur dans un seul dépôt." : "Corrige le sujet et rends le rapport."));
 
 const ROUGES = [
   [{ subagent_type: "general-purpose" }, "la forme mesurée le 18/10 : générique sans modèle ni effort", /le modèle .* et l'effort/],
@@ -86,7 +103,7 @@ for (const [entree, nom] of VERTS) {
 // les agents d'écriture (restriction relevée par la relecture de fin de tour RI-20261018-01). Même sortie, exit 0, jamais un refus.
 for (const nom of ["campagne", "constructeur", "redacteur", "explorateur", "verificateur", "relecteur", "claude-code-guide"]) {
   check(`rouge — un appel vers « ${nom} » rappelle la relecture de la consigne sans bloquer`, () => {
-    const r = jouer(appel({ subagent_type: nom }));
+    const r = jouer(appel({ subagent_type: nom, ...(nom === "constructeur" ? { prompt: CONSIGNE_VERTE } : {}) }));
     if (r.code !== 0) throw new Error(`exit ${r.code} : un rappel ne bloque jamais`);
     if (!/RELECTURE D'INTENTION \(essai D-23 \(a\)/.test(r.ctx)) throw new Error(`aucun rappel : ${r.out.slice(0, 160)}`);
     if (!r.ctx.includes(`« ${nom} »`) || !/--preparer consigne --fichier/.test(r.ctx) || !/verificateur/.test(r.ctx) || !/jamais blocage/.test(r.ctx))
@@ -99,7 +116,7 @@ check("rouge — l'ancien nom d'outil Task vers « campagne » rappelle aussi la
 });
 check("rouge — sans agent nommé visible, un appel vers « constructeur » rappelle quand même (le rappel ne dépend pas du dossier)", () => {
   const vide = join(racine, "vide2"); mkdirSync(vide, { recursive: true });
-  if (!/RELECTURE D'INTENTION/.test(jouer({ tool_name: "Agent", tool_input: { subagent_type: "constructeur" }, cwd: vide }).ctx)) throw new Error("rappel absent");
+  if (!/RELECTURE D'INTENTION/.test(jouer({ tool_name: "Agent", tool_input: { subagent_type: "constructeur", prompt: CONSIGNE_VERTE }, cwd: vide }).ctx)) throw new Error("rappel absent");
 });
 check("rouge — une dérogation dite (générique avec model ET effort) reçoit le rappel de relecture, sans l'avertissement de flotte", () => {
   const r = jouer(appel({ subagent_type: "general-purpose", model: "sonnet", effort: "medium" }));
@@ -337,6 +354,69 @@ check("vert — TF-2736 : la même consigne vers `relecteur`, et une consigne sa
   const r2 = jouer(appel({ subagent_type: "general-purpose", prompt: "Écris le fichier de sortie.", model: "sonnet", effort: "high" }));
   if (/LECTURE SEULE SANS/.test(r2.ctx)) throw new Error("une consigne d'écriture reçoit l'avertissement de lecture seule");
 });
+
+// ---- TF-3171 : une consigne d'agent constructeur ou Opus sans ses rubriques est REFUSÉE (exit 2) ----
+// Le fait (RP-253, lot digit-ai-marketing 20261208b) : 2 consignes de constructeur sont parties sans raison d'affectation à Opus, sans dossier temporaire ni version de départ ;
+// le hook ne faisait que rappeler la relecture. Rouge : l'appel sans les rubriques ; vert : le même appel avec la consigne que `--gabarit-consigne` écrit puis que l'on complète.
+const refusRub = (r) => r.code === 2 && /CONSIGNE D'AGENT SANS SES RUBRIQUES \(TF-3171/.test(r.err);
+const lanceRub = (tool_input, cwd = depotConsigne) => jouer({ tool_name: "Agent", tool_input: { description: "Construction", ...tool_input }, cwd });
+check("rouge — TF-3171 : un `constructeur` dont le prompt ne porte aucune rubrique est refusé (exit 2) ; le motif nomme les rubriques manquantes et la commande --gabarit-consigne ; rien sur stdout", () => {
+  const r = lanceRub({ subagent_type: "constructeur", prompt: "Construis le module de rapport dans le dépôt du produit." });
+  if (!refusRub(r)) throw new Error(`exit ${r.code}, stderr « ${r.err.slice(0, 200)} », stdout « ${r.out.slice(0, 100)} »`);
+  for (const m of ["dossier-temporaire", "raison-affectation", "version-depart", "--gabarit-consigne", "--preparer consigne"]) if (!r.err.includes(m)) throw new Error(`le refus ne dit pas « ${m} » : ${r.err.slice(0, 500)}`);
+  if (r.out.trim()) throw new Error(`un refus écrit aussi sur stdout : ${r.out.slice(0, 100)}`);
+});
+check("rouge — TF-3171 : un agent générique qui porte `model: opus` (effort déclaré, sans rubriques) est refusé de même ; l'ancien nom d'outil Task aussi", () => {
+  const ti = { subagent_type: "general-purpose", model: "opus", effort: "high", prompt: "Corrige le dépôt." };
+  if (!refusRub(lanceRub(ti))) throw new Error("model opus passe sans rubriques");
+  if (!refusRub(jouer({ tool_name: "Task", tool_input: { description: "x", ...ti }, cwd: depotConsigne }))) throw new Error("Task passe sans rubriques");
+});
+check("rouge — TF-3171 : le gabarit tel que la machine l'écrit, marqueurs « <à écrire … > » non remplis, est refusé (gabarit-non-rempli)", () => {
+  const r = lanceRub({ subagent_type: "constructeur", prompt: GABARIT_BRUT });
+  if (!refusRub(r) || !r.err.includes("gabarit-non-rempli")) throw new Error(`exit ${r.code}, stderr « ${r.err.slice(0, 300)} »`);
+});
+check("rouge — TF-3171 : `model: opus` sans que le prompt nomme Opus ni constructeur : la raison de l'affectation reste exigée (modeleFort), les trois autres rubriques présentes", () => {
+  const prompt = `Arbre : ${depotConsigne}\nDossier temporaire de l'agent : ${join(racine, "agent-essai")}\\\nVersion de départ : départ ${DEPART}\nCommit qui porte ce que l'agent doit lire : ${DEPART}\nCorrige le sujet.\n`;
+  const r = lanceRub({ subagent_type: "general-purpose", model: "opus", effort: "high", prompt });
+  if (!refusRub(r) || !r.err.includes("raison-affectation")) throw new Error(`exit ${r.code}, stderr « ${r.err.slice(0, 300)} »`);
+  if (/dossier-temporaire|version-depart/.test(r.err.split("Détail par rubrique")[0].split("exige : ")[1] || "")) throw new Error(`une rubrique présente est déclarée absente : ${r.err.slice(0, 500)}`);
+  const vert = lanceRub({ subagent_type: "general-purpose", model: "opus", effort: "high", prompt: prompt + "Raison de l'affectation à Opus : complexité manifeste.\n" });
+  if (vert.code !== 0 || vert.err.trim()) throw new Error(`la raison écrite ne passe pas : exit ${vert.code} ${vert.err.slice(0, 300)}`);
+});
+check("vert — TF-3171 : le même `constructeur` avec la consigne écrite par --gabarit-consigne puis complétée passe (exit 0, rappel de relecture, aucun refus) ; idem en agent générique `model: opus`", () => {
+  const r = lanceRub({ subagent_type: "constructeur", prompt: CONSIGNE_VERTE });
+  if (r.code !== 0 || r.err.trim() || !/RELECTURE D'INTENTION/.test(r.ctx)) throw new Error(`exit ${r.code}, stderr « ${r.err.slice(0, 300)} », ctx « ${r.ctx.slice(0, 100)} »`);
+  const g = lanceRub({ subagent_type: "general-purpose", model: "opus", effort: "high", prompt: CONSIGNE_VERTE });
+  if (g.code !== 0 || g.err.trim()) throw new Error(`générique opus : exit ${g.code} ${g.err.slice(0, 300)}`);
+});
+check("vert — TF-3171 : un `explorateur` sans rubriques passe, avec ou sans `model: opus` ; un `relecteur`, un `verificateur` et un `analyste-echecs` aussi (lecture seule)", () => {
+  for (const ti of [{ subagent_type: "explorateur", prompt: "Compte les lignes." }, { subagent_type: "explorateur", model: "opus", prompt: "Compte les lignes." }, { subagent_type: "relecteur", model: "opus", prompt: "Relis." },
+    { subagent_type: "verificateur", model: "opus", prompt: "Rejoue." }, { subagent_type: "analyste-echecs", model: "opus", prompt: "Analyse." }]) {
+    const r = lanceRub(ti);
+    if (r.code !== 0 || r.err.trim()) throw new Error(`${ti.subagent_type}${ti.model ? " + opus" : ""} : exit ${r.code} ${r.err.slice(0, 300)}`);
+  }
+});
+check("vert — TF-3171 : `campagne` sans rubriques reste en avertissement (exit 0, rappel) ; un générique sonnet aussi ; la « Relecture d'intention » (description) n'est jamais refusée, même sur Opus", () => {
+  const c = lanceRub({ subagent_type: "campagne", prompt: "Corrige le sujet." });
+  if (c.code !== 0 || c.err.trim() || !/RELECTURE D'INTENTION/.test(c.ctx)) throw new Error(`campagne : exit ${c.code} ${c.err.slice(0, 300)}`);
+  const g = lanceRub({ subagent_type: "general-purpose", model: "sonnet", effort: "high", prompt: "Corrige le sujet." });
+  if (g.code !== 0 || g.err.trim()) throw new Error(`générique sonnet : exit ${g.code} ${g.err.slice(0, 300)}`);
+  const rel = lanceRub({ description: "Relecture d'intention de la consigne du lot essai", subagent_type: "constructeur", model: "opus", prompt: "Relis la demande et la consigne." });
+  if (rel.code !== 0 || rel.err.trim()) throw new Error(`relecture d'intention : exit ${rel.code} ${rel.err.slice(0, 300)}`);
+});
+check("vert — TF-3171 : un générique `model: opus` dont la consigne dit « lecture seule » n'est pas refusé (avertissement TF-2736 seul)", () => {
+  const g = lanceRub({ subagent_type: "general-purpose", model: "opus", effort: "high", prompt: "Relecteur aveugle : lis le texte, aucune écriture." });
+  if (g.code !== 0 || g.err.trim()) throw new Error(`lecture seule : exit ${g.code} ${g.err.slice(0, 300)}`);
+});
+{
+  const { jugerRubriques } = await import(pathToFileURL(HOOK).href);
+  check("vert — TF-3171 : une copie du hook sans scripts/relecture-intention.mjs (relecture = null) ne refuse pas ; avec le script, le même appel est refusé (jugerRubriques exportée)", () => {
+    const entree = { tool_name: "Agent", tool_input: { subagent_type: "constructeur", prompt: "x" }, cwd: depotConsigne };
+    if (jugerRubriques(entree, process.env, null) !== null) throw new Error("refus sans relecture");
+    if (!/TF-3171/.test(jugerRubriques(entree) || "")) throw new Error("pas de refus avec le script");
+    if (jugerRubriques({ tool_name: "Bash", tool_input: { subagent_type: "constructeur" } }) !== null) throw new Error("un autre outil est jugé");
+  });
+}
 
 rmSync(racine, { recursive: true, force: true });
 console.log(`\nhook-flotte : ${pass} PASS, ${fail} FAIL`);
