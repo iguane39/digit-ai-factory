@@ -4870,6 +4870,21 @@
    ],
    "regle": "à poser par la réponse à D-281 (fin de campagne, skill todo et gabarits/AGENT-CAMPAGNE.md)",
    "oracle": "bootstrap.mjs --pull : avertissement « SECOND CLONE … hors de la liste des dépôts » par arbre (détection existante, sans retrait)"
+  },
+  {
+   "cle": "remise-en-double-bloque-le-sas",
+   "famille": "lot-forme",
+   "libelle": "Un produit remet une seconde fois au sas un lot déjà accueilli et ingéré : l'accueil le refuse parce que le nom pseudonymisé existe déjà, rien ne le retire, et la boîte d'entrée reste en échec sans issue. Fait du 08/12/2026 : 7 lots des 06 et 07/12 remis à nouveau, 14 fichiers refusés.",
+   "creee_le": "2026-12-08",
+   "fondee_par": [
+    "TF-3180"
+   ],
+   "regle": "todo/accueillir-lot.mjs : une remise dont le contenu pseudonymisé est celui du lot déposé, aux fins de ligne près, quitte le sas et se dit ; une remise du même nom au contenu différent reste refusée",
+   "oracle": "todo/accueillir-lot.mjs --self-test, cas TF-3180 (remise identique retirée, remise différente gardée et refusée)",
+   "voisines": [
+    "lot-remis-ecrasable",
+    "lot-ecrit-jamais-remis"
+   ]
   }
  ],
  "cliquet_porteur": {
