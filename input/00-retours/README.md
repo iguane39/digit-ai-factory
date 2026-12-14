@@ -182,6 +182,8 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `digit-ai-marketing - RETOURS - 20261214d.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
 | `digit-ai-marketing - RETOURS - 20261214e.md` | fichier | 4,7 Ko | Retours forges — digit-ai-marketing — 20261214e |
 | `digit-ai-marketing - RETOURS - 20261214e.tf.jsonl` | fichier | 2,3 Ko | 3 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261214f.md` | fichier | 3,4 Ko | Retours forges — digit-ai-marketing — 20261214f |
+| `digit-ai-marketing - RETOURS - 20261214f.tf.jsonl` | fichier | 1,8 Ko | 2 ligne(s) JSONL |
 | `factory-digit-ai-fr - RETOURS - 20261114a.md` | fichier | 2,9 Ko | Retours forges — factory-digit-ai-fr — 20261114a |
 | `factory-digit-ai-fr - RETOURS - 20261114a.tf.jsonl` | fichier | 1,5 Ko | 1 ligne(s) JSONL |
 | `factory-digit-ai-fr - RETOURS - 20261114b.md` | fichier | 3,4 Ko | Retours forges — factory-digit-ai-fr — 20261114b |
@@ -1104,4 +1106,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-93 - RETOURS - 20261214a.md` | fichier | 5,3 Ko | Retours forges — Produit-92 — 20261214a |
 | `Produit-93 - RETOURS - 20261214a.tf.jsonl` | fichier | 1,3 Ko | 1 ligne(s) JSONL |
 
-_1085 fichier(s), 2 sous-dossier(s)_
+_1087 fichier(s), 2 sous-dossier(s)_
