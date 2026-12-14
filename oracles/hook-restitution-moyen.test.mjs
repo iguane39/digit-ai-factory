@@ -112,6 +112,10 @@ try {
     outil("Bash", { command: "git tag --sort=-v:refname --list 'v*'" }),
     outil("Bash", { command: "git tag --contains HEAD" }),
     outil("Bash", { command: "git tag | tail -3" }),   // sans argument, `git tag` liste
+    // TF-3202 (14/12/2026) : une redirection de flux n'est pas un nom d'étiquette (le cas : compter les étiquettes d'une copie).
+    outil("Bash", { command: "git tag 2>/dev/null | wc -l" }),
+    outil("Bash", { command: "git -C /c/dev/x tag 2>&1 | wc -l" }),
+    outil("Bash", { command: "echo tags=$(git tag 2>/dev/null | wc -l)" }),
     outil("Bash", { command: "git tag --points-at HEAD" }),
     outil("Bash", { command: "git tag -n5" }),
     outil("Bash", { command: "git tag --merged main --format='%(refname:short)'" }),
@@ -156,6 +160,9 @@ try {
     [outil("Bash", { command: "git tag -D v1.0" }), /git tag/],
     [outil("Bash", { command: "git tag --sort=-creatordate -d v1.0" }), /git tag/],
     [outil("Bash", { command: "git tag --list 'v*' -d v1.0" }), /git tag/],
+    // TF-3202 : le remède ne rend pas muet le côté qui écrit — un nom d'étiquette suivi d'une redirection reste un effet.
+    [outil("Bash", { command: "git tag v1.0 2>/dev/null" }), /git tag/],
+    [outil("Bash", { command: "git tag -d v1.0 2>&1 | tail -1" }), /git tag/],
     // Un `curl -X POST` reste une écriture distante, même quand sa sortie va au dossier temporaire.
     [outil("Bash", { command: "curl -X POST -o $TEMP/r.json https://example.com/api" }), /curl -X POST/],
     // TF-2688 : le remède ne rend pas muet le vrai `-d` — l'option de données, seule ou après d'autres options, reste une écriture distante.

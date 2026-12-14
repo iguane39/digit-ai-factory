@@ -528,8 +528,8 @@
   "vu_le": "2026-12-14"
  },
  "oracles/hook-restitution-moyen.test.mjs": {
-  "cas": 54,
-  "vu_le": "2026-12-06"
+  "cas": 56,
+  "vu_le": "2026-12-14"
  },
  "oracles/hook-restitution-selection.test.mjs": {
   "cas": 7,

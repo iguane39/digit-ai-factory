@@ -289,7 +289,10 @@ function suppressionTemporaireEnLigne(c) {
 // TF-2648 (16/11/2026) : `git tag` LISTE quand il commence par une option de liste (`-l`, `--list`, `--sort`, `--contains`, `--points-at`, `--merged`, `-n`, `--format`…)
 // et qu'aucune option qui crée, force, supprime ou signe ne le suit dans la même commande. Le 13/11, `git tag --sort=-creatordate | head -10` faisait juger Complexe une
 // question en lecture seule. Un nom sans option, `-d`, `-a`, `-f`, `-s`, `-m`… restent des effets, derrière une option de liste comprise.
-const TAG_LISTE = String.raw`tag(?=\s*(?:$|[|;&\n])|\s+(?:-l|--list|--sort|--contains|--no-contains|--merged|--no-merged|--points-at|-n\d*|--format|--column|--no-column)(?![\w-]))`
+// TF-3202 (14/12/2026, RA-239) : une REDIRECTION de flux (`2>/dev/null`, `2>&1`, `>> f`) n'est pas un nom d'étiquette. Le 14/12, chez un produit,
+// `git tag 2>/dev/null | wc -l` (compter les étiquettes d'une copie) faisait juger tour de travail une réponse courte de lecture. Une redirection vers
+// un fichier reste relevée par ailleurs comme écriture ; ici, elle ne fait plus de `git tag` un geste qui crée une étiquette.
+const TAG_LISTE = String.raw`tag(?=(?:\s+\d?>>?&?\s*[^\s|;&]+)*\s*(?:$|[|;&\n)])|\s+(?:-l|--list|--sort|--contains|--no-contains|--merged|--no-merged|--points-at|-n\d*|--format|--column|--no-column)(?![\w-]))`
   + String.raw`(?![^|;&\n]*\s(?:-[dDfasumF]|--delete|--force|--annotate|--sign|--local-user|--message|--file)(?![\w-]))`;
 const VERBES_EFFET = new RegExp([
   // TF-2034 (02/11/2026) : `git stash list|show` et `git tag -l|--list` lisent, comme `git worktree list` ; seuls `stash` et `tag` qui écrivent restent des effets.
