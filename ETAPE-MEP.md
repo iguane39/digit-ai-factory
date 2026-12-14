@@ -247,7 +247,8 @@ Dans le projet produit (`forge\etapes\mep\` pour les preuves, racine pour les fi
 
 1. `Dockerfile` (+ `docker-compose.yml` si plusieurs services) dans le produit.
 2. Déploiement **staging** réel : `docker compose up -d` (ou équivalent de la cible), instance
-   servie sur un port local dédié.
+   servie sur un port local dédié. Un produit d'exercice déclaré, sur un poste sans Docker, le
+   remplace par une qualif hébergée (§ 3 terdecies, D-282 (a)).
 3. `ROLLBACK.md` : procédure de retour arrière écrite **et testée une fois pendant l'étape**
    (arrêt de la version N, redémarrage de la version N-1 taguée, vérification healthcheck).
    **C'est un ARTEFACT sur disque, jamais seulement une ligne de journal** — voir §2 bis.
@@ -898,6 +899,16 @@ et une restauration testée avec succès dans les 12 derniers mois.
    se juge comme les autres. L'exception ne vaut que pour un exercice : une première mise en ligne d'un produit
    réel reste sous la chaîne exclusive, sans aucune dérogation de ce genre. Le statut d'exercice est celui que
    le dossier déclare : aucun contrôle hors ligne ne le prouve, et il reste « partiel » au référentiel d'audit.
+   **Sur un poste sans Docker, la qualif hébergée tient lieu de staging** (D-282 (a) du 14/12/2026, TF-3179 ;
+   lot `digit-ai-marketing - RETOURS - 20261208h`, RP-260 : le poste type des exercices n'a ni Docker ni droit
+   d'administrateur, et la dernière étape d'un exercice y restait sans voie). Un produit d'exercice déclaré remplace
+   le staging local du §2 par une instance de qualif que son script rejouable déploie sur la plateforme hébergée de
+   l'exercice. M-1 se prouve par la construction faite par la plateforme : journal de construction, résultat succès,
+   version construite. M-4 se prouve par le retour à la version précédente que la plateforme offre : retour N-1,
+   healthcheck 200, retour N, écrits dans `ROLLBACK.md` comme le veut le §2 bis. M-2, M-3, M-5 et la qualif populée
+   du § 3 bis se jouent contre cette instance, avant le GO ; le reste de la porte ne change pas. La forme, dans la
+   section « Chaîne de déploiement » : « Staging : qualif hébergée <adresse> (produit d'exercice sans Docker) ». Un
+   produit réel garde le staging local, Docker compris.
 2. **La sauvegarde entre à l'oracle de mise en production.** Le produit qui garde des données écrit
    `forge\etapes\mep\SAUVEGARDE.json` (format `forge-ops/sauvegarde@1`, exemple :
    `fixtures\o19-sauvegarde\verte.json` de forge-ops) : par actif critique, RPO, RTO, mécanisme,
@@ -923,6 +934,7 @@ Exécution 15452 du 2026-10-17 : auteur, version 6f78b88, cible production, rés
 Produit d'exercice : oui — aucune chaîne, mise en ligne depuis le poste.
 Script rejouable : `scripts/deployer.mjs`
 Trace du déploiement : exécution 20261207 du 2026-12-07, version 6f78b88, cible exercice, résultat succès.
+Staging : qualif hébergée https://exercice-qualif.example.invalid (produit d'exercice sans Docker).
 
 ## Sauvegarde et restauration
 

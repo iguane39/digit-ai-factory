@@ -368,6 +368,13 @@ revient à l'utilisateur, sans critère écrit.
    Control, derniers blocages d'intégrité du code, identifiant de politique, acteur ou « À ÉTABLIR »). Éteindre Smart App
    Control reste un geste irréversible que l'éditeur documente comme tel (non rejoué ici) : il revient au porteur, jamais à
    la session.
+6. **Un arbre de campagne propre et publié se retire sans geste humain** (D-281 (a) du 14/12/2026, TF-3174 ; exception au
+   principe qui réserve au porteur la suppression d'un répertoire). Le 08/12/2026, 79 arbres `C:\dev\_wt-*` créés par les
+   campagnes depuis le 16/11 n'avaient jamais été retirés, et la recette du relevé d'ouverture qui les parcourt durait 2552 s.
+   La session retire, maintenant puis à la clôture de chaque campagne, un arbre lié par `git worktree add` quand il est propre,
+   que son HEAD est contenu dans la branche par défaut du distant, qu'aucune autre session vivante ne l'occupe et qu'il est
+   inactif : `node scripts\retirer-arbres-campagne.mjs --retirer`. Un clone complet, un arbre qui porte une modification ou un
+   commit non publié reste, nommé avec son motif ; sa suppression reste au porteur.
 
 Surfaces d'application encodées : `references\ACCUEIL.md` étape 5 (démarche proposée),
 `gabarits\AGENT-CAMPAGNE.md` (rapport final des agents de campagne).

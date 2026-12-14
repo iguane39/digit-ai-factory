@@ -4868,8 +4868,8 @@
    "fondee_par": [
     "TF-3174"
    ],
-   "regle": "à poser par la réponse à D-281 (fin de campagne, skill todo et gabarits/AGENT-CAMPAGNE.md)",
-   "oracle": "bootstrap.mjs --pull : avertissement « SECOND CLONE … hors de la liste des dépôts » par arbre (détection existante, sans retrait)"
+   "regle": "D-281 (a) du 14/12/2026 : R-29 point 6 de REGLES-PROJET.md ; scripts/retirer-arbres-campagne.mjs --retirer retire un arbre lié propre, publié, inactif et sans autre occupante vivante, maintenant puis à la clôture de chaque campagne (gabarits/AGENT-CAMPAGNE.md, skill todo 1.0.2 étape 7)",
+   "oracle": "scripts/retirer-arbres-campagne.test.mjs (12 cas, dans les deux sens) ; bootstrap.mjs --pull nomme chaque arbre _wt-* restant et le remède"
   },
   {
    "cle": "remise-en-double-bloque-le-sas",
@@ -4885,6 +4885,17 @@
     "lot-remis-ecrasable",
     "lot-ecrit-jamais-remis"
    ]
+  },
+  {
+   "cle": "voie-d-exercice-incomplete",
+   "famille": "contrat-interface-forge",
+   "libelle": "Une exception réservée aux produits d'exercice couvre une porte de la MEP mais laisse les autres sans voie sur le poste type des exercices. Fait du 08/12/2026 : D-279 (b) ouvrait le déploiement depuis le poste, mais le staging local, M-1 et M-4 supposaient Docker, absent du poste type des participants.",
+   "creee_le": "2026-12-14",
+   "fondee_par": [
+    "TF-3179"
+   ],
+   "regle": "D-282 (a) du 14/12/2026 : ETAPE-MEP.md § 3 terdecies point 1 et § 2 point 2 ; sur un poste sans Docker, un produit d'exercice déclaré remplace le staging local par une qualif hébergée, M-1 et M-4 se prouvant par la plateforme",
+   "oracle": "oracles/oracle-trace-mutation-mep.mjs, TM11 : lit la déclaration « Produit d'exercice : oui », son script et sa trace (la ligne « Staging : qualif hébergée » n'est pas jugée, déclarée non jugée)"
   }
  ],
  "cliquet_porteur": {

@@ -637,7 +637,9 @@ console.log("");
   if (!suspects.length && !fichiersSuspects.some((n) => existsSync(join(racine, n))) && !liensSuspects.length) ligne("ok", `racine propre — aucun dépôt hors liste, puits de redirection raté ni lien symbolique sous ${racine}`);
   else if (!suspects.length) ligne("ok", `racine sans dépôt hors liste sous ${racine}`);
   else for (const x of suspects) {
-    ligne("avert", `${x.nom} — ${x.motif}. Ne rien y exécuter ; supprimer un répertoire est un geste HUMAIN (R-29) — ce contrôle le déclare, il ne l'efface pas`);
+    // D-281 (a) du 14/12/2026 (TF-3174) : un arbre de campagne `_wt-*` propre et publié se retire par la session, sans geste humain.
+    const remede = /^_wt-/.test(x.nom) ? " ; arbre de campagne : `node scripts/retirer-arbres-campagne.mjs --retirer` le retire s'il est propre et publié (R-29 point 6), sinon il dit pourquoi il reste" : "";
+    ligne("avert", `${x.nom} — ${x.motif}. Ne rien y exécuter ; supprimer un répertoire est un geste HUMAIN (R-29) — ce contrôle le déclare, il ne l'efface pas${remede}`);
     averts.push(x.nom);
   }
 }
