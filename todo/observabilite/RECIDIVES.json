@@ -1,175 +1,179 @@
 {
  "outil": "generer-recidives",
- "etat_au": "2026-12-05T14:30:43.631Z",
- "items": 3054,
- "items_classes": 1859,
- "recidives": 782,
- "classes": 351,
+ "etat_au": "2026-12-08T17:14:08.687Z",
+ "items": 3179,
+ "items_classes": 1950,
+ "recidives": 817,
+ "classes": 377,
  "familles": 18,
  "classes_sans_fondateur": 23,
  "retours_classe_suspecte": 89,
- "releves": 342,
- "produits_releves": 50,
- "produits_non_equipes": 2,
- "manques_heritage": 948,
- "couples_non_atteints": 768,
- "produits_en_retard": 26,
- "stock_candidats": 11,
- "stock_decides_non_clos": 159,
- "items_ouverts_vieux": 135,
- "sources_silencieuses": 38,
+ "releves": 352,
+ "produits_releves": 65,
+ "produits_non_equipes": 8,
+ "manques_heritage": 1303,
+ "couples_non_atteints": 826,
+ "produits_en_retard": 27,
+ "stock_candidats": 4,
+ "stock_decides_non_clos": 111,
+ "items_ouverts_vieux": 106,
+ "sources_silencieuses": 39,
  "sources_muettes": [
   {
    "source": "pilot-campagne-fiches-html",
-   "silence": 118
+   "silence": 121
   },
   {
    "source": "COMPTA - Ventilation de facture Fournisseur-A",
-   "silence": 113
+   "silence": 116
   },
   {
    "source": "BdL",
-   "silence": 112
+   "silence": 115
   },
   {
    "source": "digit-desk.fr",
-   "silence": 112
+   "silence": 115
   },
   {
    "source": "forge-digit-ai-fr",
-   "silence": 112
+   "silence": 115
   },
   {
    "source": "Produit-09",
-   "silence": 107
+   "silence": 110
   },
   {
    "source": "digit-ai-fr",
-   "silence": 105
+   "silence": 108
   },
   {
    "source": "Produit-10",
-   "silence": 103
+   "silence": 106
   },
   {
    "source": "Produit-01",
-   "silence": 100
+   "silence": 103
   },
   {
    "source": "Produit-04",
-   "silence": 100
+   "silence": 103
   },
   {
    "source": "Produit-05",
-   "silence": 96
+   "silence": 99
   },
   {
    "source": "Produit-65",
-   "silence": 93
+   "silence": 96
   },
   {
    "source": "digit-ai-forge-tests",
-   "silence": 91
+   "silence": 94
   },
   {
    "source": "digit-ai-forge-conception",
-   "silence": 90
+   "silence": 93
   },
   {
    "source": "produits-anciens",
-   "silence": 90
+   "silence": 93
   },
   {
    "source": "digit-ai-forge-agents",
-   "silence": 84
+   "silence": 87
   },
   {
    "source": "digit-ai-forge-design",
-   "silence": 84
+   "silence": 87
   },
   {
    "source": "digit-ai-forge-development",
-   "silence": 84
+   "silence": 87
   },
   {
    "source": "Produit-11",
-   "silence": 82
+   "silence": 85
   },
   {
    "source": "Produit-62",
-   "silence": 75
+   "silence": 78
   },
   {
    "source": "Produit-67",
-   "silence": 74
+   "silence": 77
   },
   {
    "source": "Produit-70",
-   "silence": 72
+   "silence": 75
   },
   {
    "source": "Produit-72",
-   "silence": 72
+   "silence": 75
   },
   {
    "source": "Produit-77",
-   "silence": 71
-  },
-  {
-   "source": "Produit-68",
-   "silence": 69
+   "silence": 74
   },
   {
    "source": "digit-ai-prospection",
-   "silence": 68
+   "silence": 71
   },
   {
    "source": "Produit-76",
-   "silence": 68
+   "silence": 71
   },
   {
    "source": "Produit-78",
-   "silence": 68
+   "silence": 71
   },
   {
    "source": "Produit-80",
-   "silence": 54
+   "silence": 57
   },
   {
    "source": "Produit-83",
-   "silence": 51
+   "silence": 54
   },
   {
    "source": "Produit-03",
-   "silence": 46
+   "silence": 49
   },
   {
    "source": "Produit-73",
-   "silence": 40
+   "silence": 43
   },
   {
    "source": "factory-digit-ai-fr",
-   "silence": 19
+   "silence": 22
   },
   {
    "source": "Produit-02",
-   "silence": 12
+   "silence": 15
   },
   {
    "source": "Produit-61",
-   "silence": 12
+   "silence": 15
   },
   {
    "source": "Produit-85",
-   "silence": 12
+   "silence": 15
   },
   {
    "source": "Produit-81",
-   "silence": 11
+   "silence": 14
   },
   {
    "source": "Produit-87",
-   "silence": 11
+   "silence": 14
+  },
+  {
+   "source": "Produit-64",
+   "silence": 8
+  },
+  {
+   "source": "Produit-79",
+   "silence": 8
   }
  ],
  "seuil_jours": 7,

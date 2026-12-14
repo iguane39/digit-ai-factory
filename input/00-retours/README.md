@@ -136,6 +136,42 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `digit-ai-marketing - RETOURS - 20261208g.tf.jsonl` | fichier | 636 o | 1 ligne(s) JSONL |
 | `digit-ai-marketing - RETOURS - 20261208h.md` | fichier | 3,6 Ko | Retours forges — digit-ai-marketing — 20261208h |
 | `digit-ai-marketing - RETOURS - 20261208h.tf.jsonl` | fichier | 1,6 Ko | 2 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261210a.md` | fichier | 3,0 Ko | Retours forges — digit-ai-marketing — 20261210a |
+| `digit-ai-marketing - RETOURS - 20261210a.tf.jsonl` | fichier | 794 o | 1 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261211a.md` | fichier | 3,3 Ko | Retours forges — digit-ai-marketing — 20261211a |
+| `digit-ai-marketing - RETOURS - 20261211a.tf.jsonl` | fichier | 946 o | 1 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261212a.md` | fichier | 2,4 Ko | Retours forges — digit-ai-marketing — 20261212a |
+| `digit-ai-marketing - RETOURS - 20261212a.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261212b.md` | fichier | 3,3 Ko | Retours forges — digit-ai-marketing — 20261212b |
+| `digit-ai-marketing - RETOURS - 20261212b.tf.jsonl` | fichier | 779 o | 1 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261212c.md` | fichier | 3,5 Ko | Retours forges — digit-ai-marketing — 20261212c |
+| `digit-ai-marketing - RETOURS - 20261212c.tf.jsonl` | fichier | 942 o | 1 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261212d.md` | fichier | 2,0 Ko | Retours forges — digit-ai-marketing — 20261212d |
+| `digit-ai-marketing - RETOURS - 20261212d.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261212e.md` | fichier | 2,1 Ko | Retours forges — digit-ai-marketing — 20261212e |
+| `digit-ai-marketing - RETOURS - 20261212e.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261213a.md` | fichier | 2,0 Ko | Retours forges — digit-ai-marketing — 20261213a |
+| `digit-ai-marketing - RETOURS - 20261213a.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261213b.md` | fichier | 2,2 Ko | Retours forges — digit-ai-marketing — 20261213b |
+| `digit-ai-marketing - RETOURS - 20261213b.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261213c.md` | fichier | 3,3 Ko | Retours forges — digit-ai-marketing — 20261213c |
+| `digit-ai-marketing - RETOURS - 20261213c.tf.jsonl` | fichier | 946 o | 1 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261213d.md` | fichier | 2,0 Ko | Retours forges — digit-ai-marketing — 20261213d |
+| `digit-ai-marketing - RETOURS - 20261213d.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261213e.md` | fichier | 1,8 Ko | Retours forges — digit-ai-marketing — 20261213e |
+| `digit-ai-marketing - RETOURS - 20261213e.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261213f.md` | fichier | 2,0 Ko | Retours forges — digit-ai-marketing — 20261213f |
+| `digit-ai-marketing - RETOURS - 20261213f.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261213g.md` | fichier | 1,8 Ko | Retours forges — digit-ai-marketing — 20261213g |
+| `digit-ai-marketing - RETOURS - 20261213g.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261213h.md` | fichier | 2,3 Ko | Retours forges — digit-ai-marketing — 20261213h |
+| `digit-ai-marketing - RETOURS - 20261213h.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261213i.md` | fichier | 2,0 Ko | Retours forges — digit-ai-marketing — 20261213i |
+| `digit-ai-marketing - RETOURS - 20261213i.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261213j.md` | fichier | 2,2 Ko | Retours forges — digit-ai-marketing — 20261213j |
+| `digit-ai-marketing - RETOURS - 20261213j.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261213k.md` | fichier | 3,5 Ko | Retours forges — digit-ai-marketing — 20261213k |
+| `digit-ai-marketing - RETOURS - 20261213k.tf.jsonl` | fichier | 998 o | 1 ligne(s) JSONL |
 | `factory-digit-ai-fr - RETOURS - 20261114a.md` | fichier | 2,9 Ko | Retours forges — factory-digit-ai-fr — 20261114a |
 | `factory-digit-ai-fr - RETOURS - 20261114a.tf.jsonl` | fichier | 1,5 Ko | 1 ligne(s) JSONL |
 | `factory-digit-ai-fr - RETOURS - 20261114b.md` | fichier | 3,4 Ko | Retours forges — factory-digit-ai-fr — 20261114b |
@@ -400,6 +436,14 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-12 - RETOURS - 20261206b.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
 | `Produit-12 - RETOURS - 20261207a.md` | fichier | 5,0 Ko | Retours forges — Produit-12 — 20261207a |
 | `Produit-12 - RETOURS - 20261207a.tf.jsonl` | fichier | 1,0 Ko | 1 ligne(s) JSONL |
+| `Produit-12 - RETOURS - 20261209a.md` | fichier | 4,3 Ko | Retours forges — Produit-12 — 20261209a |
+| `Produit-12 - RETOURS - 20261209a.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `Produit-12 - RETOURS - 20261211a.md` | fichier | 4,3 Ko | Retours forges — Produit-12 — 20261211a |
+| `Produit-12 - RETOURS - 20261211a.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `Produit-12 - RETOURS - 20261212a.md` | fichier | 3,2 Ko | Retours forges — Produit-12 — 20261212a |
+| `Produit-12 - RETOURS - 20261212a.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `Produit-12 - RETOURS - 20261212b.md` | fichier | 3,2 Ko | Retours forges — Produit-12 — 20261212b |
+| `Produit-12 - RETOURS - 20261212b.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
 | `Produit-61 - RETOURS - 20261123a.md` | fichier | 4,6 Ko | Retours forges — Produit-61 — 20261123a |
 | `Produit-61 - RETOURS - 20261123a.tf.jsonl` | fichier | 1,2 Ko | 1 ligne(s) JSONL |
 | `Produit-64 - RETOURS - 20261020a.md` | fichier | 5,9 Ko | Lot de retours — Produit-64 → digit-ai-factory (garde R-62, `oracles/hook-identite-sortant |
@@ -450,6 +494,10 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-68 - RETOURS - 20261207e.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
 | `Produit-68 - RETOURS - 20261207f.md` | fichier | 3,8 Ko | Retours forges — Produit-68 — 20261207f |
 | `Produit-68 - RETOURS - 20261207f.tf.jsonl` | fichier | 1,2 Ko | 1 ligne(s) JSONL |
+| `Produit-68 - RETOURS - 20261210a.md` | fichier | 3,4 Ko | Retours forges — Produit-68 — 20261210a |
+| `Produit-68 - RETOURS - 20261210a.tf.jsonl` | fichier | 949 o | 1 ligne(s) JSONL |
+| `Produit-68 - RETOURS - 20261210b.md` | fichier | 2,9 Ko | Retours forges — Produit-68 — 20261210b |
+| `Produit-68 - RETOURS - 20261210b.tf.jsonl` | fichier | 1019 o | 1 ligne(s) JSONL |
 | `Produit-73 - RETOURS - 20261019a.md` | fichier | 5,6 Ko | Retours forges — Produit-73 — 20261019a |
 | `Produit-73 - RETOURS - 20261019a.tf.jsonl` | fichier | 2,4 Ko | 2 ligne(s) JSONL |
 | `Produit-73 - RETOURS - 20261026a.md` | fichier | 8,2 Ko | Retours forges — Produit-73 — 20261026a |
@@ -1027,4 +1075,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-91 - RETOURS - 20261207c.md` | fichier | 5,4 Ko | Retours forges — Produit-91 — 20261207c |
 | `Produit-91 - RETOURS - 20261207c.tf.jsonl` | fichier | 2,6 Ko | 3 ligne(s) JSONL |
 
-_1008 fichier(s), 2 sous-dossier(s)_
+_1056 fichier(s), 2 sous-dossier(s)_
