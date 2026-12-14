@@ -489,7 +489,7 @@ export const LECTURE_PAR_COMMANDE = () => (ecrituresParCommande ? "relecture-int
 // fichier écrit dans un worktree jetable du dossier temporaire puis intégré par git ; l'écriture d'un sous-agent (sa transcription est
 // à part) ; une critique déléguée à un sous-agent, dont seul le rapport revient. Dans ces cas la session joue la critique elle-même.
 const SERVI_EXTENSION = /\.(?:html?|css|js)$/i;
-const HORS_SERVI_PARTOUT = /(?:^|\/)(?:node_modules|\.git|\.claude|fixtures?|__fixtures__|__tests__|tests?|specs?|e2e|vendor|banc[^/]*)\/|fixture|gabarit|boilerplate|temoin|\.(?:test|spec|config)\.js$|\.min\.(?:js|css)$/i;
+const HORS_SERVI_PARTOUT = /(?:^|\/)(?:node_modules|\.git|\.claude|fixtures?|__fixtures__|__tests__|tests?|specs?|e2e|vendor|banc[^/]*)\/|fixture|gabarit|boilerplate|temoin|\.template\.(?:html?|css|js)$|\.(?:test|spec|config)\.js$|\.min\.(?:js|css)$/i;
 const HORS_SERVI_AU_PREMIER_NIVEAU = /^(?:oracles|hooks|scripts)\//i;
 const MARQUEURS_NODE = /\brequire\s*\(|\bmodule\.exports\b|\bprocess\.(?:env|argv|exit|stdout|cwd)\b|^#!\/usr\/bin\/env node|\bfrom\s+["']node:|\bimport\s+[^;\n]*\bfrom\s+["'](?:fs|path|os|http|https|child_process|url|util|crypto|express)["']/m;
 const MARQUEURS_NAVIGATEUR = /\b(?:document|window|navigator|localStorage|sessionStorage)\s*\.|\baddEventListener\s*\(/;

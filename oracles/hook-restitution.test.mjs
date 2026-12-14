@@ -1848,6 +1848,7 @@ try {
       [`${PILOT}\\output\\03-etudes\\2026-10\\etude.html`, true], [`${PILOT}\\site\\x.html`, true], [`${PILOT}\\site\\assets\\app.js`, true], [`${PILOT}\\public\\style.css`, true],
       [`${PILOT}\\.claude\\worktrees\\agent-x\\site\\x.html`, true, `${PILOT}\\.claude\\worktrees\\agent-x`], [`${PILOT}\\site\\assets\\scripts\\app.js`, true],
       [`C:\\dev\\produit\\backend\\app\\ui\\templates\\reorganisation.html`, true], [`C:\\dev\\produit\\forge\\etapes\\acquisition\\tableau.css`, true],
+      [`C:\\dev\\forge-x\\deliverables\\templates\\rapport.template.html`, false, `C:\\dev\\forge-x`],   // TF-3216 : un gabarit à marqueurs, rendu ailleurs, n'est pas servi
     ]) {
       const d = fichierServi(chemin, { racine: racine || PILOT });
       if (d.servi !== servi) echecs.push(`59 septendecies : fichierServi(${chemin}) → attendu ${servi}, obtenu ${d.servi} (${d.motif})`);
