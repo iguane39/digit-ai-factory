@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 803 livrable(s) courant(s), 9 archivé(s), 7 famille(s).
+**État** : 804 livrable(s) courant(s), 9 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -309,6 +309,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Note - Essais d Antigravity en ligne de commande - 20261121f.md | 20261121f | 4.5 Ko | `03-etudes/Digit-AI - Note - Essais d Antigravity en ligne de commande - 20261121f.md` |
 | Digit-AI - Note - Essais de Codex et Gemini en ligne de commande - 20261121e.md | 20261121e | 5.4 Ko | `03-etudes/Digit-AI - Note - Essais de Codex et Gemini en ligne de commande - 20261121e.md` |
 | Digit-AI - Note - Harvey compare a digit-ai-prospection - 20261102q.md | 20261102q | 8.3 Ko | `03-etudes/Digit-AI - Note - Harvey compare a digit-ai-prospection - 20261102q.md` |
+| Digit-AI - Note - Nettoyage du dossier dev - 20261214b.md | 20261214b | 7.2 Ko | `03-etudes/Digit-AI - Note - Nettoyage du dossier dev - 20261214b.md` |
 | Digit-AI - Note - Niveau des LLM par activite d agent - 20261123a.md | 20261123a | 4 Ko | `03-etudes/Digit-AI - Note - Niveau des LLM par activite d agent - 20261123a.md` |
 | Digit-AI - Note - Niveau des LLM par activite d agent - 20261123b.md | 20261123b | 5.8 Ko | `03-etudes/Digit-AI - Note - Niveau des LLM par activite d agent - 20261123b.md` |
 | Digit-AI - Note - Niveau des LLM par activite d agent - 20261123c.md | 20261123c | 8 Ko | `03-etudes/Digit-AI - Note - Niveau des LLM par activite d agent - 20261123c.md` |
