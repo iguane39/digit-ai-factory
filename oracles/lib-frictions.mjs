@@ -107,7 +107,21 @@ export function correctionHumaine(texte) {
 // en erreur, « PreToolUse:<outil> hook error: [<commande du hook>]: <message> » (58 refus : 49 Bash, 8 PowerShell, 1 Artifact) ; un
 // retour bloquant du hook Stop écrit une pièce jointe `hook_blocking_error` ET un message `isMeta` « Stop hook feedback: … » (321 de
 // chaque). La pièce jointe fait foi ; le message ne sert qu'à défaut, pour une transcription qui n'en porte aucune.
-const REFUS_AVANT_OUTIL = /^\s*(?:PreToolUse|PermissionRequest):([\w.-]+)\s+hook\s+(?:error|denied|blocked|refused)\b[^:\n]*:\s*(?:\[[^\]\n]*\]:\s*)?/i;
+const REFUS_AVANT_OUTIL = /^\s*(?:PreToolUse|PermissionRequest):([\w.-]+)\s+hook\s+(?:error|denied|blocked|refused)\b[^:\n]*:\s*(?:\[([^\]\n]*)\]:\s*)?/i;
+// TF-3182 (14/12/2026, R-58) — SEUL LE REFUS D'UN HOOK DU PILOT OU D'UN PRODUIT EST UNE FRICTION. Le fait : tout refus d'un hook avant outil était relevé en `refus_hook`, y compris celui du garde
+// personnel du poste `~/.claude/hooks/garde-rm-variable.mjs` (423 occurrences de ce crochet dans les transcriptions du poste, mesure du 14/12/2026 par grep, doublons de ligne non retirés) ; « rien à remonter »
+// exigeait alors un retour ou un lot pour un refus qui ne dit rien du pilot. Le crochet de la commande du hook, que le transcript écrit après `hook error:`, donne le chemin : celui d'un hook du pilot
+// ou d'un produit passe par `oracles/`, par `forge/hooks/` ou par `${CLAUDE_PROJECT_DIR}` (un hook du projet) ; un chemin lisible hors de ces trois est celui d'un hook personnel et n'est pas relevé.
+// NON JUGÉ, par prudence : un crochet sans chemin de script lisible (`[command hook 1]`, `[garde-main axiom]`, aucun crochet) reste relevé comme avant, parce que le transcript ne dit pas de quel hook
+// il s'agit ; et le retour bloquant du hook Stop (pièce jointe `hook_blocking_error`, qui ne porte que le nom de l'événement) n'est pas lu au chemin.
+const SCRIPT_DE_HOOK = /[^\s"'[\]]+\.(?:mjs|cjs|js|sh|py|ps1)(?![\w])/gi;
+const HOOK_DU_PILOT_OU_PRODUIT = /^(?:\$\{?CLAUDE_PROJECT_DIR\}?|%CLAUDE_PROJECT_DIR%)|(?:^|[\\/])(?:oracles|forge[\\/]hooks)[\\/]/i;
+/** Le refus est-il celui d'un hook PERSONNEL du poste ? `crochet` : le texte entre crochets après `hook error:` (commande du hook). Vrai seulement quand un chemin de script est lisible et n'est ni du pilot ni d'un produit. */
+export function refusDeHookPersonnel(crochet) {
+  // Un nom de script sans dossier (`node qo-gate-write.mjs`) ne dit pas où vit le hook : pas de chemin lisible, le refus reste relevé (fixture de lib-fiches-agents.test.mjs).
+  const chemins = (String(crochet || "").match(SCRIPT_DE_HOOK) || []).filter((c) => /[\\/]/.test(c));
+  return chemins.length > 0 && !chemins.some((c) => HOOK_DU_PILOT_OU_PRODUIT.test(c));
+}
 
 // ---- L'ÉCHEC D'UN ORACLE OU D'UN TEST --------------------------------------------------------------------------------------------
 //
@@ -227,6 +241,7 @@ export function releveFrictions(segment) {
       const t = texteDuResultat(b);
       const outil = outils.get(b.tool_use_id) || null;
       const refus = REFUS_AVANT_OUTIL.exec(t);
+      if (refus && refusDeHookPersonnel(refus[2])) continue;   // TF-3182 : le garde personnel du poste n'est pas une friction du pilot
       if (refus) { out.push({ ts: e.timestamp || null, type: "refus_hook", outil: refus[1] || outil?.nom || null, extrait: resserrer(t.slice(refus[0].length)) }); continue; }
       if (!outil || (outil.nom !== "Bash" && outil.nom !== "PowerShell")) continue;
       const script = commandeLanceOracle(outil.commande);

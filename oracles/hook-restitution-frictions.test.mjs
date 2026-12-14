@@ -13,7 +13,9 @@
  *   · le journal : écrit au pilot et chez un produit, sans doublon d'un passage à l'autre, une écriture ratée qui ne bloque pas ;
  *   · de bout en bout, par le hook de fin de tour et par `--prejuger`, avertissant, et bloquant quand `FORGE_FRICTIONS_BLOQUANTE=1` ;
  *   · D-272 (a), TF-2867 (cas 27 à 32) : au moins deux refus du hook de fin de tour, ou un échec d'oracle suivi d'un `--motif` sur le même oracle, avertissent comme une friction
- *     retenue et ne refusent jamais, même le blocage armé ; un seul refus Stop, l'échec corrigé sans motif, l'échec d'un autre oracle et la phrase « faux positif » épargnés.
+ *     retenue et ne refusent jamais, même le blocage armé ; un seul refus Stop, l'échec corrigé sans motif, l'échec d'un autre oracle et la phrase « faux positif » épargnés ;
+ *   · TF-3182 (14/12/2026, cas 5 bis à 5 quinquies) : le refus d'un hook personnel du poste (`~/.claude/hooks/…`) n'est pas relevé et n'exige ni retour ni lot ; celui d'un hook du pilot ou de
+ *     `forge/hooks/` l'est et l'exige toujours ; un crochet sans chemin lisible reste relevé comme avant (prudence).
  * Joué par oracles/self-tests.mjs (I2).
  */
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, mkdirSync, existsSync } from "node:fs";
@@ -165,6 +167,33 @@ try {
     const f = releveFrictions([humain("range le dépôt"), ...refusAvantOutil(), final(RIEN)]);
     verifier(f.length === 1 && f[0].type === "refus_hook" && f[0].outil === "Bash" && /^REMISAGE REFUSÉ/.test(f[0].extrait),
       `5 : un résultat « PreToolUse:Bash hook error: … » → attendu refus_hook (Bash) au message du hook, obtenu ${JSON.stringify(f)}`);
+  }
+  // 5 bis — TF-3182 (14/12/2026, contrôle FRICTIONS, faux positif) : LE REFUS D'UN GARDE PERSONNEL DU POSTE N'EST PAS UNE FRICTION DU PILOT. Le fait : tout refus d'un hook avant outil était
+  // relevé en `refus_hook`, y compris celui du garde personnel `~/.claude/hooks/garde-rm-variable.mjs` (423 occurrences dans les transcriptions du poste, mesure du 14/12/2026), et « rien à remonter »
+  // exigeait alors un retour ou un lot pour un refus qui ne dit rien du pilot. La règle (R-58) : `refus_hook` ne compte que le refus d'un hook du pilot (`oracles/`, un hook du projet
+  // `${CLAUDE_PROJECT_DIR}`) ou de `forge/hooks/` d'un produit, lu au CHEMIN de la commande du hook que le transcript écrit entre crochets. ROUGE : un refus de `~/.claude/hooks/x.mjs` n'est pas relevé et
+  // n'exige ni retour ni lot. VERTS : un refus d'un hook du pilot ou de `forge/hooks/` est relevé et l'exige toujours ; un crochet sans chemin lisible (`[command hook 1]`, `[garde-main axiom]`) ou
+  // absent est relevé comme avant (prudence : le transcript ne dit pas de quel hook il s'agit).
+  {
+    const refusDe = (crochet, message = "REFUSÉ (essai)") => outil("Bash", { command: "rm -rf $D" }, `PreToolUse:Bash hook error: ${crochet}: ${message}`, { erreur: true });
+    const relever = (crochet, message) => releveFrictions([humain("range le dépôt"), ...refusDe(crochet, message), final(RIEN)]);
+    const personnels = [["[node \"C:/Users/iguan/.claude/hooks/garde-rm-variable.mjs\"]", "profil, barres obliques"], ["[node \"C:\\Users\\iguan\\.claude-b\\hooks\\x.mjs\"]", "second profil, antislash"],
+      ["[node ~/.claude/hooks/x.mjs]", "tilde"]].map(([c, q]) => [q, relever(c).length]);
+    verifier(personnels.every(([, n]) => n === 0), `5 bis (TF-3182) : un refus d'un hook personnel du poste (${personnels.map(([q, n]) => `${q} : ${n}`).join(" ; ")}) → attendu aucune friction relevée`);
+    const duPilot = [["[node \"${CLAUDE_PROJECT_DIR}/oracles/hook-gardes-commande.mjs\"]", "oracles/ du projet"], ["[node \"C:/dev/digit-ai-factory/oracles/hook-remisage.mjs\"]", "oracles/ en chemin complet"],
+      ["[node \"${CLAUDE_PROJECT_DIR}/forge/hooks/factory.mjs\" remisage]", "forge/hooks/ d'un produit"], ["[\"C:/Program Files/Git/usr/bin/bash.exe\" \"${CLAUDE_PROJECT_DIR}/queue/local/guard.sh\"]", "hook du projet"]]
+      .map(([c, q]) => [q, relever(c)]);
+    verifier(duPilot.every(([, f]) => f.length === 1 && f[0].type === "refus_hook" && f[0].outil === "Bash"), `5 ter (TF-3182) : un refus d'un hook du pilot ou d'un produit (${duPilot.map(([q, f]) => `${q} : ${f.length}`).join(" ; ")}) → attendu 1 refus_hook chacun`);
+    const illisibles = [["[command hook 1]", "index sans chemin"], ["[garde-main axiom]", "nom sans chemin"], ["[node qo-gate-write.mjs]", "script sans dossier"]].map(([c, q]) => [q, relever(c).length]);
+    const sansCrochet = releveFrictions([humain("range le dépôt"), ...outil("Bash", { command: "rm -rf $D" }, "PreToolUse:Bash hook error: Commande refusée avant exécution", { erreur: true }), final(RIEN)]);
+    verifier(illisibles.every(([, n]) => n === 1) && sansCrochet.length === 1 && sansCrochet[0].type === "refus_hook",
+      `5 quater (TF-3182) : un refus dont le crochet ne porte aucun chemin (${illisibles.map(([q, n]) => `${q} : ${n}`).join(" ; ")}) ou n'a pas de crochet (${sansCrochet.length}) → attendu relevé comme avant (1 chacun), faute de chemin lisible`);
+    // De bout en bout chez un produit : « rien à remonter » après le seul refus d'un garde personnel n'est pas accusé ; après le refus d'un hook du pilot, il l'est toujours.
+    const pP = produit();
+    const personnel = controlerFrictions({ frictions: relever("[node \"C:/Users/iguan/.claude/hooks/garde-rm-variable.mjs\"]"), texte: RIEN, racine: pP, retourConsigne: false });
+    const pilot = controlerFrictions({ frictions: relever("[node \"${CLAUDE_PROJECT_DIR}/oracles/hook-remisage.mjs\"]"), texte: RIEN, racine: pP, retourConsigne: false });
+    verifier(personnel.verdict !== "FAIL" && !(personnel.retenues || []).length && pilot.verdict === "FAIL" && (pilot.retenues || []).some((x) => x.type === "refus_hook"),
+      `5 quinquies (TF-3182) : chez un produit, « rien à remonter » après un refus d'un garde personnel → attendu non accusé (obtenu ${personnel.verdict}, retenues ${(personnel.retenues || []).length}) ; après un refus d'un hook du pilot → attendu FAIL (obtenu ${pilot.verdict})`);
   }
   // 6 — ROUGE et VERT : le retour bloquant du hook Stop est relevé UNE fois (pièce jointe et message « Stop hook feedback » ne comptent pas
   // double) ; sans pièce jointe, le message suffit.
@@ -573,4 +602,5 @@ console.log(`hook-restitution-frictions : ${cas}/${cas} PASS — LES FRICTIONS D
   + "TF-2171 : --prejuger non affichable (exit 1) tant qu'un avertissement n'est pas motivé par --motif, affichable une fois chacun motivé ; "
   + "TF-2303 (09/11/2026) : le motif de FRICTIONS (et de S48) est refusé tant que le texte ne cite aucun lot « <projet> - RETOURS - AAAAMMJJx » — le cas du 09/11 — et accepté quand il en cite un ; "
   + "TF-2867 (D-272 (a), 06/12/2026) : au moins deux refus du hook de fin de tour, ou un échec d'oracle suivi d'un motif (--motif sur le même oracle), avertis comme « rien à remonter » après une friction, jamais refusés même le blocage armé, "
-  + "un seul refus Stop et l'échec corrigé sans motif épargnés, le préjugement d'un produit (factory.mjs --prejuger) relevé comme un oracle");
+  + "un seul refus Stop et l'échec corrigé sans motif épargnés, le préjugement d'un produit (factory.mjs --prejuger) relevé comme un oracle ; "
+  + "TF-3182 (14/12/2026) : le refus d'un hook personnel du poste (~/.claude/hooks/…) n'est plus une friction, le refus d'un hook du pilot ou de forge/hooks/ l'est toujours, un crochet sans chemin lisible reste relevé");
