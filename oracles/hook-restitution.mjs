@@ -606,10 +606,12 @@ export function critiqueDuTour(segment, { racine = "", estBrouillon, horsDepot }
   }
   const ecrits = new Map();   // chemin normalisé -> { fichier, rang, ts, textes }
   const critiques = [];
-  const noter = (fichier, rang, ts, texte) => {
+  // TF-3181 : `parCommande` distingue l'écriture lue dans le TEXTE d'une commande de celle d'un outil d'écriture (Write, Edit) ; `parWrite` dit que l'outil l'a écrit au moins une fois.
+  const noter = (fichier, rang, ts, texte, parCommande = false) => {
     const k = normaliserChemin(fichier);
-    const x = ecrits.get(k) || { fichier, rang, ts, textes: [] };
+    const x = ecrits.get(k) || { fichier, rang, ts, textes: [], parWrite: false };
     x.rang = rang; x.ts = ts; if (texte) x.textes.push(texte);
+    if (!parCommande) x.parWrite = true;
     ecrits.set(k, x);
   };
   let rang = 0;
@@ -638,8 +640,12 @@ export function critiqueDuTour(segment, { racine = "", estBrouillon, horsDepot }
           for (const w of ecrituresParCommande([cmd])) {
             const cible = String(w.cible || "");
             if (/[$%`()]/.test(cible)) continue;   // chemin non résolu (variable, substitution) : jamais d'accusation sur ce qu'on ne lit pas
+            // TF-3181 (14/12/2026) : la garde lit aussi le DOSSIER du `cd` de la commande. Le fait : un script Node écrit dans le dossier temporaire par `cd "$S" && … > tools/folio2md.js`
+            // passait pour servi à un navigateur (la cible, `tools/folio2md.js`, ne porte aucun `$` ; le `$S` du dossier n'était pas lu) et bloquait la fin de tour sans remède. Une cible relative
+            // rattachée à un dossier non résolu ne dit pas où le fichier tombe : jamais d'accusation sur ce qu'on ne lit pas (la même règle que pour la cible).
+            if (/[$%`()]/.test(String(w.dossier || ""))) continue;
             const absolu = /^(?:[A-Za-z]:[\\/]|[\\/]|~)/.test(cible);
-            noter(absolu ? cible : `${String(w.dossier || dossier || "").replace(/[\\/]$/, "")}/${cible}`, rang, e.timestamp || null, "");
+            noter(absolu ? cible : `${String(w.dossier || dossier || "").replace(/[\\/]$/, "")}/${cible}`, rang, e.timestamp || null, "", true);
           }
         }
       }
@@ -653,8 +659,19 @@ export function critiqueDuTour(segment, { racine = "", estBrouillon, horsDepot }
   // TF-2598 : les pages écrites dans le tour, texte écrit et texte sur le disque, disent quels scripts elles référencent.
   const surDisquePage = (f) => { try { return existsSync(f) && statSync(f).size < 400000 ? readFileSync(f, "utf8") : ""; } catch { return ""; } };
   const pagesDuTour = [...ecrits.values()].filter((x) => /\.html?$/i.test(x.fichier)).map((x) => [...x.textes, surDisquePage(x.fichier)].join("\n"));
-  const servis = [...ecrits.values()].map((x) => ({ ...x, ...fichierServi(x.fichier, { racine: racineProjet, texte: [...x.textes, surDisque(x.fichier)].join("\n"), estBrouillon, horsDepot, pages: pagesDuTour }) }))
-    .filter((x) => x.servi).map(({ fichier, rang: r, ts }) => ({ fichier, rang: r, ts }));
+  // TF-3181 : un .js que SEULE une commande a écrit (aucun Write ni Edit) n'est tenu pour servi que s'il existe sur le disque sous la racine du dépôt : le texte d'une commande ne dit pas
+  // où le fichier tombe (un `cd` vers un dossier absent, un chemin relatif à un autre dossier), alors que le disque le dit. Sans racine connue, l'existence seule suffit (comme TF-2598).
+  const existeSousLaRacine = (f) => {
+    try { if (!existsSync(f)) return false; } catch { return false; }
+    const r = versLecteur(normaliserChemin(racineProjet)).replace(/\/$/, "");
+    return !r || versLecteur(normaliserChemin(f)).startsWith(r + "/");
+  };
+  const servis = [...ecrits.values()].map((x) => {
+    const jugement = fichierServi(x.fichier, { racine: racineProjet, texte: [...x.textes, surDisque(x.fichier)].join("\n"), estBrouillon, horsDepot, pages: pagesDuTour });
+    if (jugement.servi && !x.parWrite && /\.js$/i.test(x.fichier) && !existeSousLaRacine(x.fichier))
+      return { ...x, servi: false, motif: "script écrit par commande, absent du disque sous la racine du dépôt (TF-3181)" };
+    return { ...x, ...jugement };
+  }).filter((x) => x.servi).map(({ fichier, rang: r, ts }) => ({ fichier, rang: r, ts }));
   return { servis, critiques };
 }
 

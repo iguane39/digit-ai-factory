@@ -2198,6 +2198,28 @@ try {
       if (depuisRacine !== 1) echecs.push(`62 bis : le même tour, cwd à la racine du projet → attendu 1 fichier servi, obtenu ${depuisRacine}`);
       if (outilDepuisSous !== 0) echecs.push(`62 ter : un script d'outillage du premier niveau (scripts/outil.js) écrit depuis site/src/ → attendu 0 fichier servi, obtenu ${outilDepuisSous}`);
       if (parVariable !== 1) echecs.push(`62 quater : CLAUDE_PROJECT_DIR posée, cwd dans un dossier sans rien → attendu 1 fichier servi, obtenu ${parVariable}`);
+      // TF-3181 (14/12/2026, contrôle CRITIQUE, faux positif) : le DOSSIER d'une écriture par commande se lit aussi. Le fait : un script Node écrit dans le dossier temporaire par
+      // `cd "$S" && … > tools/folio2md.js` passait pour servi à un navigateur (la garde « chemin non résolu » ne lisait que la cible, pas le `$S` du `cd`) et bloquait la fin de tour
+      // sans remède. ROUGES, refusés par le code d'avant : `cd "$X" && … > app.js`, son pendant `app.html` et `cd "$(mktemp -d)"` → aucun fichier servi (jamais d'accusation sur ce qu'on ne lit pas) ;
+      // un .js écrit par commande qui n'existe pas sur le disque sous la racine du dépôt n'est pas servi non plus. VERTS : un vrai fichier servi du dépôt, écrit par `cd <dépôt>/site && … > app.js`,
+      // reste exigé en critique ; un .js écrit par Write l'est comme avant, même absent du disque.
+      const projet3181 = mkdtempSync(join(base, "dans-depot-3181-")), dehors3181 = mkdtempSync(join(base, "hors-depot-3181-"));
+      mkdirSync(join(projet3181, ".git"), { recursive: true }); mkdirSync(join(projet3181, "site"), { recursive: true }); mkdirSync(join(dehors3181, "site"), { recursive: true });
+      writeFileSync(join(projet3181, "site", "app.js"), BROWSER62, "utf8"); writeFileSync(join(dehors3181, "site", "app.js"), BROWSER62, "utf8");
+      const versSlash = (p) => p.replace(/\\/g, "/");
+      const commande3181 = (commande, cwd = projet3181) => [{ type: "assistant", cwd, timestamp: "2026-12-14T10:00:00.000Z",
+        message: { role: "assistant", content: [{ type: "tool_use", id: "t3181", name: "Bash", input: { command: commande } }] } }];
+      const servis3181 = (commande, cwd) => critiqueDuTour(commande3181(commande, cwd), { racine: projet3181, estBrouillon: aucunBrouillon }).servis.length;
+      const dossierVar = servis3181(`cd "$X" && printf 'x' > app.js`), dossierVarHtml = servis3181(`cd "$X" && printf 'x' > app.html`), dossierSubst = servis3181(`cd "$(mktemp -d)" && printf 'x' > app.js`);
+      const dansDepot3181 = servis3181(`cd "${versSlash(join(projet3181, "site"))}" && printf 'x' > app.js`);
+      const fantome3181 = servis3181(`cd "${versSlash(join(projet3181, "site"))}" && printf 'x' > fantome.js`);
+      const horsDepot3181 = servis3181(`cd "${versSlash(join(dehors3181, "site"))}" && printf 'x' > app.js`);
+      const parWrite3181 = critiqueDuTour(ecriture62(projet3181, join(projet3181, "site", "fantome.js"), BROWSER62), { racine: projet3181, estBrouillon: aucunBrouillon }).servis.length;
+      if (dossierVar !== 0 || dossierVarHtml !== 0 || dossierSubst !== 0) echecs.push(`62 sexies (TF-3181) : une écriture par commande dont le dossier du \`cd\` est une variable ou une substitution non résolue (\`cd "$X" && … > app.js\`, app.html, \`cd "$(mktemp -d)"\`) → attendu 0 fichier servi, obtenu ${dossierVar} / ${dossierVarHtml} / ${dossierSubst}`);
+      if (dansDepot3181 !== 1) echecs.push(`62 septies (TF-3181) : un vrai fichier servi du dépôt, écrit par \`cd <dépôt>/site && … > app.js\` → attendu 1 fichier servi (la critique reste exigée), obtenu ${dansDepot3181}`);
+      if (fantome3181 !== 0) echecs.push(`62 octies (TF-3181) : un .js écrit par commande qui n'existe pas sur le disque sous la racine du dépôt → attendu 0 fichier servi, obtenu ${fantome3181}`);
+      if (horsDepot3181 !== 0) echecs.push(`62 nonies (TF-3181) : un .js écrit par commande dans un dossier hors du dépôt cible → attendu 0 fichier servi, obtenu ${horsDepot3181}`);
+      if (parWrite3181 !== 1) echecs.push(`62 decies (TF-3181) : le même .js absent du disque, écrit par Write → attendu 1 fichier servi (le Write reste servi), obtenu ${parWrite3181}`);
     } finally { if (sansVar === undefined) delete process.env.CLAUDE_PROJECT_DIR; else process.env.CLAUDE_PROJECT_DIR = sansVar; }
   }
 
