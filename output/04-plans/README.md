@@ -104,6 +104,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Boucle de correction publiee - 20261018o.md` | fichier | 6,1 Ko | Synthèse Mandat — boucle de correction, relecteur renforcé et seuil de 4 millions enregist |
 | `Digit-AI - Synthese Mandat - Boussole au premier tour et astuces - 20261130i.md` | fichier | 11,7 Ko | Synthèse Mandat — boussole au premier tour et astuces (30/11/2026) |
 | `Digit-AI - Synthese Mandat - Boussole construite lots L01 a L06 - 20261121m.md` | fichier | 9,5 Ko | Synthèse Mandat — boussole de l'utilisateur construite, les 6 lots, 21/11/2026 |
+| `Digit-AI - Synthese Mandat - Bruit de la vague 1 et constats de la forge SEO - 20261214g.md` | fichier | 7,4 Ko | Synthèse Mandat — bruit de la vague 1 et 2 constats de la forge SEO (14/12/2026) |
 | `Digit-AI - Synthese Mandat - Campagne A1 et tri A2 du 12-11 - 20261112c.md` | fichier | 7,8 Ko | markdown |
 | `Digit-AI - Synthese Mandat - Campagne A2 du 10-11 - 20261110b.md` | fichier | 13,6 Ko | markdown |
 | `Digit-AI - Synthese Mandat - Campagne A2 sur les 21 candidats - 20261102n.md` | fichier | 20,8 Ko | Synthèse Mandat — 21 candidats instruits, 14 corrigés et publiés, 6 décisions pour vous (0 |
@@ -294,4 +295,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` | fichier | 4,4 Ko | Synthèse Mandat — trois chantiers fusionnés sur quatre : écrits à un tiers rejoués au lieu |
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 
-_273 fichier(s), 4 sous-dossier(s)_
+_274 fichier(s), 4 sous-dossier(s)_

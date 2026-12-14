@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 807 livrable(s) courant(s), 10 archivé(s), 7 famille(s).
+**État** : 808 livrable(s) courant(s), 10 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -663,6 +663,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Boucle de correction publiee - 20261018o.md | 20261018o | 6.1 Ko | `04-plans/Digit-AI - Synthese Mandat - Boucle de correction publiee - 20261018o.md` |
 | Digit-AI - Synthese Mandat - Boussole au premier tour et astuces - 20261130i.md | 20261130i | 11.7 Ko | `04-plans/Digit-AI - Synthese Mandat - Boussole au premier tour et astuces - 20261130i.md` |
 | Digit-AI - Synthese Mandat - Boussole construite lots L01 a L06 - 20261121m.md | 20261121m | 9.5 Ko | `04-plans/Digit-AI - Synthese Mandat - Boussole construite lots L01 a L06 - 20261121m.md` |
+| Digit-AI - Synthese Mandat - Bruit de la vague 1 et constats de la forge SEO - 20261214g.md | 20261214g | 7.4 Ko | `04-plans/Digit-AI - Synthese Mandat - Bruit de la vague 1 et constats de la forge SEO - 20261214g.md` |
 | Digit-AI - Synthese Mandat - Campagne A1 et tri A2 du 12-11 - 20261112c.md | 20261112c | 7.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Campagne A1 et tri A2 du 12-11 - 20261112c.md` |
 | Digit-AI - Synthese Mandat - Campagne A2 du 10-11 - 20261110b.md | 20261110b | 13.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Campagne A2 du 10-11 - 20261110b.md` |
 | Digit-AI - Synthese Mandat - Campagne A2 sur les 21 candidats - 20261102n.md | 20261102n | 20.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Campagne A2 sur les 21 candidats - 20261102n.md` |
