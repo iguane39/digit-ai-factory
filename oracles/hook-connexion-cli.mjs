@@ -280,8 +280,23 @@ export function juger(entree, { env = process.env, projet } = {}) {
       if (etat) motifs.push(motif(h, etat));
     }
   }
-  if (!motifs.length) return { decision: "laisse" };
-  return { decision: "refuse", motif: motifs.join("\n---\n") };
+  const avis = avisCodeAppareil(nu);
+  if (!motifs.length) return avis ? { decision: "laisse", avis } : { decision: "laisse" };
+  return { decision: "refuse", motif: motifs.join("\n---\n") + (avis ? `\n---\n${avis}` : "") };
+}
+
+// TF-3211 (14/12/2026, retour de Produit-90) : un tenant à accès conditionnel refuse le code d'appareil (« Accès impossible »), et le
+// produit a perdu 2 allers-retours avec l'utilisateur avant de trouver la voie qui aboutit. Avis, jamais refus : le code d'appareil
+// fonctionne sur la plupart des tenants. Il dit la voie de repli AVANT l'échec, pas après.
+export const REFERENCE_CODE_APPAREIL = "references/INTEGRATIONS-FOURNISSEURS.md, section « az login sous accès conditionnel »";
+export function avisCodeAppareil(commande) {
+  // `az` en position de commande d'un segment (après d'éventuelles affectations) : un `grep "az login --use-device-code"` n'est pas une connexion.
+  const enTete = /^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*(?:\$env:[A-Za-z_]+\s*=\s*"[^"]*"\s*;\s*)*(?:&\s*)?(?:"[^"]*[\\/])?az(?:\.cmd)?"?\s[^\n]*\blogin\b[^\n]*--use-device-code\b/i;
+  if (!segmenter(String(commande || "")).some((s) => enTete.test(s.texte))) return null;
+  return "AVIS (TF-3211) — `az login --use-device-code` est refusé par un tenant dont l'accès conditionnel exige un appareil conforme "
+    + "(écran « Accès impossible »). Si c'est le cas, ne le relance pas : désactive le courtier Windows pour ce profil "
+    + "(`az config set core.enable_broker_on_windows=false`), lance `az login --debug` en écrivant sa sortie hors du dépôt, et fais ouvrir "
+    + `sur ce poste l'URL de la ligne « Open a browser on this device to visit: ». Référence : ${REFERENCE_CODE_APPAREIL}.`;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
@@ -292,5 +307,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   let v = { decision: "laisse" };
   try { v = juger(entree); } catch { /* une panne du juge ne bloque jamais un outil */ }
   if (v.decision === "refuse") { process.stderr.write(v.motif + "\n"); process.exit(2); }
+  if (v.avis) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: v.avis } }) + "\n");
   process.exit(0);
 }

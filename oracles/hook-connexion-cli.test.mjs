@@ -306,5 +306,31 @@ check("câblage — le hook est inscrit au PreToolUse du pilot, au gabarit des p
 });
 check("le hook jugé existe", () => { if (!existsSync(HOOK)) throw new Error(`${HOOK} absent`); });
 
+// ---------------------------------------------------------------- TF-3211 : l'avis du code d'appareil, dans ses deux sens
+{
+  const jouerSortie = (command, extra = {}) => {
+    const r = spawnSync(process.execPath, [HOOK], { encoding: "utf8", input: JSON.stringify({ tool_name: "Bash", tool_input: { command } }), env: { ...NETTOYE, CLAUDE_PROJECT_DIR: PROJET, ...extra } });
+    return { code: r.status, out: r.stdout || "", err: r.stderr || "" };
+  };
+  check("TF-3211 rouge — portée tranchée, `az login --use-device-code` passe AVEC l'avis (voie de repli et section nommées)", () => {
+    const r = jouerSortie(`AZURE_CONFIG_DIR=${ABS}\\az az login --use-device-code`);
+    if (r.code !== 0) throw new Error(`exit ${r.code} : ${r.err.slice(0, 160)}`);
+    const ctx = JSON.parse(r.out || "{}")?.hookSpecificOutput?.additionalContext || "";
+    if (!/TF-3211/.test(ctx) || !/enable_broker_on_windows=false/.test(ctx) || !/accès conditionnel/.test(ctx)) throw new Error(`avis absent ou incomplet : ${r.out.slice(0, 200)}`);
+  });
+  check("TF-3211 rouge — portée non tranchée, le refus porte aussi l'avis", () => {
+    const r = jouerSortie("az login --use-device-code");
+    if (r.code !== 2 || !/TF-3044/.test(r.err) || !/TF-3211/.test(r.err)) throw new Error(`exit ${r.code} : ${r.err.slice(0, 200)}`);
+  });
+  check("TF-3211 vert — `az login` sans code d'appareil, portée tranchée : aucun avis", () => {
+    const r = jouerSortie(`AZURE_CONFIG_DIR=${ABS}\\az az login`);
+    if (r.code !== 0 || r.out.trim()) throw new Error(`exit ${r.code}, sortie « ${r.out.slice(0, 120)} »`);
+  });
+  check("TF-3211 vert — une lecture qui cite l'option entre guillemets n'est pas une connexion", () => {
+    const r = jouerSortie(`grep -n "az login --use-device-code" notes.md`);
+    if (r.code !== 0 || r.out.trim()) throw new Error(`exit ${r.code}, sortie « ${r.out.slice(0, 120)} »`);
+  });
+}
+
 console.log(`\nhook-connexion-cli : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

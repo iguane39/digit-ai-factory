@@ -1096,10 +1096,10 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-91 - RETOURS - 20261207b.tf.jsonl` | fichier | 967 o | 1 ligne(s) JSONL |
 | `Produit-91 - RETOURS - 20261207c.md` | fichier | 5,4 Ko | Retours forges — Produit-91 — 20261207c |
 | `Produit-91 - RETOURS - 20261207c.tf.jsonl` | fichier | 2,6 Ko | 3 ligne(s) JSONL |
-| `Produit-92 - RETOURS - 20261214a.md` | fichier | 5,3 Ko | Retours forges — Produit-92 — 20261214a |
-| `Produit-92 - RETOURS - 20261214a.tf.jsonl` | fichier | 1,3 Ko | 1 ligne(s) JSONL |
 | `Produit-92 - RETOURS - 20261214b - PJ - patch forge-audit perimetre.patch` | fichier | 25,6 Ko | PATCH |
 | `Produit-92 - RETOURS - 20261214b.md` | fichier | 5,3 Ko | Retours forges — Produit-92 — 20261214b |
 | `Produit-92 - RETOURS - 20261214b.tf.jsonl` | fichier | 1,9 Ko | 2 ligne(s) JSONL |
+| `Produit-93 - RETOURS - 20261214a.md` | fichier | 5,3 Ko | Retours forges — Produit-92 — 20261214a |
+| `Produit-93 - RETOURS - 20261214a.tf.jsonl` | fichier | 1,3 Ko | 1 ligne(s) JSONL |
 
 _1083 fichier(s), 2 sous-dossier(s)_
