@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { decisionsSansReponse, decisionsRetirees, DECISION_RETIREE, decisionsPiloteSansReponse, consignerReponse, lettresDeReponse, reponsesDuRegistre, lireRegistrePilot, numerosDuLedger, numerosDeLOrigine,
-  controlerReversible, lireDelai, reversibleDe, jugerApplication, appliquerAuPilot, decisionsDuRegistrePilot, APPLICATION_PAR_DELAI, numerosRepondus, PILOT,
+  controlerReversible, lireDelai, reversibleDe, jugerApplication, appliquerAuPilot, decisionsDuRegistrePilot, APPLICATION_PAR_DELAI, numerosRepondus, PILOT, retirerAuPilot,
   dossierGitCommun } from "./lib-decisions.mjs";
 
 const casse = [];
@@ -197,6 +197,14 @@ veut(lettresDeReponse("oui, fais-le", 48).length === 0 && lettresDeReponse("il y
   veut(ouvP() === "D-31" && d31 && !d31.application_valide && /non déclarée/.test(d31.raison_invalide || ""), `G26 rouge : une application écrite à la main pour D-31, non déclarée, la sort de la liste (${JSON.stringify(d31)})`);
   veut(reversibleDe({ reversible: rev.reversible }, "D-30")?.delai_min === 60 && reversibleDe({ reversibles: { "D-9": rev.reversible } }, "D-9")?.recommandation === "a" && reversibleDe({}, "D-9") === null,
     "G27 : la déclaration se lit sur l'entrée du registre (reversible) comme sur celle du ledger (reversibles, par numéro)");
+
+  // TF-3207 (14/12/2026) : une décision réservée par erreur se retire du registre du pilot, motif exigé ; une décision répondue ne se retire pas.
+  veut(!retirerAuPilot({ n: 31, fichier: reg, maintenant: M }).retiree, "G28 rouge : un retrait sans motif est inscrit");
+  veut(!retirerAuPilot({ n: 32, motif: "réservée par erreur depuis une autre session", fichier: reg, maintenant: M }).retiree, "G29 rouge : une décision répondue est retirée");
+  veut(!retirerAuPilot({ n: 99, motif: "réservée par erreur depuis une autre session", fichier: reg, maintenant: M }).retiree, "G30 rouge : une décision absente du registre est retirée");
+  const r31r = retirerAuPilot({ n: "D-31", motif: "réservée par erreur depuis une autre session", fichier: reg, maintenant: M });
+  veut(r31r.retiree && ouvP() === "", `G31 vert : D-31 retirée n'est plus rappelée (${JSON.stringify(r31r)}, lu « ${ouvP()} »)`);
+  veut(!retirerAuPilot({ n: 31, motif: "réservée par erreur depuis une autre session", fichier: reg, maintenant: M }).retiree, "G32 rouge : un second retrait de D-31 est inscrit");
 }
 
 // ── H. TF-3126 (07/12/2026) : le journal hors run compte comme le ledger du run ─────────────────────

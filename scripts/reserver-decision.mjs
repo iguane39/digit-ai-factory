@@ -26,6 +26,7 @@
  *   node scripts/reserver-decision.mjs --appliquer D-N     (pilot) le délai échu sans réponse, inscrit `application_par_delai` au registre avec l'option déclarée.
  *       Refus (exit 1) : décision non déclarée réversible, déjà répondue ou appliquée, délai non échu. Chez un produit, l'application s'écrit au ledger par
  *       `python forge/ledger.py constat --objet application_par_delai --decision D-N --option <lettre>` (`scripts/revue-goulots.mjs` donne la commande).
+ *   node scripts/reserver-decision.mjs --retirer D-N --motif "<pourquoi>"   (pilot) retire une décision réservée par erreur et sans réponse (TF-3207).
  *   node scripts/reserver-decision.mjs --prochain          lecture seule : le prochain numéro libre, sans rien inscrire.
  *   node scripts/reserver-decision.mjs --verifier          lecture seule : les numéros pris deux fois pour des questions différentes.
  *   node scripts/reserver-decision.mjs --reformuler D-N --question "<la question réécrite ?>"   (pilot) la MÊME décision, reposée avec un libellé réécrit : elle garde son numéro.
@@ -61,7 +62,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   REGISTRE_PILOT, lireRegistrePilot, reserverAuPilot, reformulerAuPilot, reserverChezProduit, estAuPilot, numerosDuLedger, doublonsDuRegistre,
-  lireRegistreCommun, prochainChezProduit, numerosDeLOrigine, decisionsVoisinesTranchees, controlerReversible, appliquerAuPilot, APPLICATION_PAR_DELAI,
+  lireRegistreCommun, prochainChezProduit, numerosDeLOrigine, decisionsVoisinesTranchees, controlerReversible, appliquerAuPilot, APPLICATION_PAR_DELAI, retirerAuPilot,
 } from "../oracles/lib-decisions.mjs";
 import { produitDe } from "../oracles/hook-restitution.mjs";
 
@@ -126,6 +127,13 @@ try {
     if (!a.appliquee) sortie({ outil: "reserver-decision --appliquer", verdict: "FAIL", message: a.motif }, 1);
     sortie({ outil: "reserver-decision --appliquer", verdict: "PASS", applique: a.id, option: a.option, delai_min: a.delai_min, registre: a.registre,
       a_faire: `exécuter l'option (${a.option}) de ${a.id} dans le tour et la rendre au bloc 4 pour information ; si le porteur répond autrement, sa réponse prime : défaire par le retour arrière déclaré (« ${a.retour_arriere} »)` }, 0);
+  }
+  // TF-3207 (14/12/2026) : une décision réservée par erreur se retire, motif exigé (consigne du porteur du 06/12/2026 : « ferme les direct »).
+  if (valeur("--retirer")) {
+    if (produit) sortie({ outil: "reserver-decision --retirer", verdict: "ERREUR", message: "chez un produit, le retrait s'écrit au ledger : une entrée decision_retiree qui nomme la décision" }, 2);
+    const r = retirerAuPilot({ n: valeur("--retirer"), motif: valeur("--motif"), fichier: registrePilot });
+    if (!r.retiree) sortie({ outil: "reserver-decision --retirer", verdict: "FAIL", message: r.motif }, 1);
+    sortie({ outil: "reserver-decision --retirer", verdict: "PASS", retiree: r.id, registre: r.registre, a_faire: "la dire en une ligne au bloc 4, jamais la reposer au bloc 3" }, 0);
   }
   let reversible = null;
   if (valeur("--reversible") !== null || args.includes("--reversible")) {

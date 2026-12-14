@@ -211,6 +211,8 @@ export function consignerReponse({ n, lettres, fichier = REGISTRE_PILOT, session
 export function decisionsPiloteSansReponse({ fichier = REGISTRE_PILOT, maintenant = Date.now(), fenetreJours = 14, depuis = REPONSES_DEPUIS, jusqua = Infinity } = {}) {
   if (!existsSync(fichier)) return [];
   const reps = new Set(reponsesDuRegistre(fichier).map((r) => r.n));
+  // TF-3207 (14/12/2026) : une décision réservée par erreur et retirée (`retirerAuPilot`) n'attend plus de réponse.
+  for (const n of retireesDuRegistre(fichier)) reps.add(n);
   // R-68 (D-270 (a), 06/12/2026) : une décision réversible dont la recommandation est appliquée après son délai, selon la règle, n'attend plus.
   const appliquees = new Set([...decisionsDuRegistrePilot(fichier).values()].filter((d) => d.application_valide).map((d) => d.n));
   const parNumero = new Map();
@@ -352,6 +354,41 @@ export function appliquerAuPilot({ n, fichier = REGISTRE_PILOT, sessionId = null
     const contenu = readFileSync(fichier, "utf8");
     appendFileSync(fichier, (contenu && !contenu.endsWith("\n") ? "\n" : "") + JSON.stringify(entree) + "\n", "utf8");
     return { appliquee: true, id: "D-" + num, option: entree.option, delai_min: entree.delai_min, retour_arriere: d.declaration.retour_arriere, registre: fichier };
+  });
+}
+
+// ---- TF-3207 (14/12/2026) — UNE DÉCISION RÉSERVÉE PAR ERREUR AU PILOT SE RETIRE, ELLE NE SE REPOSE PAS ----------------------------------------------
+// LE FAIT. Le 14/12/2026, une session d'un produit a réservé D-287 au registre du pilot par erreur (sa commande partait du dossier du pilot), puis la même
+// question chez le produit. D-287 n'avait aucune sortie : seule une `reponse` du porteur la retirait du rappel, et S93 exigeait de la reposer en entier dans
+// toute synthèse du pilot. La consigne du porteur du 06/12/2026 est mot pour mot : « Si des décisions sont créées par erreur et qu'il n'y a pas besoin,
+// ferme les direct, sans me demander de confirmer ton erreur, aucun intérêt. » LA RÈGLE : `reserver-decision.mjs --retirer D-N --motif "<pourquoi>"`
+// inscrit une entrée `decision_retiree` (le type qu'un ledger de produit connaît déjà, TF-2415) ; une décision qui a sa réponse ne se retire pas.
+/** Les numéros retirés du registre du pilot (entrées `decision_retiree` à `n` entier). */
+export function retireesDuRegistre(fichier = REGISTRE_PILOT) {
+  if (!existsSync(fichier)) return [];
+  const sortie = [];
+  for (const l of readFileSync(fichier, "utf8").split(/\r?\n/)) {
+    if (!l.trim()) continue;
+    let e; try { e = JSON.parse(l); } catch { continue; }
+    if (e?.type === DECISION_RETIREE && Number.isInteger(e.n)) sortie.push(e.n);
+  }
+  return sortie;
+}
+/** Retire D-`n` du registre du pilot, motif exigé. Rend { retiree, motif? }. */
+export function retirerAuPilot({ n, motif, fichier = REGISTRE_PILOT, sessionId = null, maintenant = Date.now() }) {
+  const num = Number(String(n ?? "").replace(/\D/g, ""));
+  if (!Number.isInteger(num) || num < 1) return { retiree: false, motif: "numéro de décision absent ou illisible" };
+  if (!motif || String(motif).trim().length < 10) return { retiree: false, motif: "le motif du retrait est exigé (10 caractères au moins)" };
+  if (!existsSync(fichier)) return { retiree: false, motif: "registre du pilot introuvable" };
+  return sousVerrou(fichier + ".lock", () => {
+    if (!lireRegistrePilot(fichier).numeros.has(String(num))) return { retiree: false, motif: `D-${num} n'est pas inscrite au registre` };
+    if (reponsesDuRegistre(fichier).some((r) => r.n === num)) return { retiree: false, motif: `D-${num} a sa réponse au registre : elle ne se retire pas` };
+    if (retireesDuRegistre(fichier).includes(num)) return { retiree: false, motif: `D-${num} est déjà retirée` };
+    const entree = { type: DECISION_RETIREE, n: num, motif: String(motif).trim(), date: new Date(maintenant).toISOString().slice(0, 10),
+      ts: new Date(maintenant).toISOString(), ...session(sessionId), origine: "reserver-decision --retirer" };
+    const contenu = readFileSync(fichier, "utf8");
+    appendFileSync(fichier, (contenu && !contenu.endsWith("\n") ? "\n" : "") + JSON.stringify(entree) + "\n", "utf8");
+    return { retiree: true, id: "D-" + num, registre: fichier };
   });
 }
 
