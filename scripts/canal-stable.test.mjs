@@ -137,6 +137,22 @@ try {
   const journal = readFileSync(join(poste, "_stable", "journal.jsonl"), "utf8").trim().split(/\r?\n/).map((l) => JSON.parse(l).geste);
   att(journal.join(",") === "bascule,bascule,echec,retour", `6 : le journal doit tracer bascule, bascule, echec, retour ; obtenu ${journal.join(",")}`);
 
+  // 6 bis. D-285 (a) du 14/12/2026 : après une bascule, seules la courante et la précédente restent ; la purge défait les
+  // jonctions vers les données vivantes sans toucher leur cible. Courante a, précédente b : la version c bascule depuis a,
+  // b devient la plus ancienne et part.
+  const vivante = join(poste, DONNEES_VIVANTES[0], "table.json");
+  att(existsSync(vivante), "6 bis : la donnée vivante doit exister avant la purge");
+  for (const d of depots) git(["tag", "stable-20261201c"], join(src, d.nom));
+  const m4 = canal(poste, src, "--mettre-a-jour");
+  const c4 = lireCourante(poste);
+  att(m4.code === 0 && c4.version === "stable-20261201c" && c4.precedente.version === "stable-20261201a", `6 bis : c doit basculer en gardant a, obtenu ${m4.brut.slice(0, 300)}`);
+  att(m4.o && Array.isArray(m4.o.purgees) && m4.o.purgees.join(",") === "stable-20261201b", `6 bis : b doit être purgée, obtenu ${JSON.stringify(m4.o && m4.o.purgees)}`);
+  att(!existsSync(join(poste, "_stable", "stable-20261201b")), "6 bis : ROUGE — la version purgée ne doit plus exister sur disque");
+  att(existsSync(join(poste, "_stable", "stable-20261201a")) && existsSync(join(poste, "_stable", "stable-20261201c")), "6 bis : la courante et la précédente doivent rester");
+  att(existsSync(vivante), "6 bis : ROUGE — la purge ne doit jamais toucher la cible d'une jonction vers les données vivantes");
+  const p2 = canal(poste, src, "--purger");
+  att(p2.code === 0 && p2.o && p2.o.purgees.length === 0, `6 bis : --purger rejoué ne doit rien retirer, obtenu ${p2.brut.slice(0, 200)}`);
+
   // 7. TF-3083 : la porte rejoue deux fois seule une recette rouge, garde sa sortie entière et la charge de chaque rejeu ---------------------------------
   // Le fait (RT-142 de Produit-82, 05/12/2026) : `hook-ouverture.test.mjs` rouge à la porte de stable-20261205a, 122 PASS rejouée seule au même commit ; la recette complète ne garde qu'une ligne.
   {

@@ -4869,7 +4869,7 @@
     "TF-3174"
    ],
    "regle": "D-281 (a) du 14/12/2026 : R-29 point 6 de REGLES-PROJET.md ; scripts/retirer-arbres-campagne.mjs --retirer retire un arbre lié propre, publié, inactif et sans autre occupante vivante, maintenant puis à la clôture de chaque campagne (gabarits/AGENT-CAMPAGNE.md, skill todo 1.0.2 étape 7)",
-   "oracle": "scripts/retirer-arbres-campagne.test.mjs (12 cas, dans les deux sens) ; bootstrap.mjs --pull nomme chaque arbre _wt-* restant et le remède"
+   "oracle": "scripts/retirer-arbres-campagne.test.mjs (16 cas, dans les deux sens, dont 4 pour D-286 (a) : rebase, arbre vidé sous le dossier temporaire, arbre vidé hors de lui, --depot) ; bootstrap.mjs --pull nomme chaque arbre _wt-* restant et le remède"
   },
   {
    "cle": "remise-en-double-bloque-le-sas",
@@ -4896,6 +4896,28 @@
    ],
    "regle": "D-282 (a) du 14/12/2026 : ETAPE-MEP.md § 3 terdecies point 1 et § 2 point 2 ; sur un poste sans Docker, un produit d'exercice déclaré remplace le staging local par une qualif hébergée, M-1 et M-4 se prouvant par la plateforme",
    "oracle": "oracles/oracle-trace-mutation-mep.mjs, TM11 : lit la déclaration « Produit d'exercice : oui », son script et sa trace (la ligne « Staging : qualif hébergée » n'est pas jugée, déclarée non jugée)"
+  },
+  {
+   "cle": "racine-du-parc-encombree",
+   "famille": "contrat-interface-forge",
+   "libelle": "La racine du parc accumule des entrées qui ne sont pas des projets : traces de commande, dossiers vides, sauvegardes d'histoire, essais. Fait du 14/12/2026 : 29 entrées sur 74, dont des sauvegardes d'avant anonymisation portant des noms réels dans un dossier que tous les balayages du parc parcourent.",
+   "creee_le": "2026-12-14",
+   "fondee_par": [
+    "TF-3196"
+   ],
+   "regle": "D-284 (b) du 14/12/2026 : R-29 point 6 ; les entrées qui ne sont pas des projets vivent dans C:\\archives-dev\\, hors du parc ; scripts/rebatir-clone.mjs y écrit désormais ses sauvegardes par défaut",
+   "oracle": "bootstrap.mjs --pull, §4 bis : déclare à chaque ouverture tout dépôt hors liste, tout répertoire non versionné au nom de l'écosystème et tout fichier de redirection ratée à la racine du parc"
+  },
+  {
+   "cle": "canal-stable-sans-retention",
+   "famille": "contrat-interface-forge",
+   "libelle": "Le canal stable copie le parc entier à chaque publication et n'en retire jamais aucune. Fait du 14/12/2026 : 3 versions et 2,0 Go, environ 600 Mo de plus à chaque publication.",
+   "creee_le": "2026-12-14",
+   "fondee_par": [
+    "TF-3197"
+   ],
+   "regle": "D-285 (a) du 14/12/2026 : scripts/canal-stable.mjs garde la version courante et la précédente ; les plus anciennes se retirent après chaque bascule et par --purger, sans suivre les jonctions vers les données vivantes",
+   "oracle": "scripts/canal-stable.test.mjs, section 6 bis : la plus ancienne purgée, la courante et la précédente gardées, la cible de la jonction vers les données vivantes intacte, --purger rejoué sans effet"
   }
  ],
  "cliquet_porteur": {

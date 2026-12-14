@@ -374,7 +374,12 @@ revient à l'utilisateur, sans critère écrit.
    La session retire, maintenant puis à la clôture de chaque campagne, un arbre lié par `git worktree add` quand il est propre,
    que son HEAD est contenu dans la branche par défaut du distant, qu'aucune autre session vivante ne l'occupe et qu'il est
    inactif : `node scripts\retirer-arbres-campagne.mjs --retirer`. Un clone complet, un arbre qui porte une modification ou un
-   commit non publié reste, nommé avec son motif ; sa suppression reste au porteur.
+   commit non publié reste, nommé avec son motif ; sa suppression reste au porteur. D-286 (a) du 14/12/2026 étend
+   l'exception à 2 cas : une branche intégrée par rebase, dont chaque commit a un équivalent publié (`git cherry`), et un
+   arbre enregistré sous le dossier temporaire du poste que le nettoyage de ce dossier a vidé (`--depot <dépôt>` relève les
+   arbres qu'un dépôt enregistre hors de la racine). Le même jour, D-284 (b) a rangé hors du parc, dans `C:\archives-dev\`,
+   29 entrées de la racine qui n'étaient pas des projets ; D-285 (a) fait garder au canal stable sa version courante et la
+   précédente (`scripts\canal-stable.mjs`, purge après chaque bascule et `--purger`).
 
 Surfaces d'application encodées : `references\ACCUEIL.md` étape 5 (démarche proposée),
 `gabarits\AGENT-CAMPAGNE.md` (rapport final des agents de campagne).

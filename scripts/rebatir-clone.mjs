@@ -33,7 +33,8 @@
 // `--essai` mesure et annonce (pas 0 à 2, plus la liste de ce qui serait fait) sans rien écrire.
 //
 // Usage : node scripts/rebatir-clone.mjs <chemin-dépôt> [--sauvegardes <dossier>] [--essai] [--json-only]
-//   --sauvegardes  dossier des paquets (défaut : <racine du parc>/_sauvegardes)
+//   --sauvegardes  dossier des paquets (défaut : <parent de la racine du parc>/archives-dev/_sauvegardes, hors du parc :
+//                  D-284 (b) du 14/12/2026 a sorti les sauvegardes de C:\dev, où tous les balayages du parc les lisaient)
 // Contrat de sortie : JSON {outil, depot, avant, apres, sauvegarde, patches, rejeu, worktrees_retires,
 // porte, message} · exit 0 = rebâti (ou rien à rebâtir) · 1 = rejeu d'un patch échoué · 2 = refus.
 import { spawnSync } from "node:child_process";
@@ -148,7 +149,7 @@ if (wt.length && !ESSAI) {
 
 // 4 · sauvegarde
 const racineParc = process.env.FORGE_ROOT ? resolve(process.env.FORGE_ROOT) : dirname(depot);
-const dossierSauv = resolve(iS >= 0 ? args[iS + 1] : join(racineParc, "_sauvegardes"));
+const dossierSauv = resolve(iS >= 0 ? args[iS + 1] : join(dirname(racineParc), "archives-dev", "_sauvegardes"));
 const horodatage = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+$/, "").replace("T", "-");
 const base = `${basename(depot)}-${horodatage}`;
 const paquet = join(dossierSauv, `${base}.bundle`);

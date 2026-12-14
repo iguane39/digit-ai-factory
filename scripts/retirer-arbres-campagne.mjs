@@ -18,8 +18,12 @@
  * dans leur dépôt ; un arbre se recrée par `git worktree add`. La branche locale de l'arbre n'est pas supprimée.
  *
  * Usage : node scripts/retirer-arbres-campagne.mjs [--racine <dossier>] [--retirer] [--arbre <chemin>]… [--age-min <n>]
- *                                                  [--sans-fetch] [--json]
- *   sans --retirer : relevé seul, rien n'est touché ;  --arbre : borne le relevé aux arbres nommés (clôture d'une campagne).
+ *                                                  [--depot <dépôt>]… [--sans-fetch] [--json] [--temporaire <dossier>]
+ *   sans --retirer : relevé seul, rien n'est touché ;  --arbre : borne le relevé aux arbres nommés (clôture d'une campagne) ;
+ *   --depot : relève les arbres liés que ce dépôt enregistre, où qu'ils soient (D-286 (a)) ;
+ *   --temporaire : le dossier temporaire du poste (défaut : celui du système), seul lieu où un arbre vidé se retire de force.
+ * D-286 (a) du 14/12/2026 ajoute 2 cas retirables : une branche intégrée par rebase (chaque commit a un équivalent publié,
+ * `git cherry` sans ligne « + »), et un arbre sous le dossier temporaire que le nettoyage de ce dossier a vidé.
  * Exit : 0 relevé ou retrait fait · 1 un retrait demandé a échoué (nommé) · 2 usage invalide ou racine absente.
  * NON JUGÉ (déclaré) : une session d'un autre poste (son marqueur ne se lit pas comme vivant ici) ; un fichier ignoré par
  * `.gitignore` dans l'arbre (il part avec lui, comme il le ferait d'un clone jeté) ; la suppression de la branche locale.
@@ -28,13 +32,17 @@ import { existsSync, lstatSync, readdirSync, rmdirSync, statSync, unlinkSync } f
 import { dirname, join, resolve, basename } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { tmpdir } from "node:os";
 import { ageTranscription, lireOccupation, SEUIL_OCCUPATION_MS } from "../oracles/hook-flotte.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const MOTIF_ARBRE = /^_wt-/;
 
+/** L'arbre est-il sous le dossier temporaire du poste ? Seul cas où un arbre vidé se retire de force. */
+export const sousTemporaire = (chemin, temporaire = tmpdir()) => resolve(chemin).toLowerCase().startsWith(resolve(temporaire).toLowerCase());
+
 const git = (dossier, ...args) => {
-  const r = spawnSync("git", ["-C", dossier, ...args], { encoding: "utf8", timeout: 120000 });
+  const r = spawnSync("git", ["--no-optional-locks", "-C", dossier, ...args], { encoding: "utf8", timeout: 120000 });
   return { code: r.status, sortie: String(r.stdout || "").trim(), erreur: String(r.stderr || "").trim() };
 };
 
@@ -59,7 +67,7 @@ function occupationBloquante(arbre, env, maintenant) {
 }
 
 /** Juge un arbre : { arbre, nom, retirable, motif, principal }. */
-export function jugerArbre(arbre, { env = process.env, maintenant = Date.now(), ageMinMs = 60 * 60000, fetch = true, fetches = new Set() } = {}) {
+export function jugerArbre(arbre, { env = process.env, maintenant = Date.now(), ageMinMs = 60 * 60000, fetch = true, fetches = new Set(), temporaire = tmpdir() } = {}) {
   const nom = basename(arbre);
   const base = { arbre, nom, retirable: false, principal: null };
   const lien = join(arbre, ".git");
@@ -73,25 +81,37 @@ export function jugerArbre(arbre, { env = process.env, maintenant = Date.now(), 
   if (!existsSync(principal)) return { ...base, motif: `dépôt principal introuvable (${principal})` };
   const etat = git(arbre, "status", "--porcelain");
   if (etat.code !== 0) return { ...base, motif: `git status en échec (${etat.erreur})` };
-  if (etat.sortie) return { ...base, motif: `${etat.sortie.split(/\r?\n/).length} fichier(s) modifié(s) ou non suivi(s)` };
+  // D-286 (a) du 14/12/2026 : un arbre enregistré sous le dossier temporaire du poste, que le nettoyage de ce dossier a vidé,
+  // ne porte que des suppressions de fichiers suivis ; il ne contient rien qui ne soit dans son dépôt et se retire de force.
+  const lignes = etat.sortie ? etat.sortie.split(/\r?\n/) : [];
+  const vide = lignes.length > 0 && lignes.every((l) => /^ ?D /.test(l)) && sousTemporaire(arbre, temporaire);
+  if (lignes.length && !vide) return { ...base, motif: `${lignes.length} fichier(s) modifié(s) ou non suivi(s)` };
   if (fetch && !fetches.has(principal)) { git(principal, "fetch", "--quiet", "origin"); fetches.add(principal); }
   const tete = git(principal, "rev-parse", "--abbrev-ref", "origin/HEAD");
   const ref = tete.code === 0 && tete.sortie && tete.sortie !== "origin/HEAD" ? tete.sortie : "origin/main";
   if (git(principal, "rev-parse", "--verify", "--quiet", ref).code !== 0) return { ...base, motif: `branche distante ${ref} introuvable` };
+  let equivalents = 0;
   if (git(arbre, "merge-base", "--is-ancestor", "HEAD", ref).code !== 0) {
+    // D-286 (a) : une branche intégrée par rebase n'est pas ancêtre de la branche publiée, mais chacun de ses commits y a
+    // un équivalent (`git cherry` ne rend aucune ligne « + »). Elle ne porte alors rien qui ne soit publié.
     const n = git(arbre, "rev-list", "--count", `${ref}..HEAD`).sortie || "?";
-    return { ...base, motif: `${n} commit(s) non contenus dans ${ref}` };
+    const ch = git(arbre, "cherry", ref, "HEAD");
+    const propres = ch.code === 0 ? ch.sortie.split(/\r?\n/).filter((l) => l.startsWith("+")).length : null;
+    if (propres !== 0) return { ...base, motif: `${n} commit(s) non contenus dans ${ref}${propres ? `, dont ${propres} sans équivalent publié` : ""}` };
+    equivalents = Number(n) || 0;
   }
   const occ = occupationBloquante(arbre, env, maintenant);
   if (occ) return { ...base, motif: `occupé par la session ${occ.session}, encore vivante${occ.run ? ` (run ${occ.run})` : ""}` };
   const act = derniereActivite(dirGit.sortie);
-  if (act !== null && maintenant - act < ageMinMs) return { ...base, motif: `actif il y a ${Math.round((maintenant - act) / 60000)} min (borne : ${Math.round(ageMinMs / 60000)} min)` };
-  return { ...base, retirable: true, motif: `propre, contenu dans ${ref}` };
+  if (ageMinMs > 0 && act !== null && maintenant - act < ageMinMs) return { ...base, motif: `actif il y a ${Math.round((maintenant - act) / 60000)} min (borne : ${Math.round(ageMinMs / 60000)} min)` };
+  const motif = vide ? `vidé par le nettoyage du dossier temporaire (${lignes.length} fichier(s) suivi(s) supprimé(s)), HEAD publié`
+    : equivalents ? `propre, ${equivalents} commit(s) intégrés par rebase dans ${ref}` : `propre, contenu dans ${ref}`;
+  return { ...base, retirable: true, force: vide, motif };
 }
 
 /** Retire un arbre jugé retirable ; rend { ok, erreur }. */
 export function retirerArbre(j) {
-  const r = git(j.principal, "worktree", "remove", j.arbre);
+  const r = git(j.principal, "worktree", "remove", ...(j.force ? ["--force"] : []), j.arbre);
   if (r.code !== 0) return { ok: false, erreur: r.erreur || `git worktree remove exit ${r.code}` };
   git(j.principal, "worktree", "prune");
   return existsSync(j.arbre) ? defaireRestes(j.arbre) : { ok: true };
@@ -111,7 +131,7 @@ export function defaireRestes(dossier) {
 }
 
 export function executer(argv, env = process.env, maintenant = Date.now()) {
-  const a = { racine: resolve(ICI, "..", ".."), retirer: false, arbres: [], ageMin: 60, fetch: true, json: false };
+  const a = { racine: resolve(ICI, "..", ".."), retirer: false, arbres: [], depots: [], ageMin: 60, fetch: true, json: false, temporaire: tmpdir() };
   const usage = (m) => ({ code: 2, sortie: `retirer-arbres-campagne : ${m}` });
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i];
@@ -120,17 +140,27 @@ export function executer(argv, env = process.env, maintenant = Date.now()) {
       if (x === "--racine") a.racine = resolve(val());
       else if (x === "--retirer") a.retirer = true;
       else if (x === "--arbre") a.arbres.push(resolve(val()));
+      else if (x === "--depot") a.depots.push(resolve(val()));
       else if (x === "--age-min") { a.ageMin = Number(val()); if (!Number.isFinite(a.ageMin) || a.ageMin < 0) throw new Error("--age-min attend un nombre de minutes"); }
       else if (x === "--sans-fetch") a.fetch = false;
+      else if (x === "--temporaire") a.temporaire = resolve(val());
       else if (x === "--json") a.json = true;
       else return usage(`option inconnue : ${x}`);
     } catch (e) { return usage(e.message); }
   }
   if (!existsSync(a.racine)) return usage(`racine absente : ${a.racine}`);
-  const cibles = a.arbres.length ? a.arbres.filter((c) => existsSync(c))
+  // --depot (D-286 (a)) : les arbres liés que ce dépôt enregistre, où qu'ils soient (dossier du dépôt, dossier temporaire).
+  for (const d of a.depots) {
+    const l = git(d, "worktree", "list", "--porcelain");
+    if (l.code !== 0) return usage(`--depot ${d} : git worktree list en échec (${l.erreur})`);
+    const chemins = l.sortie.split(/\r?\n/).filter((x) => x.startsWith("worktree ")).map((x) => resolve(x.slice(9)));
+    a.arbres.push(...chemins.slice(1));
+  }
+  const vus = new Set();
+  const cibles = a.arbres.length ? a.arbres.filter((c) => existsSync(c) && !vus.has(c.toLowerCase()) && vus.add(c.toLowerCase()))
     : readdirSync(a.racine, { withFileTypes: true }).filter((e) => e.isDirectory() && MOTIF_ARBRE.test(e.name)).map((e) => join(a.racine, e.name));
   const fetches = new Set();
-  const juges = cibles.map((c) => jugerArbre(c, { env, maintenant, ageMinMs: a.ageMin * 60000, fetch: a.fetch, fetches }));
+  const juges = cibles.map((c) => jugerArbre(c, { env, maintenant, ageMinMs: a.ageMin * 60000, fetch: a.fetch, fetches, temporaire: a.temporaire }));
   let echecs = 0;
   if (a.retirer) for (const j of juges.filter((x) => x.retirable)) {
     const r = retirerArbre(j);
@@ -142,7 +172,8 @@ export function executer(argv, env = process.env, maintenant = Date.now()) {
   const resume = { racine: a.racine, mode: a.retirer ? "retrait" : "releve", arbres: juges.length,
     retirables: retirables.length, retires: juges.filter((j) => j.retire).length, gardes: gardes.length, echecs };
   if (a.json) return { code: echecs ? 1 : 0, sortie: JSON.stringify({ ...resume, detail: juges }) };
-  const lignes = [`retirer-arbres-campagne (${resume.mode}) : ${juges.length} arbre(s) _wt-* sous ${a.racine} ; ` +
+  const portee = a.arbres.length ? "arbre(s) nommé(s) ou enregistré(s)" : `arbre(s) _wt-* sous ${a.racine}`;
+  const lignes = [`retirer-arbres-campagne (${resume.mode}) : ${juges.length} ${portee} ; ` +
     (a.retirer ? `${resume.retires} retiré(s), ${echecs} échec(s), ${gardes.length} gardé(s)` : `${retirables.length} retirable(s), ${gardes.length} gardé(s)`)];
   for (const j of gardes) lignes.push(`  [gardé]   ${j.nom} — ${j.motif}`);
   for (const j of retirables) lignes.push(`  [${j.retire ? "retiré" : j.erreur ? "ÉCHEC" : "retirable"}] ${j.nom} — ${j.erreur || j.motif}`);

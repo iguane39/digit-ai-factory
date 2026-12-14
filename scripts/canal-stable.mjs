@@ -16,11 +16,13 @@
  * Une version arrive COMPLÈTE ou pas du tout : chaque dépôt se clone au tag dans un dossier de construction,
  * chaque preuve de lib-parc est vérifiée, et le pointeur ne bascule qu'à la fin, d'une écriture suivie d'un
  * renommage. Un échec laisse le pointeur où il était et le dit. Un verrou empêche deux sessions de construire
- * en même temps. Aucune version n'est supprimée par ce script : retirer un dossier reste un geste humain (R-29).
+ * en même temps. Après une bascule, seules la courante et la précédente restent sur disque : les plus anciennes se
+ * retirent sans suivre les jonctions vers les données vivantes (D-285 (a) du 14/12/2026) ;
+ *   node scripts/canal-stable.mjs --purger [--json]   retire maintenant les versions plus anciennes que la précédente.
  *
  * Exit : 0 à jour ou basculé · 1 échec (rien n'a basculé) · 2 rien à faire faute de version publiée.
  */
-import { existsSync, readdirSync, rmSync, renameSync, mkdirSync, symlinkSync, statSync, writeFileSync, unlinkSync } from "node:fs";
+import { existsSync, readdirSync, rmSync, renameSync, mkdirSync, symlinkSync, statSync, writeFileSync, unlinkSync, lstatSync, chmodSync, rmdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -71,6 +73,40 @@ export function verifierVersion(parc, version) {
     shas[d.nom] = git(["rev-parse", "HEAD"], rep).out;
   }
   return { ok: defauts.length === 0, defauts, shas };
+}
+
+/**
+ * Retire un dossier sans jamais suivre un lien (D-285 (a), 14/12/2026). Une version porte des jonctions vers les données
+ * vivantes du poste (`_confidentiel`, `digit-ai-queue`) : un lien se défait, sa cible n'est pas lue. Les objets git en
+ * lecture seule reprennent le droit d'écriture avant d'être retirés.
+ */
+export function retirerSansSuivre(dossier) {
+  for (const n of readdirSync(dossier)) {
+    const p = join(dossier, n);
+    const l = lstatSync(p);
+    if (l.isSymbolicLink()) unlinkSync(p);
+    else if (l.isDirectory()) retirerSansSuivre(p);
+    else { try { chmodSync(p, 0o666); } catch { /* déjà inscriptible */ } unlinkSync(p); }
+  }
+  rmdirSync(dossier);
+}
+
+/**
+ * Le canal garde la version courante et la précédente ; toute autre version sur disque se retire (D-285 (a) du 14/12/2026 :
+ * 3 versions et 2,0 Go le 14/12/2026, le dossier grossissait d'environ 600 Mo à chaque publication).
+ */
+export function purgerAnciennes(r = racine) {
+  const c = lireCourante(r);
+  if (!c) return { retirees: [], defauts: [] };
+  const garder = new Set([c.dossier, c.precedente && c.precedente.dossier].filter(Boolean));
+  const d = dossierCanal(r);
+  const versions = existsSync(d) ? readdirSync(d).filter((n) => MOTIF_VERSION.test(n) && statSync(join(d, n)).isDirectory()) : [];
+  const retirees = [], defauts = [];
+  for (const n of versions.filter((v) => !garder.has(v))) {
+    try { retirerSansSuivre(join(d, n)); retirees.push(n); } catch (e) { defauts.push(`${n} : retrait inachevé (${e.code || e.message})`); }
+  }
+  if (retirees.length || defauts.length) journaliser(r, { geste: "purge", retirees, gardees: [...garder], defauts });
+  return { retirees, defauts };
 }
 
 function prendreVerrou() {
@@ -165,14 +201,20 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     }
     ecrireCourante(racine, { version, dossier: version, bascule_le: new Date().toISOString(), shas: r.shas, precedente: c ? { version: c.version, dossier: c.dossier } : null });
     journaliser(racine, { geste: "bascule", de: c ? c.version : null, vers: version });
-    const anciennes = presentes().filter((n) => n !== version && (!c || n !== c.dossier));
+    const p = purgerAnciennes(racine);
     rendre({
-      verdict: "ok", bascule: true, courante: version, precedente: c && c.version, defauts: r.defauts,
+      verdict: "ok", bascule: true, courante: version, precedente: c && c.version, defauts: [...r.defauts, ...p.defauts], purgees: p.retirees,
       message: `les produits lisent désormais ${version}${c ? ` (avant : ${c.version}, gardée pour le retour arrière)` : ""}`
-        + (anciennes.length ? ` ; ${anciennes.length} version(s) plus ancienne(s) sur disque, à retirer à la main si l'espace manque : ${anciennes.join(", ")}` : ""),
+        + (p.retirees.length ? ` ; ${p.retirees.length} version(s) plus ancienne(s) retirée(s) : ${p.retirees.join(", ")}` : ""),
     }, 0);
   }
 
-  console.error("usage : node scripts/canal-stable.mjs --etat | --mettre-a-jour [--version stable-AAAAMMJJx] | --revenir  [--racine <dossier>] [--source <adresse>] [--json]");
+  if (args.includes("--purger")) {
+    const p = purgerAnciennes(racine);
+    rendre({ verdict: p.defauts.length ? "FAIL" : "ok", purgees: p.retirees, defauts: p.defauts,
+      message: p.retirees.length ? `${p.retirees.length} version(s) retirée(s) : ${p.retirees.join(", ")} ; restent la courante et la précédente` : "rien à retirer : seules la courante et la précédente sont sur disque" }, p.defauts.length ? 1 : 0);
+  }
+
+  console.error("usage : node scripts/canal-stable.mjs --etat | --mettre-a-jour [--version stable-AAAAMMJJx] | --revenir | --purger  [--racine <dossier>] [--source <adresse>] [--json]");
   process.exit(1);
 }

@@ -146,6 +146,52 @@ check("un reste fait de liens seuls se défait sans toucher à la cible ; un vra
   att(!r2.ok && existsSync(join(plein, "vrai.txt")), JSON.stringify(r2));
 });
 
+// D-286 (a) du 14/12/2026 : branche intégrée par rebase, arbre vidé sous le dossier temporaire, arbres relevés par --depot.
+const rebase = arbre("_wt-rebase");
+writeFileSync(join(rebase, "c.txt"), "c\n");
+git(rebase, "add", "c.txt");
+git(rebase, "commit", "-m", "intégré par rebase");
+git(principal, "cherry-pick", git(rebase, "rev-parse", "HEAD"));
+git(principal, "commit", "--amend", "-m", "intégré par rebase (réécrit)", "--date", "2026-12-01T10:00:00");
+git(principal, "push", "origin", "main");
+git(principal, "fetch", "origin");
+const faux = join(T, "faux-temp");
+mkdirSync(faux);
+const videTemp = join(faux, "wt-vide");
+git(principal, "worktree", "add", "-b", "br-vide-temp", videTemp);
+rmSync(join(videTemp, "a.txt"));
+rmSync(join(videTemp, "c.txt"));
+const videParc = arbre("_wt-vide-parc");
+rmSync(join(videParc, "a.txt"));
+const lancerD286 = (args) => executer(["--racine", parc, "--sans-fetch", "--json", "--temporaire", faux, "--age-min", "0", ...args], env);
+
+check("D-286 : une branche dont chaque commit a un équivalent publié (rebase) est retirable", () => {
+  const d = detail(lancerD286([]));
+  att(d["_wt-rebase"].retirable && /intégrés par rebase/.test(d["_wt-rebase"].motif), d["_wt-rebase"].motif);
+});
+
+check("D-286 : un commit sans équivalent publié garde l'arbre et se compte", () => {
+  const d = detail(lancerD286([]));
+  att(!d["_wt-local"].retirable && /dont 1 sans équivalent publié/.test(d["_wt-local"].motif), d["_wt-local"].motif);
+});
+
+check("D-286 : un arbre vidé hors du dossier temporaire reste gardé", () => {
+  const d = detail(lancerD286([]));
+  att(!d["_wt-vide-parc"].retirable && /modifié/.test(d["_wt-vide-parc"].motif), d["_wt-vide-parc"].motif);
+});
+
+check("D-286 : --depot relève les arbres enregistrés hors racine ; l'arbre vidé sous le dossier temporaire se retire de force", () => {
+  const r0 = lancerD286(["--depot", principal, "--arbre", videTemp]);
+  att(JSON.parse(r0.sortie).detail.filter((x) => x.nom === "wt-vide").length === 1, "un arbre nommé deux fois (--depot et --arbre) doit être jugé une fois");
+  const d = detail(r0);
+  att(d["wt-vide"] && d["wt-vide"].retirable && d["wt-vide"].force && /vidé par le nettoyage/.test(d["wt-vide"].motif), JSON.stringify(d["wt-vide"]));
+  const r = lancerD286(["--retirer", "--arbre", videTemp]);
+  if (r.code !== 0) console.error(JSON.stringify(JSON.parse(r.sortie).detail.filter((x) => x.erreur)));
+  att(r.code === 0 && !existsSync(videTemp), `retrait forcé : ${r.sortie.slice(0, 300)}`);
+  att(existsSync(videParc) && existsSync(local), "un arbre à garder a été retiré");
+  att(git(principal, "branch", "--list", "br-vide-temp") !== "", "la branche de l'arbre vidé a disparu");
+});
+
 check("usage invalide : exit 2", () => {
   att(executer(["--inconnue"], env).code === 2, "option inconnue acceptée");
   att(executer(["--racine", join(T, "absente")], env).code === 2, "racine absente acceptée");
