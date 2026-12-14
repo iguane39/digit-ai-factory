@@ -112,6 +112,40 @@ check("VERT — un numéro inventé par une FIXTURE n'est pas une accusation (ca
   if (f.statut !== "PASS") throw new Error(`le banc d'un oracle le fait se dénoncer : ${f.message}`);
 });
 
+// -- TF-3191 : une regle du pilot jouee par le controle d'une forge du parc ---------------------
+const parcAvecForge = (codeForge) => {
+  const P = join(T, `parc${++n}`);
+  const d = join(P, "digit-ai-factory");
+  mkdirSync(join(d, "oracles"), { recursive: true });
+  writeFileSync(join(d, "REGLES-PROJET.md"), regleDe(65, "un extrait anonymisé et jugé"), "utf8");
+  writeFileSync(join(d, "CLAUDE.md"), "# noyau\n", "utf8");
+  writeFileSync(join(d, "oracles", "oracle-bidon.mjs"), "// rien\n", "utf8");
+  mkdirSync(join(P, "digit-ai-forge-data", "oracles"), { recursive: true });
+  writeFileSync(join(P, "digit-ai-forge-data", "oracles", "oracle-anonymiser.mjs"), codeForge, "utf8");
+  return d;
+};
+
+check("VERT — TF-3191 : une règle nommée par le contrôle d'une forge du parc passe RJ1, et le verdict le dit", () => {
+  const f = constat(juger(parcAvecForge("// Règle jouée : R-65 du pilot\n")), "RJ1");
+  if (f.statut !== "PASS") throw new Error(`RJ1 ${f.statut} : ${f.message}`);
+  if (!/forge\(s\) du parc/.test(f.message)) throw new Error("la portée lue n'est pas dite");
+});
+
+check("ROUGE — TF-3191 : une forge présente qui ne nomme pas la règle la laisse accusée", () => {
+  const f = constat(juger(parcAvecForge("// rien\n")), "RJ1");
+  if (f.statut !== "FAIL" || !/R-65/.test(f.message)) throw new Error(`RJ1 ${f.statut}`);
+});
+
+check("ROUGE — TF-3191 : une forge ne rend pas une accusation RJ2 (pilot seul)", () => {
+  const f = constat(juger(parcAvecForge("// R-65 et R-97 inventée\n")), "RJ2");
+  if (f.statut !== "PASS") throw new Error(`le code d'une forge a fait accuser le pilot : ${f.message}`);
+});
+
+check("VERT — TF-3191 : parc absent, le verdict dit que seul le pilot est lu", () => {
+  const f = constat(juger(depot(regleDe(70, "t"), "// R-70\n")), "RJ1");
+  if (!/parc des forges absent/.test(f.message)) throw new Error(`portée non dite : ${f.message}`);
+});
+
 // -- RJ3 : un numero, deux regles ---------------------------------------------------------------
 check("ROUGE — un numéro portant DEUX titres différents est un FAIL", () => {
   const doc = "## AE. R-52 — une doctrine nomme ses consommateurs\ntexte\n\n## AE. R-52 — une sonde mesure sur le canal réel\ntexte\n";

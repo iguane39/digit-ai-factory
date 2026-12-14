@@ -524,8 +524,8 @@
   "vu_le": "2026-12-06"
  },
  "oracles/hook-restitution-frictions.test.mjs": {
-  "cas": 56,
-  "vu_le": "2026-12-06"
+  "cas": 60,
+  "vu_le": "2026-12-14"
  },
  "oracles/hook-restitution-moyen.test.mjs": {
   "cas": 54,
@@ -672,8 +672,8 @@
   "vu_le": "2026-11-22"
  },
  "oracles/oracle-regle-sans-juge.test.mjs": {
-  "cas": 17,
-  "vu_le": "2026-09-22"
+  "cas": 21,
+  "vu_le": "2026-12-14"
  },
  "oracles/oracle-remise-traduction.test.mjs": {
   "cas": 24,

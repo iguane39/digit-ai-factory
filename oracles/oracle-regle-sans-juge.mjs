@@ -146,7 +146,34 @@ export function fichiersExecutables(depot) {
   return trouves;
 }
 
-export function juger(depot) {
+// ---- TF-3191 (14/12/2026) — UNE RÈGLE DU PILOT PEUT ÊTRE JOUÉE PAR LE CONTRÔLE D'UNE FORGE ----------
+// Le fait : RJ1 rendait FAIL sur R-65, dont le texte nomme ses contrôles exécutables (`oracles\oracle-anonymiser.mjs`
+// de forge-data, CTL-D09-09 de forge-audit) ; l'oracle ne lisait que les exécutables du pilot. La règle : quand le
+// parc est présent (un dossier `digit-ai-forge-*` à côté du pilot), RJ1 lit aussi `oracles/`, `scripts/` et `tools/`
+// de chaque forge. Ces citations ne comptent que pour RJ1 : RJ2 (accusation au nom d'un numéro introuvable) reste
+// jugé sur le seul pilot. Parc absent (clone isolé, CI) : RJ1 ne lit que le pilot, et le verdict le dit.
+export const REPERTOIRES_EXECUTABLES_FORGE = ["oracles", "scripts", "tools"];
+export function forgesDuParc(depot, parc = dirname(resolve(depot))) {
+  let entrees;
+  try { entrees = readdirSync(parc, { withFileTypes: true }); } catch { return []; }
+  return entrees.filter((e) => e.isDirectory() && /^digit-ai-forge-/.test(e.name)).map((e) => join(parc, e.name));
+}
+export function executablesDesForges(forges) {
+  const trouves = [];
+  const marcher = (d) => {
+    let entrees;
+    try { entrees = readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of entrees) {
+      const p = join(d, e.name);
+      if (e.isDirectory()) { if (!/^(node_modules|\.git|output|input|old|fixtures)$/.test(e.name)) marcher(p); }
+      else if (/\.(mjs|cjs|js)$/.test(e.name)) trouves.push(p);
+    }
+  };
+  for (const f of forges) for (const r of REPERTOIRES_EXECUTABLES_FORGE) marcher(join(f, r));
+  return trouves;
+}
+
+export function juger(depot, opts = {}) {
   const F = [];
   const ok = (regle, message) => F.push({ regle, statut: "PASS", message });
   const ko = (regle, ou, message) => F.push({ regle, statut: "FAIL", ou, message });
@@ -182,6 +209,21 @@ export function juger(depot) {
       if (!accusations.get(cle).includes(f)) accusations.get(cle).push(f);
     }
   }
+  // TF-3191 : les exécutables des forges du parc nomment aussi (RJ1 seulement, jamais RJ2).
+  const forges = opts.forges ?? forgesDuParc(depot, opts.parc);
+  const sourcesForges = executablesDesForges(forges);
+  for (const f of sourcesForges) {
+    let t = "";
+    try { t = readFileSync(f, "utf8"); } catch { continue; }
+    for (const m of t.matchAll(/\bR-(\d{1,3})(?![0-9])/g)) {
+      const cle = `R-${Number(m[1])}`;
+      if (!citees.has(cle)) citees.set(cle, []);
+      if (!citees.get(cle).includes(f)) citees.get(cle).push(f);
+    }
+  }
+  const porteeForges = forges.length
+    ? ` (dont ${sourcesForges.length} exécutable(s) de ${forges.length} forge(s) du parc, lus pour RJ1 seulement)`
+    : " (parc des forges absent : seuls les exécutables du pilot sont lus)";
 
   // ---- RJ1 : declaree, jouee par rien ---------------------------------------------------------
   const nonCitees = [...parCle.keys()].filter((c) => !citees.has(c));
@@ -197,9 +239,10 @@ export function juger(depot) {
       + muettes.map((m) => `${m.cle} (${m.d.doc}:${m.d.ligne})`).join(", ")
       + `. Une règle que rien ne joue tient à la discipline de celui qui l'applique, c'est-à-dire à rien `
       + `d'opposable. Deux issues, et une seule est un remède : écrire le contrôle qui la joue, ou écrire `
-      + `dans son texte qu'elle n'est pas mécanisable — cet oracle lit cette mention et l'exempte en la nommant`);
+      + `dans son texte qu'elle n'est pas mécanisable — cet oracle lit cette mention et l'exempte en la nommant`
+      + porteeForges);
   } else {
-    ok("RJ1", `${parCle.size - exemptees.length} règle(s) déclarée(s) sont nommées par au moins un exécutable`
+    ok("RJ1", `${parCle.size - exemptees.length} règle(s) déclarée(s) sont nommées par au moins un exécutable` + porteeForges
       + (exemptees.length ? ` ; ${exemptees.length} exemptée(s) parce que leur propre texte les dit non mécanisables : ${exemptees.map((e) => e.cle).join(", ")}` : ""));
   }
 
@@ -235,6 +278,7 @@ export function juger(depot) {
 export const NON_JUGE = [
   "la JUSTESSE du contrôle qui nomme une règle : RJ1 mesure une CITATION, pas une exécution. Un oracle qui écrit « R-38 » dans un commentaire et ne joue rien passe RJ1. La borne est basse et assumée — elle est choisie parce que son contraire est certain : une règle que personne ne nomme n'est jouée par personne",
   "les règles écrites dans les GABARITS et les références (`gabarits\\`, `references\\`) : le corpus jugé s'arrête aux deux textes que le noyau désigne comme opposables. Une règle de gabarit non jouée est le même défaut et cet oracle ne la voit pas — la borne est déclarée, pas comblée",
+  "un parc ABSENT (clone isolé du pilot, CI) : RJ1 n'y lit que les exécutables du pilot, et une règle jouée par le seul contrôle d'une forge y reste accusée ; le verdict dit la portée lue (TF-3191)",
   "les règles des FORGES et des produits : un dépôt frère a ses propres textes et son propre outillage, et R-43 dit que ses règles priment chez lui. Les juger d'ici inventerait une hiérarchie que la doctrine ne pose pas",
   "la CONDITION d'une règle : l'oracle ne lit pas si une règle pose une condition vérifiable, il constate qu'on la nomme ou non. Deviner qu'une règle « n'a rien à jouer » reviendrait à écrire son exemption à sa place — c'est pourquoi l'exemption doit être ÉCRITE dans le texte de la règle",
   "les règles citées dans un COMMENTAIRE de code par simple renvoi historique (« patron R-42 ») : elles comptent comme citation, faute d'un moyen fiable de distinguer un renvoi d'un contrôle sans lire l'intention de l'auteur",
