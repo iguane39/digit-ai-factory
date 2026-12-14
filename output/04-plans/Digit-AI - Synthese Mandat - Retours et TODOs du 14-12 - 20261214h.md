@@ -40,7 +40,7 @@ Les lots sont arrivés du 09 au 14/12, surtout du produit de communication de Di
 - **Confiés aux produits**, par leur boîte de travaux : TF-3189 au produit de prospection (vérifier les adresses et suivre les réponses), TF-3205 au produit de communication (ajouter la réserve à sa cellule de marque, faute de quoi le deck de formation Azure reste refusé).
 - **Tenus par une autre session du poste, partagés par message** : TF-3200 (la porte de commit réaligne désormais la copie de travail), TF-3192 (305 contrôles de Claude SEO versés au référentiel) et TF-3193 (crawler SEO, vague 1 publiée, vagues 2 et 3 en cours chez elle).
 - **TF-3201 inscrit** : la revue du référentiel de la fiche ChatGPT est due le 21/12 ; sans elle, la recette de la forge SEO échoue dès le 22/12. Attente déclarée jusqu'au 18/12.
-- **Publication** : pilot jusqu'à `6473e20e`, `digit-ai-forge-agents` `ea8611e`, `digit-ai-forge-audit` `96f78ab`, `digit-ai-forge-design` `66e7ecd`, `digit-ai-forge-data` `70c6c50`, `digit-ai-forge-seo-geo` `488113e` ; `git rev-list @{u}..HEAD` à 0 dans les 6 ; skills propagés par `bootstrap.mjs --pull`.
+- **Publication** : pilot jusqu'à `c175e25b` (cette synthèse comprise), `digit-ai-forge-agents` `ea8611e`, `digit-ai-forge-audit` `96f78ab`, `digit-ai-forge-design` `66e7ecd`, `digit-ai-forge-data` `70c6c50`, `digit-ai-forge-seo-geo` `488113e` ; `git rev-list @{u}..HEAD` à 0 dans les 6 ; skills propagés par `bootstrap.mjs --pull`.
 
 Relecture d'intention : sert (RI-20261214-07, 1 écart mineur de nature choix humain : le choix des sujets revient au tri de la file).
 
