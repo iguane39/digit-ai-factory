@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 804 livrable(s) courant(s), 9 archivé(s), 7 famille(s).
+**État** : 805 livrable(s) courant(s), 10 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -256,6 +256,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - ArtCraft pour la Factory - 20261102s.md | 20261102s | 14.1 Ko | `03-etudes/Digit-AI - Étude - ArtCraft pour la Factory - 20261102s.md` |
 | Digit-AI - Étude - Audit de securite par agents de Cloudflare - 20261102f.md | 20261102f | 35.8 Ko | `03-etudes/Digit-AI - Étude - Audit de securite par agents de Cloudflare - 20261102f.md` |
 | Digit-AI - Étude - Bases de donnees de dev et qualification - 20261029a.md | 20261029a | 8.8 Ko | `03-etudes/Digit-AI - Étude - Bases de donnees de dev et qualification - 20261029a.md` |
+| Digit-AI - Étude - Claude SEO pour la Factory - 20261214c.md | 20261214c | 33.1 Ko | `03-etudes/Digit-AI - Étude - Claude SEO pour la Factory - 20261214c.md` |
 | Digit-AI - Étude - Competences Cloudflare GitHub Supabase - 20261028a.md | 20261028a | 12.6 Ko | `03-etudes/Digit-AI - Étude - Competences Cloudflare GitHub Supabase - 20261028a.md` |
 | Digit-AI - Étude - Competences OpenAI et Gemini - 20261103l.md | 20261103l | 199.3 Ko | `03-etudes/Digit-AI - Étude - Competences OpenAI et Gemini - 20261103l.md` |
 | Digit-AI - Étude - Coordination des sessions multiples d'un projet - 20261114c.md | 20261114c | 18.2 Ko | `03-etudes/Digit-AI - Étude - Coordination des sessions multiples d'un projet - 20261114c.md` |
@@ -289,7 +290,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261102e.md | 20261102e | 19.1 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261102e.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109c.md | 20261109c | 10.3 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109c.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130j.md | 20261130j | 21.3 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130j.md` |
-| Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md | 20261214a | 12.9 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md` |
+| Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214d.md | 20261214d | 14.5 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214d.md` |
 | Digit-AI - Étude - Video Make it better cent fois - 20261102b.md | 20261102b | 15.5 Ko | `03-etudes/Digit-AI - Étude - Video Make it better cent fois - 20261102b.md` |
 | Digit-AI - Fiche - Actions A-2 et A-3 detaillees - 20261105b.md | 20261105b | 4.5 Ko | `03-etudes/Digit-AI - Fiche - Actions A-2 et A-3 detaillees - 20261105b.md` |
 | Digit-AI - Fiche - Oeil critique actions pour tenir les 8 demandes - 20261029c.md | 20261029c | 5.5 Ko | `03-etudes/Digit-AI - Fiche - Oeil critique actions pour tenir les 8 demandes - 20261029c.md` |
@@ -357,6 +358,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json | — | 9.2 Ko | `03-etudes/Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109a.md *(archivé)* | 20261109a | 7.1 Ko | `03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109a.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130e.md *(archivé)* | 20261130e | 18.1 Ko | `03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130e.md` |
+| Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md *(archivé)* | 20261214a | 12.9 Ko | `03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md` |
 
 ### 04-plans
 

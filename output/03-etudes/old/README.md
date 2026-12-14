@@ -18,5 +18,6 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 |---|---|---|---|
 | `Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109a.md` | fichier | 7,1 Ko | Tri des sujets Claude et IA des favoris TikTok — 20261109a |
 | `Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130e.md` | fichier | 18,1 Ko | Tri des sujets Claude et IA des favoris TikTok — 20261130e |
+| `Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md` | fichier | 12,9 Ko | Tri des sujets Claude et IA des favoris TikTok — 20261214a |
 
-_2 fichier(s), 0 sous-dossier(s)_
+_3 fichier(s), 0 sous-dossier(s)_
