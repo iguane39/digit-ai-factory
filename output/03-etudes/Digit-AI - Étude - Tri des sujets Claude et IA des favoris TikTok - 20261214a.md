@@ -56,9 +56,9 @@ Les lignes vont du verdict le plus engageant au moins engageant. Les étoiles et
 
 **Claude SEO contre la grille de `digit-ai-forge-seo-geo`.** Question : quelles vérifications de l'extension manquent à la grille de la forge (`referentiel/grille-noeuds.md`), et lesquelles s'y versent avec attribution, sans les extensions payantes ? Le seuil tient par l'objet durable, le référentiel de la forge. La méthode est celle de Modern Web Guidance le 30/11 : relever chaque vérification, la classer en déjà vérifiée, écrite sans oracle, manquante ou hors périmètre.
 
-## Ce qui sort du filtre, et un constat en passant
+## Ce qui sort du filtre
 
-4 favoris sortent du filtre : des idées de cadeaux, de l'humour politique, une erreur de calcul en cuisine et les propriétés de plateforme de la Search Console. Le dernier ne parle pas d'IA, mais il concerne `digit-ai-forge-seo-geo`. Depuis le 29/07/2026, la Search Console suit les publications Instagram, TikTok, X et YouTube dans la recherche Google, Discover et Google News, « globally available to everyone » selon le billet de Google. Le référentiel `referentiel/gestes-google-verifies.md` de la forge ne le décrit pas : aucune occurrence de « plateforme » ni de « platform ».
+4 favoris sortent du filtre, faute de parler d'IA : des idées de cadeaux, de l'humour politique, une erreur de calcul en cuisine et les propriétés de plateforme de la Search Console, qui suivent les publications des réseaux sociaux dans la recherche Google.
 
 ## Les 2 favoris non qualifiés
 
