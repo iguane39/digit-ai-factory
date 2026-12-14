@@ -815,6 +815,19 @@ else {
     }
   }
 
+  // TF-3206 (14/12/2026) — AUCUNE FENÊTRE DE CONNEXION GIT POUR AZURE DEVOPS. La garde par script de TF-2953 ne couvrait
+  // que 3 appelants ; VS Code et les produits ouvraient encore la fenêtre du gestionnaire d'identifiants. Le réglage vit au
+  // gitconfig global : mesuré à chaque ouverture, posé sous --pull seulement, sous la même garde que les skills.
+  if (!sansSkills && !process.env.FORGE_SKILLS_INSTALLES) {
+    const chemin = join(ICI, "scripts", "poste", "git-sans-fenetre-identifiants.mjs");
+    if (existsSync(chemin)) {
+      let r = run(process.execPath, [chemin, "--verifier"], ICI);
+      if (r.status !== 0 && pull) r = run(process.execPath, [chemin, "--installer"], ICI);
+      if (r.status === 0) ligne("ok", "git sans fenêtre de connexion pour Azure DevOps (TF-3206)");
+      else ligne("avert", "git peut ouvrir la fenêtre de connexion d'Azure DevOps — node scripts/poste/git-sans-fenetre-identifiants.mjs --installer (TF-3206)");
+    }
+  }
+
   // TF-1285 (22/09/2026, décision humaine D-2 (b)) — L'ENTRÉE DU DISPOSITIF EST POSÉE AU POSTE,
   // et pas seulement dans le produit. Le 22/09 à 10:16, un projet neuf dont le premier message
   // citait le dépôt du dispositif n'a rien enclenché : le hameçon `UserPromptSubmit` de la bonne
