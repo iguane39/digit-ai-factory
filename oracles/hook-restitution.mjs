@@ -889,6 +889,47 @@ export function jugerNommageDesLivrables({ livrables = [], synthese = null, text
 export const RAPPEL_NOMMAGE = "Un livrable daté se nomme « <Projet> - <Type> <Objet> - AAAAMMJJ<indice>.<ext> » (R-4) et son <Type> figure au registre des types d'organization (R-25). "
   + "Renomme le fichier, et son lien du bloc 0, avec un type admis ; un type qui manque au registre s'y propose chez organization (D-04), il ne s'improvise pas dans un nom (TF-2768).";
 
+// ---- TF-3187 (14/12/2026, R-58) — LES PASSAGES EC-14 EN A_REJOUER D'UN LIVRABLE LIÉ SE REMONTENT AVANT L'AFFICHAGE ----
+//
+// LE FAIT. Sur un écrit à un tiers, `oracle-ecriture` sort en 0 avec EC-14-paragraphe 25, EC-14-phrase 25 et EC-14-enumeration 4 en A_REJOUER (D-78 (c) : la concision d'un écrit à un tiers est une
+// boucle de réécriture, jamais un FAIL), et le préjugement de la restitution ne les montrait pas : seul le hook PostToolUse d'écriture les disait, au tour de l'écriture, et le texte partait long.
+//
+// LA RÈGLE. Chaque fichier `.md` que le bloc 0 lie par la ligne « Livré : » (les livrables de `controlerLivre`, liés) et qui existe sur le disque est jugé par `oracle-ecriture` LUI-MÊME (spawn, aucune
+// règle recopiée) ; le nombre de passages EC-14 (paragraphe, phrase, énumération, section) rendus en A_REJOUER remonte en AVERTISSEMENT, par fichier, au hook de fin de tour comme à `--prejuger`.
+// Aucune règle bloquante (D-78 (c)) : un avertissement de `--prejuger` se corrige ou se motive (`--motif EC-14=<raison>`), comme tout autre.
+// NON JUGÉ, dit : un livrable non lié, absent du disque ou qui n'est pas du Markdown ; un oracle introuvable ou sans sortie lisible ; au-delà de `PLAFOND_CONCISION` fichiers liés, les suivants.
+const ORACLE_ECRITURE = join(ICI, "oracle-ecriture.mjs");
+const PLAFOND_CONCISION = 10;
+export function jugerConcisionDesLivrables({ livrables = [], synthese = null, texte = "", racine = "", oracle = ORACLE_ECRITURE } = {}) {
+  const sans = { applicable: false, verdict: "SANS_OBJET", ecarts: [], juges: [] };
+  const lu = controlerLivre({ livrables, synthese, texte, racine });
+  if (!lu.applicable) return sans;
+  const liees = new Set(ciblesDeLiens(bloc0De(texte)).map(nomDeCible));
+  const cibles = lu.livrables.filter((f) => liees.has(cleDeChemin(nomDe(f))) && /\.md$/i.test(f))
+    .map((f) => ({ f, complet: cheminCompletDuLivrable(f, racine) })).filter((x) => existsSync(x.complet));
+  if (!cibles.length) return { ...sans, motif: "aucun livrable Markdown lié par la ligne « Livré : » et présent sur le disque" };
+  if (!existsSync(oracle)) return { ...sans, motif: `non jugé : ${oracle} absent de ce poste` };
+  const ecarts = [], juges = [], nonJuges = [];
+  for (const { f, complet } of cibles.slice(0, PLAFOND_CONCISION)) {
+    let rel = cibleDuLivrable(f, racine); try { rel = decodeURIComponent(rel); } catch { /* cible mal encodée : lue telle quelle */ }
+    const r = spawnSync(process.execPath, [oracle, complet, "--chemin-relatif", rel], { encoding: "utf8", timeout: 30_000, env: process.env });
+    let o = null; try { o = JSON.parse((r.stdout || "").slice((r.stdout || "").indexOf("{"))); } catch { /* sortie illisible : dite plus bas */ }
+    if (!o || !Array.isArray(o.findings)) { nonJuges.push(`${nomDe(f)} (sortie ${r.status})`); continue; }
+    juges.push(nomDe(f));
+    const parRegle = new Map();
+    for (const x of o.findings) if (/^EC-14/.test(String(x.regle)) && x.statut === "A_REJOUER") parRegle.set(x.regle, (parRegle.get(x.regle) || 0) + (Array.isArray(x.passages) ? x.passages.length : 1));
+    const total = [...parRegle.values()].reduce((a, b) => a + b, 0);
+    if (total) ecarts.push(`le livrable lié « ${nomDe(f)} » a ${total} passage${total > 1 ? "s" : ""} EC-14 en A_REJOUER d'oracle-ecriture (${[...parRegle].map(([k, v]) => `${k} ${v}`).join(", ")})`);
+  }
+  const notes = [...(nonJuges.length ? [`non jugé : oracle-ecriture n'a pas rendu de verdict lisible sur ${nonJuges.join(", ")}`] : []),
+    ...(cibles.length > PLAFOND_CONCISION ? [`${cibles.length - PLAFOND_CONCISION} livrable(s) lié(s) au-delà de ${PLAFOND_CONCISION} non jugé(s)`] : [])];
+  return { applicable: Boolean(juges.length), verdict: !juges.length ? "SANS_OBJET" : ecarts.length ? "FAIL" : "PASS", ecarts, juges, ...(notes.length ? { motif: notes.join(" ; ") } : {}) };
+}
+export const RAPPEL_CONCISION = "Un écrit à un tiers est court : un paragraphe de 3 phrases et 60 mots au plus, une phrase de 25 mots au plus, une énumération de 3 éléments au plus en prose. Réécris les passages "
+  + "(`node oracles\\oracle-ecriture.mjs <fichier>` les liste avec leur ligne), puis rejoue-le avec `--passe 2` (3 passes au plus ; au-delà, remets le texte avec les écarts nommés). Avertissement : rien ne bloque (D-78 (c), TF-3187).";
+/** Les constats de concision, au format des avertissements de l'oracle de synthèse (`regle`, `statut`, `message`). */
+export const avertsDeConcision = (concision) => (concision?.ecarts || []).map((e) => ({ regle: "EC-14", statut: "AVERT", message: `${e}. ${RAPPEL_CONCISION}` }));
+
 // L'état du dépôt ouvert depuis le message humain : un commit plus récent, ou un fichier modifié
 // après lui. `depuis` est l'horodatage ISO du message humain lu au transcript.
 export function effetsGit(cwd, depuis) {
@@ -2644,6 +2685,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes(
   // D-131 (a), TF-2056 — les chiffres des gains écrits au registre dans le tour, absents des sorties du tour : avertissement, jamais un refus.
   const gainsSans = nombresP ? gainsSansReleve(gainsP, nombresP) : [];
   const avertsOracle = [...avertsSynthese, ...avertsDeGains(gainsSans)];
+  // TF-3187 — les passages EC-14 en A_REJOUER d'oracle-ecriture de chaque document lié par la ligne « Livré : » : avertissement, jamais un refus.
+  const concisionJ = livrablesP ? jugerConcisionDesLivrables({ livrables: livrablesP, synthese: syntheseDeposee, texte: brouillon, racine: RACINE_P }) : { applicable: false, verdict: "SANS_OBJET", ecarts: [], juges: [] };
+  avertsOracle.push(...avertsDeConcision(concisionJ));
   const bloquants = fails.filter((x) => estBloquante(x.regle));
   const avertissements = [...fails.filter((x) => !estBloquante(x.regle)), ...avertsOracle];
   // TF-1849 — la RÉSERVATION : chaque D-N nouvelle de ce brouillon est-elle inscrite au registre du produit ?
@@ -2736,6 +2780,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes(
     livre: livrablesP ? (livreJ.applicable ? { verdict: livreJ.verdict, livrables: livreJ.livrables.length, manquants: livreJ.manquants.map(nomDe), sans_chemin: (livreJ.sansChemin || []).map(nomDe) }
       : `sans objet : ${livreJ.motif || "aucun livrable écrit sous output/ dans le tour (hors synthèse, README et sidecars)"}`) : "non jouée : transcript de la session introuvable (--transcript <chemin.jsonl>)",
     nommage: livrablesP ? (nommageJ.applicable ? { verdict: nommageJ.verdict, juges: nommageJ.juges } : `sans objet : ${nommageJ.motif || "aucun livrable lié par la ligne « Livré : » sous output/"}`) : "non jouée : transcript de la session introuvable (--transcript <chemin.jsonl>)",
+    // TF-3187 : la concision (EC-14) de chaque document Markdown lié par « Livré : », jugée par oracle-ecriture lui-même ; avertissante.
+    concision: livrablesP ? (concisionJ.applicable ? { verdict: concisionJ.verdict, juges: concisionJ.juges, ...(concisionJ.motif ? { non_juge: concisionJ.motif } : {}) } : `sans objet : ${concisionJ.motif || "aucun livrable Markdown lié par la ligne « Livré : »"}`) : "non jouée : transcript de la session introuvable (--transcript <chemin.jsonl>)",
     critique: critiqueP ? (critiqueJ.applicable ? { verdict: critiqueJ.verdict, servis: critiqueJ.servis.length, critiques: critiqueJ.critiques.length }
       : "sans objet : aucun fichier servi (HTML, CSS, JS) écrit dans le tour") : "non jouée : transcript de la session introuvable (--transcript <chemin.jsonl>)",
     reservation: reservation.applicable ? { verdict: reservation.verdict, bloquant: reservation.bloquant, cible: reservation.cible || "produit", nouvelles: reservation.nouvelles, absentes: reservation.absentes || [], prises: reservation.prises || [], hors_selecteur: reservation.horsSelecteur || [] } : `sans objet : ${reservation.motif}`,
@@ -2905,6 +2951,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const livre = controlerLivre({ livrables, synthese: fichierSynthese, texte: dernierTexte, racine: RACINE_HOOK });
   // TF-2768 — le nommage (R-4, R-25) de chaque livrable lié à la ligne « Livré : », jugé par l'oracle de conformité dans le tour qui l'écrit. Avertissante à son entrée.
   const nommage = jugerNommageDesLivrables({ livrables, synthese: fichierSynthese, texte: dernierTexte, racine: RACINE_HOOK });
+  // TF-3187 — les passages EC-14 en A_REJOUER d'oracle-ecriture de chaque document lié par la ligne « Livré : » : avertissement (dit sous la réponse, même conforme), jamais un refus.
+  const concision = jugerConcisionDesLivrables({ livrables, synthese: fichierSynthese, texte: dernierTexte, racine: RACINE_HOOK });
+  avertsOracle.push(...avertsDeConcision(concision));
   // TF-2078 (RT-33) — la REMONTÉE : un skill de la Factory a servi, un livrable a été écrit à la main, aucun retour n'est consigné au ledger. Avertissante, jamais bloquante.
   const remontee = controlerRemontee({ releve: remonteeTour, racine: RACINE_HOOK, depuis, estFactory: (nom) => nomsSkillsFactory(RACINE_HOOK).has(nom) });
   // TF-2141 (D-172 (b), RT-43) — les FRICTIONS : chez un produit, une correction du porteur ou un refus de hook avant outil dans le tour, « rien à
@@ -2968,6 +3017,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       // TF-1973 et TF-2016 — la mesure de la période d'avertissement de S87 : combien de livrables écrits, lesquels sans lien au bloc 0.
       // TF-2768 — la mesure de la période d'avertissement du NOMMAGE : quels livrables liés ont été jugés, et quels écarts.
       ...(nommage.applicable ? { nommage: { verdict: nommage.verdict, juges: nommage.juges, ecarts: nommage.ecarts.map((e) => e.slice(0, 200)) } } : {}),
+      // TF-3187 — la mesure de la période d'avertissement de la concision : quels livrables liés ont été jugés par oracle-ecriture, et le compte EC-14 de chacun.
+      ...(concision.applicable ? { concision: { verdict: concision.verdict, juges: concision.juges, ecarts: concision.ecarts.map((e) => e.slice(0, 200)) } } : {}),
       ...(livre.applicable ? { livre: { verdict: livre.verdict, livrables: livre.livrables.map(nomDe), sans_lien: livre.manquants.map(nomDe), sans_chemin: (livre.sansChemin || []).map(nomDe) } } : {}),
       // TF-2078 — la mesure de la période d'avertissement de REMONTÉE : quels skills de la Factory, quels livrables écrits à la main, retour consigné ou non.
       ...(remontee.applicable ? { remontee: { verdict: remontee.verdict, skills: remontee.skills.map((s) => s.nom), livrables: remontee.livrables.map(nomDe) } } : {}),

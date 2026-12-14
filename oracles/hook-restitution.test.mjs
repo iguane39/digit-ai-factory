@@ -26,7 +26,7 @@ import { numerosRepondus } from "./lib-decisions.mjs";
 import { retirer } from "./hook-ecriture.mjs";
 import { RESERVATION_BLOQUANTE_DES, RESERVATION_PILOT_BLOQUANTE_DES, analyserTranscript, comparerAffiche, controlerDetail, controlerReservation, controlerExplication, controlerGeste, controlerPossession, controlerProcedure, demandeProcedure, demandesDetail, syntheseDuTour,
   BLOQUANTES_DATEES, estBloquante, controlerCritique, critiqueDuTour, critiqueCouvre, ciblesDeCritique, fichierServi, verdictDeCritique, controlerReaffichage, decisionsOuvertesDeLaSession, controlerReservationPilot, numerosPosesAvant,
-  livrablesEcrits, controlerLivre, jugerNommageDesLivrables, cibleDuLivrable, gainsDuTour, gainsSansReleve, avertsDeGains, nombresDuTour, releveRemontee, scellerLivrable, controlerLotDansLeTour } from "./hook-restitution.mjs";
+  livrablesEcrits, controlerLivre, jugerNommageDesLivrables, jugerConcisionDesLivrables, cibleDuLivrable, gainsDuTour, gainsSansReleve, avertsDeGains, nombresDuTour, releveRemontee, scellerLivrable, controlerLotDansLeTour } from "./hook-restitution.mjs";
 import { retoursDuTourSansLot } from "./lib-retours-produit.mjs";
 // TF-2891 (cas 82) : la pièce neuve se lit par l'espace de noms, pour que la recette se joue aussi contre le code d'avant (son rouge se prouve, il ne plante pas à l'import).
 import * as HR from "./hook-restitution.mjs";
@@ -2158,6 +2158,95 @@ try {
       echecs.push(`61 TF-2768 (g) : un oracle de conformité introuvable → attendu SANS_OBJET qui dit « non jugé » et n'accuse personne, obtenu ${JSON.stringify(sansOracle)}`);
     const rougeChemin = hook61("rouge-chemin", [ecr61(GUIDE)], BON).o;
     if (!rougeChemin?.systemMessage?.includes(`(${GUIDE})`)) echecs.push(`61 septendecies : la ligne « Livré : » que le hook propose au tour sans lien → attendu qu'elle porte le chemin complet « (${GUIDE}) » après le lien, obtenu ${JSON.stringify(rougeChemin).slice(0, 400)}`);
+
+    // 61 TF-3187 (14/12/2026, R-58) — LE PRÉJUGEMENT ET LE HOOK DE FIN DE TOUR MONTRENT LES PASSAGES EC-14 EN A_REJOUER D'UN LIVRABLE LIÉ. Le fait : sur un écrit à un tiers, `oracle-ecriture` sort en 0 avec
+    // EC-14-paragraphe 25, EC-14-phrase 25 et EC-14-enumeration 4 en A_REJOUER, et le préjugement de la restitution (« Livré : [..](..) ») ne les disait pas : le courriel partait long. ROUGE : un courriel à un tiers
+    // dont un paragraphe fait 90 mots, écrit dans le tour et lié par la ligne « Livré : » → l'avertissement EC-14 qui nomme le fichier et compte ses passages, par le hook (sans refus) et par --prejuger (non affichable
+    // sans motif, comme tout avertissement). VERTS : le même courriel réécrit en 3 paragraphes (le remède), un document de travail sans tiers, un livrable écrit mais NON lié, un oracle introuvable (non jugé, dit).
+    // AUCUNE règle bloquante : le verdict du hook n'est jamais « block » pour EC-14. NON JUGÉ, dit : un livrable non lié, ou absent du disque.
+    {
+      // Hors du dossier temporaire du poste (comme le cas 68) : le relevé des livrables écarte tout fichier qui s'y trouve (TEMPORAIRE) ; racine courte, jamais sous le dépôt (TF-1532) ; retirée à la fin du bloc.
+      const racine3187 = process.platform === "win32" ? "C:/tmp" : "/var/tmp"; mkdirSync(racine3187, { recursive: true });
+      const PROJ3187 = mkdtempSync(join(racine3187, "hook-3187-"));
+      try {
+      mkdirSync(join(PROJ3187, ".git"), { recursive: true }); mkdirSync(join(PROJ3187, "output", "04-plans"), { recursive: true });
+      const COURRIEL_LONG = "Bonjour Madame Durand,\n\n"
+        + "Nous vous écrivons au sujet de la livraison des maquettes, qui devait nous parvenir le 12 octobre et que nous n'avons toujours pas reçue. "
+        + "Cette livraison conditionne le démarrage du développement prévu la semaine prochaine, et sans elle nous ne pouvons pas engager les équipes. "
+        + "Nous avons relancé votre service par téléphone le 15 et le 19 octobre, sans obtenir de réponse écrite de sa part. "
+        + "Nous vous demandons donc de nous confirmer une date ferme avant vendredi, faute de quoi nous reporterons le démarrage à la fin du mois.\n\nCordialement,\nPaul Martin\n";
+      const COURRIEL_COURT = "Bonjour Madame Durand,\n\n"
+        + "Les maquettes devaient nous parvenir le 12 octobre. Nous ne les avons toujours pas reçues.\n\n"
+        + "Sans elles, nous ne pouvons pas engager les équipes ni démarrer le développement prévu la semaine prochaine. "
+        + "Nous avons relancé votre service par téléphone le 15 et le 19 octobre, sans réponse écrite.\n\n"
+        + "Pouvez-vous nous confirmer une date ferme avant vendredi ? À défaut, nous reporterons le démarrage à la fin du mois.\n\nCordialement,\nPaul Martin\n";
+      // Sous output/, tout écrit est jugé par défaut (TF-2189) : un document de travail se déclare par son en-tête `destinataire: humain`.
+      const NOTE_INTERNE = "---\ndestinataire: humain\n---\n\n# Note de travail\n\n" + COURRIEL_LONG.split("\n\n")[1] + "\n";
+      const fichier3187 = (nom, contenu) => { const c = join(PROJ3187, "output", "04-plans", nom); writeFileSync(c, contenu, "utf8"); return c; };
+      const LONG3187 = fichier3187("Client-A - Courriel - Relance livraison - 20261214a.md", COURRIEL_LONG);
+      const COURT3187 = fichier3187("Client-A - Courriel - Relance livraison - 20261214b.md", COURRIEL_COURT);
+      const INTERNE3187 = fichier3187("Digit-AI - Note - Relance livraison - 20261214c.md", NOTE_INTERNE);
+      const ABSENT3187 = join(PROJ3187, "output", "04-plans", "Client-A - Courriel - Absent - 20261214d.md");
+      const NOM_LONG = "Client-A - Courriel - Relance livraison - 20261214a.md";
+      const lie3187 = (f) => `Livré : [${f.split("\\").pop().replace(/\.md$/, "")}](output/04-plans/${encodeURIComponent(f.split("\\").pop()).replace(/%2F/g, "/")}) (${f})`;
+      const tour3187 = (fichiers, texteFinal) => [
+        { type: "user", cwd: PROJ3187, message: { role: "user", content: "écris le courriel de relance" } },
+        ...fichiers.flatMap((f, i) => [
+          { type: "assistant", cwd: PROJ3187, message: { role: "assistant", content: [{ type: "tool_use", id: `t3187-${i}`, name: "Write", input: { file_path: f, content: "x" } }] } },
+          { type: "user", cwd: PROJ3187, message: { role: "user", content: [{ type: "tool_result", tool_use_id: `t3187-${i}`, content: "ok" }] } },
+        ]),
+        { type: "assistant", cwd: PROJ3187, message: { role: "assistant", content: [{ type: "text", text: texteFinal }] } },
+      ].map((e) => JSON.stringify(e)).join("\n") + "\n";
+      const hook3187 = (nom, fichiers, texteFinal) => {
+        const p = join(base, `tour-3187-${nom}.jsonl`); writeFileSync(p, tour3187(fichiers, texteFinal), "utf8");
+        const r = spawnSync(process.execPath, [HOOK], { encoding: "utf8", cwd: PROJ3187, env: { ...ENV_SANS_SESSION },
+          input: JSON.stringify({ session_id: "t3187", transcript_path: p, stop_hook_active: false, cwd: PROJ3187 }) });
+        let o = null; try { o = JSON.parse(r.stdout || "null"); } catch { o = { brut: r.stdout }; }
+        return { o, p };
+      };
+      const prejuge3187 = (nom, p, brouillon) => {
+        const fb = join(base, `brouillon-3187-${nom}.md`); writeFileSync(fb, brouillon, "utf8");
+        const r = spawnSync(process.execPath, [HOOK, "--prejuger", fb, "--transcript", p], { encoding: "utf8", cwd: PROJ3187, env: { ...ENV_SANS_SESSION } });
+        let o = null; try { o = JSON.parse(r.stdout || "null"); } catch { /* illisible */ }
+        return { o, code: r.status };
+      };
+      const ec14Dit = (o) => /EC-14 — le livrable lié « Client-A - Courriel - Relance livraison - 20261214a\.md » a 1 passage EC-14 en A_REJOUER d'oracle-ecriture \(EC-14-paragraphe 1\)/.test(o?.systemMessage || "");
+      // Unitaires — la fonction, sans hook : le compte par règle, d'après oracle-ecriture lui-même (aucune règle recopiée).
+      const longU = jugerConcisionDesLivrables({ livrables: [LONG3187], texte: avecLivre61(lie3187(LONG3187)), racine: PROJ3187 });
+      if (longU.verdict !== "FAIL" || longU.ecarts.length !== 1 || !/a 1 passage EC-14 en A_REJOUER d'oracle-ecriture \(EC-14-paragraphe 1\)/.test(longU.ecarts[0]) || longU.juges.join("|") !== NOM_LONG)
+        echecs.push(`61 TF-3187 (a) : un courriel à un tiers lié, dont un paragraphe fait 90 mots → attendu FAIL (avertissant) avec 1 constat qui compte « EC-14-paragraphe 1 » d'après oracle-ecriture, obtenu ${JSON.stringify(longU).slice(0, 400)}`);
+      const courtU = jugerConcisionDesLivrables({ livrables: [COURT3187], texte: avecLivre61(lie3187(COURT3187)), racine: PROJ3187 });
+      if (courtU.verdict !== "PASS" || courtU.ecarts.length) echecs.push(`61 TF-3187 (b) : le même courriel réécrit en 3 paragraphes (le remède) → attendu PASS sans constat, obtenu ${JSON.stringify(courtU).slice(0, 300)}`);
+      const interneU = jugerConcisionDesLivrables({ livrables: [INTERNE3187], texte: avecLivre61(lie3187(INTERNE3187)), racine: PROJ3187 });
+      if (interneU.verdict === "FAIL") echecs.push(`61 TF-3187 (c) : un document de travail sans tiers, lié → attendu aucun constat (EC-14 ne s'applique pas), obtenu ${JSON.stringify(interneU).slice(0, 300)}`);
+      const nonLieU = jugerConcisionDesLivrables({ livrables: [LONG3187], texte: BON, racine: PROJ3187 });
+      if (nonLieU.verdict === "FAIL") echecs.push(`61 TF-3187 (d) : un courriel écrit mais NON lié par la ligne « Livré : » → attendu aucun constat de concision (S87 le dit, pas EC-14), obtenu ${JSON.stringify(nonLieU).slice(0, 300)}`);
+      const sansOracleU = jugerConcisionDesLivrables({ livrables: [LONG3187], texte: avecLivre61(lie3187(LONG3187)), racine: PROJ3187, oracle: join(base, "oracle-ecriture-absent.mjs") });
+      if (sansOracleU.verdict === "FAIL" || sansOracleU.ecarts.length || !/non jugé/.test(sansOracleU.motif || ""))
+        echecs.push(`61 TF-3187 (e) : oracle-ecriture introuvable → attendu un constat vide qui dit « non jugé » et n'accuse personne, obtenu ${JSON.stringify(sansOracleU)}`);
+      const absentU = jugerConcisionDesLivrables({ livrables: [ABSENT3187], texte: avecLivre61(lie3187(ABSENT3187)), racine: PROJ3187 });
+      if (absentU.verdict === "FAIL") echecs.push(`61 TF-3187 (f) : un livrable lié absent du disque → attendu aucun constat (non jugé), obtenu ${JSON.stringify(absentU).slice(0, 300)}`);
+      // De bout en bout — le hook de fin de tour : l'avertissement est dit sous la réponse, jamais un refus.
+      const texteLong = avecLivre61(lie3187(LONG3187));
+      const hLong = hook3187("long", [LONG3187], texteLong);
+      if (hLong.o?.decision === "block" || !ec14Dit(hLong.o))
+        echecs.push(`61 TF-3187 (g) : par le hook de fin de tour, le courriel long lié → attendu l'avertissement EC-14 (sans refus) qui nomme le fichier et son compte, obtenu ${JSON.stringify(hLong.o).slice(0, 500)}`);
+      const hCourt = hook3187("court", [COURT3187], avecLivre61(lie3187(COURT3187)));
+      if (hCourt.o?.decision === "block" || /EC-14/.test(hCourt.o?.systemMessage || ""))
+        echecs.push(`61 TF-3187 (h) : le même courriel réécrit (le remède joué) → attendu aucun EC-14 sous la réponse, obtenu ${JSON.stringify(hCourt.o).slice(0, 400)}`);
+      const hNonLie = hook3187("non-lie", [LONG3187], BON);
+      if (hNonLie.o?.decision === "block" || /EC-14/.test(hNonLie.o?.systemMessage || ""))
+        echecs.push(`61 TF-3187 (i) : le courriel long écrit mais non lié → attendu aucun EC-14 (seul S87 parle), obtenu ${JSON.stringify(hNonLie.o).slice(0, 400)}`);
+      // De bout en bout — --prejuger : le compte revient dans `avertissements` et dans `concision`, non affichable sans motif ; le motif l'éteint ; le remède passe.
+      const pjLong = prejuge3187("long", hLong.p, texteLong);
+      if (!(pjLong.o?.avertissements || []).some((a) => /^EC-14 — le livrable lié « Client-A - Courriel - Relance livraison - 20261214a\.md » a 1 passage EC-14 en A_REJOUER/.test(a))
+        || pjLong.o?.concision?.verdict !== "FAIL" || (pjLong.o?.bloquants || []).length || pjLong.o?.affichable !== false || !(pjLong.o?.avertissements_sans_motif || []).includes("EC-14"))
+        echecs.push(`61 TF-3187 (j) : --prejuger du brouillon qui lie le courriel long → attendu l'avertissement EC-14 non motivé (affichable: false, aucun bloquant) et concision.verdict FAIL, obtenu exit ${pjLong.code} ${JSON.stringify(pjLong.o?.concision)} ${JSON.stringify(pjLong.o?.avertissements).slice(0, 300)}`);
+      const pjCourt = prejuge3187("court", hCourt.p, avecLivre61(lie3187(COURT3187)));
+      if (pjCourt.o?.concision?.verdict !== "PASS" || (pjCourt.o?.avertissements || []).some((a) => /^EC-14/.test(a)))
+        echecs.push(`61 TF-3187 (k) : --prejuger du brouillon qui lie le courriel réécrit → attendu concision PASS et aucun EC-14, obtenu ${JSON.stringify(pjCourt.o?.concision)} ${JSON.stringify(pjCourt.o?.avertissements).slice(0, 300)}`);
+      } finally { try { rmSync(PROJ3187, { recursive: true, force: true }); } catch { /* verrou toléré */ } }
+    }
   }
 
   // 62 — TF-1943 (29/10/2026, classe « hook-juge-le-sous-dossier ») : LE HOOK JUGE LE PROJET, PAS LE SOUS-DOSSIER OÙ LA SESSION S'EST DÉPLACÉE. Depuis que les hooks se
