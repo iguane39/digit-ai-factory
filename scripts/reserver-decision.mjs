@@ -58,13 +58,21 @@
  *     n'est pas un dépôt git réserve comme avant, et la sortie le dit (`registre_commun_indisponible`) ;
  *   · une question réservée puis non posée : le numéro reste pris, un trou n'est pas une erreur.
  */
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   REGISTRE_PILOT, lireRegistrePilot, reserverAuPilot, reformulerAuPilot, reserverChezProduit, estAuPilot, numerosDuLedger, doublonsDuRegistre,
   lireRegistreCommun, prochainChezProduit, numerosDeLOrigine, decisionsVoisinesTranchees, controlerReversible, appliquerAuPilot, APPLICATION_PAR_DELAI, retirerAuPilot,
 } from "../oracles/lib-decisions.mjs";
 import { produitDe } from "../oracles/hook-restitution.mjs";
+
+// TF-3208 : les règles de phrase d'oracle-ecriture, avec sa donnée par défaut. Chargées à la demande : `--prochain` et `--verifier` n'en ont pas besoin.
+async function jugerLibelle(texte) {
+  const { juger } = await import("../oracles/oracle-ecriture.mjs");
+  const donnee = JSON.parse(readFileSync(new URL("../references/tics-redactionnels.json", import.meta.url), "utf8"));
+  const j = juger(texte, { donnee });
+  return { refus: (j.findings || []).filter((f) => f.statut === "FAIL").map((f) => `${f.regle} : ${f.message}`) };
+}
 
 const args = process.argv.slice(2);
 const valeur = (nom) => { const i = args.indexOf(nom); return i >= 0 && i + 1 < args.length ? args[i + 1] : null; };
@@ -142,6 +150,13 @@ try {
     reversible = c.reversible;
   }
   const question = valeur("--question");
+  // TF-3208 (14/12/2026, retour de Produit-12) : le libellé réservé s'affiche TEL QUEL, et oracle-ecriture juge la synthèse qui l'affiche.
+  // Une question qui échoue à une règle de phrase (EC-9 : « douze jours ») brûlait un numéro chez un produit, où --reformuler ne vaut pas.
+  // Elle est donc jugée AVANT l'inscription, par les mêmes règles et la même donnée que l'oracle ; un échec refuse sans rien écrire.
+  if (question) {
+    const { refus } = await jugerLibelle(question);
+    if (refus.length) sortie({ outil: "reserver-decision", verdict: "FAIL", message: `question refusée, rien n'est inscrit : le libellé réservé s'affiche tel quel et oracle-ecriture le refuserait — ${refus.join(" ; ")} — réécrire la question et relancer` }, 1);
+  }
   if (valeur("--reformuler")) {
     if (produit) sortie({ outil: "reserver-decision", verdict: "ERREUR", message: "--reformuler ne vaut qu'au pilot : chez un produit le contrôle compare le sens au seul registre commun du poste (TF-1911), et un numéro qu'il juge pris pour une autre question se remplace par un numéro réservé (--question)" }, 2);
     if (!question) sortie({ outil: "reserver-decision", verdict: "ERREUR", message: "--reformuler D-N exige --question \"<la question réécrite ?>\"" }, 2);

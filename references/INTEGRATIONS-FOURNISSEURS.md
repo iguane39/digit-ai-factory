@@ -234,11 +234,11 @@ précédente : la question se pose à chaque demande.
   la réponse en préfixant la commande de `FORGE_CONNEXION_PORTEE=poste` (PowerShell :
   `$env:FORGE_CONNEXION_PORTEE = "poste"; az login`). Elle n'écrit ce marqueur qu'après la réponse (b).
 
-| CLI | Variable(s) de configuration | Ce qu'elle désigne | État de la vérification |
+| CLI | Variable(s) de configuration | Objet désigné | État de la vérification |
 |---|---|---|---|
 | `az` (Azure CLI) | `AZURE_CONFIG_DIR` | un répertoire (défaut `%USERPROFILE%\.azure` sous Windows) | **Relu et rejoué le 03/12/2026** (Azure CLI 2.87.0). Documentation de Microsoft, page « Azure CLI configuration » : « `$AZURE_CONFIG_DIR/config` », défaut `%USERPROFILE%\.azure`. Rejoué : `AZURE_CONFIG_DIR=<dossier vide> az account show` rend exit 1 (« Please run 'az login' ») et crée son profil dans ce dossier, alors que `az account show` sans variable rend exit 0 |
 | `gcloud` | `CLOUDSDK_CONFIG` | un répertoire, qui doit être inscriptible | **Relu le 03/12/2026**, page « gcloud CLI configurations » de Google : « The config directory can be changed by setting the environment variable `CLOUDSDK_CONFIG` ». Rejoué le 18/10/2026 (SDK 580.0.0, ligne « Une configuration `gcloud` par produit » plus bas) ; `gcloud` est absent du poste le 03/12/2026 : non rejoué ce jour |
-| `aws` | `AWS_CONFIG_FILE` et `AWS_SHARED_CREDENTIALS_FILE`, ensemble | deux FICHIERS, pas des répertoires (défauts `~/.aws/config` et `~/.aws/credentials`) | **Relu le 03/12/2026**, page « Environment variables to configure the AWS CLI » : les deux variables y sont définies avec ces défauts. `aws` est absent du poste : non rejoué. **Non vérifié** : le cache d'`aws sso login`, que la documentation nomme `~/.aws/sso/cache` sans dire qu'il suit `AWS_CONFIG_FILE` ; la connexion SSO peut donc rester commune au poste. Une seule des deux variables laisse l'autre fichier au poste |
+| `aws` | `AWS_CONFIG_FILE` et `AWS_SHARED_CREDENTIALS_FILE`, ensemble | 2 FICHIERS, pas des répertoires (défauts `~/.aws/config` et `~/.aws/credentials`) | **Relu le 03/12/2026**, page « Environment variables to configure the AWS CLI » : les deux variables y sont définies avec ces défauts. `aws` est absent du poste : non rejoué. **Non vérifié** : le cache d'`aws sso login`, que la documentation nomme `~/.aws/sso/cache` sans dire qu'il suit `AWS_CONFIG_FILE` ; la connexion SSO peut donc rester commune au poste. Une seule des deux variables laisse l'autre fichier au poste |
 | `kubectl` | `KUBECONFIG`, ou le drapeau `--kubeconfig <fichier>` | un fichier, ou une liste de fichiers fusionnés (séparateur du système, `;` sous Windows) | **Relu et rejoué le 03/12/2026** (kubectl v1.34.1). `kubectl config --help` : « If `$KUBECONFIG` environment variable is set […] » ; rejoué avec un fichier d'essai : `KUBECONFIG=<fichier>` et `--kubeconfig <fichier>` rendent tous deux son `current-context`, sans eux « current-context is not set » |
 | `gh` (GitHub CLI) | `GH_CONFIG_DIR` | un répertoire (défaut : `$XDG_CONFIG_HOME/gh`, sinon `%AppData%\GitHub CLI` sous Windows) | **Relu et rejoué le 03/12/2026** (gh 2.92.0). `gh help environment` décrit la variable ; rejoué : `GH_CONFIG_DIR=<dossier vide> gh auth status` rend exit 1 (« You are not logged into any GitHub hosts »), alors que sans variable il rend exit 0. **Non vérifié** : le jeton se range par défaut dans le magasin de crédentiels du système (aide de `gh auth login`), dont la clé ne suit peut-être pas la variable ; `gh auth login --insecure-storage` l'écrit en clair dans le répertoire |
 
@@ -254,6 +254,20 @@ configurations activate`, `kubectl config set-context --current`, `gh auth logou
 `aws sso logout`, qui touchent la même configuration globale. Un nouveau CLI à session globale s'ajoute à la
 table de cette section ET à la table `CLI` du hook : la recette `oracles\hook-connexion-cli.test.mjs` échoue
 quand une variable du hook manque ici.
+
+### `az login` sous accès conditionnel : le code d'appareil peut être refusé
+
+*Constat du 14/12/2026, lot `RETOURS - 20261214a` de Produit-90, item TF-3211. Rapporté par le produit, non rejoué sur ce poste : aucun tenant à accès conditionnel n'y est connecté.*
+
+Un tenant Entra ID dont l'accès conditionnel exige un appareil conforme refuse `az login --use-device-code` : l'écran affiche « Accès impossible », et la connexion n'aboutit pas. Le code d'appareil fait ouvrir la page sur un autre appareil, que le tenant ne reconnaît pas. Le produit y a perdu 2 allers-retours avec l'utilisateur.
+
+La voie qui a abouti ouvre l'autorisation sur le poste lui-même, sans le courtier de comptes de Windows :
+
+1. Désactiver le courtier pour ce profil : `az config set core.enable_broker_on_windows=false`, avec `AZURE_CONFIG_DIR` posé si la portée choisie est le produit (section ci-dessus).
+2. Lancer `az login --debug` et chercher dans la sortie la ligne de la bibliothèque MSAL « Open a browser on this device to visit: ». Elle porte l'URL d'autorisation complète.
+3. Ouvrir cette URL dans le navigateur du même poste, où l'utilisateur est déjà reconnu par le tenant.
+
+La sortie de `--debug` contient des en-têtes et des identifiants de tenant : elle s'écrit dans un fichier du dossier temporaire, jamais dans le dépôt, et ne se colle pas dans un lot. Ce que le produit n'a pas mesuré : la durée de validité de l'URL, et le comportement des versions d'Azure CLI antérieures au courtier.
 
 ---
 

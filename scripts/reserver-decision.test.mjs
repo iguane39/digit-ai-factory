@@ -467,6 +467,32 @@ try {
       att(pa.code === 2 && /constat --objet application_par_delai/.test(pa.o?.message || ""), `10j (${sorte}) : chez un produit, --appliquer doit renvoyer à l'écriture au ledger, obtenu ${pa.code} ${JSON.stringify(pa.o).slice(0, 200)}`);
     }
   }
+  // ---- 11. TF-3208 (14/12/2026, retour de Produit-12) : la question est jugée par les règles de phrase d'oracle-ecriture AVANT d'être inscrite.
+  // Le fait : une question portant « douze jours » a été réservée chez un produit, puis la synthèse qui l'affichait tel quel a été refusée
+  // par EC-9 ; --reformuler ne vaut qu'au pilot, et le produit a brûlé un numéro. Rouge : refus sans écriture, au pilot comme chez un
+  // produit, la règle et la valeur nommées. Vert : la même question en chiffres est réservée. Aussi pour --reformuler.
+  {
+    const reg11 = nouveauRegistre("registre-11.jsonl");
+    const avant11 = readFileSync(reg11, "utf8");
+    const r1 = lancer(["--question", "Faut-il relancer le client dans douze jours ou attendre sa réponse ?", "--registre-pilot", reg11]);
+    att(r1.code === 1 && /EC-9/.test(r1.o?.message || "") && /douze jours/.test(r1.o?.message || "") && readFileSync(reg11, "utf8") === avant11,
+      `11a : une question qui écrit une valeur en lettres doit être refusée sans écriture, EC-9 et la valeur nommées, obtenu ${r1.code} ${JSON.stringify(r1.o || r1.brut).slice(0, 240)}`);
+    const r2 = lancer(["--question", "Faut-il relancer le client dans 12 jours ou attendre sa réponse ?", "--registre-pilot", reg11]);
+    att(r2.code === 0 && r2.o?.reserve === "D-34", `11b : la même question en chiffres doit être réservée (D-34), obtenu ${r2.code} ${JSON.stringify(r2.o || r2.brut).slice(0, 200)}`);
+    const avantRef = readFileSync(reg11, "utf8");
+    const r3 = lancer(["--reformuler", "D-34", "--question", "Faut-il relancer le client dans quinze jours plutôt ?", "--registre-pilot", reg11]);
+    att(r3.code === 1 && /EC-9/.test(r3.o?.message || "") && readFileSync(reg11, "utf8") === avantRef,
+      `11c : une reformulation qui écrit une valeur en lettres doit être refusée sans écriture, obtenu ${r3.code} ${JSON.stringify(r3.o || r3.brut).slice(0, 200)}`);
+    for (const sorte of sortes.slice(0, 1)) {
+      const d = produit(sorte);
+      const avantLedger = readFileSync(join(d, "forge", "ledger.jsonl"), "utf8");
+      const p1 = lancer(["--question", "Faut-il attendre trois jours avant la relance ?", "--produit", d]);
+      att(p1.code === 1 && /EC-9/.test(p1.o?.message || "") && readFileSync(join(d, "forge", "ledger.jsonl"), "utf8") === avantLedger,
+        `11d (${sorte}) : chez un produit, la question en lettres doit être refusée sans écrire au ledger, obtenu ${p1.code} ${JSON.stringify(p1.o || p1.brut).slice(0, 200)}`);
+      const p2 = lancer(["--question", "Faut-il attendre 3 jours avant la relance ?", "--produit", d]);
+      att(p2.code === 0 && p2.o?.reserve === "D-1", `11e (${sorte}) : chez un produit, la même question en chiffres doit rendre D-1, obtenu ${p2.code} ${JSON.stringify(p2.o || p2.brut).slice(0, 200)}`);
+    }
+  }
   att(empreinte(REGISTRE_PILOT) === empreintePilot, "10 : le registre du pilot a été modifié par la recette (elle ne doit jamais l'écrire)");
 } catch (e) { echecs.push(`harnais : ${String(e).slice(0, 240)}`); }
 finally { try { rmSync(base, { recursive: true, force: true }); } catch { /* toléré */ } }

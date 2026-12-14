@@ -128,6 +128,22 @@ export function nomCiteDansLeParc(nom, racine = RACINE_PARC_PAR_DEFAUT) {
 }
 
 /** Vocabulaire fermé des noms que la table n'inscrit jamais — mêmes exemptions que `pseudoProduit`. */
+// TF-3215 (14/12/2026) — PSEUDONYMISER JUSQU'AU POINT FIXE. Une clé de la table des produits peut porter le
+// pseudonyme d'un client (« Client-A_<produit> ») : la première passe remplace le client, la clé du produit n'est
+// trouvée qu'à la passe suivante. Une passe de plus ne coûte rien sur un texte propre, qui ne change pas.
+// Trois passes au plus : au-delà, les tables se renvoient l'une à l'autre, et le dernier état est rendu tel quel.
+function anonymiserStable(texte, opts) {
+  let r = anonymiser(texte, opts);
+  const remplaces = [...(r.remplaces || [])], refuses = [...(r.refuses || [])];
+  for (let i = 0; i < 2; i++) {
+    const s = anonymiser(r.texte, opts);
+    if (s.texte === r.texte) break;
+    remplaces.push(...(s.remplaces || [])); refuses.push(...(s.refuses || []));
+    r = s;
+  }
+  return { ...r, remplaces, refuses };
+}
+
 function possiblementInconnuDesTables(nom) {
   if (!nom || nom.length < 5) return false;
   if (/^Produit-\d{2,}$/.test(nom) || EST_EMETTEUR_FORGE.test(nom) || PRODUITS_DE_L_ECOSYSTEME.has(nom)) return false;
@@ -208,8 +224,8 @@ export function accueillir({ arrivee = ARRIVEE, boite = BOITE, essai = false, ra
 
     // Le NOM d'abord : c'est lui qui a fait entrer un nom réel dans un commit le 08/09. Si le
     // produit vient d'être inscrit ci-dessus, cette passe le trouve désormais dans la table.
-    const nomPropre = anonymiser(nom);
-    const contenu = anonymiser(brut, { code: /\.(m?js|py|json|ya?ml)$/i.test(nom) });
+    const nomPropre = anonymiserStable(nom);
+    const contenu = anonymiserStable(brut, { code: /\.(m?js|py|json|ya?ml)$/i.test(nom) });
     const cible = join(boite, nomPropre.texte);
     // TF-1134 (a) : ce qui sera DÉPOSÉ, nom et contenu, après pseudonymisation.
     const adresses = adressesAQualifier([nomPropre.texte, contenu.texte]);
@@ -267,7 +283,8 @@ async function selfTest() {
   writeFileSync(join(T, "_noms.json"), JSON.stringify({
     noms: ["Zorglub"], identifiants: [], sigles: [], pseudonymes: { Zorglub: "Client-A" },
   }), "utf8");
-  writeFileSync(join(T, "_prod.json"), JSON.stringify({ produits: { "CalculatriceZorglubZAP": "Produit-01" } }), "utf8");
+  // « Client-A_Truc » : une clé de produit inscrite sous une forme où le nom du client est DÉJÀ remplacé (TF-3215).
+  writeFileSync(join(T, "_prod.json"), JSON.stringify({ produits: { "CalculatriceZorglubZAP": "Produit-01", "Client-A_Truc": "Produit-02" } }), "utf8");
   process.env.FORGE_NOMS_INTERDITS = join(T, "_noms.json");
   process.env.FORGE_PRODUITS_PSEUDO = join(T, "_prod.json");
 
@@ -301,6 +318,23 @@ async function selfTest() {
       casse.push(`TF-3180 : une remise du même nom au contenu différent n'est plus refusée : ${JSON.stringify(rx)}`);
     if (readdirSync(arr).length !== 1) casse.push("TF-3180 : la remise au contenu différent a quitté l'arrivée — elle serait perdue");
     rmSync(reNom);
+  }
+
+  // 1 ter) TF-3215 — UNE PASSE NE SUFFIT PAS QUAND LA CLÉ DU PRODUIT PORTE UN PSEUDONYME DE CLIENT. Le 14/12/2026, un lot
+  // « <client>_<produit> - RETOURS - … » est sorti du sas sous « Client-A_<produit> » : la première passe remplace le client,
+  // et la clé de la table, « Client-A_<produit> », n'est trouvée qu'à la passe suivante. Le juge de forme LOT-SAS l'a vu à
+  // l'ingestion. Le nom et le contenu se pseudonymisent donc jusqu'à ce qu'une passe ne change plus rien.
+  {
+    writeFileSync(join(arr, "Zorglub_Truc - RETOURS - 20261214a.md"), "lot de Zorglub_Truc\n", "utf8");
+    const rt = accueillir({ arrivee: arr, boite: bo });
+    const ft = rt.faits.find((x) => x.de.startsWith("Zorglub_Truc"));
+    if (!ft) casse.push(`TF-3215 : le lot n'est pas accueilli : ${JSON.stringify(rt.refuses)}`);
+    else {
+      if (ft.vers !== "Produit-02 - RETOURS - 20261214a.md") casse.push("TF-3215 : le NOM sort à moitié pseudonymisé : " + ft.vers);
+      const corps = existsSync(join(bo, ft.vers)) ? readFileSync(join(bo, ft.vers), "utf8") : "";
+      if (corps.trim() !== "lot de Produit-02") casse.push("TF-3215 : le CONTENU sort à moitié pseudonymisé : " + corps.trim());
+      rmSync(join(bo, ft.vers), { force: true });
+    }
   }
 
   // 2) SECOND SENS : un lot PROPRE traverse sans être réécrit, et son nom ne bouge pas.
@@ -447,7 +481,7 @@ async function selfTest() {
 
   rmSync(T, { recursive: true, force: true });
   for (const m of casse) console.log("  [FAIL] " + m);
-  console.log(`\nSelf-test accueillir-lot (TF-0981, TF-1289, TF-1540, TF-1721, TF-2559) : ${11 - casse.length}/11 cas, ${casse.length} FAIL`
+  console.log(`\nSelf-test accueillir-lot (TF-0981, TF-1289, TF-1540, TF-1721, TF-2559, TF-3215) : ${12 - casse.length}/12 cas, ${casse.length} FAIL`
     + (casse.length ? "" : " — cas rouges : un lot du même nom REFUSÉ sans écraser le déposé, un nom inconnu déjà cité dans le parc REFUSÉ et gardé au sas, un nom cité par un dépôt voisin REFUSÉ même quand le produit a son propre dépôt, une option inconnue REFUSÉE sans lancer l'accueil réel"));
   return casse.length ? 1 : 0;
 }
