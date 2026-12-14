@@ -276,5 +276,46 @@ check("résolution de sh (TF-2066) — la variable passe avant les candidats, un
   }
 }
 
+// A-1 du 14/12/2026 — H5 : le post-commit qui réaligne l'index et la copie après un commit pseudonymisé.
+{
+  const POST = "#!/bin/sh\nnode \"$R/todo/post-commit-realigner.mjs\" || true\n";
+  const depotH5 = () => {
+    const D = depot();
+    writeFileSync(join(D, "todo", "post-commit-realigner.mjs"), "// garde jouet\n", "utf8");
+    writeFileSync(join(D, "scripts", "hooks-git", "post-commit"), POST, "utf8");
+    spawnSync("git", ["-C", D, "add", "."], { encoding: "utf8" });
+    return D;
+  };
+  const HOOK_POST = (D) => join(D, ".git", "hooks", "post-commit");
+  check("rouge (A-1) — le dépôt suit le réaligneur et aucun post-commit n'est installé : H5 le dit", () => {
+    const D = depotH5();
+    const r = lancer(D);
+    if (r.code !== 1 || !/H5 — AUCUN hook post-commit installé/.test(r.sortie)) throw new Error(`exit ${r.code} : ${r.sortie}`);
+    rmSync(D, { recursive: true, force: true });
+  });
+  check("vert (A-1) — `--installer` pose le post-commit versionné, puis H5 passe", () => {
+    const D = depotH5();
+    const r = lancer(D, "--installer");
+    if (!existsSync(HOOK_POST(D)) || readFileSync(HOOK_POST(D), "utf8") !== POST) throw new Error("post-commit non posé");
+    if (!/\[PASS\] H5/.test(r.sortie)) throw new Error(r.sortie);
+    rmSync(D, { recursive: true, force: true });
+  });
+  check("borne (A-1) — un post-commit étranger n'est jamais écrasé, H5 reste rouge", () => {
+    const D = depotH5();
+    mkdirSync(dirname(HOOK_POST(D)), { recursive: true });
+    writeFileSync(HOOK_POST(D), "#!/bin/sh\necho étranger\n", "utf8");
+    const r = lancer(D, "--installer");
+    if (readFileSync(HOOK_POST(D), "utf8") !== "#!/bin/sh\necho étranger\n") throw new Error("hook étranger écrasé");
+    if (!/\[FAIL\] H5/.test(r.sortie)) throw new Error(r.sortie);
+    rmSync(D, { recursive: true, force: true });
+  });
+  check("vert (A-1) — un dépôt qui ne suit pas le réaligneur n'a aucune ligne H5", () => {
+    const D = depot();
+    const r = lancer(D, "--installer");
+    if (/H5/.test(r.sortie)) throw new Error(r.sortie);
+    rmSync(D, { recursive: true, force: true });
+  });
+}
+
 console.log(`\nverifier-hooks-git (TF-1041) : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

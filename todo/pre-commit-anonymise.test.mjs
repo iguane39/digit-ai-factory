@@ -179,6 +179,9 @@ check("ROUGE → VERT (TF-2457) — des lignes NON INDEXÉES de la copie de trav
   att(!i.includes("autre session"), `une ligne non indexée est entrée dans l'index : ${JSON.stringify(i)}`);
   att(i === "ligne 1 de Client-A\nligne 2\n", `l'index n'est pas le contenu indexé pseudonymisé : ${JSON.stringify(i)}`);
   att(surDisque(f) === travail, `la copie de travail a été réécrite : ${JSON.stringify(surDisque(f))}`);
+  // A-1 du 14/12/2026 : la passe note l'objet d'avant et l'objet commité, que `todo/post-commit-realigner.mjs` lit après le commit.
+  const ra = (r.realignements || []).find((x) => x.fichier === f);
+  att(ra && ra.apres === String(git("rev-parse", ":" + f)).trim() && ra.avant && ra.avant !== ra.apres, `réalignement non noté : ${JSON.stringify(r.realignements)}`);
 });
 
 check("ROUGE → VERT (TF-2457, le cas du 12/11) — commit sur un INDEX TEMPORAIRE : ses lignes sont pseudonymisées, celles d'une autre session ne le rejoignent pas", () => {

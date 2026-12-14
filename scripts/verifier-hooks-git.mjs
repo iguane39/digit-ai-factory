@@ -180,6 +180,34 @@ if (suitVerdicts) {
   } else ok("H4", "le hook pre-push installé appelle " + GARDE_VERDICTS);
 }
 
+// A-1 du 14/12/2026 — H5 : quand le dépôt suit `todo/post-commit-realigner.mjs`, le `post-commit` installé l'appelle.
+// Sans lui, un commit pseudonymisé laisse l'index et la copie de travail aux noms réels (2 cas le 14/12/2026).
+// `--installer` pose la copie versionnée quand le hook manque, ou remplace une version antérieure de cette copie ;
+// un hook étranger n'est jamais écrasé.
+const GARDE_REALIGNER = "todo/post-commit-realigner.mjs";
+const SOURCE_POST = join(DEPOT, "scripts", "hooks-git", "post-commit");
+if (git("ls-files", "--", GARDE_REALIGNER).stdout.trim() === GARDE_REALIGNER) {
+  const postCommit = (() => {
+    const p = git("rev-parse", "--git-path", "hooks/post-commit").stdout.trim();
+    return isAbsolute(p) ? p : join(DEPOT, p);
+  })();
+  if (INSTALLER && existsSync(SOURCE_POST)) {
+    const installe = existsSync(postCommit) ? sansCr(readFileSync(postCommit, "utf8")) : null;
+    const courante = sansCr(readFileSync(SOURCE_POST, "utf8"));
+    const anterieure = installe !== null && installe !== courante && git("log", "--format=%H", "--", "scripts/hooks-git/post-commit").stdout
+      .split(/\r?\n/).filter(Boolean).some((sha) => { const v = git("show", `${sha}:scripts/hooks-git/post-commit`); return v.status === 0 && sansCr(v.stdout) === installe; });
+    if (installe === null || anterieure) {
+      mkdirSync(dirname(postCommit), { recursive: true });
+      writeFileSync(postCommit, readFileSync(SOURCE_POST, "utf8"));
+      try { chmodSync(postCommit, 0o755); } catch { /* système sans bits d'exécution : git lit le fichier */ }
+      constats.push(`[${installe === null ? "INSTALLÉ" : "MIS À JOUR"}] hook post-commit posé depuis scripts/hooks-git/post-commit`);
+    }
+  }
+  if (!existsSync(postCommit)) ko("H5", "AUCUN hook post-commit installé : un commit pseudonymisé laisse l'index et la copie de travail aux noms réels. Remède : `node scripts/verifier-hooks-git.mjs --installer`");
+  else if (!readFileSync(postCommit, "utf8").includes("post-commit-realigner.mjs")) ko("H5", "hook post-commit installé qui n'appelle pas " + GARDE_REALIGNER + " — hook existant CONSERVÉ (jamais écrasé) ; fusionner à la main depuis scripts/hooks-git/post-commit");
+  else ok("H5", "le hook post-commit installé appelle " + GARDE_REALIGNER);
+}
+
 for (const c of constats) console.log(c);
 const echec = constats.some((c) => c.startsWith("[FAIL]"));
 console.log(`verdict : ${echec ? "FAIL" : "PASS"} (${gardes.length} garde(s) de pré-commit déclarée(s))`);

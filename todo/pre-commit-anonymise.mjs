@@ -87,7 +87,7 @@ export function passer({ fichiers, ecrire = true, racine = RACINE, reempreindre 
   // TF-0993 : `refuses` — les occurrences que la chaîne a LAISSÉES EN PLACE à dessein (collées à
   // un identifiant, TF-0927). Le hook annonçait « pseudonymisé » sans jamais dire ce qui avait
   // résisté ; le 09/09, un nom est ainsi resté dans un commentaire du pilot, vu par la seule relecture.
-  const corriges = [], nomsPorteurs = [], refuses = [], tautologies = [];
+  const corriges = [], nomsPorteurs = [], refuses = [], tautologies = [], realignements = [];
   // TF-1213 (14/09/2026) — les sidecars `*.tf.jsonl` RÉÉCRITS ici gardent leur contenu d'AVANT,
   // pour la même raison qu'`anonymiser-suivis.mjs` les garde déjà (fonction `reempreinter`) :
   // cette porte réécrit l'index (writeFileSync + git add) SANS jamais passer par
@@ -121,7 +121,8 @@ export function passer({ fichiers, ecrire = true, racine = RACINE, reempreindre 
 
     if (ecrire && entree) {
       // Le résultat retourne à l'INDEX par un objet neuf ; la copie de travail n'est pas touchée.
-      reindexer(racine, entree, f, texte);
+      const apres = reindexer(racine, entree, f, texte);
+      realignements.push({ fichier: f, avant: entree.sha, apres });
       if (f.endsWith(".tf.jsonl")) sidecarsReecrits.push({ fichier: f, avant: brut, apres: texte });
     }
     // TF-2894 : `formes` — les formes (entrées des tables) que la chaîne a remplacées dans CE fichier ; le hook les dit en clair, et en cherche le reste chez les fichiers suivis.
@@ -144,7 +145,7 @@ export function passer({ fichiers, ecrire = true, racine = RACINE, reempreindre 
       reempreintes = reempreindre(miroir, { contenus: sidecarsReecrits, renommages: [] }, join(racine, "todo", "TODO.jsonl"));
     } finally { rmSync(miroir, { recursive: true, force: true }); }
   }
-  return { corriges, nomsPorteurs, refuses, tautologies, reempreintes, residus, msResidus };
+  return { corriges, nomsPorteurs, refuses, tautologies, reempreintes, residus, msResidus, realignements };
 }
 
 // ---- TF-2894 (26/11/2026, agent de forge-design) : UN BANC PSEUDONYMISÉ SANS SES FIXTURES DEVIENT ROUGE ----------------------------------------------------
@@ -197,11 +198,25 @@ function contenuIndexe(racine, sha) {
   return execFileSync("git", ["cat-file", "blob", sha], { cwd: racine, maxBuffer: 64e6 });
 }
 
+/** Le fichier d'état lu par le post-commit : `<répertoire git>/anonymise-a-realigner.json`, réécrit à chaque passe (vide : retiré). */
+export function cheminEtatRealignement(racine) {
+  const p = gitDans(racine, "rev-parse", "--git-path", "anonymise-a-realigner.json").trim();
+  return /^([A-Za-z]:)?[\\/]/.test(p) ? p : join(racine, p);
+}
+export function ecrireEtatRealignement(racine, realignements) {
+  try {
+    const p = cheminEtatRealignement(racine);
+    if (realignements.length) writeFileSync(p, JSON.stringify({ ts: new Date().toISOString(), realignements }, null, 1) + "\n", "utf8");
+    else if (existsSync(p)) rmSync(p);
+  } catch { /* l'état ne doit jamais bloquer un commit */ }
+}
+
 /** Pose `texte` à l'index sous le même mode : un objet neuf, une entrée mise à jour, rien d'autre. */
 function reindexer(racine, entree, f, texte) {
   const sha = execFileSync("git", ["hash-object", "-w", "--stdin"],
     { cwd: racine, input: Buffer.from(texte, "utf8"), encoding: "utf8", maxBuffer: 64e6 }).trim();
   gitDans(racine, "--literal-pathspecs", "update-index", "--cacheinfo", entree.mode, sha, f);
+  return sha;
 }
 
 /**
@@ -242,6 +257,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase().replaceAll("
     process.exit(1);
   }
 
+  // A-1 du 14/12/2026 : ce que la passe a réécrit à l'index se note pour `todo/post-commit-realigner.mjs`, qui, le commit fait,
+  // réaligne l'index et la copie de travail sur la version commitée (voir l'en-tête de ce script-là).
+  if (!process.argv.includes("--essai")) ecrireEtatRealignement(RACINE, r.realignements);
   for (const c of r.corriges) {
     console.error(`  [pseudonymisé et ré-indexé, copie de travail intacte] ${c.fichier} — ${c.termes} terme(s)`);
     // TF-2894 : la forme remplacée se DIT (à l'écran seulement : le journal, lui, ne garde jamais un nom réel, il ne compte que les termes).

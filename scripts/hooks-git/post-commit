@@ -1,0 +1,11 @@
+#!/bin/sh
+# post-commit — l'index et la copie de travail rejoignent la version pseudonymisée commitée (A-1 du 14/12/2026).
+#
+# COPIE VERSIONNÉE, posée par `node scripts/verifier-hooks-git.mjs --installer` quand le hook manque ou
+# n'est qu'une version antérieure de cette copie ; un hook étranger n'est jamais écrasé.
+# La garde de pré-commit `todo/pre-commit-anonymise.mjs` pseudonymise l'index du commit ; ce hook,
+# le commit fait, réaligne l'index réel et la copie de travail restée identique au contenu d'avant.
+# Il ne refuse jamais : un commit fait ne se défait pas ici.
+RACINE="$(git rev-parse --show-toplevel)"
+node "$RACINE/todo/post-commit-realigner.mjs" --racine "$RACINE" || true
+exit 0
