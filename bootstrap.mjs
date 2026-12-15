@@ -867,6 +867,16 @@ console.log(
 );
 // TF-1657 : le verdict du parc, distinct de celui du poste. Il ne se tait que quand il n'y a rien à dire.
 if (defautsParc.length) console.log(`Parc NON sain — ${defautsParc.length} défaut(s) du parc (canal confidentiel)${pourProduit ? ", hors du périmètre de ce produit : avertis ci-dessus, à relever au lot de retours, jamais à corriger depuis le produit" : ", comptés dans le verdict du poste"}.`);
+// TF-3234 (15/12/2026) — UN DÉFAUT DU PARC SEUL NE BLOQUE L'INSTALLATION D'AUCUN PROJET, ET LE VERDICT
+// LE DIT. Mesuré le 15/12 : une session d'adoption a joué ce bootstrap sans `--pour-produit`, comme le
+// skill d'accueil le prescrivait ; le compte GitHub actif ne lisait plus le dépôt privé du canal
+// confidentiel, d'où « Poste NON prêt — 1 défaut ». Elle a déclaré l'installation du projet incomplète
+// et posé une décision au porteur, alors que l'installateur de projet (`--pour-produit`) rendait
+// « OPÉRATIONNELLE » au même instant. Consigne du porteur : l'accès à ce dépôt ne bloque jamais
+// l'installation d'un projet. Quand les SEULS défauts sont ceux du parc, le verdict le dit en clair.
+if (!pourProduit && defautsParc.length && defauts.length === defautsParc.length) {
+  console.log("Installation d'un projet NON bloquée — seul le parc est en défaut : l'installateur de projet (scripts/installer-projet.mjs) et l'ouverture d'un produit jouent --pour-produit, qui en fait un avertissement (TF-1657, TF-3234). Depuis un produit : node bootstrap.mjs --pull --pour-produit.");
+}
 // Confirmation explicite de l'installation (13/10/2026) : le dernier mot de la commande dit, sans
 // interprétation, si la Factory est utilisable sur ce poste.
 if (!defauts.length && !sousInstallateur) {

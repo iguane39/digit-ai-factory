@@ -387,7 +387,10 @@ try {
     lancer();   // premier passage : le canal est cloné sous la racine
     const rouge = lancer();
     attendre("TF-1657 rouge : canal en défaut, session du pilot → DÉFAUT, poste NON prêt", rouge, 1, /Parc NON sain/);
+    // TF-3234 : le parc seul en défaut, le verdict du pilot dit que l'installation d'un projet n'est pas bloquée.
+    if (!/Installation d'un projet NON bloquée — seul le parc est en défaut/.test(rouge.stdout)) echecs.push("TF-3234 : parc seul en défaut, sans --pour-produit, le verdict ne dit pas que l'installation d'un projet n'est pas bloquée");
     const produit = lancer("--pour-produit");
+    if (/Installation d'un projet NON bloquée/.test(produit.stdout)) echecs.push("TF-3234 : sous --pour-produit, la ligne destinée à la session du pilot est redite");
     attendre("TF-1657 vert : le même canal sous --pour-produit → avertissement PARC, poste prêt", produit, 0, /\[avert\] PARC \(hors du périmètre d'un produit\)/);
     if (!/Poste prêt/.test(produit.stdout) || !/Parc NON sain .*jamais à corriger depuis le produit/.test(produit.stdout)) echecs.push("TF-1657 : sous --pour-produit, les deux verdicts (poste prêt, parc non sain) ne sont pas dits");
     rmSync(join(racine, "_confidentiel"), { recursive: true, force: true });
