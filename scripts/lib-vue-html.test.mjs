@@ -31,7 +31,7 @@
  * Joué par `oracles\self-tests.mjs` (I2 : tout `*.test.mjs` du dépôt est joué).
  */
 import { mdVersHtml, svgBoites } from "./lib-vue-html.mjs";
-import { socleDePage, socleAbsent, lireAsset, chargerPoseur, pageDeVue } from "./lib-socle-page.mjs";
+import { socleDePage, socleAbsent, lireAsset, chargerPoseur, pageDeVue, coquilleDuSocle } from "./lib-socle-page.mjs";
 
 const echecs = [];
 
@@ -141,6 +141,48 @@ if (mdVersHtml("1. un\n2. deux\n\nSuite.") !== "<ol><li>un</li><li>deux</li></ol
 if (mdVersHtml("Avant.\n\n1. un\n2. deux") !== "<p>Avant.</p>\n<ol><li>un</li><li>deux</li></ol>")
   echecs.push("un paragraphe suivi d'une liste numérotée fusionne les deux blocs");
 
-const N = REGLES.length * 2 + 5 + 6;
+// 15/12/2026 (TF-3237) — UN <main> ÉCRIT HORS DU CORPS NE TRONQUE PLUS LA COQUILLE.
+//
+// LE FAIT : `coquilleDuSocle` cherchait <main par motif dans tout le gabarit du socle. Un <main>
+// écrit dans un commentaire CSS (`/* … <main> … */`) a fait remplacer tout ce qui sépare ce
+// commentaire du vrai </main> : une page de 18 824 octets au lieu de 28 813, sans erreur ni message.
+// LE REMÈDE : <main> se repère HORS des commentaires HTML et CSS, des styles et des scripts, et une
+// coquille qui n'en porte pas exactement une ouverture et une fermeture est REFUSÉE, en le disant.
+// Trois cas verts (le <main> hors corps tombe dans un commentaire CSS, une chaîne de script, un
+// commentaire HTML : la page rendue est celle du gabarit intact) et deux cas rouges (deux <main>
+// réels, un <main> sans fermeture : la coquille est refusée et le message dit pourquoi).
+const coque = (g) => coquilleDuSocle({ gabarit: g, titre: "Coquille", description: "recette", indice: "20261215a", corpsHtml: "<p>CORPS-DE-RECETTE</p>" });
+const reference = coque(gabarit);
+const noteCss = "/* le <main> de la page, fermé par </main>, porte le corps */";
+const apresBalise = (g, motif, ajout) => g.replace(motif, (t) => t + ajout);
+const attendu = (motif, ajout) => reference.replace(motif, (t) => t + ajout);
+const cas = [
+  ["<main> dans un commentaire CSS : la page rendue garde tout le gabarit", /<style\b[^>]*>/, noteCss],
+  ["<main> dans une chaîne de script : la page rendue garde tout le gabarit", /<script\b[^>]*>/, 'const modele = "<main class=\\"a\\"></main>";'],
+];
+for (const [libelle, motif, ajout] of cas) {
+  try {
+    const rendu = coque(apresBalise(gabarit, motif, ajout));
+    if (rendu !== attendu(motif, ajout)) echecs.push(`${libelle} : la page rendue diffère du gabarit intact (${rendu.length} octets, attendu ${attendu(motif, ajout).length}) — la coquille est tronquée`);
+  } catch (e) { echecs.push(`${libelle} : la coquille est refusée à tort — ${e.message}`); }
+}
+try {
+  if (coque(apresBalise(gabarit, /<body\b[^>]*>/, "<!-- note : le <main> suit -->")) !== reference)
+    echecs.push("<main> dans un commentaire HTML : la page rendue diffère du gabarit intact");
+} catch (e) { echecs.push(`<main> dans un commentaire HTML : la coquille est refusée à tort — ${e.message}`); }
+for (const [libelle, abime] of [
+  ["deux <main> réels", gabarit.replace("</main>", "</main>\n<main>un second corps</main>")],
+  ["un <main> sans fermeture", gabarit.replace("</main>", "")],
+]) {
+  try {
+    coque(abime);
+    echecs.push(`${libelle} : la coquille est rendue sans erreur — une page tronquée ou doublée part en silence`);
+  } catch (e) {
+    if (!/<main>/.test(e.message) || !/tronquée/.test(e.message))
+      echecs.push(`${libelle} : la coquille est refusée mais le message ne dit ni <main> ni « tronquée » — « ${e.message} »`);
+  }
+}
+
+const N = REGLES.length * 2 + 5 + 6 + 5;
 if (echecs.length) { console.error("lib-vue-html : FAIL\n  - " + echecs.join("\n  - ")); process.exit(1); }
-console.log(`lib-vue-html (TF-0907, TF-1321, TF-1436) : ${N}/${N} — sur la coquille dérivée du socle : colonne pleine largeur, SVG à 100 %, classe defile, titre daté, bascule de thème câblée, sceau de la source au pied ; chaque règle prouvée dans ses DEUX sens (page produite / page d'avant le remède) ; liens markdown rendus pour http, chemin relatif et mailto, et REFUSÉS — syntaxe laissée visible — pour javascript: et data: ; un « ## » rend <h2> (plus de saut de hiérarchie sous le <h1>) et une liste numérotée (point ou parenthèse) rend <ol><li>, sans fusionner avec le bloc voisin`);
+console.log(`lib-vue-html (TF-0907, TF-1321, TF-1436, TF-3237) : ${N}/${N} — sur la coquille dérivée du socle : colonne pleine largeur, SVG à 100 %, classe defile, titre daté, bascule de thème câblée, sceau de la source au pied ; chaque règle prouvée dans ses DEUX sens (page produite / page d'avant le remède) ; liens markdown rendus pour http, chemin relatif et mailto, et REFUSÉS — syntaxe laissée visible — pour javascript: et data: ; un « ## » rend <h2> (plus de saut de hiérarchie sous le <h1>) et une liste numérotée (point ou parenthèse) rend <ol><li>, sans fusionner avec le bloc voisin ; un <main> écrit dans un commentaire CSS, une chaîne de script ou un commentaire HTML laisse la coquille intacte, et deux <main> réels ou un <main> sans fermeture la font REFUSER en disant « tronquée »`);

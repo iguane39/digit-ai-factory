@@ -162,6 +162,38 @@ export function enChapitres(html) {
 }
 
 /**
+ * LE <main> DU GABARIT SE REPÈRE COMME LE NAVIGATEUR LE LIT (TF-3237, 15/12/2026).
+ *
+ * LE FAIT : l'emplacement du corps se cherchait par le motif `<main…>…</main>` dans tout le gabarit.
+ * Un `<main>` écrit dans un commentaire CSS a fait remplacer tout ce qui sépare ce commentaire du
+ * vrai `</main>` : une page de 18 824 octets au lieu de 28 813, rendue sans erreur ni message.
+ * Les commentaires HTML sont déjà retirés par l'appelant ; les styles et les scripts, où un
+ * `<main>` est du texte (commentaire CSS, chaîne de script), sont blanchis ici à longueur égale, de
+ * sorte que les positions trouvées valent pour le gabarit entier. Il faut alors EXACTEMENT une
+ * ouverture et une fermeture, dans l'ordre : sinon la coquille serait tronquée ou doublée, et elle
+ * est refusée en le disant. Un gabarit sans aucun `<main>` garde son message d'emplacement introuvable.
+ *
+ * Non jugé : un `<main` écrit dans la valeur d'un attribut (`data-x="<main>"`).
+ */
+function reperePrincipal(h) {
+  const inerte = h.replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, (zone) => " ".repeat(zone.length));
+  const ouvertures = [...inerte.matchAll(/<main(?=[\s>/])[^>]*>/gi)];
+  const fermetures = [...inerte.matchAll(/<\/main\s*>/gi)];
+  if (!ouvertures.length && !fermetures.length)
+    throw new Error("gabarit du socle : emplacement « corps » introuvable — le socle a changé de forme");
+  if (ouvertures.length !== 1 || fermetures.length !== 1 || fermetures[0].index < ouvertures[0].index)
+    throw new Error(`gabarit du socle : ${ouvertures.length} ouverture(s) et ${fermetures.length} fermeture(s) de <main> hors commentaires, styles et scripts — `
+      + "il en faut exactement une de chacune, dans l'ordre, sinon la coquille serait tronquée ou doublée. "
+      + "Remède : n'écrire <main> qu'une fois dans le gabarit ; une mention dans un commentaire, un style ou un script ne compte pas");
+  const [ouvrante] = ouvertures;
+  return {
+    debut: ouvrante.index,
+    attributs: ouvrante[0].replace(/^<main/i, "").replace(/>$/, ""),
+    fin: fermetures[0].index + fermetures[0][0].length,
+  };
+}
+
+/**
  * Remplit les emplacements du gabarit du socle. Les notes d'auteur du gabarit (commentaires HTML)
  * ne partent pas au lecteur (D11) ; un emplacement introuvable ou laissé vide est une ERREUR, jamais
  * un repli silencieux sur une autre coquille — une page qui ne sait pas qu'elle a raté son gabarit
@@ -201,8 +233,8 @@ export function coquilleDuSocle({
   remplir(/<h1>[^<]*<\/h1>/, `<h1>${esc(titre)}</h1>${apresTitre ? `\n        ${apresTitre}` : ""}`, "titre principal");
   // Le socle peut porter des attributs sur <main> (data-budget-mots depuis digit-ai-page-html 1.64.0,
   // règle L40) : ils se gardent, la page dérivée hérite de la déclaration du gabarit.
-  const attributsMain = (h.match(/<main\b([^>]*)>/) || ["", ""])[1];
-  remplir(/<main\b[^>]*>[\s\S]*?<\/main>/, `<main${attributsMain}>\n${corpsHtml}\n    </main>`, "corps");
+  const principal = reperePrincipal(h);
+  h = h.slice(0, principal.debut) + `<main${principal.attributs}>\n${corpsHtml}\n    </main>` + h.slice(principal.fin);
   remplir(/<footer class="doc">[\s\S]*?<\/footer>/, `<footer class="doc">\n      ${pied ?? `Digit-AI — ${esc(titre)} — ${indice}`}\n    </footer>`, "pied de page");
   h = h.replaceAll("{L}", lettre);
   const reste = h.match(/\{[A-ZÉ][^{}<>\n]{0,60}\}/);
