@@ -2,7 +2,7 @@
  "poste": "Dell-XPS-16",
  "debut": "2026-11-05T00:00:00+01:00",
  "fin": "2026-11-17T00:00:00+01:00",
- "ts": "2026-12-15T17:40:48.501Z",
+ "ts": "2026-12-15T18:53:54.100Z",
  "palier": null,
  "indicateurs": {
   "demandes": 84,
@@ -78,14 +78,14 @@
   }
  },
  "sortie": [
-  "Analyse faite le 15/12/2026, poste Dell-XPS-16, du 05/11 au 17/11 : 32 sessions, 6 lots, 1 agent de relevés, 2 de revue de code ; le profil principal a perdu à la purge de 30 jours ses sessions closes avant le 15/11 (10,8 jours).",
+  "Analyse faite le 15/12/2026, poste Dell-XPS-16, du 05/11 au 17/11 : 32 sessions, 6 lots, 1 agent de relevés, 2 de revue de code ; la purge de 30 jours a effacé les sessions du profil principal closes avant le 15/11 (10,8 jours).",
   "Indicateurs : 84 demandes, 25 reprises (0,30 par demande contre 0,36), 20 consignes répétées, 164 messages hors demande, 63 refus de hook, tous de forme, dont 52 restés affichés ; tours médiane 9,6 min, 90e centile 109,7 min.",
   "Décisions réservées 113 et 14,9 millions de jetons de relecture sur 41 jours (fenêtre des relevés, pas celle des échanges).",
-  "Revue de code : 4 gardes contournables vérifiées (git push --del, addPassword par Graph, identité dans un rappel système, secret réel jugé factice par oracle-secrets).",
-  "Automatiques faites : A5 à A8 (oeil-critique 1.6.1, forge-agents 65e1545 et fb242a4), A9 (hook-flotte ee143a74) ; A1 et A3 obtenus, A2 et A4 manquants.",
-  "Automatique en attente : A10, faux « sans appelant » des hooks lancés par les réglages (2e occurrence), relever-appelants.mjs.",
-  "Majeures posées : D-289 à D-293, recommandations scellées (gardes de sécurité, rétention des transcripts, refus S1 et S4, rappel des décisions, actions auto_ia).",
+  "Revue de code : gardes contournables fermées par 2 campagnes, pilot 45d3b522 et fbcf24ae (git push abrégé, addPassword par Graph, visibilité de dépôt, pare-feu, identité dans un rappel système, fetch), forge-agents 1471666 (secret réel jugé factice).",
+  "Automatiques faites : A5 à A8 (oeil-critique 1.6.1, 65e1545 et fb242a4), A9 (ee143a74), A10 (5aac1092) ; A1 et A3 obtenus, A2 et A4 manquants puis repris par A7 et A9.",
+  "Majeures posées : D-294 (analyser le 17/11 au 15/12 en 3 exécutions), D-290 (conservation des transcripts), D-291 (refus S1 et S4) ; D-289, D-292 et D-293 retirées, sans ressort humain ou déjà tranchées.",
   "Mission 7 : 553 agents, aucun verdict noté ; pistes TF-3241 à TF-3245 versées en candidat, 1 consignée.",
-  "Suite : du 17/11 au 15/12 en 3 exécutions au moins ; la période du 17/11 au 24/11 sera purgée la première."
+  "Relecture d'intention : dérive (RI-20261215-21), période restante et autre poste hors analyse.",
+  "Suite : la semaine du 17/11 au 24/11 d'abord, purgée à partir du 17/12 ; l'autre poste se lance sur lui."
  ]
 }
