@@ -40,7 +40,11 @@
  *
  * JAMAIS BLOQUÉ : les commandes de lecture (`az account show|list|get-access-token`, `gcloud config list`,
  * `gcloud auth list`, `aws configure list|get|list-profiles|export-credentials`, `kubectl config
- * get-contexts|current-context|view`, `gh auth status|token`) ne sont pas dans la liste jugée.
+ * get-contexts|current-context|view`, `gh auth status|token`) ne sont pas dans la liste jugée. Une LECTURE D'AIDE
+ * non plus (TF-3223, retour RT-63 de Produit-84 du 15/12/2026 : `az login --help`, lancé par un agent vérificateur pour
+ * juger une consigne, avait été refusé comme une connexion) : `--help` partout ; `-h`, sauf chez gh où `-h <hôte>` est
+ * `--hostname` ; `help` en argument chez aws (`aws sso login help`), et chez az et gh juste après la commande. Chez
+ * gcloud et kubectl, un `help` après la commande est la valeur d'un compte ou d'un contexte : il reste jugé.
  *
  * NON JUGÉ (déclaré). Une connexion lancée par un script dont le texte n'est pas dans la commande ; un alias ;
  * une commande construite par variable ; `Start-Process az -ArgumentList login` ; un fichier de commandes ; la
@@ -161,7 +165,22 @@ export function analyserSegment(texte, profondeur = 0) {
   } else if (exe === "gh") {
     if (a === "auth" && (b === "login" || b === "switch")) geste = `gh auth ${b}`;
   }
-  return geste ? [{ cli: exe, geste, drapeau }] : [];
+  if (!geste || demandeAide(exe, m.slice(i + 1), positionnels, geste)) return [];
+  return [{ cli: exe, geste, drapeau }];
+}
+
+/**
+ * TF-3223 : une lecture d'aide n'est pas une connexion. `args` : les mots qui suivent l'exécutable ; `positionnels` :
+ * ceux qui ne sont ni une option ni la valeur d'une option globale ; `geste` : la commande reconnue (« az login »).
+ */
+export function demandeAide(exe, args, positionnels, geste) {
+  if (args.includes("--help")) return true;
+  const h = args.indexOf("-h");
+  // Chez gh, `-h <hôte>` est `--hostname` (`gh auth login -h github.com`) : seul un `-h` sans valeur y est une aide (ou une erreur).
+  if (h >= 0 && (exe !== "gh" || h === args.length - 1 || args[h + 1].startsWith("-"))) return true;
+  if (exe === "aws") return positionnels.includes("help");
+  if (exe === "az" || exe === "gh") return positionnels[geste.split(" ").length - 1] === "help";
+  return false;
 }
 
 /** La valeur d'une variable posée en préfixe, dans le texte qui précède la commande (la dernière affectation l'emporte). */
@@ -292,7 +311,8 @@ export const REFERENCE_CODE_APPAREIL = "references/INTEGRATIONS-FOURNISSEURS.md,
 export function avisCodeAppareil(commande) {
   // `az` en position de commande d'un segment (après d'éventuelles affectations) : un `grep "az login --use-device-code"` n'est pas une connexion.
   const enTete = /^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*(?:\$env:[A-Za-z_]+\s*=\s*"[^"]*"\s*;\s*)*(?:&\s*)?(?:"[^"]*[\\/])?az(?:\.cmd)?"?\s[^\n]*\blogin\b[^\n]*--use-device-code\b/i;
-  if (!segmenter(String(commande || "")).some((s) => enTete.test(s.texte))) return null;
+  // TF-3223 : une lecture d'aide (`az login --use-device-code --help`) n'est pas une connexion, elle ne reçoit pas l'avis.
+  if (!segmenter(String(commande || "")).some((s) => enTete.test(s.texte) && !/(?:^|\s)(?:--help|-h)(?=\s|$)/.test(s.texte))) return null;
   return "AVIS (TF-3211) — `az login --use-device-code` est refusé par un tenant dont l'accès conditionnel exige un appareil conforme "
     + "(écran « Accès impossible »). Si c'est le cas, ne le relance pas : désactive le courtier Windows pour ce profil "
     + "(`az config set core.enable_broker_on_windows=false`), lance `az login --debug` en écrivant sa sortie hors du dépôt, et fais ouvrir "

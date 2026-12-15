@@ -248,7 +248,9 @@ application-default login`, `gcloud config set account` · `aws configure` (nu, 
 `sso-session`), `aws sso login` · `kubectl config use-context` · `gh auth login`, `gh auth switch`. Elle
 laisse passer une commande dont la portée est tranchée : chaque variable du CLI posée en chemin absolu hors du
 dépôt, dans l'environnement ou en préfixe ; ou le marqueur `FORGE_CONNEXION_PORTEE=poste`. Elle ne bloque
-jamais une lecture (`az account show`, `gcloud config list`, `gh auth status`, `kubectl config get-contexts`).
+jamais une lecture (`az account show`, `gcloud config list`, `gh auth status`, `kubectl config get-contexts`),
+ni une lecture d'aide (TF-3223, 15/12/2026) : `--help` partout, `-h` sauf chez gh (où `-h <hôte>` est
+`--hostname`), `help` en argument chez aws (`aws sso login help`), et chez az et gh juste après la commande.
 Ne sont pas jugées : `az logout`, `gcloud auth activate-service-account`, `gcloud auth revoke`, `gcloud config
 configurations activate`, `kubectl config set-context --current`, `gh auth logout`, `gh auth refresh` et
 `aws sso logout`, qui touchent la même configuration globale. Un nouveau CLI à session globale s'ajoute à la

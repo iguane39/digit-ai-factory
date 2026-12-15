@@ -240,6 +240,53 @@ for (const [outil, cmd, nom] of VERTS_LECTURE) {
   });
 }
 
+// ---------------------------------------------------------------- TF-3223 : une lecture d'aide n'est pas une connexion
+// Le fait (retour RT-63 de Produit-84, 15/12/2026) : `az login --help`, lancé par un agent vérificateur pour juger une consigne, a été refusé
+// comme une connexion. Vert : `--help` partout, `-h` (sauf `-h <hôte>` chez gh), `help` en argument (aws ; az et gh juste après la commande),
+// sous Bash, sous PowerShell, dans un shell imbriqué, sans portée tranchée. Rouge (garde) : `-h <hôte>` de gh, un contexte kubectl ou un
+// compte gcloud nommés `help`, et un `--help` qui appartient à une AUTRE commande de la chaîne laissent le refus en place.
+const VERTS_AIDE = [
+  ["Bash", "az login --help", "az login --help (la forme du 15/12/2026)"],
+  ["Bash", "az login -h", "az login -h"],
+  ["Bash", "az login --use-device-code --help", "az login --use-device-code --help"],
+  ["Bash", "az account set --help", "az account set --help"],
+  ["Bash", "gcloud auth login --help", "gcloud auth login --help"],
+  ["Bash", "gcloud auth application-default login -h", "gcloud auth application-default login -h"],
+  ["Bash", "gcloud config set account --help", "gcloud config set account --help"],
+  ["Bash", "aws sso login help", "aws sso login help"],
+  ["Bash", "aws configure sso help", "aws configure sso help"],
+  ["Bash", "aws configure set help", "aws configure set help"],
+  ["Bash", "kubectl config use-context --help", "kubectl config use-context --help"],
+  ["Bash", "kubectl config use-context -h", "kubectl config use-context -h"],
+  ["Bash", "gh auth login --help", "gh auth login --help"],
+  ["Bash", "gh auth switch --help", "gh auth switch --help"],
+  ["Bash", "gh auth login -h", "gh auth login -h sans valeur"],
+  ["Bash", "az login help", "az login help"],
+  ["PowerShell", "az login --help", "az login --help sous PowerShell"],
+  ["Bash", "bash -c \"gh auth login --help\"", "gh auth login --help dans un shell imbriqué"],
+  ["Bash", "az login --help | head -40", "az login --help suivi d'un tube"],
+];
+for (const [outil, cmd, nom] of VERTS_AIDE) {
+  check(`vert — TF-3223 lecture d'aide : ${nom} passe sans question de portée`, () => {
+    const r = jouer(outil, cmd);
+    if (r.code !== 0) throw new Error(`exit ${r.code} : ${r.err.slice(0, 200)}`);
+  });
+}
+const ROUGES_AIDE = [
+  ["Bash", "gh auth login -h github.com", "gh auth login -h <hôte> (chez gh, -h est --hostname)"],
+  ["Bash", "gh auth login -h github.com --web", "gh auth login -h <hôte> --web"],
+  ["Bash", "kubectl config use-context help", "un contexte kubectl nommé help (une valeur, pas une aide)"],
+  ["Bash", "gcloud auth login help", "gcloud auth login <compte> (help y serait le compte)"],
+  ["Bash", "echo --help && az login", "le --help d'une autre commande de la chaîne"],
+  ["Bash", "az login --tenant t && az account show --help", "le --help de la commande suivante"],
+];
+for (const [outil, cmd, nom] of ROUGES_AIDE) {
+  check(`rouge — TF-3223 garde : ${nom} reste refusé`, () => {
+    const r = jouer(outil, cmd);
+    if (r.code !== 2 || !/CONNEXION REFUSÉE \(TF-3044\)/.test(r.err)) throw new Error(`exit ${r.code} : ${r.err.slice(0, 200)}`);
+  });
+}
+
 // ---------------------------------------------------------------- Remède joué (TF-1013)
 // Les commandes que le refus propose, une fois ses espaces réservés remplacés par un chemin absolu, PASSENT.
 for (const [cmd, nom] of [["az login --tenant t", "az"], ["gcloud auth login", "gcloud"], ["aws configure", "aws"], ["kubectl config use-context x", "kubectl"], ["gh auth login", "gh"]]) {
@@ -328,6 +375,10 @@ check("le hook jugé existe", () => { if (!existsSync(HOOK)) throw new Error(`${
   });
   check("TF-3211 vert — une lecture qui cite l'option entre guillemets n'est pas une connexion", () => {
     const r = jouerSortie(`grep -n "az login --use-device-code" notes.md`);
+    if (r.code !== 0 || r.out.trim()) throw new Error(`exit ${r.code}, sortie « ${r.out.slice(0, 120)} »`);
+  });
+  check("TF-3223 vert — `az login --use-device-code --help` est une lecture d'aide : ni refus, ni avis du code d'appareil", () => {
+    const r = jouerSortie("az login --use-device-code --help");
     if (r.code !== 0 || r.out.trim()) throw new Error(`exit ${r.code}, sortie « ${r.out.slice(0, 120)} »`);
   });
 }
