@@ -55,7 +55,15 @@
  *     `gh release delete`, `gh secret delete`…), sauf `gh alias` (local) ;
  *   · réécriture ou suppression de l'histoire distante : `git push --force`, `-f`, `--force-with-lease`,
  *     `--force-if-includes`, refspec `+branche`, `--delete`, `-d`, refspec `:branche` (suppression de
- *     branche ou d'étiquette distante), `--mirror`, `--prune` ;
+ *     branche ou d'étiquette distante), `--mirror`, `--prune`, et toute ABRÉVIATION de ces options longues d'au moins
+ *     2 lettres (C-02, œil critique du 15/12/2026 : git accepte tout préfixe non ambigu, `--de` a supprimé une branche) ;
+ *   · œil critique du 15/12/2026 : créer ou modifier une règle réseau (`az sql server firewall-rule create|update`, `az postgres|mysql|mariadb …
+ *     firewall-rule create|update`, `az network nsg rule create|update`, `az storage account network-rule add` ; constat du 13/11/2026, un pare-feu de
+ *     base de qualification ouvert à l'adresse du poste sans décision) ; Microsoft Graph, en écriture : `addPassword`, `addKey`, `removePassword`,
+ *     `removeKey`, `federatedIdentityCredentials`, `passwordCredentials`, `keyCredentials` (C-03, la voie de contournement de `az ad app credential reset`) ;
+ *     GitHub (C-04) : une mutation GraphQL `delete*`, `archive|unarchiveRepository`, `transferRepository`, `removeOutsideCollaborator`, `updateRef`,
+ *     `updateRepository`, `create|update` d'une règle de branche ou d'un ruleset ; la visibilité d'un dépôt (`gh repo edit --visibility`, `gh api … -f
+ *     visibility=…`, `private=false`) ; `gh repo create --public|--internal` (sous le motif de la création hébergée, R-38) ; `PATCH …/git/refs/… force=true` ;
  *   · D-196 (b) du 10/11/2026 : les politiques (`az repos policy … create|update`, `az policy assignment|exemption create|update`,
  *     `New|Set-AzPolicyAssignment|Exemption`, REST `policy/configurations` d'Azure DevOps et `policyAssignments|policyExemptions`
  *     d'Azure) ; la connexion à une base de production par un secret du dépôt (client de base ou chaîne de connexion, alimentés
@@ -71,7 +79,9 @@
  * NON JUGÉ (déclaré). Un geste joué par un script dont le texte n'est pas dans la commande ; une commande
  * lue d'un fichier ; une commande envoyée par `ssh` ou `wsl` ; un alias ; les autres
  * nuages (aws, gcloud, kubectl), faute de fait fondateur ; `terraform state push|mv`, `gh repo archive`,
- * `gh repo deploy-key add`. Surtout : le hook ne prouve pas que l'humain a réellement approuvé le lot ;
+ * `gh repo deploy-key add` ; (œil critique du 15/12/2026) un corps GraphQL ou JSON lu d'un fichier (`gh api graphql -F query=@f.graphql`, `--input f.json`),
+ * les autres mutations GraphQL (`addCollaborator`…), `az keyvault network-rule add`, `az cosmosdb network-rule add`, `az network firewall`, `az network vnet
+ * subnet update`, l'ouverture d'un accès public par `--public-access` ou `--allow-blob-public-access`. Surtout : le hook ne prouve pas que l'humain a réellement approuvé le lot ;
  * `reponse_humaine` doit citer ses mots, et la revue du lot (qui l'a écrit, quand, avec quels mots) reste
  * possible parce que le fichier garde chaque ligne.
  *
@@ -611,6 +621,14 @@ const AZ_DROITS = [
   /^repos policy (?:[a-z0-9-]+ )*(create|update)\b/,
   /^policy (assignment|exemption) (create|update)\b/,
 ];
+// Pare-feu (constat du 13/11/2026, œil critique du 15/12/2026) : ouvrir une règle réseau à l'adresse du poste, sans décision, était libre ; seule la suppression
+// d'une règle était gardée (`delete`, déjà jugé). Créer ou modifier une règle d'un pare-feu de base, d'un groupe de sécurité réseau ou d'un compte de stockage ouvre un accès.
+const AZ_RESEAU = [
+  /^sql server firewall-rule (create|update)\b/,
+  /^(postgres|mysql|mariadb) (?:[a-z0-9-]+ )*firewall-rule (create|update)\b/,
+  /^network nsg rule (create|update)\b/,
+  /^storage account network-rule add\b/,
+];
 
 const HTTP = {
   curl: { cles: ["-X", "--request"], implicite: /^(-d|--data(-[a-z-]+)?|--json|-F|--form(-string)?|-T|--upload-file)$/, ps: false },
@@ -655,7 +673,10 @@ function toutLocal(texte) {
 const ADO_HOTE = /(dev\.azure\.com|vssps\.dev\.azure\.com|vsaex\.dev\.azure\.com|\.visualstudio\.com)/i;
 const ADO_DROITS = /(accesscontrolentries|accesscontrollists|securityroles|roleassignments|graph\/(memberships|groups|users)|memberships|userentitlements|memberentitlements|groupentitlements|policy\/configurations|--area\s+policy\b)/i;
 const GRAPH_HOTE = /graph\.(microsoft\.com|windows\.net)/i;
-const GRAPH_DROITS = /(approleassignments|approleassignedto|oauth2permissiongrants|directoryroles|rolemanagement|roleassignments|\/members|\/owners|\$ref)/i;
+// C-03 (œil critique du 15/12/2026) : `az rest --method post --url …/applications/<id>/addPassword` contournait le refus de `az ad app credential reset` (TF-2600).
+// Les actions de secret et de clé (addPassword, addKey, removePassword, removeKey), les identités fédérées et l'écriture de passwordCredentials / keyCredentials
+// ouvrent un accès au même titre, sous applications comme sous servicePrincipals : le terme suffit, quelle que soit la forme du chemin (`applications(appId='…')/addPassword`).
+const GRAPH_DROITS = /(approleassignments|approleassignedto|oauth2permissiongrants|directoryroles|rolemanagement|roleassignments|\/members|\/owners|\$ref|addpassword|addkey|removepassword|removekey|federatedidentitycredentials|passwordcredentials|keycredentials)/i;
 const ARM_HOTE = /management\.azure\.com/i;
 const ARM_DROITS = /microsoft\.authorization\/(roleassignments|roledefinitions|denyassignments|roleeligibility|roleassignmentschedule|policyassignments|policyexemptions)|microsoft\.keyvault\/vaults\/[^\s/]+\/accesspolicies\//i;
 const GITHUB_DROITS = /(\/collaborators|\/memberships|\/invitations|\/branches\/[^\s/]+\/protection|\/rulesets|\/teams\/[^\s/]+\/(repos|memberships))/i;
@@ -672,6 +693,30 @@ function pointDeDroits(texte, libelle) {
     || (/api\.github\.com/i.test(texte) && GITHUB_DROITS.test(texte));
 }
 
+/**
+ * C-04 (œil critique du 15/12/2026) : ce que GitHub accepte en écriture sans passer par `gh <groupe> delete` ni par un point d'accès de droits. Liste fermée :
+ * une mutation GraphQL qui supprime, archive, transfère ou change l'accès ; la visibilité d'un dépôt (`visibility`, `private=false`) ; la mise à jour FORCÉE
+ * d'une référence (`PATCH …/git/refs/… force=true`). `gh api` ou une requête vers api.github.com ; la méthode est déjà lue (POST, PUT, PATCH).
+ * Non jugé : un corps lu d'un fichier (`--input`, `-F query=@fichier`, `-d @fichier`), qui n'est pas dans la commande.
+ */
+const GH_MUTATION_SUPPRIME = /\b(?:delete[A-Z]\w*|archiveRepository|unarchiveRepository|transferRepository|removeOutsideCollaborator|removeEnterprise(?:Admin|Organization|Member)\w*)\b/;
+const GH_MUTATION_ACCES = /\b(?:updateRef|updateRepository|(?:create|update)(?:BranchProtectionRule|Ruleset))\b/;
+function jugerGithubEcriture(libelle, M, texte) {
+  if (!["POST", "PUT", "PATCH"].includes(M)) return null;
+  if (libelle !== "gh api" && !/api\.github\.com/i.test(texte)) return null;
+  if (/\bgraphql\b/i.test(texte) && /\bmutation\b/i.test(texte)) {
+    const sup = GH_MUTATION_SUPPRIME.exec(texte), acces = GH_MUTATION_ACCES.exec(texte);
+    if (sup || acces) return { categorie: sup ? "suppression" : "droits", raison: `\`${libelle}\` joue la mutation GraphQL \`${(sup ?? acces)[0]}\` : suppression, archivage, transfert ou changement d'accès sur GitHub` };
+  }
+  if (/["']?\bvisibility["']?\s*[=:]/i.test(texte) || /["']?\bprivate["']?\s*[=:]\s*["']?false\b/i.test(texte)) {
+    return { categorie: "droits", raison: `\`${libelle}\` en méthode ${M} change la visibilité d'un dépôt : publication ou retrait de l'accès public` };
+  }
+  if (M === "PATCH" && /\/git\/refs\//i.test(texte) && /["']?\bforce["']?\s*[=:]\s*["']?true\b/i.test(texte)) {
+    return { categorie: "histoire", raison: `\`${libelle}\` en méthode PATCH met à jour une référence avec force=true : réécrit l'histoire distante` };
+  }
+  return null;
+}
+
 function jugerHttp(libelle, cfg, args) {
   const texte = args.join(" ");
   let methode = valeurOption(args, cfg.cles, cfg.ps);
@@ -679,7 +724,7 @@ function jugerHttp(libelle, cfg, args) {
   const M = String(methode || "GET").replace(/^.*::/, "").replace(/[()'"\s]/g, "").toUpperCase();
   if (M === "DELETE" && !toutLocal(texte)) return { categorie: "suppression", raison: `\`${libelle}\` en méthode DELETE : suppression sur un service distant` };
   if (["POST", "PUT", "PATCH"].includes(M) && pointDeDroits(texte, libelle)) return { categorie: "droits", raison: `\`${libelle}\` en méthode ${M} sur un point d'accès de droits : attribution ou modification de droits` };
-  return null;
+  return jugerGithubEcriture(libelle, M, texte);
 }
 
 function jugerAz(args) {
@@ -694,6 +739,7 @@ function jugerAz(args) {
   // (gardé) ; elle n'est plus prise pour une attribution de droits. `update`, `delete` et la politique générique `create --config` restent refusées.
   if (pos.length === 4 && pos[0] === "repos" && pos[1] === "policy" && POLITIQUES_TYPEES.has(pos[2]) && pos[3] === "create") return null;
   if (AZ_DROITS.some((re) => re.test(chemin))) return { categorie: "droits", raison: `\`az ${chemin}\` attribue ou modifie des droits` };
+  if (AZ_RESEAU.some((re) => re.test(chemin))) return { categorie: "reseau", raison: `\`az ${chemin}\` crée ou modifie une règle réseau (pare-feu) : ouverture d'un accès` };
   return null;
 }
 const POLITIQUES_TYPEES = new Set(["build", "approver-count", "required-reviewer", "comment-required", "merge-strategy", "work-item-linking"]);
@@ -712,6 +758,9 @@ function jugerGh(args) {
   const pos = positionnels(args);
   if (pos[0] === "api") return jugerHttp("gh api", HTTP["gh api"], args);
   if (pos[1] === "delete" && pos[0] !== "alias") return { categorie: "suppression", raison: `\`gh ${pos[0]} delete\` supprime une ressource sur GitHub` };
+  // C-04 (œil critique du 15/12/2026) : la visibilité d'un dépôt et sa création publique, que la liste fermée ne nommait pas.
+  if (pos[0] === "repo" && pos[1] === "edit" && args.some((a) => /^--visibility(=|$)/.test(a))) return { categorie: "droits", raison: "`gh repo edit --visibility` change la visibilité d'un dépôt : publication ou retrait de l'accès public" };
+  if (pos[0] === "repo" && pos[1] === "create" && args.some((a) => /^--(public|internal)$/.test(a))) return { categorie: "creation_hebergee", raison: "`gh repo create --public` crée et publie un dépôt sur un service hébergé (R-38)" };
   return null;
 }
 
@@ -753,6 +802,12 @@ function jugerHebergement(outil, args) {
 
 const GIT_OPTIONS_A_VALEUR = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"]);
 const PUSH_OPTIONS_A_VALEUR = new Set(["-o", "--push-option", "--receive-pack", "--exec", "--repo"]);
+/** Les options longues de `git push` qui réécrivent ou suppriment l'histoire distante ; une abréviation d'au moins 2 lettres vaut l'option (`--de` supprime). */
+const PUSH_LONGUES_DANGEREUSES = ["delete", "force", "force-with-lease", "force-if-includes", "mirror", "prune"];
+function optionPushDangereuse(a) {
+  const m = /^--([a-z][a-z-]*)(?:=.*)?$/.exec(a);
+  return m && m[1].length >= 2 ? (PUSH_LONGUES_DANGEREUSES.find((p) => p.startsWith(m[1])) ?? null) : null;
+}
 function jugerGit(args) {
   let i = 0;
   while (i < args.length && args[i].startsWith("-")) i += GIT_OPTIONS_A_VALEUR.has(args[i]) ? 2 : 1;
@@ -762,9 +817,14 @@ function jugerGit(args) {
   for (let k = 0; k < reste.length; k++) {
     const a = reste[k];
     if (PUSH_OPTIONS_A_VALEUR.has(a)) { k++; continue; }
-    if (/^--force(-with-lease|-if-includes)?(=.*)?$/.test(a)) return histoire(`avec \`${a}\` réécrit l'histoire distante`);
-    if (a === "--delete") return histoire("avec `--delete` supprime une branche ou une étiquette distante");
-    if (a === "--mirror" || a === "--prune") return histoire(`avec \`${a}\` aligne le distant sur le local et supprime ses références absentes`);
+    // C-02 (œil critique du 15/12/2026) : git accepte tout préfixe non ambigu d'une option longue ; `--del`, `--delet`, `--mi`, `--pru`, `--force-w`
+    // valent l'option entière. Mesuré en dépôt jetable : `git push --de origin b1` a supprimé la branche distante b1.
+    const longue = optionPushDangereuse(a);
+    if (longue) {
+      if (longue.startsWith("force")) return histoire(`avec \`${a}\` réécrit l'histoire distante`);
+      if (longue === "delete") return histoire(a === "--delete" ? "avec `--delete` supprime une branche ou une étiquette distante" : `avec \`${a}\` (abréviation de \`--delete\`) supprime une branche ou une étiquette distante`);
+      return histoire(`avec \`${a}\` aligne le distant sur le local et supprime ses références absentes`);
+    }
     if (/^-[A-Za-z0-9]+$/.test(a)) {
       if (a.includes("f")) return histoire(`avec \`${a}\` réécrit l'histoire distante`);
       if (a.includes("d")) return histoire(`avec \`${a}\` supprime une branche ou une étiquette distante`);

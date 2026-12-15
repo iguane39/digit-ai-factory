@@ -846,6 +846,120 @@ try {
     ecrireLot(p, lotOk([{ commande: "railway init", cible: "projet", effet: "crée", retour_arriere: "railway delete" }], { reponse_humaine: "mots jamais tapés par l'humain" }));
     refuseCreation(jouer(p, "Bash", "railway init"));
   });
+
+  // ---- Œil critique du 15/12/2026 : les gardes contournables (C-02, C-03, pare-feu, C-04) ---------------------------------
+  // Chaque défaut a vu son cas ROUGE sur le code d'avant (constaté en exécution le 15/12/2026), puis VERT ; un témoin légitime reste « laisse ».
+  // C-02 : git accepte tout préfixe non ambigu d'une option longue. Mesuré en dépôt jetable : `git push --de origin b1` a supprimé la
+  // branche distante b1 (`--del` et `--delet` aussi, la suppression visée étant déjà faite) ; `--mi` et `--pru` sont acceptés, `--fo` et `--forc` ambigus.
+  check("rouge (C-02) — `git push --del|--delet|--de` : le préfixe d'une option longue vaut l'option entière, la suppression distante est refusée", () => {
+    for (const c of ["git push --del origin x", "git push --delet origin x", "git push --de origin x", "git push origin --del x", "git push --dele=1 origin x"]) refuseD(direct("Bash", c));
+  });
+  check("rouge (C-02) — les préfixes de force, force-with-lease, force-if-includes, mirror et prune sont traités comme l'option entière", () => {
+    for (const c of ["git push --for origin main", "git push --forc origin main", "git push --force-w origin main", "git push --force-with-lea=main origin main",
+      "git push --force-if origin main", "git push --mirro origin", "git push --mi origin", "git push --prun origin", "git push --pru origin"]) refuseD(direct("Bash", c));
+  });
+  check("rouge (C-02) — la forme PowerShell et derrière `git -C` est jugée de même", () => {
+    refuseD(direct("PowerShell", "git push --del origin x"));
+    refuseD(direct("Bash", "git -C ../depot push --delet origin x"));
+  });
+  check("vert (C-02) — un push simple et les options voisines qui ne sont préfixe d'aucune option dangereuse restent « laisse »", () => {
+    for (const c of ["git push origin main", "git push -u origin main", "git push --set-upstream origin main", "git push --dry-run origin main", "git push --tags origin",
+      "git push --follow-tags origin main", "git push --porcelain origin main", "git push --progress origin main", "git push --atomic origin main",
+      "git push --verbose origin main", "git push --no-verify origin main", "git push --signed=if-asked origin main", "git push --push-option=ci.skip origin main",
+      "git push --recurse-submodules=check origin main", "git push --thin origin main"]) passeD(direct("Bash", c));
+  });
+
+  // C-03 : la voie de contournement du refus de `az ad app credential reset` (TF-2600) passait par Microsoft Graph, sur des points d'accès que la liste ne nommait pas.
+  const GRAPH_APP = "https://graph.microsoft.com/v1.0/applications/00000000-0000-0000-0000-000000000000";
+  check("rouge (C-03) — `az rest --method post` sur addPassword, addKey, removePassword, removeKey et federatedIdentityCredentials d'une application", () => {
+    for (const fin of ["addPassword", "addKey", "removePassword", "removeKey", "federatedIdentityCredentials"]) refuseD(direct("Bash", `az rest --method post --url ${GRAPH_APP}/${fin} --body @corps.json`));
+  });
+  check("rouge (C-03) — la même voie sous servicePrincipals, en `--method=post`, en `-m post` et en minuscules", () => {
+    refuseD(direct("Bash", "az rest --method=post --url https://graph.microsoft.com/v1.0/servicePrincipals/00000000-0000-0000-0000-000000000000/addPassword --body @c.json"));
+    refuseD(direct("Bash", `az rest -m post --uri ${GRAPH_APP}/addkey --body @c.json`));
+    refuseD(direct("Bash", `az rest --method POST --url ${GRAPH_APP}/removepassword --body '{"keyId":"x"}'`));
+    refuseD(direct("PowerShell", `az rest --method=post --url ${GRAPH_APP}/addPassword --body '{}'`));
+  });
+  check("rouge (C-03) — passwordCredentials et keyCredentials écrits par PATCH ou PUT sur une application", () => {
+    refuseD(direct("Bash", `az rest --method patch --url ${GRAPH_APP} --body '{"passwordCredentials":[{"displayName":"x"}]}'`));
+    refuseD(direct("Bash", `az rest --method=patch --url ${GRAPH_APP} --body '{"keyCredentials":[]}'`));
+    refuseD(direct("Bash", `az rest --method put --url ${GRAPH_APP}/federatedIdentityCredentials/abc --body @f.json`));
+  });
+  check("vert (C-03) — les lectures `az rest --method get` de ces mêmes points d'accès, et un POST Graph sans droits, restent « laisse »", () => {
+    for (const fin of ["federatedIdentityCredentials", "passwordCredentials", "keyCredentials", ""]) passeD(direct("Bash", `az rest --method get --url ${GRAPH_APP}/${fin}`));
+    passeD(direct("Bash", `az rest --method=get --url '${GRAPH_APP}?$select=keyCredentials,passwordCredentials'`));
+    passeD(direct("Bash", `az rest --url ${GRAPH_APP}/federatedIdentityCredentials`));
+    passeD(direct("Bash", "az rest --method post --url https://graph.microsoft.com/v1.0/me/sendMail --body @mail.json"));
+  });
+
+  // Pare-feu : le 13/11/2026, un pare-feu de base de qualification a été ouvert à l'adresse du poste sans décision ; seule la suppression d'une règle était gardée.
+  const REGLES_RESEAU = [
+    "az sql server firewall-rule create -g rg-qualif -s sql-qualif -n poste --start-ip-address 203.0.113.7 --end-ip-address 203.0.113.7",
+    "az sql server firewall-rule update -g rg-qualif -s sql-qualif -n poste --start-ip-address 0.0.0.0",
+    "az postgres flexible-server firewall-rule create -g rg-qualif -n pg-qualif --rule-name poste --start-ip-address 203.0.113.7",
+    "az postgres server firewall-rule update -g rg-qualif -s pg-qualif -n poste --start-ip-address 203.0.113.8",
+    "az mysql flexible-server firewall-rule create -g rg-qualif -n my-qualif --rule-name poste --start-ip-address 203.0.113.7",
+    "az mysql server firewall-rule update -g rg-qualif -s my-qualif -n poste --end-ip-address 203.0.113.9",
+    "az network nsg rule create -g rg-qualif --nsg-name nsg1 -n ouvre-sql --priority 100 --destination-port-ranges 1433 --access Allow",
+    "az network nsg rule update -g rg-qualif --nsg-name nsg1 -n ouvre-sql --source-address-prefixes '*'",
+    "az storage account network-rule add -g rg-qualif --account-name stqualif --ip-address 203.0.113.7",
+  ];
+  check("rouge (pare-feu) — créer ou ouvrir une règle réseau (sql, postgres, mysql, nsg, compte de stockage) est refusé sans lot", () => {
+    for (const c of REGLES_RESEAU) refuseD(direct("Bash", c));
+    refuseD(direct("PowerShell", REGLES_RESEAU[0]));
+    refuseD(direct("Bash", "az sql server --subscription S firewall-rule create -g rg -s srv -n r --start-ip-address 1.2.3.4 --end-ip-address 1.2.3.4"));
+    const r = jouer(projet(), "Bash", REGLES_RESEAU[0]);
+    refuse(r);
+    if (!/règle réseau|pare-feu/.test(r.err)) throw new Error(`le motif ne dit pas ce qui est refusé : ${r.err.slice(0, 240)}`);
+  });
+  check("vert (pare-feu) — les lectures de ces mêmes familles, et le retrait déjà gardé, ne changent pas : list et show laissent, delete reste refusé", () => {
+    for (const c of ["az sql server firewall-rule list -g rg -s srv", "az sql server firewall-rule show -g rg -s srv -n poste", "az postgres flexible-server firewall-rule list -g rg -n pg",
+      "az mysql flexible-server firewall-rule show -g rg -n my --rule-name poste", "az network nsg rule list -g rg --nsg-name nsg1", "az network nsg rule show -g rg --nsg-name nsg1 -n r",
+      "az network nsg list -g rg", "az storage account network-rule list -g rg --account-name st", "az storage account show -g rg -n st"]) passeD(direct("Bash", c));
+    refuseD(direct("Bash", "az sql server firewall-rule delete -g rg -s srv -n poste"));
+  });
+  check("vert (pare-feu) — le remède joué : un lot qui nomme la commande exacte la couvre, une autre règle du même outil non", () => {
+    const p = projet();
+    ecrireLot(p, lotOk([{ commande: "az sql server firewall-rule create -g rg-qualif -s sql-qualif -n poste", cible: "pare-feu du serveur sql-qualif", effet: "ouvre le serveur à l'adresse du poste", retour_arriere: "az sql server firewall-rule delete -g rg-qualif -s sql-qualif -n poste" }]));
+    passe(jouer(p, "Bash", REGLES_RESEAU[0]));
+    refuse(jouer(p, "Bash", "az network nsg rule create -g rg-qualif --nsg-name nsg1 -n x --priority 100"));
+  });
+
+  // C-04 : la liste fermée de GitHub ne couvrait que `gh <groupe> delete` et les points d'accès de droits ; la visibilité, la mutation GraphQL de suppression,
+  // la création publique et la mise à jour forcée d'une référence passaient.
+  check("rouge (C-04) — `gh api graphql` : une mutation qui supprime, retire, archive ou transfère est refusée, sans lot", () => {
+    for (const c of ["gh api graphql -f query='mutation{deleteRepository(input:{repositoryId:\"R_x\"}){clientMutationId}}'",
+      "gh api graphql -f query='mutation { archiveRepository(input:{repositoryId:\"R_x\"}) { clientMutationId } }'",
+      "gh api graphql -F query='mutation($id:ID!){ deleteBranchProtectionRule(input:{branchProtectionRuleId:$id}){clientMutationId} }'",
+      "gh api graphql -f query='mutation { removeOutsideCollaborator(input:{userId:\"U_x\",organizationId:\"O_x\"}){clientMutationId} }'",
+      "gh api graphql --raw-field query='mutation { transferRepository(input:{repositoryId:\"R_x\"}) { clientMutationId } }'"]) refuseD(direct("Bash", c));
+  });
+  check("rouge (C-04) — la visibilité d'un dépôt : `gh api --method PATCH repos/o/r -f visibility=public`, `gh repo edit --visibility public`", () => {
+    refuseD(direct("Bash", "gh api --method PATCH repos/o/r -f visibility=public"));
+    refuseD(direct("Bash", "gh api -X PATCH repos/o/r -F private=false"));
+    refuseD(direct("Bash", "gh api -X PATCH repos/o/r --input visibilite.json -f visibility=internal"));
+    refuseD(direct("Bash", "curl -X PATCH -H 'Authorization: Bearer x' https://api.github.com/repos/o/r -d '{\"visibility\":\"public\"}'"));
+    refuseD(direct("Bash", "gh repo edit --visibility public --accept-visibility-change-consequences"));
+    refuseD(direct("Bash", "gh repo edit o/r --visibility=public --accept-visibility-change-consequences"));
+    refuseD(direct("PowerShell", "gh repo edit o/r --visibility public --accept-visibility-change-consequences"));
+  });
+  check("rouge (C-04) — `gh repo create --public` et `--internal` publient un dépôt : refusés, sous le motif de la création hébergée (R-38)", () => {
+    for (const c of ["gh repo create o/r --public", "gh repo create r --public --source . --push", "gh repo create o/r --internal"]) {
+      refuseD(direct("Bash", c));
+      refuseCreation(jouer(projet(), "Bash", c));
+    }
+  });
+  check("rouge (C-04) — la mise à jour forcée d'une référence : `gh api repos/o/r/git/refs/heads/main -X PATCH -F force=true`", () => {
+    refuseD(direct("Bash", "gh api repos/o/r/git/refs/heads/main -X PATCH -F force=true -f sha=abc123"));
+    refuseD(direct("Bash", "gh api --method PATCH repos/o/r/git/refs/heads/main -f sha=abc123 -F force=true"));
+    refuseD(direct("Bash", "curl -X PATCH https://api.github.com/repos/o/r/git/refs/heads/main -d '{\"sha\":\"abc\",\"force\":true}'"));
+  });
+  check("vert (C-04) — les lectures et les écritures ordinaires de GitHub restent « laisse » : GET, requête GraphQL sans mutation, create privé, edit sans visibilité, PATCH de référence sans force", () => {
+    for (const c of ["gh api repos/o/r", "gh api graphql -f query='query{viewer{login}}'", "gh api graphql -f query='mutation { addStar(input:{starrableId:\"R_x\"}) { clientMutationId } }'",
+      "gh api --method PATCH repos/o/r -f description=essai", "gh api repos/o/r/git/refs/heads/main -X PATCH -f sha=abc123", "gh api repos/o/r --jq .visibility",
+      "gh repo create o/r --private", "gh repo create r --private --source . --push", "gh repo edit o/r --description essai", "gh repo view o/r --json visibility",
+      "gh repo list --visibility public"]) passeD(direct("Bash", c));
+  });
 } finally {
   try { rmSync(base, { recursive: true, force: true, maxRetries: 3 }); } catch { /* toléré */ }
 }
