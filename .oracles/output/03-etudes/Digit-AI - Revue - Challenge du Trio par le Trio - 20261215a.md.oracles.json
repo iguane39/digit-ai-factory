@@ -1,0 +1,81 @@
+{
+  "cible": "output/03-etudes/Digit-AI - Revue - Challenge du Trio par le Trio - 20261215a.md",
+  "date_iso": "2026-12-15T08:35:06.492Z",
+  "registre_version": "2.78.0",
+  "profil": "digit-ai",
+  "niveau": "diffuse",
+  "verdict": "PASS",
+  "perimetre": "disque",
+  "perimetre_motif": null,
+  "resume": {
+    "pass": 6,
+    "fail": 0,
+    "skip": 1,
+    "cache": 0
+  },
+  "bilan_fichiers": {
+    "jugé": [
+      "output\\03-etudes\\Digit-AI - Revue - Challenge du Trio par le Trio - 20261215a.md"
+    ],
+    "exempté": [],
+    "délégué": [],
+    "signalé": []
+  },
+  "bilan_complet": true,
+  "exemptions_actives": [],
+  "resultats": [
+    {
+      "domaine": "Lisibilité d'un document (Markdown)",
+      "file": "output\\03-etudes\\Digit-AI - Revue - Challenge du Trio par le Trio - 20261215a.md",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "domaine": "Format / livraison / versioning",
+      "file": "output\\03-etudes\\Digit-AI - Revue - Challenge du Trio par le Trio - 20261215a.md",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "domaine": "Sécurité / secrets",
+      "file": "output\\03-etudes\\Digit-AI - Revue - Challenge du Trio par le Trio - 20261215a.md",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · aucun secret détecté"
+    },
+    {
+      "domaine": "Calculs / chiffres",
+      "file": "output\\03-etudes\\Digit-AI - Revue - Challenge du Trio par le Trio - 20261215a.md",
+      "verdict": "SKIP",
+      "detail": "tables sans ligne de total de contrôle, aucun effectif annoncé ancré"
+    },
+    {
+      "domaine": "Traçabilité des affirmations chiffrées",
+      "file": "output\\03-etudes\\Digit-AI - Revue - Challenge du Trio par le Trio - 20261215a.md",
+      "verdict": "PASS",
+      "detail": "6 constat(s) · 5 affirmation(s) chiffrée(s) contrôlée(s) — toutes sourcées/cohérentes (5 avertissement(s)) ; pourcentage « 20 % » non sourcé"
+    },
+    {
+      "domaine": "Nommage / convention de livraison",
+      "file": "output\\03-etudes\\Digit-AI - Revue - Challenge du Trio par le Trio - 20261215a.md",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · nom conforme à la convention du profil"
+    },
+    {
+      "domaine": "Cohérence inter-documents",
+      "file": "output\\03-etudes\\Digit-AI - Revue - Challenge du Trio par le Trio - 20261215a.md",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · fond : 30 ligne(s) classée(s) confrontée(s) à leur statut (CF1), 0 affirmation(s) absolue(s) tenue(s) (CF2), 0 compte(s) recalculé(s) juste(s) (CF3), 0 bloquant"
+    }
+  ],
+  "actions_couverture": [],
+  "empreinte": {
+    "format": "forge-ops/empreinte@1",
+    "release": "output\\03-etudes\\Digit-AI - Revue - Challenge du Trio par le Trio - 20261215a.md",
+    "ts": "2026-12-15T08:35:06.491Z",
+    "fichiers": {
+      "output\\03-etudes\\Digit-AI - Revue - Challenge du Trio par le Trio - 20261215a.md": "c78d2e7fa513d651fe938b30105a00a0879171c36ecedadee3cc8d7d8fc25acd"
+    }
+  },
+  "empreinte_motif": null,
+  "verdict_oracles": "PASS"
+}
