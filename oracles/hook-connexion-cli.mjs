@@ -73,8 +73,17 @@
  *   met en préfixe : l'issue du nouvel essai s'inscrit et remplace l'ancienne.
  *   NON JUGÉ (déclaré) : une issue que la sortie ne dit pas (refus vu dans le navigateur, tâche arrêtée) tant que la
  *   session ne la consigne pas ; le compte réellement choisi dans le navigateur quand la commande n'en nomme aucun ;
- *   la disposition des sorties de tâche du harnais, non documentée (introuvable, la tentative reste `en_cours`) ; une
- *   voie partagée entre les produits d'un même client.
+ *   la disposition des sorties de tâche du harnais, non documentée (introuvable, la tentative reste `en_cours`).
+ *
+ * LES AUTRES PRODUITS DU MÊME CLIENT (TF-3239, décidé le 15/12/2026). Un refus de l'accès conditionnel d'un client vaut pour tous
+ * ses produits, et la mémoire propre à un projet ne le disait pas au second produit, qui réessayait la voie refusée chez le premier.
+ * Devant une connexion à la portée tranchée, quand la mémoire PROPRE ne dit rien de cette voie ni de ce compte, le hook lit aussi les mémoires
+ * des autres produits du dossier `_<client>` (`memoiresVoisines` ; dossier trouvé par `racineDuPoste` et `dossierClientDe`, jamais recalculé ici).
+ * LECTURE SEULE, BORNÉE (`VOISINS_MAX` mémoires, `VOISINS_EXAMINES_MAX` dossiers, `VOISIN_OCTETS_MAX` octets lus par mémoire, la FIN du fichier ;
+ * une borne atteinte est dite au pied du motif). Une voie `refusee` chez un voisin est refusée comme chez soi, avec le produit d'origine, la date,
+ * le motif et le même passe-outre ; une autre voie `reussie` chez un voisin se rappelle en avis. Un simple échec, un compte non nommé et un autre
+ * client ne comptent pas. Les lignes d'un voisin sont une donnée d'un autre dépôt : chaque champ lu est borné et assaini, et la commande rejouée
+ * est rebâtie sur la portée de ce produit, jamais sur le profil du voisin.
  *
  * NON JUGÉ (déclaré). Une connexion lancée par un script dont le texte n'est pas dans la commande ; un alias ;
  * une commande construite par variable ; `Start-Process az -ArgumentList login` ; un fichier de commandes ; la
@@ -332,6 +341,10 @@ export function juger(entree, { env = process.env, projet, taches, maintenant = 
   const motifs = [];
   // TF-3224 : la mémoire des voies du projet, relue avant toute nouvelle tentative (ses tâches d'arrière-plan résolues d'abord).
   const memoire = ouvrirMemoire(racine, { env, taches, maintenant });
+  // TF-3239 : la mémoire des autres produits du même client, lue une fois et seulement devant une connexion à la portée tranchée.
+  const voisins = new Map();   // une lecture des voisins par compte nommé, faite seulement si la mémoire propre ne dit rien
+  const voisinsDuClient = (t) => { const k = `${t.cli}|${t.geste}|${t.compte}`; if (!voisins.has(k)) voisins.set(k, voisinage(racine, env, t)); return voisins.get(k); };
+  const rappels = [];
   for (const seg of segmenter(nu)) {
     for (const h of analyserSegment(seg.texte)) {
       // Un shell imbriqué se juge sur SON texte ; ce qui précède dans la commande externe reste lu pour les affectations.
@@ -341,12 +354,16 @@ export function juger(entree, { env = process.env, projet, taches, maintenant = 
         : { commande: nu, texteAvant: "", env, projet: racine };
       const hh = imbrique ? h : { ...h, fin: seg.debut + seg.texte.length };
       const etat = jugerPortee(hh, ctx);
-      const tentative = memoire ? tentativeDe(hh, { avant: ctx.texteAvant + ctx.commande.slice(0, hh.fin), env }) : null;
-      if (etat) motifs.push(motif(h, etat) + (tentative ? rappelPortee(tentative, memoire) : ""));
-      else if (tentative) { const m = jugerMemoire(tentative, memoire); if (m) motifs.push(m); }
+      const tentative = tentativeDe(hh, { avant: ctx.texteAvant + ctx.commande.slice(0, hh.fin), env });
+      if (etat) motifs.push(motif(h, etat) + (memoire ? rappelPortee(tentative, memoire) : ""));
+      else {
+        const m = memoire ? jugerMemoire(tentative, memoire) : null;
+        if (m) motifs.push(m);
+        else { const v = jugerVoisins(tentative, memoire, voisinsDuClient); if (v?.refus) motifs.push(v.refus); else if (v?.rappel) rappels.push(v.rappel); }
+      }
     }
   }
-  const avis = avisCodeAppareil(nu);
+  const avis = [avisCodeAppareil(nu), ...rappels].filter(Boolean).join("\n---\n") || null;
   if (!motifs.length) return avis ? { decision: "laisse", avis } : { decision: "laisse" };
   return { decision: "refuse", motif: motifs.join("\n---\n") + (avis ? `\n---\n${avis}` : "") };
 }
@@ -453,15 +470,95 @@ export function cheminMemoire(racine) {
   try { return statSync(dossier).isDirectory() ? join(dossier, FICHIER_MEMOIRE) : null; } catch { return null; }
 }
 
-/** Les lignes lisibles de la mémoire ; une ligne illisible est ignorée. */
-export function lireMemoire(chemin) {
-  if (!chemin || !existsSync(chemin)) return [];
+/** Les lignes lisibles d'un texte de mémoire ; une ligne illisible est ignorée. */
+const lignesLisibles = (texte) => {
   const out = [];
-  for (const l of readFileSync(chemin, "utf8").split(/\r?\n/)) {
+  for (const l of String(texte).split(/\r?\n/)) {
     if (!l.trim()) continue;
     try { const o = JSON.parse(l); if (o && typeof o === "object" && o.cli && o.issue) out.push(o); } catch { /* ligne illisible */ }
   }
   return out;
+};
+/** Les lignes lisibles de la mémoire ; une ligne illisible est ignorée. */
+export function lireMemoire(chemin) {
+  if (!chemin || !existsSync(chemin)) return [];
+  return lignesLisibles(readFileSync(chemin, "utf8"));
+}
+
+// ===================================================================================================================
+// TF-3239 — LA MÉMOIRE SE LIT AUSSI CHEZ LES AUTRES PRODUITS DU MÊME CLIENT (décidé le 15/12/2026, suite de TF-3224)
+// ===================================================================================================================
+/** Les mémoires voisines lues au plus (une mémoire = un produit), les dossiers examinés au plus, et les octets lus au plus par mémoire (la FIN du fichier). */
+export const VOISINS_MAX = 40;
+export const VOISINS_EXAMINES_MAX = 120;
+export const VOISIN_OCTETS_MAX = 65536;
+const PILOT_ICI = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+// Les deux fonctions du pilot qui disent où est le dossier client (`racineDuPoste` de scripts/lib-canal-stable.mjs, `dossierClientDe` de
+// oracles/lib-mobilisation.mjs : celles du hook d'ouverture, jamais recopiées ici). Chargées À LA DEMANDE : ce hook tourne devant CHAQUE commande
+// Bash et PowerShell, et leur import coûte ~9 ms (médiane, mesuré le 15/12/2026) qu'une commande sans CLI de connexion n'a aucune raison de payer.
+// Le point d'entrée les charge avant de juger une commande qui nomme un CLI ; sans elles, `dossierClientDuProjet` rend `null` (pas de voisins).
+let AIDES_CLIENT = null;
+export async function chargerAidesClient() {
+  if (!AIDES_CLIENT) {
+    const [canal, mobilisation] = await Promise.all([import("../scripts/lib-canal-stable.mjs"), import("./lib-mobilisation.mjs")]);
+    AIDES_CLIENT = { racineDuPoste: canal.racineDuPoste, dossierClientDe: mobilisation.dossierClientDe };
+  }
+  return AIDES_CLIENT;
+}
+
+/**
+ * Le dossier `_<client>` du projet, ou `null` : un produit hors client n'a pas de voisins. La racine du poste se lit comme à l'ouverture :
+ * `racineDuPoste(pilot)`, puis le parent du pilot. Exige `chargerAidesClient()` déjà attendue.
+ */
+export function dossierClientDuProjet(racine, env = process.env) {
+  if (!AIDES_CLIENT) return null;
+  try {
+    const projet = racinePrincipale(resolve(racine));
+    for (const poste of [AIDES_CLIENT.racineDuPoste(PILOT_ICI, env), dirname(PILOT_ICI)]) {
+      const client = AIDES_CLIENT.dossierClientDe(projet, poste);
+      if (client) return client;
+    }
+  } catch { /* un dossier illisible : pas de voisins */ }
+  return null;
+}
+
+/** La fin d'un fichier de mémoire, bornée à `octets` : `{ lignes, coupee }` ; la première ligne, coupée par la borne, est écartée. */
+function lireFinMemoire(chemin, octets, contient) {
+  const coupee = statSync(chemin).size > octets;
+  let texte = finDeFichier(chemin, octets);
+  if (coupee) texte = texte.slice(texte.indexOf("\n") + 1);
+  // `contient` : seules les lignes qui portent ce texte (le compte cherché) sont analysées ; les autres ne coûtent ni analyse ni assainissement.
+  if (contient) texte = texte.split(/\r?\n/).filter((l) => l.includes(contient)).join("\n");
+  return { lignes: lignesLisibles(texte), coupee };
+}
+
+/**
+ * Les mémoires des AUTRES produits du même dossier `_<client>` : `{ client, memoires: [{ produit, chemin, lignes, coupee }], non_lues, non_examines }`,
+ * ou `null` hors d'un dossier client ou sans mémoire voisine. LECTURE SEULE : rien n'est écrit ni créé. Bornes dites, jamais silencieuses :
+ * `plafond` mémoires lues au plus (`non_lues` compte les mémoires laissées), `VOISINS_EXAMINES_MAX` dossiers examinés (`non_examines` compte le reste), `octets`
+ * lus par mémoire (`coupee` dit que le début du fichier n'a pas été lu).
+ */
+export function memoiresVoisines(racine, { env = process.env, plafond = VOISINS_MAX, octets = VOISIN_OCTETS_MAX, contient = null } = {}) {
+  try {
+    const client = dossierClientDuProjet(racine, env);
+    if (!client) return null;
+    const moi = norm(racinePrincipale(resolve(racine)));
+    const memoires = [];
+    let non_lues = 0, non_examines = 0, examines = 0;
+    for (const e of readdirSync(client, { withFileTypes: true })) {
+      if (!e.isDirectory() || e.name.startsWith(".")) continue;
+      const dossier = join(client, e.name);
+      if (norm(dossier) === moi) continue;
+      if (++examines > VOISINS_EXAMINES_MAX) { non_examines++; continue; }
+      // Un voisin est un produit : sa mémoire est à `forge/`. Un seul test d'existence écarte vite les produits qui n'ont jamais tenté de connexion (la plupart).
+      const chemin = join(dossier, "forge", FICHIER_MEMOIRE);
+      if (!existsSync(chemin)) continue;
+      if (memoires.length >= plafond) { non_lues++; continue; }
+      try { memoires.push({ produit: e.name, chemin, ...lireFinMemoire(chemin, octets, contient) }); } catch { /* mémoire illisible : ce voisin est ignoré */ }
+    }
+    return memoires.length ? { client, memoires, non_lues, non_examines } : null;
+  } catch { return null; }
 }
 const ajouterMemoire = (chemin, ligne) => appendFileSync(chemin, JSON.stringify(ligne) + "\n", "utf8");
 
@@ -721,6 +818,69 @@ function rappelPortee(t, memoire) {
     + `${r.portee ? `, en portée ${r.portee}${cfg ? ` (${cfg})` : ""}` : ""}. Une fois la portée tranchée par l'utilisateur, reprends cette voie.`;
 }
 
+// ---- TF-3239 : le jugement par les mémoires des produits du même client. Leurs fichiers sont une DONNÉE d'un autre dépôt : chaque champ lu est borné et assaini.
+const REGLAGE_COURTIER = /^az config set core\.enable_broker_on_windows=\w{1,8}$/;
+const court = (v, max) => texteSur(String(v ?? ""), max);
+/** Une ligne d'un voisin, assainie : les champs de décision tels quels, les champs affichés ou rejoués bornés, jamais le profil du voisin. */
+function ligneVoisine(l, produit) {
+  const env = {};
+  if (l.environnement && typeof l.environnement === "object")
+    for (const [k, v] of Object.entries(l.environnement).slice(0, 8)) if (/^[A-Z][A-Z0-9_]{0,40}$/.test(k) && typeof v === "string" && v.length <= 120 && !formeDeJeton(v)) env[k] = v;
+  return {
+    cli: String(l.cli), geste: String(l.geste ?? ""), compte: String(l.compte ?? ""), cle_voie: String(l.cle_voie ?? ""), issue: String(l.issue), ts: String(l.ts ?? ""),
+    voie: court(l.voie, 160), motif: l.motif ? court(l.motif, 200) : undefined, produit,
+    configuration: {}, environnement: env,
+    preparatifs: (Array.isArray(l.preparatifs) ? l.preparatifs : []).filter((p) => typeof p === "string" && REGLAGE_COURTIER.test(p)).slice(0, 2),
+    arguments: (Array.isArray(l.arguments) ? l.arguments : []).slice(0, 40).filter((a) => typeof a === "string" && a.length <= 120 && !formeDeJeton(a)),
+  };
+}
+
+/**
+ * L'état des voies des produits voisins pour le CLI, le geste et le compte de la tentative `t` (issues décisives seulement) ; `null` sans mémoire voisine.
+ * Seules les lignes qui portent le compte sont analysées (`contient`) : le coût suit le compte cherché, pas la taille des mémoires voisines.
+ */
+function voisinage(racine, env, t) {
+  const v = memoiresVoisines(racine, { env, contient: JSON.stringify(t.compte).slice(1, -1) });
+  if (!v) return null;
+  const lignes = v.memoires.flatMap((m) => m.lignes.filter((l) => DECISIVES.has(l.issue) && l.cli === t.cli && l.geste === t.geste && l.compte === t.compte).map((l) => ({ ...l, produit: m.produit })));
+  lignes.sort((a, b) => (String(a.ts) < String(b.ts) ? -1 : String(a.ts) > String(b.ts) ? 1 : 0));   // les mémoires de plusieurs produits se mêlent dans l'ordre du temps : la dernière issue l'emporte
+  return { ...v, etat: etatDesVoies(lignes) };
+}
+
+const piedVoisins = (v) => `Mémoires des produits du même client lues, en lecture seule : ${v.memoires.map((m) => m.produit).join(", ")}${v.non_lues || v.non_examines ? ` (plafond atteint : ${v.non_lues} mémoire(s) non lue(s), ${v.non_examines} dossier(s) non examiné(s))` : ""}${v.memoires.some((m) => m.coupee) ? " ; le début d'une mémoire trop longue n'est pas lu" : ""}.`;
+
+/**
+ * La mémoire des produits du même client, relue quand la mémoire PROPRE ne dit rien de cette voie ni de ce compte : `{ refus }` pour une voie REFUSÉE
+ * chez un voisin (un refus est la règle de sécurité du client, elle vaut pour tous ses produits ; un simple échec reste celui de son produit),
+ * `{ rappel }` pour une autre voie RÉUSSIE chez un voisin (un avis : la réussite d'un autre produit n'interdit rien), sinon `null`.
+ * Un compte que la commande ne nomme pas n'est pas jugé : le compte choisi dans le navigateur n'est pas connu, il peut différer d'un produit à l'autre.
+ */
+function jugerVoisins(t, memoire, lireVoisins) {
+  if (t.reessai || !t.compte) return null;
+  const propre = memoire?.etat;
+  if (propre && (propre.voies.has(cleVoie(t)) || propre.reussies.has(cleCompte(t)))) return null;
+  const vois = lireVoisins(t);
+  if (!vois) return null;
+  const { voies, reussies } = vois.etat;
+  // Seules les deux lignes qui parlent sont assainies (bornées, sans profil du voisin) : ce sont elles qui s'affichent et dont la commande se rejoue.
+  const assaini = (l) => (l ? ligneVoisine(l, l.produit) : null);
+  const derniere = assaini(voies.get(cleVoie(t)));
+  const reussie = assaini(reussies.get(cleCompte(t)));
+  if (derniere && derniere.issue === "refusee") {
+    return { refus: [`VOIE DE CONNEXION DÉJÀ REFUSÉE CHEZ UN PRODUIT DU MÊME CLIENT (TF-3239) — \`${t.geste}\` par la voie « ${t.voie} » (${libelleCompte(t.compte)}) : `
+      + `refusée chez ${derniere.produit} le ${quand(derniere.ts)}${derniere.motif ? ` — ${derniere.motif}` : ""}. `
+      + "Ce refus est celui de la règle de sécurité du client : il vaut pour tous ses produits, la réessayer ici ne la fera pas passer.",
+    reussie ? `Voie qui a réussi pour ce compte chez ${reussie.produit} le ${quand(reussie.ts)} : « ${reussie.voie} ». Rejoue-la : ${rejouer(reussie, t)}`
+      : "Aucune voie n'a encore réussi pour ce compte chez les produits de ce client : cherches-en une autre (references/INTEGRATIONS-FOURNISSEURS.md, section « Connexion d'un CLI à session globale ») ou demande à l'utilisateur laquelle il admet.",
+    passeOutre("Pour passer outre (la règle du client a changé, l'utilisateur demande un nouvel essai)"), piedVoisins(vois)].join("\n") };
+  }
+  if (reussie && reussie.cle_voie !== t.cle_voie && !(derniere && derniere.issue === "reussie")) {
+    return { rappel: `RAPPEL (TF-3239) — chez ${reussie.produit}, du même client, \`${t.geste}\` pour ${libelleCompte(t.compte)} a réussi le ${quand(reussie.ts)} par la voie « ${reussie.voie} » ; `
+      + `ici tu tentes « ${t.voie} ». Si elle convient, reprends d'abord celle-là : ${rejouer(reussie, t)} ${piedVoisins(vois)}` };
+  }
+  return null;
+}
+
 /** Le dossier où le harnais écrit la sortie des tâches d'arrière-plan (`<dossier>/<session>/tasks/<tâche>.output`), non documenté. */
 const dossierTaches = (env) => env?.FORGE_TACHES_HARNAIS || join(tmpdir(), "claude");
 
@@ -948,6 +1108,12 @@ if (process.argv[1] && resolve(process.argv[1]).toLowerCase() === HOOK_FICHIER.t
   let entree = {};
   try { entree = JSON.parse(brut || "{}"); } catch { /* entrée illisible : pas un appel d'outil */ }
   let v = { decision: "laisse" };
+  // TF-3239 : les aides du dossier client ne se chargent que devant une commande qui nomme un CLI, avant son jugement (pas pour consigner une issue).
+  const cmd = entree?.tool_input?.command;
+  if (OUTILS.has(entree?.tool_name) && typeof cmd === "string" && /\b(az|gcloud|aws|kubectl|gh)\b/i.test(cmd)
+    && entree.hook_event_name !== "PostToolUse" && entree.hook_event_name !== "PostToolUseFailure") {
+    try { await chargerAidesClient(); } catch { /* sans elles, pas de voisins : le reste du jugement tient */ }
+  }
   try { v = juger(entree); } catch { /* une panne du juge ne bloque jamais un outil */ }
   if (v.decision === "refuse") { process.stderr.write(v.motif + "\n"); process.exit(2); }
   if (v.avis) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: entree?.hook_event_name || "PreToolUse", additionalContext: v.avis } }) + "\n");

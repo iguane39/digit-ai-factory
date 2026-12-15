@@ -452,7 +452,7 @@
   "vu_le": "2026-09-22"
  },
  "oracles/hook-connexion-cli.test.mjs": {
-  "cas": 167,
+  "cas": 185,
   "vu_le": "2026-12-15"
  },
  "oracles/hook-droits-accordes.test.mjs": {
