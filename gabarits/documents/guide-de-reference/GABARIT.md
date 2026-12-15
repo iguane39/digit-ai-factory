@@ -118,6 +118,10 @@ contacts par sujet. Un terme de métier employé sans définition est un défaut
   guide, s'ouvre en fenêtre sans quitter la vue où on le lit.
 - **`<!-- deplier:etapes -->`** devant un tableau d'étapes range chaque pas « Étape N · … », et ses
   vérifications, dans la ligne N : le détail vit dans sa ligne, derrière un chevron.
+- **Un tableau dont les codes ouvrent leur fiche en fenêtre** porte `data-renvoi-ok`, posé par le
+  générateur (TF-3228, 15/12/2026) : le lecteur lit le détail sans quitter la ligne, et L38 du
+  socle 1.68.0 ne le prend pas pour un listing qui renvoie ailleurs. Un tableau sans lien de fiche
+  reste jugé par L38 : son détail se range en ligne dépliable.
 
 ## Les composants — entiers ou à la carte
 

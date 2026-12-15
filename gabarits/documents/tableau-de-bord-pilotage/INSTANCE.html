@@ -29,8 +29,10 @@
 <!-- COMPOSANT-EMBARQUE:DEBUT boilerplate.css — copie du socle digit-ai-page-html/assets/boilerplate.css,
      posée par digit-ai-page-html/scripts/embarquer-composants.mjs. NE PAS ÉDITER ICI : la SOURCE fait foi.
      La copie se régénère (--ecrire) et sa dérive est refusée (--constat, oracle-parite-assets). -->
-<style data-composant="boilerplate.css" data-empreinte="sha256:26e1a62a53b2972744c015b5afe3858b126205a204126360f12b9a7e62bf099b">
+<style data-composant="boilerplate.css" data-empreinte="sha256:df43283132cc2f5a81b60c5a2f20034e656cc41ef96681da76c3396df93015db">
     :root {
+      /* SC4 de forge-design (TF-2384) : chaque thème déclare son color-scheme en CSS, la balise meta seule ne suffit pas. */
+      color-scheme: light;
       /* Couleurs — marque & surfaces */
       --blue: #2563EB;
       --bg: #FAFBFF;
@@ -80,6 +82,11 @@
          --hh-tab : bas du DERNIER collant au-dessus d'un tableau (en-tete + bande de sommaire
                     collante s'il y en a une) — le thead collant emploie celui-la. */
       --hh-tab: 64px;
+      /* RA-6 (lot Produit-86 - RETOURS - 20261130b, 30/11/2026) — espace que réserve, À L'IMPRESSION, un titre
+         de chapitre `main h2` sous lui : s'il en reste moins en bas de page, le titre passe à la page suivante
+         avec son contenu (voir `@media print`). Limite assumée : jusqu'à cette hauteur de blanc en bas d'une
+         page avant un chapitre. Sans effet à l'écran. */
+      --reserve-titre: 40mm;
       /* Rayons */
       --r: 12px; --r-sm: 8px;
       /* Largeur du conteneur et largeur de lecture — cf. regle L2.
@@ -104,6 +111,7 @@
        sémantique éclaircit sa teinte de base (lisible sur fond sombre) et assombrit
        son -fill/-line en griffe basse de la même teinte. */
     :root[data-theme="dark"] {
+      color-scheme: dark;
       --bg: #0B1220; --surface: #121B2E; --card: #121B2E;
       --ink: #EEF2F8; --muted: #A9B4C4; --faint: #7C8AA0; --line: #263248;
       --blue: #7DA2F5;
@@ -173,7 +181,7 @@
     .termes dfn { font-style: normal; font-weight: 600; color: var(--ink); }
     .chap.lire { max-width: 1080px; margin-left: auto; margin-right: auto; }
     .chap.duo { display: grid; grid-template-columns: 7fr 5fr; gap: 32px; align-items: start; }
-    @media (max-width: 1100px) { .chap.duo { grid-template-columns: 1fr; } }
+    @media screen and (max-width: 1100px) { .chap.duo { grid-template-columns: 1fr; } }
 
     /* ── Tableaux, et leur repli en cartes (TF-0442, composants.md §6) ──────────────────
        Le socle ne portait AUCUN style de tableau : chaque page en reinventait, et le repli en
@@ -229,12 +237,24 @@
     th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
     th { font-family: var(--head); font-weight: 700; }
     td.cellule-code, th.cellule-code { font-family: var(--mono); overflow-wrap: anywhere; }
-    @media (max-width: 900px) {
+    /* TF-3228 (lot Produit-90 20261215d, RT-7, 15/12/2026) — LA LIGNE DEPLIABLE, forme d'une liste a details
+       (composant table-detail.js, references/composants.md § 10 ; exemple dans le corps de la page). Chevron U+203A
+       (TF-0435). Aucun chevron de balise dans ce commentaire : les generateurs du pilot et de plan-d-amelioration
+       cherchent la premiere balise main du document par motif, et la trouveraient ici. */
+    .td-btn { font: inherit; color: var(--blue); background: none; border: 1px solid var(--line); border-radius: var(--r-sm); width: 24px; height: 24px; cursor: pointer; transition: transform .15s; }
+    .td-btn[aria-expanded="true"] { transform: rotate(90deg); }
+    .td-btn:focus-visible { outline: var(--focus-anneau); outline-offset: var(--focus-decalage); }
+    tr[data-detail] td { background: var(--bg); padding: 12px 16px 12px 44px; }
+    @media screen and (max-width: 900px) {
       /* TF-0900 : c'est ICI que le conteneur defilant sert — le thead est masque par le repli
          en cartes (ligne suivante), donc aucun sticky ne peut etre casse, et un tableau non
          repliable reste consultable au doigt. */
       .table-hote { overflow-x: auto; }
       table.repli-cartes thead { display: none; }
+      /* TF-3232 (RA-246, 15/12/2026) : un `colgroup` a largeurs en pourcentage, voulu pour l'ecran large, dimensionnait
+         encore la colonne ou vivent les cartes — mesure a 390 px : carte de 202 px dans un tableau de 327, tableau
+         haut de 3 428 px au lieu de 2 089. Le repli neutralise tout ce qui dimensionne les colonnes. */
+      table.repli-cartes colgroup { display: none; }
       table.repli-cartes tr { display: block; border: 1px solid var(--line); border-radius: 8px; margin: 0 0 12px; padding: 8px 12px; break-inside: avoid; }
       table.repli-cartes td { display: grid; grid-template-columns: minmax(9ch, 38%) 1fr; gap: 8px; border: 0; padding: 4px 0; }
       table.repli-cartes td::before { content: attr(data-label); font-weight: 700; color: var(--muted); }
@@ -268,7 +288,7 @@
     header.doc.colle { position: sticky; top: 0; z-index: 20; background: var(--bg); }
     thead.colle th   { position: sticky; top: var(--hh-tab, var(--hh)); z-index: 10; background: var(--surface); }
     nav.toc.colle    { position: sticky; top: var(--hh); z-index: 10; }
-    @media (max-width: 900px) { nav.toc.colle { position: static; } }
+    @media screen and (max-width: 900px) { nav.toc.colle { position: static; } }
     .eyebrow { color: var(--muted); font-size: .85rem; letter-spacing: .04em; text-transform: uppercase; }
 
     /* S-G1 (3/4, R-30) — bouton de bascule, en-tête, haut à droite */
@@ -295,7 +315,7 @@
     }
 
     /* Responsive */
-    @media (max-width: 640px) {
+    @media screen and (max-width: 640px) {
       .wrap { padding: 24px 16px 48px; }
       h1 { font-size: 1.6rem; }
     }
@@ -312,6 +332,7 @@
       /* S-G1 (2/4 suite, R-30.2) — impression toujours claire, quel que soit le
          thème affiché à l'écran au moment d'imprimer. */
       :root, :root[data-theme="dark"] {
+        color-scheme: light;
         --bg:#FFFFFF; --surface:#FFFFFF; --card:#FFFFFF; --ink:#0F172A;
         --muted:#64748B; --faint:#94A3B8; --line:#E6EAF2; --blue:#2563EB;
         --amber:#D97706; --amber-fill:#FFFBEB; --amber-line:#FDE9C8;
@@ -324,8 +345,33 @@
       body { background: var(--surface); }
       .wrap { max-width: none; padding: 0; }
       .card { break-inside: avoid; page-break-inside: avoid; }
+      /* RA-6 — un chapitre ne commence jamais en bas de page : son titre, son chapeau et ses intertitres restent
+         collés au premier bloc qui les suit ; s'ils ne tiennent pas ensemble, tout passe à la page suivante. Jugé par
+         `scripts/check_impression.py` (titre isolé, RA-7). */
+      h2, h3, h4, .lede, h2 + p { break-after: avoid; page-break-after: avoid; }
+      /* Chromium IGNORE `break-after: avoid` devant une grille et devant une carte insécable plus haute que l'espace
+         restant : le titre restait seul en bas de page (synthèse de 5 pages, titre suivi de 2 lignes, retour RA-6).
+         Chaque `main h2` est donc insécable et réserve sous lui `--reserve-titre` d'espace invisible, rendu
+         aussitôt par une marge négative : s'il reste moins de place que cette hauteur, il passe à la page suivante. */
+      main h2 { break-inside: avoid; page-break-inside: avoid; }
+      main h2::after { content: ""; display: block; height: var(--reserve-titre); margin-bottom: calc(-1 * var(--reserve-titre)); }
+      /* Une carte LONGUE (plus d'une demi-page) se coupe : `class="card longue"`. Son intertitre (h3, h4) reste collé
+         à son premier paragraphe par `break-after: avoid` ci-dessus ; les cartes courtes restent solidaires (règle
+         `.card` plus haut). */
+      .card.longue { break-inside: auto; page-break-inside: auto; }
+      /* LIMITE de la réserve : elle couvre un premier bloc plus bas que `--reserve-titre`. Quand le premier bloc
+         sous un `h2` est plus haut (grille de cartes insécables de 80 mm sous une réserve de 40 mm), un chapitre
+         qui raccourcit de quelques lignes laisse plus de place que la réserve : le titre reste en bas de page, le
+         bloc passe à la suivante (mesuré, synthèse indice d). Poser alors `class="garder-ensemble"` sur la
+         section COURTE (`<section class="garder-ensemble">`) : elle passe entière à la page suivante. */
+      .garder-ensemble { break-inside: avoid; page-break-inside: avoid; }
       a[href^="http"]::after { content: " (" attr(href) ")"; font-size: .85em; color: var(--muted); }
       .theme-toggle { display: none; }
+      /* TF-3228 — chaque ligne de detail se lit a l'impression (L17). `!important` N'EST PAS DECORATIF : la garde
+         `[hidden] { display: none !important; }` plus haut l'emporte sur toute declaration normale. Mesure sous
+         media print dans Chromium le 15/12/2026 : sans lui, la ligne de detail fermee reste `display: none`. */
+      tr[data-detail][hidden] { display: table-row !important; }
+      .td-btn { display: none; }
     }
   
 </style>
@@ -386,7 +432,7 @@
 <!-- COMPOSANT-EMBARQUE:DEBUT barres-empilees.css — copie du socle digit-ai-page-html/assets/barres-empilees.css,
      posée par digit-ai-page-html/scripts/embarquer-composants.mjs. NE PAS ÉDITER ICI : la SOURCE fait foi.
      La copie se régénère (--ecrire) et sa dérive est refusée (--constat, oracle-parite-assets). -->
-<style data-composant="barres-empilees.css" data-empreinte="sha256:ba289b499974ed60f8be3bd055baff8c95e6ffd1db8025fb998d8db97fb409cb">
+<style data-composant="barres-empilees.css" data-empreinte="sha256:a360b27cdb8908f044f0d68b16e141f86a092e4eccf3c2f09f25debaf20c1b3a">
 /* barres-empilees.css — habillage du graphique en barres empilees (RT-119, D-55 (a) du 03/10/2026).
    Le dessin vit dans barres-empilees.js ; ici, la PALETTE en jetons et le style du SVG.
 
@@ -478,6 +524,22 @@
 .graphe-table th, .graphe-table td { border-bottom: 1px solid var(--line, #E6EAF2); padding: 4px; font-size: .75rem; text-align: right; }
 .graphe-table th[scope="row"], .graphe-table th[scope="col"]:first-child { text-align: left; }
 .graphe-erreur { color: var(--red, #B91C1C); }
+
+/* TF-1875 — Au-dela de deux series, la vue tableau (cinq colonnes ou plus) deborde du viewport etroit : bord droit
+   a 394 px pour 390 des 5 series, jusqu'a 460 px de viewport pour 6 series (mesure du 19/10/2026, noms de series
+   de 9 a 19 caracteres). Un conteneur defilant ne suffit pas : V1 compte l'element debordant (composants.md § 6).
+   Le repli en cartes du § 6 s'applique donc, declenche par le NOMBRE DE COLONNES lu dans le marquage ; les cellules
+   portent `data-label` (le nom de la serie). Le tableau reste un <table> : seuls ses lignes et cellules passent en bloc. */
+@media screen and (max-width: 560px) {
+  .graphe-table table:has(th:nth-child(5)) thead { display: none; }
+  .graphe-table table:has(th:nth-child(5)) tr,
+  .graphe-table table:has(th:nth-child(5)) th,
+  .graphe-table table:has(th:nth-child(5)) td { display: block; width: 100%; box-sizing: border-box; }
+  .graphe-table table:has(th:nth-child(5)) tbody tr { border: 1px solid var(--line, #E6EAF2); border-radius: var(--r-sm, 6px); padding: 8px 12px; margin: 12px 0; }
+  .graphe-table table:has(th:nth-child(5)) tbody th[scope="row"] { border: none; padding: 4px 0; font-weight: 700; text-align: left; }
+  .graphe-table table:has(th:nth-child(5)) tbody td { display: flex; justify-content: space-between; gap: 12px; border: none; padding: 4px 0; text-align: left; overflow-wrap: anywhere; }
+  .graphe-table table:has(th:nth-child(5)) tbody td::before { content: attr(data-label); font-weight: 600; color: var(--muted, #64748B); }
+}
 
 @media print {
   .graphe-table { display: block; }
@@ -1129,7 +1191,7 @@
 <!-- COMPOSANT-EMBARQUE:DEBUT barres-empilees.js — copie du socle digit-ai-page-html/assets/barres-empilees.js,
      posée par digit-ai-page-html/scripts/embarquer-composants.mjs. NE PAS ÉDITER ICI : la SOURCE fait foi.
      La copie se régénère (--ecrire) et sa dérive est refusée (--constat, oracle-parite-assets). -->
-<script data-composant="barres-empilees.js" data-empreinte="sha256:ac4861f99b30a52dad60f9a3227b1bf8e895cf27a5d814ecd6720c01c4de002d">
+<script data-composant="barres-empilees.js" data-empreinte="sha256:ab92878ce8d7d8f51df13a768cfdc47ecdc10d31473ccb078a19f9254df1bf6d">
 /* barres-empilees.js — graphique en barres empilees, SVG, vertical et horizontal
    (D-55 (a) du 03/10/2026, Produit-02 RT-119, lot C de la campagne O2).
 
@@ -1240,13 +1302,32 @@
     var largeurTotal = afficheTotaux ? Math.max.apply(null, totaux.map(function (t) {
       return (num(arrondi(t, dec), dec) + unite).length;
     })) * FS * 0.6 + 4 : 0;
+    /* Etiquettes de categorie : une sur k (la bande est trop etroite pour le texte), en partant de la DERNIERE
+       categorie — la plus recente est toujours ecrite (TF-1875). */
+    var plusLong = d.categories.reduce(function (a, c) { return Math.max(a, String(c).length); }, 0);
+    var k = 1;
     if (vert) {
-      mg = { g: 44, d: 8, h: d.totaux ? 20 : 8, b: 24 };
-      H = 260; bande = (W - mg.g - mg.d) / nc;
+      /* En haut : la graduation la plus haute (« 300 ») ne se pose pas sur le bord du viewBox sans total au-dessus
+         (rognee de 2 px, TF-1875). A droite : la demi-largeur de la derniere etiquette depasse la demi-bande des
+         qu'une etiquette sur k s'ecrit (k >= 2) ; la marge se calcule avec le pas, qui depend d'elle (3 passes). */
+      mg = { g: 44, d: 8, h: d.totaux ? 20 : 12, b: 24 };
+      H = 260;
+      for (var it = 0; it < 3; it++) {
+        bande = (W - mg.g - mg.d) / nc;
+        k = Math.max(1, Math.ceil((plusLong * FS * 0.6 + 4) / bande));
+        var md = Math.max(8, Math.ceil(String(d.categories[nc - 1]).length * FS * 0.6 / 2 - bande / 2) + 2);
+        if (md === mg.d) break;
+        mg.d = md;
+      }
+      bande = (W - mg.g - mg.d) / nc;
+      k = Math.max(1, Math.ceil((plusLong * FS * 0.6 + 4) / bande));
       if (afficheTotaux && largeurTotal > bande) afficheTotaux = false;
     } else {
       var maxCar = d.categories.reduce(function (a, c) { return Math.max(a, String(c).length); }, 0);
-      mg = { g: Math.min(140, Math.round(maxCar * FS * 0.58) + 12), d: d.totaux ? 64 : 12, h: 8, b: 24 };
+      /* A droite, sans totaux : la derniere graduation est centree sur le bord du trace et sa demi-largeur doit
+         tenir dans la marge (« 20 000 » etait rogne de 6 px, TF-1875). Avec les totaux, 64 y pourvoit. */
+      mg = { g: Math.min(140, Math.round(maxCar * FS * 0.58) + 12),
+             d: d.totaux ? 64 : Math.max(12, Math.ceil(fmtAxe(maxAxe).length * FS * 0.6 / 2) + 2), h: 8, b: 24 };
       bande = 32; H = mg.h + mg.b + nc * bande;
     }
     var pw = W - mg.g - mg.d, ph = H - mg.h - mg.b;
@@ -1279,11 +1360,9 @@
       }
     }
 
-    /* --- categories : une sur k si la bande est trop etroite pour le texte --- */
-    var plusLong = d.categories.reduce(function (a, c) { return Math.max(a, String(c).length); }, 0);
-    var k = vert ? Math.max(1, Math.ceil((plusLong * FS * 0.6 + 4) / bande)) : 1;
+    /* --- categories : une sur k si la bande est trop etroite pour le texte (k calcule avec le gabarit) --- */
     d.categories.forEach(function (c, i) {
-      if (i % k) return;
+      if ((nc - 1 - i) % k) return;
       if (vert) out.push('<text class="graphe-axe" x="' + r1(mg.g + bande * (i + 0.5)) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(c) + '</text>');
       else out.push('<text class="graphe-axe" x="' + (mg.g - 8) + '" y="' + r1(mg.h + bande * (i + 0.5) + 4) + '" text-anchor="end">' + esc(c) + '</text>');
     });
@@ -1328,8 +1407,8 @@
         else etiq.push('<text class="graphe-total" x="' + r1(mg.g + ech(tot) + 6) + '" y="' + r1(mg.h + bande * (i + 0.5) + 4) + '">' + esc(tt) + '</text>');
       }
       lignesTable.push('<tr><th scope="row">' + esc(cat) + '</th>' + d.series.map(function (s) {
-        return '<td>' + esc(exactNum(s.valeurs[i])) + '</td>';
-      }).join('') + '<td>' + esc(exactNum(tot)) + '</td></tr>');
+        return '<td data-label="' + esc(s.nom) + '">' + esc(exactNum(s.valeurs[i])) + '</td>';
+      }).join('') + '<td data-label="Total">' + esc(exactNum(tot)) + '</td></tr>');
     });
     out.push(segs.join(''), etiq.join(''), '</svg>');
 

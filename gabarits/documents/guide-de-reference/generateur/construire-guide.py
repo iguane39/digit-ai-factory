@@ -629,6 +629,23 @@ def lier_codes(corps_html, fiches, cites):
     return "".join(f if RE_HORS_LIEN.fullmatch(f) else motif.sub(lier, f) for f in RE_HORS_LIEN.split(corps_html))
 
 
+RE_TABLE_OUVERTE = re.compile(r'<table id="[^"]+" class="repli-cartes"[^>]*>.*?</table>', flags=re.S)
+
+
+def declarer_renvois_en_fenetre(corps_html):
+    """TF-3228 (15/12/2026) : L38 du socle 1.68.0 bloque un listing qui renvoie son détail ailleurs.
+    Une ligne dont le code ouvre sa FICHE EN FENÊTRE (a.code-fiche, modale de la vue) ne renvoie pas : le
+    lecteur lit le détail sans quitter la ligne. Le tableau le déclare par `data-renvoi-ok`, avec son motif ;
+    un tableau sans lien de fiche reste jugé par L38."""
+    def declarer(m):
+        table = m.group(0)
+        if 'class="code-fiche"' not in table or "data-renvoi-ok" in table:
+            return table
+        return table.replace(' class="repli-cartes"', ' class="repli-cartes" data-renvoi-ok="la fiche de chaque code'
+                             ' s\'ouvre en fenêtre depuis sa ligne"', 1)
+    return RE_TABLE_OUVERTE.sub(declarer, corps_html)
+
+
 # --------------------------------------------------------------------------- pièces de la page
 
 def sommaire_document(vues):
@@ -1063,7 +1080,8 @@ def construire(chemin_source, sortie=None, version=None, retenues=None, chemin_f
     fiches.update(fiches_du_guide(chapitres))
     cites = set()
     corps_vues = lier_codes(corps_vues, fiches, cites)
-    reference = corps if not retenues else SAUT.join(v["texte"] for v in vues)
+    corps_vues = declarer_renvois_en_fenetre(corps_vues)
+    reference =corps if not retenues else SAUT.join(v["texte"] for v in vues)
     mots_rendus, mots_source = verifier_completude(corps_vues, reference)
     fiches_json = json.dumps({k: {c: fiches[k][c] for c in ("titre", "meta", "panneaux") if c in fiches[k]}
                               for k in sorted(cites)}, ensure_ascii=False)
