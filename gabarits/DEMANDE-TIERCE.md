@@ -62,7 +62,8 @@ précède. Une demande sans fait écarté n'en porte pas.
 Chaque question s'ouvre sur une ligne « Question n : … » (ou « Qn : … ») et porte, dans cet ordre,
 quatre rubriques. Chacune tient sur sa ligne, qui s'ouvre sur son nom suivi de deux-points, et compte
 3 mots au moins. Le contrôle admet « Constat » pour « Constat sourcé » : la source reste à dire dans
-le texte.
+le texte. Sans ce titre numéroté, il ne voit pas la question : un bloc de rubriques sans « Question n »
+ni « Qn » rend T6 « sans objet ».
 
 - **Constat sourcé** : le fait observé par le projet, avec sa source (fichier et section, page de console
   et date de lecture, document du fournisseur).

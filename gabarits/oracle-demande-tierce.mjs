@@ -94,6 +94,7 @@ export const NON_JUGE = [
   "la pertinence de la demande et l'ordre de ses gestes",
   "un nom de personne absent de la liste passée par `noms`",
   "le bon sens des questions (TF-3247) : qu'une question passe le filtre en 4 tests de gabarits\\DEMANDE-TIERCE.md (un standard ou une règle y répond, une seule voie existe, une valeur par défaut sûre existe, l'objet existe peut-être chez le tiers ou la décision lui revient) ne se lit pas dans le texte ; T6 ne juge que la présence des rubriques, et la section « Faits et préparations du projet » n'est pas exigée",
+  "les questions que T6 ne voit pas : un bloc de rubriques dont le titre ne s'ouvre pas sur « Question n » ou « Qn » n'est pas une question pour le contrôle, et une demande qui n'en compte aucune rend T6 « sans objet » (constaté le 15/12/2026 sur une page dont les blocs n'avaient pas de titre numéroté)",
   "ce que T6 ne lit pas dans une rubrique : la vérité et la source du constat sourcé, la forme et les éléments de la réponse attendue, la valeur et le repli de la proposition, la mise en œuvre exécutable par une autre session, l'ordre des rubriques",
 ];
 
