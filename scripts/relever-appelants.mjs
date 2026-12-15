@@ -127,7 +127,11 @@ export function relever(racine, { tous = false, registre = null, depot = basenam
     const stem = nom.replace(/\.py$/i, "");
     // « from paquet.module import x », « import module », et l'import relatif « from . import a, module ».
     const module = /\.py$/i.test(nom) ? new RegExp(`\\b(import|from)\\s+[\\w.]*\\b${stem}\\b|\\bimport\\s+[\\w\\s.,()]*\\b${stem}\\b`) : null;
-    const nomme = (t) => t.includes(nom) || (module && module.test(t));
+    // Œil critique du 15/12/2026 (A10, 2e faux positif après celui du 29/10) : un hook de produit se lance par son nom court,
+    // `forge/hooks/factory.mjs droits-accordes` dans gabarits/settings-produit.json, jamais par son nom de fichier.
+    const court = /^hook-(.+)\.mjs$/.exec(nom);
+    const lanceParNom = court ? new RegExp(`factory\\.mjs(?:\\\\"|")?\\s+${court[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`) : null;
+    const nomme = (t) => t.includes(nom) || (module && module.test(t)) || (lanceParNom && lanceParNom.test(t));
     const appelants = candidats.filter((f) => f !== c && !EST_RECETTE(f) && nomme(lire(f)));
     if (appelants.length) { appeles.push({ controle: c, nature: "executable", appelants }); continue; }
     // TF-2488 : le registre de quality-oracles inscrit le contrôle ; il fait foi, le relevé ne le contredit pas.

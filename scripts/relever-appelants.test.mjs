@@ -173,6 +173,23 @@ try {
       if (j.status !== 2) throw new Error(`exit ${j.status} attendu 2`);
     });
   } finally { rmSync(N, { recursive: true, force: true }); }
+  // A10 de l'œil critique du 15/12/2026 : un hook de produit lancé par le lanceur sous son nom court est appelé ;
+  // un hook dont le nom n'est qu'un préfixe du nom lancé ne l'est pas.
+  const H = mkdtempSync(join(tmpdir(), "appelants-hook-"));
+  try {
+    mkdirSync(join(H, "oracles"), { recursive: true });
+    mkdirSync(join(H, "gabarits"), { recursive: true });
+    writeFileSync(join(H, "oracles", "hook-droits-accordes.mjs"), "console.log('d');\n");
+    writeFileSync(join(H, "oracles", "hook-droits.mjs"), "console.log('p');\n");
+    writeFileSync(join(H, "gabarits", "settings-produit.json"), JSON.stringify({ hooks: { PostToolUse: [{ hooks: [{ command: "node \"${CLAUDE_PROJECT_DIR}/forge/hooks/factory.mjs\" droits-accordes" }] }] } }, null, 2) + "\n");
+    const h = relever(H);
+    check("VERT (A10) — un hook lancé par `factory.mjs droits-accordes` dans les réglages du produit a un appelant", () => {
+      if (h.sansAppelant.some((x) => x.controle === "oracles/hook-droits-accordes.mjs")) throw new Error("hook-droits-accordes est relevé sans appelant : le faux positif du 15/12 revient");
+    });
+    check("ROUGE (A10) — un hook dont le nom court n'est qu'un préfixe du nom lancé reste sans appelant", () => {
+      if (!h.sansAppelant.some((x) => x.controle === "oracles/hook-droits.mjs")) throw new Error("hook-droits passe pour appelé par « droits-accordes »");
+    });
+  } finally { rmSync(H, { recursive: true, force: true }); }
 } finally { rmSync(T, { recursive: true, force: true }); }
 console.log(`\nrelever-appelants (TF-1096) : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);
