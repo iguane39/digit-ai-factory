@@ -184,6 +184,10 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `digit-ai-marketing - RETOURS - 20261214e.tf.jsonl` | fichier | 2,3 Ko | 3 ligne(s) JSONL |
 | `digit-ai-marketing - RETOURS - 20261214f.md` | fichier | 3,4 Ko | Retours forges — digit-ai-marketing — 20261214f |
 | `digit-ai-marketing - RETOURS - 20261214f.tf.jsonl` | fichier | 1,8 Ko | 2 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261215a.md` | fichier | 3,3 Ko | Retours forges — digit-ai-marketing — 20261215a |
+| `digit-ai-marketing - RETOURS - 20261215a.tf.jsonl` | fichier | 1,7 Ko | 2 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261215b.md` | fichier | 2,6 Ko | Retours forges — digit-ai-marketing — 20261215b |
+| `digit-ai-marketing - RETOURS - 20261215b.tf.jsonl` | fichier | 857 o | 1 ligne(s) JSONL |
 | `factory-digit-ai-fr - RETOURS - 20261114a.md` | fichier | 2,9 Ko | Retours forges — factory-digit-ai-fr — 20261114a |
 | `factory-digit-ai-fr - RETOURS - 20261114a.tf.jsonl` | fichier | 1,5 Ko | 1 ligne(s) JSONL |
 | `factory-digit-ai-fr - RETOURS - 20261114b.md` | fichier | 3,4 Ko | Retours forges — factory-digit-ai-fr — 20261114b |
@@ -466,6 +470,8 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-12 - RETOURS - 20261214d.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
 | `Produit-12 - RETOURS - 20261214e.md` | fichier | 3,6 Ko | Retours forges — Produit-12 — 20261214e |
 | `Produit-12 - RETOURS - 20261214e.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `Produit-12 - RETOURS - 20261215a.md` | fichier | 3,6 Ko | Retours forges — Produit-12 — 20261215a |
+| `Produit-12 - RETOURS - 20261215a.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
 | `Produit-61 - RETOURS - 20261123a.md` | fichier | 4,6 Ko | Retours forges — Produit-61 — 20261123a |
 | `Produit-61 - RETOURS - 20261123a.tf.jsonl` | fichier | 1,2 Ko | 1 ligne(s) JSONL |
 | `Produit-64 - RETOURS - 20261020a.md` | fichier | 5,9 Ko | Lot de retours — Produit-64 → digit-ai-factory (garde R-62, `oracles/hook-identite-sortant |
@@ -952,6 +958,14 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-84 - RETOURS - 20261201c.tf.jsonl` | fichier | 1,8 Ko | 2 ligne(s) JSONL |
 | `Produit-84 - RETOURS - 20261201d.md` | fichier | 2,2 Ko | Retours forges — Produit-84 — 20261201d |
 | `Produit-84 - RETOURS - 20261201d.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `Produit-84 - RETOURS - 20261215a.md` | fichier | 3,1 Ko | Retours forges — Produit-84 — 20261215a |
+| `Produit-84 - RETOURS - 20261215a.tf.jsonl` | fichier | 894 o | 1 ligne(s) JSONL |
+| `Produit-84 - RETOURS - 20261215b.md` | fichier | 4,1 Ko | Retours forges — Produit-84 — 20261215b |
+| `Produit-84 - RETOURS - 20261215b.tf.jsonl` | fichier | 1,1 Ko | 1 ligne(s) JSONL |
+| `Produit-84 - RETOURS - 20261215c.md` | fichier | 3,0 Ko | Retours forges — Produit-84 — 20261215c |
+| `Produit-84 - RETOURS - 20261215c.tf.jsonl` | fichier | 886 o | 1 ligne(s) JSONL |
+| `Produit-84 - RETOURS - 20261215d.md` | fichier | 3,4 Ko | Retours forges — Produit-84 — 20261215d |
+| `Produit-84 - RETOURS - 20261215d.tf.jsonl` | fichier | 980 o | 1 ligne(s) JSONL |
 | `Produit-85 - CANDIDATURE - Decision ouverte reposee en entier - 20261028a.md` | fichier | 2,3 Ko | Produit-85 — candidature : une décision ouverte se repose en entier, jamais en rappel d'un |
 | `Produit-85 - CANDIDATURE - Decision ouverte reposee en entier - 20261028a.tf.jsonl` | fichier | 1,4 Ko | 1 ligne(s) JSONL |
 | `Produit-85 - RETOURS - 20261024a.md` | fichier | 10,9 Ko | Retours forges — Produit-85 — 20261024a |
@@ -1096,6 +1110,12 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-90 - RETOURS - 20261214a.tf.jsonl` | fichier | 2,8 Ko | 3 ligne(s) JSONL |
 | `Produit-90 - RETOURS - 20261215a.md` | fichier | 3,6 Ko | Retours forges — Produit-90 — 20261215a |
 | `Produit-90 - RETOURS - 20261215a.tf.jsonl` | fichier | 1,1 Ko | 1 ligne(s) JSONL |
+| `Produit-90 - RETOURS - 20261215b.md` | fichier | 3,3 Ko | Retours forges — Produit-90 — 20261215b |
+| `Produit-90 - RETOURS - 20261215b.tf.jsonl` | fichier | 1,4 Ko | 1 ligne(s) JSONL |
+| `Produit-90 - RETOURS - 20261215c.md` | fichier | 1,5 Ko | Retours forges — Produit-90 — 20261215c |
+| `Produit-90 - RETOURS - 20261215c.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `Produit-90 - RETOURS - 20261215d.md` | fichier | 5,7 Ko | Retours forges — Produit-90 — 20261215d |
+| `Produit-90 - RETOURS - 20261215d.tf.jsonl` | fichier | 3,0 Ko | 3 ligne(s) JSONL |
 | `Produit-91 - RETOURS - 20261207a.md` | fichier | 5,3 Ko | Retours forges — Produit-91 — 20261207a |
 | `Produit-91 - RETOURS - 20261207a.tf.jsonl` | fichier | 2,1 Ko | 2 ligne(s) JSONL |
 | `Produit-91 - RETOURS - 20261207b.md` | fichier | 2,8 Ko | Retours forges — Produit-91 — 20261207b |
@@ -1108,4 +1128,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-93 - RETOURS - 20261214a.md` | fichier | 5,3 Ko | Retours forges — Produit-92 — 20261214a |
 | `Produit-93 - RETOURS - 20261214a.tf.jsonl` | fichier | 1,3 Ko | 1 ligne(s) JSONL |
 
-_1089 fichier(s), 2 sous-dossier(s)_
+_1109 fichier(s), 2 sous-dossier(s)_
