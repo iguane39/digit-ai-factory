@@ -59,7 +59,7 @@
   "vu_le": "2026-11-16"
  },
  "gabarits/oracle-demande-tierce.test.mjs": {
-  "cas": 53,
+  "cas": 85,
   "vu_le": "2026-12-15"
  },
  "gabarits/oracle-demande.mjs": {

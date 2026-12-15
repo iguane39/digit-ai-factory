@@ -213,6 +213,193 @@ try {
     att(!md.some((l) => /^page HTML/.test(l)), "NON_JUGE_HTML dit à tort pour du Markdown");
   });
 
+  // ---- TF-3247 : une question porte ses quatre rubriques (RT-68 de Produit-84, 15/12/2026) ----
+  const regles6 = (r) => r.constats.filter((c) => c.regle === "T6");
+  const msgT6 = (r) => regles6(r).filter((c) => c.statut === "FAIL").map((c) => c.message).join(" | ");
+  const ssLigne = (texte, re) => { att(re.test(texte), `fixture : motif ${re} introuvable`); return texte.replace(re, ""); };
+  const RUB_MD = {
+    "Constat sourcé": /^Constat sourcé : le plan.*\n/m,
+    "Réponse attendue": /^Réponse attendue : une plage.*\n/m,
+    "Proposition": /^Proposition avec repli : la plage.*\n/m,
+    "Mise en œuvre": /^Mise en œuvre : l'équipe plateforme réserve.*\n/m,
+  };
+  const RUB_HTML_P = {
+    "Constat sourcé": /<p><strong>Constat sourcé :<\/strong>.*<\/p>\n/,
+    "Réponse attendue": /<p><strong>Réponse attendue :<\/strong>.*<\/p>\n/,
+    "Proposition": /<p><strong>Proposition avec repli :<\/strong>.*<\/p>\n/,
+    "Mise en œuvre": /<p><strong>Mise en œuvre :<\/strong>.*<\/p>\n/,
+  };
+  const RUB_HTML_DL = {
+    "Constat sourcé": /<dt>Constat sourcé<\/dt>\s*<dd>[\s\S]*?<\/dd>\s*/,
+    "Réponse attendue": /<dt>Réponse attendue<\/dt>\s*<dd>[\s\S]*?<\/dd>\s*/,
+    "Proposition": /<dt>Proposition avec repli<\/dt>\s*<dd>[\s\S]*?<\/dd>\s*/,
+    "Mise en œuvre": /<dt>Mise en œuvre<\/dt>\s*<dd>[\s\S]*?<\/dd>\s*/,
+  };
+  const F_QV_MD = join(ICI, "..", "oracles", "fixtures", "demande-tierce-questions-verte.md");
+  const F_QR_MD = join(ICI, "..", "oracles", "fixtures", "demande-tierce-question-sans-reponse-attendue.md");
+  const F_QV_HTML = join(ICI, "..", "oracles", "fixtures", "demande-tierce-questions-verte.html");
+  const F_QR_HTML = join(ICI, "..", "oracles", "fixtures", "demande-tierce-question-sans-reponse-attendue.html");
+  const QV_MD = readFileSync(F_QV_MD, "utf8").replace(/\r\n/g, "\n");
+  const QR_MD = readFileSync(F_QR_MD, "utf8").replace(/\r\n/g, "\n");
+  const QV_HTML = readFileSync(F_QV_HTML, "utf8").replace(/\r\n/g, "\n");
+  const QR_HTML = readFileSync(F_QR_HTML, "utf8").replace(/\r\n/g, "\n");
+
+  check("T6 verte — deux questions aux quatre rubriques passent sur T1 à T6 (Markdown)", () => {
+    const r = verifier(QV_MD);
+    att(r.verdict === "PASS", `verdict ${r.verdict} : ${JSON.stringify(echecs(r))}`);
+    att(["T1", "T2", "T3", "T4", "T5", "T6"].every((x) => r.constats.some((c) => c.regle === x && c.statut === "PASS")), "une règle n'a pas rendu PASS");
+    att(/2 question/.test(regles6(r)[0].message), `T6 doit compter les 2 questions : ${regles6(r)[0].message}`);
+  });
+  check("T6 rouge — une question sans « Réponse attendue » échoue seule, nomme la question et la rubrique (Markdown)", () => {
+    const r = verifier(QR_MD);
+    seul(r, "T6");
+    const m = msgT6(r);
+    att(/Question 2/.test(m) && /Réponse attendue/.test(m) && !/Question 1/.test(m) && !/Constat|Mise en œuvre|Proposition/.test(m), `message : ${m}`);
+    att(regles6(r)[0].remede && /DEMANDE-TIERCE/.test(regles6(r)[0].remede), "le remède ne renvoie pas au gabarit");
+  });
+  check("T6 remède — ajouter la rubrique manquante fait passer la fixture rouge (Markdown)", () => {
+    const corrigee = QR_MD.replace("Proposition avec repli : la plage libre", "Réponse attendue : une plage au format CIDR et le nom du réseau virtuel qui la porte.\nProposition avec repli : la plage libre");
+    att(verifier(corrigee).verdict === "PASS", `remède refusé : ${JSON.stringify(echecs(verifier(corrigee)))}`);
+  });
+  for (const [rubrique, re] of Object.entries(RUB_MD)) {
+    check(`T6 rouge — sans « ${rubrique} », la question 2 échoue seule (Markdown)`, () => {
+      const r = verifier(ssLigne(QV_MD, re));
+      seul(r, "T6");
+      att(/Question 2/.test(msgT6(r)), `la question n'est pas nommée : ${msgT6(r)}`);
+      att(rubrique === "Proposition" ? /Proposition avec repli/.test(msgT6(r)) : msgT6(r).includes(rubrique), `la rubrique n'est pas nommée : ${msgT6(r)}`);
+    });
+  }
+  for (const [rubrique, re] of Object.entries(RUB_HTML_P)) {
+    check(`T6 rouge — sans « ${rubrique} », la question 2 échoue seule (page HTML, rubriques en paragraphes)`, () => {
+      const r = verifier(ssLigne(QV_HTML, re));
+      seul(r, "T6");
+      att(/Question 2/.test(msgT6(r)) && !/Question 1/.test(msgT6(r)), `message : ${msgT6(r)}`);
+    });
+  }
+  for (const [rubrique, re] of Object.entries(RUB_HTML_DL)) {
+    check(`T6 rouge — sans « ${rubrique} », la question 1 échoue seule (page HTML, rubriques en dt et dd)`, () => {
+      const r = verifier(ssLigne(QV_HTML, re));
+      seul(r, "T6");
+      att(/Question 1/.test(msgT6(r)) && !/Question 2/.test(msgT6(r)), `message : ${msgT6(r)}`);
+    });
+  }
+  check("T6 verte — la page HTML aux deux formes de rubriques (dt/dd et paragraphes) passe sur T1 à T6", () => {
+    const r = verifier(QV_HTML);
+    att(r.verdict === "PASS", `verdict ${r.verdict} : ${JSON.stringify(echecs(r))}`);
+    att(["T1", "T2", "T3", "T4", "T5", "T6"].every((x) => r.constats.some((c) => c.regle === x && c.statut === "PASS")), "une règle n'a pas rendu PASS");
+  });
+  check("T6 rouge — la page HTML d'une question sans « Réponse attendue » échoue seule, malgré le paragraphe qui cite la rubrique", () => {
+    const r = verifier(QR_HTML);
+    seul(r, "T6");
+    att(/Question 2/.test(msgT6(r)) && /Réponse attendue/.test(msgT6(r)), `message : ${msgT6(r)}`);
+  });
+  check("T6 remède — la rubrique ajoutée fait passer la page HTML rouge", () => {
+    const corrigee = QR_HTML.replace("<p><strong>Proposition avec repli :</strong>", "<p><strong>Réponse attendue :</strong> une plage au format CIDR et le nom du réseau virtuel qui la porte.</p>\n<p><strong>Proposition avec repli :</strong>");
+    att(verifier(corrigee).verdict === "PASS", `remède refusé : ${JSON.stringify(echecs(verifier(corrigee)))}`);
+  });
+  check("T6 rouge — une proposition sans repli échoue seule (le mot « repli » ni en libellé ni en rubrique)", () => {
+    const sans = QV_MD.replace("Proposition avec repli : la plage libre suivante du réseau « hub-prod », soit 10.20.4.0/24. Repli : si elle est prise, la plage libre la plus proche indiquée par l'équipe.", "Proposition : la plage libre suivante du réseau « hub-prod », soit 10.20.4.0/24.");
+    att(sans !== QV_MD, "fixture non modifiée");
+    const r = verifier(sans);
+    seul(r, "T6");
+    att(/repli/i.test(msgT6(r)), `le repli n'est pas nommé : ${msgT6(r)}`);
+    // le libellé « avec repli » seul ne tient pas lieu de repli : il faut le dire dans le texte
+    const libelleSeul = QV_MD.replace(" Repli : si elle est prise, la plage libre la plus proche indiquée par l'équipe.", "");
+    att(libelleSeul !== QV_MD, "fixture non modifiée");
+    seul(verifier(libelleSeul), "T6");
+  });
+  check("T6 verte — le repli peut être une rubrique « Repli : » à part, ou une proposition « avec repli » seule", () => {
+    const aPart = QV_MD.replace(" Repli : si elle est prise, la plage libre la plus proche indiquée par l'équipe.", "\nRepli : si elle est prise, la plage libre la plus proche indiquée par l'équipe.").replace("Proposition avec repli : la plage libre", "Proposition : la plage libre");
+    att(verifier(aPart).verdict === "PASS", `repli à part refusé : ${JSON.stringify(echecs(verifier(aPart)))}`);
+  });
+  check("T6 verte — une ligne « Repli » placée dans la mise en œuvre n'ouvre pas de rubrique et ne la vide pas ; « Proposition A » et « Constat » seuls sont admis", () => {
+    const repliEnMiseEnOeuvre = QV_MD.replace("Mise en œuvre : l'équipe plateforme réserve la plage dans l'outil d'adressage ;", "Mise en œuvre :\nRepli : si la plage est prise, l'équipe plateforme réserve la plage voisine dans l'outil d'adressage ;");
+    att(repliEnMiseEnOeuvre !== QV_MD, "fixture non modifiée");
+    att(verifier(repliEnMiseEnOeuvre).verdict === "PASS", `un repli dans la mise en œuvre est refusé : ${JSON.stringify(verifier(repliEnMiseEnOeuvre).constats.filter((c) => c.statut === "FAIL").map((c) => c.message))}`);
+    const propositionsAB = QV_MD.replace("Proposition avec repli : la plage libre suivante du réseau « hub-prod », soit 10.20.4.0/24. Repli : si elle est prise, la plage libre la plus proche indiquée par l'équipe.",
+      "Proposition A — la plage libre suivante du réseau « hub-prod », soit 10.20.4.0/24.\nProposition B — la plage libre la plus proche indiquée par l'équipe, en repli de la proposition A.");
+    att(propositionsAB !== QV_MD, "fixture non modifiée");
+    att(verifier(propositionsAB).verdict === "PASS", `Proposition A et B refusées : ${JSON.stringify(verifier(propositionsAB).constats.filter((c) => c.statut === "FAIL").map((c) => c.message))}`);
+    att(verifier(QV_MD.replace("Constat sourcé : le plan", "Constat : le plan")).verdict === "PASS", "« Constat » seul est refusé");
+  });
+  check("T6 — une page HTML dont chaque question est un bloc dépliable (numéro dans un span collé au titre) et dont les rubriques sont des titres h3 se juge de même", () => {
+    const rubriques = (sans) => [["Constat", "La console, lue le 15/12/2026, ne montre aucun registre d'images ouvert au projet."],
+      ["Question", "Quel registre la chaîne du projet emploie-t-elle ?"],
+      ["Réponse attendue", "Le nom du registre, son serveur de connexion et le dépôt où la chaîne peut écrire."],
+      ["Proposition", "Image construite par la chaîne et poussée au registre indiqué. Repli, sans registre : la chaîne crée le sien dans le groupe du projet."],
+      ["Mise en œuvre", "La chaîne « Livraison » pousse l'image à l'étape « Build » ; l'équipe plateforme attribue le droit de tirage."]]
+      .filter(([nom]) => nom !== sans).map(([nom, texte]) => `<h3>${nom}</h3>\n<p>${texte}</p>`).join("\n");
+    const bloc = (sans) => `<details><summary><span class="num">Q1</span><span class="titre">Registre d'images<span class="resume">Quel registre la chaîne emploie-t-elle ?</span></span><span class="tag">Livraison</span></summary>\n${rubriques(sans)}\n</details>\n`;
+    const page = (sans) => htmlAvec("<section id=\"p2\">", `${bloc(sans)}<section id="p2">`);
+    const ok = verifier(page(null));
+    att(ok.verdict === "PASS" && /1 question/.test(regles6(ok)[0].message), `page complète refusée : ${JSON.stringify(echecs(ok))} ${msgT6(ok)}`);
+    for (const sans of ["Constat", "Réponse attendue", "Proposition", "Mise en œuvre"]) {
+      const r = verifier(page(sans));
+      seul(r, "T6");
+      att(/Q1/.test(msgT6(r)), `la question n'est pas nommée : ${msgT6(r)}`);
+    }
+  });
+  check("T6 rouge — une rubrique vide ou d'un mot échoue seule", () => {
+    const vide = QV_MD.replace(/^Réponse attendue : une plage.*$/m, "Réponse attendue :");
+    seul(verifier(vide), "T6");
+    const court = QV_MD.replace(/^Mise en œuvre : l'équipe plateforme réserve.*$/m, "Mise en œuvre : voir.");
+    seul(verifier(court), "T6");
+    att(/Réponse attendue/.test(msgT6(verifier(vide))), "la rubrique vide n'est pas nommée");
+  });
+  check("T6 rouge — un libellé cité au milieu d'une ligne ne tient pas lieu de rubrique", () => {
+    const cite = ssLigne(QV_MD, RUB_MD["Réponse attendue"]).replace("n'attribue aucune plage à la boutique.", "n'attribue aucune plage à la boutique. Réponse attendue : une plage CIDR.");
+    const r = verifier(cite);
+    seul(r, "T6");
+    att(/Réponse attendue/.test(msgT6(r)), `message : ${msgT6(r)}`);
+  });
+  check("T6 verte — titres et libellés décorés (« ## », puces, gras, « Q1 ») sont reconnus", () => {
+    const deco = QV_MD
+      .replace("Question 1 :", "## Q1 —")
+      .replace("Constat sourcé :", "- **Constat sourcé** :")
+      .replace("Réponse attendue : «", "- **Réponse attendue :** «")
+      .replace("Question 2 :", "2. Question 2 :");
+    att(deco !== QV_MD, "fixture non modifiée");
+    const r = verifier(deco);
+    att(r.verdict === "PASS", `titre ou libellé décoré refusé : ${JSON.stringify(echecs(r))} ${msgT6(r)}`);
+    att(/2 question/.test(regles6(r)[0].message), `les 2 questions ne sont pas comptées : ${regles6(r)[0].message}`);
+  });
+  check("T6 — une demande sans question n'a rien à juger : SANS_OBJET, aucun écart, les verdicts d'avant ne changent pas", () => {
+    for (const t of [VERTE, HTML_VERTE]) {
+      const r = verifier(t);
+      att(r.verdict === "PASS" && regles6(r).length === 1 && regles6(r)[0].statut === "SANS_OBJET", `T6 : ${JSON.stringify(regles6(r))}`);
+    }
+    att(!echecs(verifier(ROUGE, { noms: ["Camille"] })).includes("T6"), "T6 s'est déclenchée sur la rouge sans question");
+  });
+  check("T6 — l'absence de partie (T1) ne masque pas une question incomplète", () => {
+    const r = verifier(QR_MD.replace("Étapes suivantes\n", "Suite\n"));
+    att(echecs(r).includes("T1") && echecs(r).includes("T6"), `échecs : ${echecs(r)}`);
+  });
+  check("faits et préparations — la section est une frontière : son texte n'entre pas dans le statut ni dans la vérification finale", () => {
+    const faits = Array.from({ length: 30 }, (_, i) => `fait${i}`).join(" ");
+    // le texte de la section ne compte pas dans les 80 mots du statut, même placée juste après lui
+    const apresStatut = QV_MD.replace(/Faits et préparations du projet \(pour information\)\n[\s\S]*?\n\nStatut/, "Statut").replace("\nÉtapes suivantes\n", `\nFaits et préparations du projet\n- ${faits}.\n- ${faits}.\n\nÉtapes suivantes\n`);
+    att(apresStatut !== QV_MD && /Faits et préparations du projet\n/.test(apresStatut), "fixture mal construite");
+    att(verifier(apresStatut).verdict === "PASS", `la section est lue dans le statut : ${JSON.stringify(verifier(apresStatut).constats.filter((c) => c.statut === "FAIL").map((c) => c.message))}`);
+    // placée après la vérification finale, elle ne fournit pas l'adresse que la vérification n'a pas
+    const sansAdresse = QV_MD.replace("Ouvrir https://boutique.example.org/connexion : la page de connexion s'affiche sans erreur.", "Ouvrir la page de connexion : elle s'affiche sans erreur.");
+    const apres = sansAdresse.replace("```\n", "\nFaits et préparations du projet\n- Adresse de référence https://boutique.example.org/connexion qui s'affiche.\n```\n");
+    seul(verifier(apres), "T4");
+  });
+  check("faits et préparations — les motifs exclus y sont jugés comme ailleurs (T5)", () => {
+    seul(verifier(QV_MD.replace("- La version proposée est la dernière version stable, la 4.2.1.", "- Noter ce que l'écran affiche.")), "T5");
+  });
+  check("non_juge — le bon sens du filtre, la vérité du constat et la forme de la réponse sont dits non jugés, avec ou sans question", () => {
+    for (const t of [VERTE, QV_MD, QR_HTML]) {
+      const n = verifier(t).non_juge.join("\n");
+      att(/bon sens/.test(n) && /filtre/.test(n), "le bon sens du filtre n'est pas déclaré non jugé");
+      att(/constat sourcé/i.test(n) && /réponse attendue/i.test(n) && /mise en œuvre/i.test(n), "ce que T6 ne juge pas n'est pas dit");
+    }
+  });
+  check("VERSION — la rubrique des questions porte la version 1.2.0", () => {
+    att(VERSION === "1.2.0", `VERSION ${VERSION}`);
+    att(verifier(QV_MD).version === VERSION, "la version du verdict diffère");
+  });
+
   // ---- TF-1520 : les deux écarts du contrôle repris du produit (liste de noms, contrat commun) ----
   const dossier = mkdtempSync(join(tmpdir(), "demande-tierce-"));
   const CLI = join(ICI, "oracle-demande-tierce.mjs");
@@ -288,6 +475,20 @@ try {
       att(cli(F_HTML_VERTE, "--texte").status === 1, "--texte doit refuser la page (lecture d'avant TF-3225)");
       const copie = join(dossier, "page-sans-extension.txt"); writeFileSync(copie, HTML_VERTE);
       att(cli(copie).status === 0, "un fichier sans extension .html mais à racine <!doctype html> n'est pas reconnu");
+    });
+    check("T6 CLI — les fixtures aux questions : la verte rend PASS (exit 0), celle sans « Réponse attendue » FAIL (exit 1), en Markdown et en page HTML", () => {
+      for (const [verte, rouge] of [[F_QV_MD, F_QR_MD], [F_QV_HTML, F_QR_HTML]]) {
+        const pv = cli(verte, "--json"), pr = cli(rouge, "--json");
+        att(pv.status === 0, `${verte} : exit ${pv.status}`);
+        att(pr.status === 1, `${rouge} : exit ${pr.status}`);
+        const jv = JSON.parse(pv.stdout), jr = JSON.parse(pr.stdout);
+        const t6v = jv.findings.find((f) => f.regle === "T6");
+        att(t6v && t6v.sev === "info" && /2 question/.test(t6v.msg), `T6 de la verte : ${JSON.stringify(t6v)}`);
+        const bloquants = jr.findings.filter((f) => f.sev === "bloquant");
+        att(bloquants.length === 1 && bloquants[0].regle === "T6" && bloquants[0].where === rouge && /Réponse attendue/.test(bloquants[0].msg) && /remède :/.test(bloquants[0].msg), `findings bloquants : ${JSON.stringify(bloquants)}`);
+        att(jr.non_juge.some((l) => /bon sens/.test(l)), "le non_juge ne dit pas le bon sens du filtre");
+      }
+      att(cli(F_QV_HTML, "--texte").status === 1, "la page lue comme du texte doit être refusée (T1), comme avant TF-3225");
     });
   } finally { rmSync(dossier, { recursive: true, force: true }); }
 

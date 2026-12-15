@@ -194,7 +194,7 @@
    "args": [
     "{FICHIER}"
    ],
-   "vert": "oracles/fixtures/demande-tierce-verte.md",
+   "vert": "oracles/fixtures/demande-tierce-questions-verte.md",
    "sollicitation": {
     "fichiers_qui_le_citent": 2,
     "note": "oracle neuf du 12/10, repris du contrôle d'un produit"
@@ -208,8 +208,14 @@
     "avant-ligne:^Étapes suivantes=>Rien d'autre n'est demandé.",
     "avant-ligne:^Étapes suivantes=>Noter ce que l'écran affiche.",
     "avant-ligne:^Étapes suivantes=>Le commanditaire ouvre la chaîne.",
-    "avant-ligne:^Étapes suivantes=>Lancer l'étage de production."
-   ]
+    "avant-ligne:^Étapes suivantes=>Lancer l'étage de production.",
+    "remplacer:\nConstat sourcé :[^\\n]*=>",
+    "remplacer:\nRéponse attendue :[^\\n]*=>",
+    "remplacer:\nProposition avec repli :[^\\n]*=>",
+    "remplacer:\nMise en œuvre :[^\\n]*=>",
+    "remplacer:Repli : s'il n'existe pas=>Sinon : s'il n'existe pas"
+   ],
+   "mise_a_jour": "15/12/2026 (TF-3247) : le livrable vert devient la demande aux deux questions (oracles/fixtures/demande-tierce-questions-verte.md, qui porte aussi les quatre parties de l'ancien vert), et cinq mutations visent la règle T6 : la première ligne de chacune des quatre rubriques effacée (par `remplacer`, car `ligne-retiree` ne lit pas les lignes d'un bloc de code, où vit la demande), et le repli d'une proposition réécrit sans le mot « repli »."
   }
  ],
  "hors_banc": [

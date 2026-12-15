@@ -52,6 +52,12 @@ blocs 3, 8 et 9, toujours exigés. La puce « ✓ fait » ajoutée en fin de doc
 par construction ; elle est posée dans le bloc 4. Le survivant « Risques vidé » de la lecture ci-dessus est détecté depuis
 (`section-videe:Risques`). Le plancher de 90 % ne bouge pas.
 
+Mise à jour du 15/12/2026 (TF-3247). `oracle-demande-tierce` passe à 14 mutations, toutes détectées : le livrable vert devient la
+demande aux deux questions (`oracles\fixtures\demande-tierce-questions-verte.md`), et cinq mutations visent la règle T6 (une
+rubrique de question effacée parmi quatre, un repli réécrit sans le mot « repli »). `ligne-retiree` ne lit pas les lignes d'un
+bloc de code : les quatre rubriques s'effacent par `remplacer`. Mesure rejouée : 74 mutations, 71 détectées (95,9 %), les 3
+survivants restant ceux d'`oracle-ecriture` (2) et d'`oracle-travaux-pilot` (1) lus ci-dessus.
+
 Les cinq oracles les plus cités qui jugent un dossier, le registre ou le poste sont déclarés `hors_banc` au manifeste,
 avec leur raison. La sollicitation est un proxy (fichiers du dépôt qui citent l'oracle), pas un compte d'appels.
 

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Demande de configuration avec questions — boutique</title>
+<style>h2 { font-size: 1.2rem; } dt { font-weight: 700; }</style>
+</head>
+<body>
+<nav aria-label="Sommaire">
+  <ul>
+    <li><a href="#p1">Prochaines étapes</a></li>
+    <li><a href="#p2">Statut et impacts des actions</a></li>
+    <li><a href="#p3">Étapes suivantes</a></li>
+    <li><a href="#p4">Vérification finale</a></li>
+  </ul>
+</nav>
+<main>
+<h1>Demande de configuration pour la boutique</h1>
+
+<section id="p1">
+<h2>Prochaines étapes</h2>
+<ol>
+  <li>Répondre aux deux questions ci-dessous, une réponse par question, dans la forme attendue.</li>
+</ol>
+
+<article>
+<h3>Question 1 : Le groupe « boutique-lecteurs » existe-t-il déjà dans l'annuaire ?</h3>
+<dl>
+  <dt>Constat sourcé</dt>
+  <dd>la page Groupes de la console de l'annuaire, lue le 15/12/2026, ne rend aucun groupe de ce nom ; le standard du projet ne dit pas qui crée les groupes.</dd>
+  <dt>Réponse attendue</dt>
+  <dd>« existe », avec l'identifiant d'objet du groupe (un GUID), ou « n'existe pas », avec le nom du groupe que l'équipe crée.</dd>
+  <dt>Proposition avec repli</dt>
+  <dd>réutiliser le groupe « boutique-lecteurs » s'il existe. Repli : s'il n'existe pas, le créer sur l'identité de la chaîne de livraison.</dd>
+  <dt>Mise en œuvre</dt>
+  <dd>l'équipe plateforme pose le groupe dans la console de l'annuaire (Groupes, Nouveau groupe) ; l'équipe produit renseigne son identifiant dans le paramètre « groupe_lecteurs » de la chaîne « Livraison ».</dd>
+</dl>
+</article>
+
+<article>
+<h3>Question 2 : Quelle plage d'adresses réserver pour le sous-réseau de la boutique ?</h3>
+<p><strong>Constat sourcé :</strong> le plan d'adressage du fichier « reseau.md » du dépôt « boutique », section 3, n'attribue aucune plage à la boutique.</p>
+<p><strong>Réponse attendue :</strong> une plage au format CIDR (par exemple 10.20.4.0/24) et le nom du réseau virtuel qui la porte.</p>
+<p><strong>Proposition avec repli :</strong> la plage libre suivante du réseau « hub-prod », soit 10.20.4.0/24. Repli : si elle est prise, la plage libre la plus proche indiquée par l'équipe.</p>
+<p><strong>Mise en œuvre :</strong> l'équipe plateforme réserve la plage dans l'outil d'adressage ; l'équipe produit la reporte dans le paramètre « plage_sous_reseau » de la chaîne « Livraison ».</p>
+</article>
+</section>
+
+<section id="faits">
+<h2>Faits et préparations du projet (pour information)</h2>
+<ul>
+  <li>L'application crée ses propres identités et objets d'annuaire : le standard du projet l'établit, aucune question.</li>
+  <li>Le nom de l'environnement de production suit la règle GDE0201-R01 : aucune question.</li>
+  <li>La version proposée est la dernière version stable, la 4.2.1.</li>
+</ul>
+</section>
+
+<section id="p2">
+<h2>Statut et impacts des actions</h2>
+<p>Aujourd'hui, l'application utilise un identifiant provisoire, car son inscription n'existe pas encore.
+La chaîne crée la fiche au lancement, et l'application affichera alors le formulaire d'approbation à la première visite.</p>
+</section>
+
+<section id="p3">
+<h2>Étapes suivantes</h2>
+<ol>
+  <li>Ouvrir l'adresse <a href="https://boutique.example.org/connexion">https://boutique.example.org/connexion</a> pour remplir le formulaire d'approbation.</li>
+  <li>Approuver la demande dans la console de l'annuaire.</li>
+</ol>
+</section>
+
+<section id="p4">
+<h2>Vérification finale</h2>
+<p>Ouvrir <a href="https://boutique.example.org/connexion">https://boutique.example.org/connexion</a> : la page de connexion s'affiche sans erreur.</p>
+</section>
+</main>
+<footer><p>Page préparée le 15/12/2026.</p></footer>
+</body>
+</html>
