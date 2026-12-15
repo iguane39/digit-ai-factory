@@ -19,11 +19,12 @@ import { fileURLToPath } from "node:url";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const SOURCE = join(ICI, "sans-fenetre.cjs");
-const CIBLE = join(process.env.LOCALAPPDATA || join(process.env.USERPROFILE || tmpdir(), "AppData", "Local"), "digit-ai", "sans-fenetre.cjs");
+// CA2 d'oracle-chemin-ancre (TF-1297), relevé le 15/12/2026 : le répertoire personnel se résout dans une fonction, jamais au niveau module.
+const cibleDuPoste = () => join(process.env.LOCALAPPDATA || join(process.env.USERPROFILE || tmpdir(), "AppData", "Local"), "digit-ai", "sans-fenetre.cjs");
 // NODE_OPTIONS lit l'antislash comme un échappement entre guillemets (mesuré : « c:\dev\x.cjs » devient « c:devx.cjs » et
 // AUCUN Node ne démarre) : le chemin s'y écrit en barres obliques.
 const enOption = (chemin) => `--require "${chemin.replace(/\\/g, "/")}"`;
-const OPTION = enOption(CIBLE);
+const optionDuPoste = () => enOption(cibleDuPoste());
 
 const ps = (script) => execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], { encoding: "utf8", windowsHide: true }).trim();
 const lireNodeOptions = () => ps("[Environment]::GetEnvironmentVariable('NODE_OPTIONS','User')");
@@ -31,12 +32,14 @@ const ecrireNodeOptions = (v) => ps(`[Environment]::SetEnvironmentVariable('NODE
 const sansOption = (v) => (v || "").split(/\s*--require\s+"[^"]*sans-fenetre\.cjs"\s*/).join(" ").trim();
 
 function etat() {
+  const CIBLE = cibleDuPoste(), OPTION = optionDuPoste();
   const no = lireNodeOptions();
   const copie = existsSync(CIBLE) && readFileSync(CIBLE, "utf8") === readFileSync(SOURCE, "utf8");
   return { cible: CIBLE, copie_a_jour: copie, node_options: no, option_posee: no.includes(OPTION) };
 }
 
 function installer() {
+  const CIBLE = cibleDuPoste(), OPTION = optionDuPoste();
   mkdirSync(dirname(CIBLE), { recursive: true });
   copyFileSync(SOURCE, CIBLE);
   // La copie doit se charger AVANT d'être désignée à tout le poste : un fichier cassé bloquerait chaque Node.

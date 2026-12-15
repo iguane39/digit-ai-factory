@@ -1736,6 +1736,18 @@ if (veut(2951)) {
         if (jouer(prod, p2).includes(SECTION)) throw new Error("une ligne est écrite sans projet commun");
       } finally { rmSync(autreParc, { recursive: true, force: true }); }
     });
+    // TF-3222 (15/12/2026, RT-5 de Produit-90) : sous le canal stable, le pilot lu vit sous `<parc>/_stable/stable-AAAAMMJJx/`. ROUGE (code
+    // d'avant) : `dirname(PILOT)` vaut ce dossier de version, aucun produit n'y vit, et les 2 sections disparaissent sans un mot. VERT : la racine
+    // du poste se déduit du chemin du pilot (racineDuPoste), sans variable posée par le lanceur.
+    check("TF-3222 rouge/vert — pilot lu au canal stable : « Conventions du client » et « Projet commun du client » restent au relevé", () => {
+      const pilotStable = join(parc, "_stable", "stable-20261208a", "pilot-factice");
+      depot(pilotStable);
+      const env = { ...process.env };
+      for (const v of ["FORGE_RACINE_POSTE", "FORGE_CANAL_STABLE", "FORGE_PILOT_DEV", "FORGE_ROOT"]) delete env[v];
+      const s = execFileSync(process.execPath, [hook, "--sans-bootstrap", "--sans-readme", "--pilot", pilotStable], { cwd: sansRelais, encoding: "utf8", env, timeout: delaiSousCharge(120000) });
+      if (!s.includes(SECTION)) throw new Error("section « Projet commun du client » absente sous le canal stable");
+      if (!s.includes("## Conventions du client (T1, TF-1946 —")) throw new Error("section « Conventions du client » absente sous le canal stable");
+    });
   } finally { rmSync(parc, { recursive: true, force: true }); }
 }
 

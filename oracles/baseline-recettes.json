@@ -500,8 +500,8 @@
   "vu_le": "2026-11-04"
  },
  "oracles/hook-ouverture.test.mjs": {
-  "cas": 122,
-  "vu_le": "2026-12-06"
+  "cas": 123,
+  "vu_le": "2026-12-15"
  },
  "oracles/hook-publication-hebergee.test.mjs": {
   "cas": 12,

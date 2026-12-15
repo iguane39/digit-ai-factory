@@ -26,6 +26,7 @@ import { lireEntreeHook, gestesDansFenetre, lignesGestesAvant } from "./lib-gest
 import { constatR47 } from "./lib-resume-r47.mjs";
 import { lancerRejeuHebdomadaire, lignesOuverture as lignesConsommateursRouges, lignesRejeuOuverture, traceRouges } from "./consommateurs-skills.mjs";
 import { skillsInstalles } from "../scripts/lib-config-installee.mjs";
+import { racineDuPoste } from "../scripts/lib-canal-stable.mjs";
 import { LECTEUR_MINUSCULE } from "./hook-flotte.mjs";
 import { cheminTrace as cheminTraceWorkflows, lancerReleve as lancerReleveWorkflows, lignesOuverture as lignesWorkflowsHeberges, lignesOuvertureProduit as lignesWorkflowsProduit, aDesWorkflows as aDesWorkflowsHeberges } from "./releve-workflows-heberges.mjs";
 
@@ -1084,7 +1085,7 @@ function lignesGates() { return ["",
   ...lignesRacineMinuscule(),
   ...(BOUSSOLE || []),
   ...lignesPreferences(),
-  ...(() => { try { return lignesProjetCommun(process.cwd(), dirname(PILOT)); } catch { return []; } })()]; }
+  ...(() => { try { return lignesProjetCommun(process.cwd(), racineClienteDuPoste(process.cwd())); } catch { return []; } })()]; }
 
 // TF-2547 (14/11/2026, décidé après le retour 20261114f) — L'OUVERTURE DIT QU'UNE RACINE DE SESSION EN MINUSCULE INTERDIT L'ISOLATION DES AGENTS.
 // Le fait : la racine `c:\dev\forge-digit-ai-fr`, à lettre de lecteur minuscule, interdit `isolation: "worktree"` (TF-2443 : git résout `C:/…`, le harnais
@@ -1110,9 +1111,23 @@ function corpsPlafonne(chemin) {
   return [...Buffer.from(brut, "utf8").subarray(0, PLAFOND_PREFERENCES).toString("utf8").split(/\r?\n/).slice(0, -1),
     `- (fichier coupé au plafond de ${PLAFOND_PREFERENCES} octets : le ramener sous le plafond)`];
 }
+// TF-3222 (15/12/2026, RT-5 de Produit-90) — LA RACINE DU PARC N'EST PAS LE PARENT DU PILOT. Sous le canal stable (D-262 (a)), le pilot
+// lu vit sous `<racine>/_stable/stable-AAAAMMJJx/` : `dirname(PILOT)` valait ce dossier de version, qu'aucun chemin de produit ne commence,
+// et les sections « Conventions du client » et « Projet commun du client » disparaissaient sans un mot. Les appelants passent désormais
+// `racineDuPoste(PILOT)` (lib-canal-stable.mjs : FORGE_RACINE_POSTE, sinon le parent de `_stable`, sinon FORGE_ROOT, sinon le parent du
+// pilot). La comparaison se fait barres unifiées : cette racine sort avec des barres obliques, le dossier courant avec des barres inverses.
+// Les racines candidates, dans l'ordre : celle que rend racineDuPoste (variable du lanceur, parent de `_stable`, FORGE_ROOT), puis le parent du
+// pilot lu, comme avant ; la première sous laquelle la session vit dans un dossier `_<client>` est retenue. Le banc du hook passe un pilot
+// factice par `--pilot` alors que la session porte FORGE_ROOT : chacune des deux racines doit pouvoir être la bonne.
+export function racineClienteDuPoste(cwd, pilot = PILOT, env = process.env) {
+  const candidates = [racineDuPoste(pilot, env), dirname(pilot)];
+  return candidates.find((r) => dossierClient(cwd, r)) || candidates[0];
+}
 export function dossierClient(cwd, racine) {
-  const rel = cwd.slice(racine.length).split(/[\\/]/).filter(Boolean);
-  return cwd.toLowerCase().startsWith(racine.toLowerCase()) && rel.length > 1 && rel[0].startsWith("_") ? join(racine, rel[0]) : null;
+  const unifie = (c) => String(c).replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+  if (!unifie(cwd).startsWith(unifie(racine) + "/")) return null;
+  const rel = String(cwd).replace(/\\/g, "/").slice(unifie(racine).length).split("/").filter(Boolean);
+  return rel.length > 1 && rel[0].startsWith("_") ? join(racine, rel[0]) : null;
 }
 /**
  * TF-2951 (01/12/2026) — UN PRODUIT DU CLIENT SANS LE RELAIS DU PROJET COMMUN LE DIT À L'OUVERTURE. Le fait : chez un client, 8 clones de produit sur 25 portaient le relais
@@ -1159,7 +1174,7 @@ function lignesPreferences() {
   if (choix) {
     try { out.push("", `## ${choix.titre}`, ...corpsPlafonne(choix.chemin)); } catch { /* illisible : rien d'injecté */ }
   }
-  const client = dossierClient(process.cwd(), dirname(PILOT));
+  const client = dossierClient(process.cwd(), racineClienteDuPoste(process.cwd()));
   if (!client) return out;
   let fichier = existsSync(join(client, "CONVENTIONS-CLIENT.md")) ? join(client, "CONVENTIONS-CLIENT.md") : null;
   if (!fichier) {

@@ -17,6 +17,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, statSy
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sessionCourante } from "./lib-session.mjs";
+import { racineDuPoste } from "../scripts/lib-canal-stable.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 export const CHEMIN_CARTE = join(ICI, "..", "references", "CARTE-FORGES.json");
@@ -440,7 +441,9 @@ export function trouver(produit, chemin, { tous = false } = {}) {
 //   · sinon, le `verifier-rapport-audit.mjs` que le projet commun contient (8 niveaux de dossier au plus, hors node_modules, .git, old),
 //     et les lignes de `CONVENTIONS-CLIENT.md` qui parlent d'audit.
 export const STANDARD_AUDIT_DEPUIS = "2026-11-05";
-const racineDuParc = () => process.env.FORGE_ROOT || join(ICI, "..", "..");
+// TF-3222 (15/12/2026) : sous le canal stable, FORGE_ROOT et le parent du pilot désignent le dossier de la VERSION, qu'aucun
+// chemin de produit ne commence ; la racine du poste se lit par racineDuPoste (même défaut que hook-ouverture, RT-5 de Produit-90).
+const racineDuParc = () => racineDuPoste(join(ICI, ".."));
 const NOM_PORTE_CLIENT = "verifier-rapport-audit.mjs";
 export const PREUVE_PORTE_CLIENT = join("forge", "audit", "*", "porte-client.txt");
 
