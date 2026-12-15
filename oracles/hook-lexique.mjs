@@ -47,7 +47,12 @@ export const LEXIQUE = [
   // l'utilisation de Claude, Gemini & Codex pour travailler ensemble sur mes demandes ». Le mot propre, avec sa majuscule,
   // partout hors code ; en minuscule seulement en tête de message. « un trio d'options », « le trio de tête » ne sont pas
   // des appels. Secondaire : le Trio dit QUI travaille, il ne retire pas la route d'une consigne (« audit complet avec le Trio »).
-  { skill: "delegue-a-codex-et-gemini", motif: /(?:^\s*\/?[Tt]rio|(?<![\p{L}\p{N}_\-./\\])(?:Trio|TRIO))(?![\p{L}\p{N}_\-/\\]|\.[\p{L}\p{N}])(?!\s+d(?:e|es|u)\b|\s+d['’])/u, forme: "« le Trio » : Claude, Gemini et Codex ensemble", secondaire: true, horsCode: true },
+  // T10 (revue 20261215a) : « Trio d' » suivi d'un infinitif est un appel (« Demande au Trio d'améliorer ce document »), suivi d'un nom
+  // non (« trio d'options », « trio d'enfer ») ; un adjectif courant après le mot (« Trio gagnant ») n'en fait pas un appel non plus.
+  { skill: "delegue-a-codex-et-gemini", motif: /(?:^\s*\/?[Tt]rio|(?<![\p{L}\p{N}_\-./\\])(?:Trio|TRIO))(?![\p{L}\p{N}_\-/\\]|\.[\p{L}\p{N}])(?!\s+d(?:e|es|u)\b|\s+d['’](?!enfer\b)(?![\p{L}]+(?:er|ir|re)\b))(?!\s+(?:gagnante?s?|infernale?s?|commerciale?s?|vocale?s?|musicale?s?|amoureux|majeure?s?|mineure?s?)\b)/u, forme: "« le Trio » : Claude, Gemini et Codex ensemble", secondaire: true, horsCode: true },
+  // T10 (revue 20261215a, cause de TF-2907) : une demande qui nomme Codex ET Gemini (ou Antigravity) fait travailler le Trio, sauf quand
+  // elle parle de leur API ou de leur SDK dans un produit (→ integre-openai-gemini).
+  { skill: "delegue-a-codex-et-gemini", motif: /^(?=[\s\S]*(?<![\p{L}\p{N}_\-./\\])Codex\b)(?=[\s\S]*(?<![\p{L}\p{N}_\-./\\])(?:Gemini|Antigravity)\b)(?![\s\S]*\b(?:API|APIs|SDK|cl[ée]s?\s+d['’]API)\b)/u, forme: "Codex et Gemini nommés ensemble", secondaire: true, horsCode: true },
   // Consigne du porteur du 05/12/2026 : « Crée un skill TODO qui itère pour traiter tous les retours et les TODOs du projet ».
   // « TODO » ou « TODOs » EN TÊTE de message, hors fichier et chemin (« TODO.md », « todo/… », « TODO-FORGE ») ; ailleurs,
   // seulement la demande au présent « traite (tous) les retours et (les) TODOs », dans les deux ordres, ou « vide la boîte
@@ -246,8 +251,12 @@ export const CONSIGNES = [
 const BLOC_COLLE = /<pasted_content\b[^>]*>[\s\S]*?(?:<\/pasted_content>|$)/giu;
 const BLOC_CLOTURE = /^[ \t]*(```|~~~)[^\n]*\n[\s\S]*?(?:\n[ \t]*\1[ \t]*(?=\n|$)|$)/gmu;
 const LIGNE_CITEE = /^[ \t]*>[^\n]*/gmu;
+// Revue « Challenge du Trio par le Trio » 20261215a, T10 : l'extension VS Code joint au message le fichier ouvert et la sélection
+// (`<ide_opened_file>…</ide_opened_file>`, `<ide_selection>…</ide_selection>`). Ce contexte n'est pas écrit par l'humain : le 15/12/2026,
+// « Applique les 30 propositions remontées. » a appelé le skill du Trio parce que le fichier ouvert s'appelait « … Challenge du Trio … ».
+const BLOC_EDITEUR = /<(ide_opened_file|ide_selection)\b[^>]*>[\s\S]*?(?:<\/\1>|$)/giu;
 export function texteDeLHumain(message) {
-  return String(message || "").replace(BLOC_COLLE, " ").replace(BLOC_CLOTURE, " ").replace(LIGNE_CITEE, " ");
+  return String(message || "").replace(BLOC_EDITEUR, " ").replace(BLOC_COLLE, " ").replace(BLOC_CLOTURE, " ").replace(LIGNE_CITEE, " ");
 }
 
 /**
@@ -628,6 +637,16 @@ if (ESTLE_POINT_D_ENTREE && process.argv.includes("--self-test")) {
     ["le trio de tête du classement", []],
     ["la règle `TRIO125` de l'oracle", []],
     ["voir le fichier notes/Trio.md", []],
+    // T10 (revue 20261215a) : infinitif après « d' », adjectif après le mot, contexte de l'éditeur, Codex et Gemini nommés ensemble.
+    ["Demande au Trio d'améliorer ce document", ["delegue-a-codex-et-gemini"]],
+    ["Trio gagnant pour le lancement", []],
+    ["On forme un trio d'enfer avec eux", []],
+    ["<ide_opened_file>The user opened the file c:\\dev\\x\\Revue - Challenge du Trio par le Trio - 20261215a.md in the IDE.</ide_opened_file>Applique les 30 propositions remontées.", []],
+    ["<ide_opened_file>The user opened the file c:\\dev\\x\\note.md in the IDE.</ide_opened_file>Fais relire cette note par le Trio", ["delegue-a-codex-et-gemini"]],
+    ["3 maquettes de Dashboard, pour chaque LLM, Claude, Codex & Gemini", ["delegue-a-codex-et-gemini"]],
+    ["Fais relire la note par Codex et par Antigravity", ["delegue-a-codex-et-gemini"]],
+    ["Intègre l'API Gemini et l'API de Codex dans le produit", []],
+    ["Codex a rendu son rapport hier", []],
     // Consigne du porteur du 05/12/2026 : le skill todo traite en boucle les retours et le registre ; chaque vert a son rouge.
     ["TODO", ["todo"]],
     ["todos : vide la file avant ce soir", ["todo"]],
