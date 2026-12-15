@@ -46,6 +46,36 @@
  * `--hostname` ; `help` en argument chez aws (`aws sso login help`), et chez az et gh juste après la commande. Chez
  * gcloud et kubectl, un `help` après la commande est la valeur d'un compte ou d'un contexte : il reste jugé.
  *
+ * LA MÉMOIRE DES VOIES DE CONNEXION (TF-3224, retour RT-64 de Produit-84 du 15/12/2026). Le 15/12/2026, la connexion
+ * par code de la CLI Azure a été refusée par l'accès conditionnel du client, la connexion par navigateur avec lien
+ * affiché a réussi, et rien ne l'a gardé. Consigne du porteur : « si une certaine façon de se connecter échoue, ça ne
+ * sert à rien de réessayer 10 fois, et si une autre fonctionne, la conserver comme fonctionnement fructueux de
+ * connexion pour les prochaines fois ».
+ *   ÉCRITURE, par le même hook en PostToolUse et PostToolUseFailure : chaque connexion observée ajoute une ligne à la
+ *   mémoire du projet. Elle porte le CLI, le geste, le compte que la commande nomme (`--tenant`, `--account`,
+ *   `--profile`, `--hostname`…), la voie (code d'appareil, fenêtre de comptes de Windows, navigateur avec ou sans
+ *   lien affiché…), l'issue, la date, les variables de configuration et la commande REBÂTIE sur liste blanche.
+ *   L'issue vaut `reussie`, `refusee` (signature d'une règle de sécurité reconnue dans la sortie), `echouee`,
+ *   `interrompue` ou `en_cours` (tâche d'arrière-plan). Jamais un secret ni un jeton : la valeur d'une option hors
+ *   liste est masquée, une variable hors liste est retirée, une chaîne de forme de jeton est masquée, et l'extrait
+ *   d'erreur saute une ligne qui parle de mot de passe ou de jeton. Une issue n'est prêtée à la connexion que si elle
+ *   est la dernière commande jouée (suivie de `&&` seulement quand l'outil a réussi) : `az login; echo fini` ou
+ *   `az login | tee x` ne disent rien d'elle. Une tâche d'arrière-plan se résout plus tard, à la commande suivante
+ *   du même CLI, par la sortie que le harnais en écrit (`<temp>/claude/<dossier>/<session>/tasks/<tâche>.output`) ; sinon la
+ *   session consigne l'issue par `--consigner`, comme le refus que le porteur a vu dans son navigateur le 15/12.
+ *   EMPLACEMENT : `forge/connexions-cli.jsonl` chez un produit, `.claude/connexions-cli.jsonl` au pilot, dans l'arbre
+ *   PRINCIPAL d'un dépôt à arbres liés. Le fichier est ignoré par git (motif exigé du `.gitignore` socle, journal de
+ *   hook de `gabarits/HERITAGE.json`), et son dossier n'est jamais créé par le hook.
+ *   LECTURE, en PreToolUse : quand la dernière issue d'une voie, pour le même CLI, le même geste et le même compte,
+ *   est `refusee` ou `echouee`, elle est refusée (exit 2) avec son motif et la voie qui a réussi. Une autre voie que
+ *   celle qui a réussi pour ce compte est refusée, avec la commande de la voie réussie à rejouer d'abord. Le refus
+ *   de portée (TF-3044) cite aussi la voie réussie. Pour passer outre, le marqueur `FORGE_CONNEXION_REESSAI=1` se
+ *   met en préfixe : l'issue du nouvel essai s'inscrit et remplace l'ancienne.
+ *   NON JUGÉ (déclaré) : une issue que la sortie ne dit pas (refus vu dans le navigateur, tâche arrêtée) tant que la
+ *   session ne la consigne pas ; le compte réellement choisi dans le navigateur quand la commande n'en nomme aucun ;
+ *   la disposition des sorties de tâche du harnais, non documentée (introuvable, la tentative reste `en_cours`) ; une
+ *   voie partagée entre les produits d'un même client.
+ *
  * NON JUGÉ (déclaré). Une connexion lancée par un script dont le texte n'est pas dans la commande ; un alias ;
  * une commande construite par variable ; `Start-Process az -ArgumentList login` ; un fichier de commandes ; la
  * valeur d'une variable calculée (`$HOME/x`, `(Join-Path …)`, `%X%`) : posée, donc acceptée, sans être résolue ;
@@ -56,13 +86,20 @@
  * ce chemin sans dire qu'il suit la variable) ; chez gh, que le jeton, rangé par défaut dans le magasin de
  * crédentiels du système, suive `GH_CONFIG_DIR` (`gh auth login --insecure-storage` l'écrit dans le répertoire).
  *
- * Usage : node oracles\hook-connexion-cli.mjs      (stdin : JSON du hook PreToolUse)
+ * Usage : node oracles\hook-connexion-cli.mjs      (stdin : JSON du hook PreToolUse, PostToolUse ou PostToolUseFailure)
+ *         node oracles\hook-connexion-cli.mjs --consigner reussie|refusee|echouee (--tache <id> | --commande "<commande>")
+ *              [--motif "<ce qui a été vu>"] [--projet <dossier>]      (une issue que le hook n'a pas vue, TF-3224)
+ *         node oracles\hook-connexion-cli.mjs --lister [--projet <dossier>]      (l'état des voies du projet)
  * Exit : 0 laisse passer · 2 refuse (motif sur stderr). Une panne du juge ne bloque jamais un outil.
+ *        `--consigner` et `--lister` : 0 fait · 1 mémoire indisponible, tâche inconnue ou commande sans connexion · 2 usage.
  */
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { appendFileSync, closeSync, existsSync, fstatSync, openSync, readFileSync, readSync, readdirSync, statSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import { homedir, tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { mots } from "./hook-remisage.mjs";
+import { racineDuProjet } from "./lib-racine-projet.mjs";
+import { valeurJeton } from "../scripts/env-session.mjs";
 
 export const OUTILS = new Set(["Bash", "PowerShell"]);
 export const MARQUEUR = "FORGE_CONNEXION_PORTEE";
@@ -102,13 +139,13 @@ export function sansTextesCites(commande) {
     .replace(/@(['"])[ \t]*\r?\n[\s\S]*?\r?\n\1@/g, "@''@");
 }
 
-/** Les segments d'une commande composée (`&&`, `||`, `;`, `|`, saut de ligne), avec leur position. */
+/** Les segments d'une commande composée (`&&`, `||`, `;`, `|`, saut de ligne), avec leur position et le séparateur qui les suit. */
 export function segmenter(commande) {
   const out = [];
   const re = /&&|\|\||[;|\n]/g;
   let debut = 0, m;
-  while ((m = re.exec(commande))) { out.push({ texte: commande.slice(debut, m.index), debut }); debut = m.index + m[0].length; }
-  out.push({ texte: commande.slice(debut), debut });
+  while ((m = re.exec(commande))) { out.push({ texte: commande.slice(debut, m.index), debut, sep: m[0] }); debut = m.index + m[0].length; }
+  out.push({ texte: commande.slice(debut), debut, sep: null });
   return out;
 }
 
@@ -166,7 +203,8 @@ export function analyserSegment(texte, profondeur = 0) {
     if (a === "auth" && (b === "login" || b === "switch")) geste = `gh auth ${b}`;
   }
   if (!geste || demandeAide(exe, m.slice(i + 1), positionnels, geste)) return [];
-  return [{ cli: exe, geste, drapeau }];
+  // `args` : les mots qui suivent l'exécutable, que la mémoire des voies lit (voie, compte, commande rebâtie, TF-3224).
+  return [{ cli: exe, geste, drapeau, args: m.slice(i + 1) }];
 }
 
 /**
@@ -280,14 +318,20 @@ function jugerPortee(h, ctx) {
   return { cas: manquantes.length === cli.variables.length ? "question" : "partiel", manquantes };
 }
 
-/** Juge l'entrée d'un hook PreToolUse. `env` et `projet` s'injectent pour la recette. */
-export function juger(entree, { env = process.env, projet } = {}) {
+/**
+ * Juge l'entrée d'un hook PreToolUse ; en PostToolUse et PostToolUseFailure, consigne l'issue à la mémoire des voies
+ * (TF-3224). `env`, `projet`, `taches` (dossier des sorties de tâche du harnais) et `maintenant` s'injectent pour la recette.
+ */
+export function juger(entree, { env = process.env, projet, taches, maintenant = new Date() } = {}) {
   if (!OUTILS.has(entree?.tool_name)) return { decision: "laisse" };
   const commande = entree?.tool_input?.command;
   if (typeof commande !== "string" || !/\b(az|gcloud|aws|kubectl|gh)\b/i.test(commande)) return { decision: "laisse" };
   const racine = projet ?? env.CLAUDE_PROJECT_DIR ?? entree?.cwd ?? process.cwd();
+  if (entree?.hook_event_name === "PostToolUse" || entree?.hook_event_name === "PostToolUseFailure") return consigner(entree, { env, racine, taches, maintenant });
   const nu = sansTextesCites(commande);
   const motifs = [];
+  // TF-3224 : la mémoire des voies du projet, relue avant toute nouvelle tentative (ses tâches d'arrière-plan résolues d'abord).
+  const memoire = ouvrirMemoire(racine, { env, taches, maintenant });
   for (const seg of segmenter(nu)) {
     for (const h of analyserSegment(seg.texte)) {
       // Un shell imbriqué se juge sur SON texte ; ce qui précède dans la commande externe reste lu pour les affectations.
@@ -295,8 +339,11 @@ export function juger(entree, { env = process.env, projet } = {}) {
       const ctx = imbrique
         ? { commande: h.interne, texteAvant: nu.slice(0, seg.debut + seg.texte.length) + " ; ", env, projet: racine }
         : { commande: nu, texteAvant: "", env, projet: racine };
-      const etat = jugerPortee(imbrique ? h : { ...h, fin: seg.debut + seg.texte.length }, ctx);
-      if (etat) motifs.push(motif(h, etat));
+      const hh = imbrique ? h : { ...h, fin: seg.debut + seg.texte.length };
+      const etat = jugerPortee(hh, ctx);
+      const tentative = memoire ? tentativeDe(hh, { avant: ctx.texteAvant + ctx.commande.slice(0, hh.fin), env }) : null;
+      if (etat) motifs.push(motif(h, etat) + (tentative ? rappelPortee(tentative, memoire) : ""));
+      else if (tentative) { const m = jugerMemoire(tentative, memoire); if (m) motifs.push(m); }
     }
   }
   const avis = avisCodeAppareil(nu);
@@ -319,7 +366,583 @@ export function avisCodeAppareil(commande) {
     + `sur ce poste l'URL de la ligne « Open a browser on this device to visit: ». Référence : ${REFERENCE_CODE_APPAREIL}.`;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+// ===================================================================================================================
+// TF-3224 — LA MÉMOIRE DES VOIES DE CONNEXION (retour RT-64 de Produit-84, 15/12/2026 ; voir l'en-tête de ce fichier)
+// ===================================================================================================================
+export const MARQUEUR_REESSAI = "FORGE_CONNEXION_REESSAI";
+export const FICHIER_MEMOIRE = "connexions-cli.jsonl";
+export const SCHEMA_MEMOIRE = "connexions-cli@1";
+export const MASQUE = "<masqué>";
+const HOOK_FICHIER = fileURLToPath(import.meta.url);
+/** Les issues qui décident d'une voie ; `interrompue` et `en_cours` n'en décident pas. */
+const DECISIVES = new Set(["reussie", "refusee", "echouee"]);
+/** Une tâche d'arrière-plan restée sans issue plus de 24 h n'est plus cherchée. */
+const ATTENTE_MAX_MS = 24 * 3600 * 1000;
+const VRAI = /^(?:1|oui|true|yes|on)$/i;
+const FAUX = /^(?:0|non|false|no|off)$/i;
+/** Une valeur de `BROWSER` qui n'ouvre aucun navigateur : le lien s'affiche dans la sortie de la commande. */
+const NAVIGATEUR_MUET = new Set(["echo", "none", "true", "false", ":", "printf", "cat"]);
+
+/**
+ * La commande REBÂTIE pour la mémoire, sur liste blanche. `publiques` : options dont la valeur se garde (un nom, un identifiant,
+ * jamais un secret) ; `drapeaux` : options sans valeur. Toute autre option est tenue pour une option À VALEUR, et sa valeur est
+ * masquée : `az login -p <secret>`, `--federated-token <jeton>` ou `--password=<secret>` n'entrent jamais à la mémoire.
+ */
+const MEMOIRE_CLI = {
+  az: {
+    publiques: ["--tenant", "-t", "--username", "-u", "--subscription", "-s", "--name", "-n", "--scope", "--output", "-o"],
+    drapeaux: ["--use-device-code", "--allow-no-subscriptions", "--service-principal", "--identity", "--debug", "--verbose", "--only-show-errors"],
+  },
+  gcloud: {
+    publiques: ["--account", "--project", "--configuration", "--billing-project", "--impersonate-service-account", "--verbosity", "--format", "--scopes"],
+    drapeaux: ["--no-browser", "--no-launch-browser", "--launch-browser", "--brief", "--update-adc", "--force", "--activate", "--no-activate", "--enable-gdrive-access", "--quiet", "-q", "--disable-quota-project"],
+  },
+  aws: { publiques: ["--profile", "--region", "--output", "--sso-session"], drapeaux: ["--use-device-code", "--no-browser", "--debug", "--no-cli-pager"] },
+  kubectl: { publiques: ["--context", "--kubeconfig", "--namespace", "-n", "--cluster", "--user"], drapeaux: [] },
+  gh: {
+    publiques: ["--hostname", "-h", "--git-protocol", "-p", "--scopes", "-s", "--user", "-u"],
+    drapeaux: ["--web", "-w", "--with-token", "--insecure-storage", "--clipboard", "-c", "--skip-ssh-key"],
+  },
+};
+/** Les mots qui suivent le geste et se gardent : un compte gcloud, un contexte kubectl, la clé d'`aws configure set` (pas sa valeur). */
+const POSITIONNELS_GARDES = { "gcloud auth login": 1, "gcloud config set account": 1, "kubectl config use-context": 1, "aws configure set": 1 };
+
+/**
+ * Une règle de sécurité du fournisseur, reconnue à sa signature dans la sortie : la voie ne passera pas en la rejouant. Les codes
+ * AADSTS53xxx et AADSTS530xxx sont ceux de l'accès conditionnel d'Entra ID. Le 15/12/2026, l'écran vu par le porteur disait
+ * « Accès impossible … flux d'authentification restreint par votre administrateur ».
+ */
+const SIGNATURES_REFUS = [
+  [/\bAADSTS53\d{3}\b|\bAADSTS530\d{3}\b/i, "accès conditionnel d'Entra ID"],
+  [/\bAADSTS50097\b/i, "authentification de l'appareil exigée par Entra ID"],
+  [/\bAADSTS50005\b/i, "plateforme refusée par l'accès conditionnel d'Entra ID"],
+  [/conditional access|acc[eè]s conditionnel/i, "accès conditionnel"],
+  [/restreint par votre administrateur|restricted by your administrator|blocked by your administrator/i, "flux restreint par l'administrateur"],
+  [/access has been blocked|acc[eè]s impossible|acc[eè]s bloqu[ée]/i, "accès bloqué par le fournisseur"],
+  [/admin_policy_enforced|app(?:lication)? is blocked|org_internal/i, "règle de l'organisation Google"],
+  [/\bauthorization_declined\b|\baccess_denied\b/i, "autorisation refusée par le fournisseur"],
+];
+/** Les signes de réussite dans la sortie d'une tâche d'arrière-plan, par CLI (az rend la liste des abonnements). */
+const SIGNES_REUSSITE = {
+  az: /"tenantId"\s*:/,
+  gcloud: /You are now logged in as|Credentials saved to file/i,
+  aws: /Successfully logged into Start URL/i,
+  kubectl: /Switched to context/i,
+  gh: /Logged in as\b/i,
+};
+
+/** La racine de l'arbre PRINCIPAL quand `racine` est un arbre lié (`.git` y est un fichier) ; sinon `racine`. Lecture seule, sans git. */
+export function racinePrincipale(racine) {
+  try {
+    const g = join(racine, ".git");
+    if (!statSync(g).isFile()) return racine;
+    const m = /^gitdir:\s*(.+?)\s*$/m.exec(readFileSync(g, "utf8"));
+    if (!m) return racine;
+    const gitdir = resolve(racine, m[1]);
+    let commun = gitdir;
+    try { commun = resolve(gitdir, readFileSync(join(gitdir, "commondir"), "utf8").trim()); } catch { /* sans commondir : un sous-module, pas un arbre lié */ }
+    return basename(commun).toLowerCase() === ".git" ? dirname(commun) : racine;
+  } catch { return racine; }
+}
+
+/** Le fichier de la mémoire : `.claude/` au pilot (qui porte `todo/TODO.jsonl`), `forge/` chez un produit ; `null` si ce dossier manque. */
+export function cheminMemoire(racine) {
+  if (!racine) return null;
+  const r = racinePrincipale(resolve(racine));
+  const dossier = join(r, existsSync(join(r, "todo", "TODO.jsonl")) ? ".claude" : "forge");
+  try { return statSync(dossier).isDirectory() ? join(dossier, FICHIER_MEMOIRE) : null; } catch { return null; }
+}
+
+/** Les lignes lisibles de la mémoire ; une ligne illisible est ignorée. */
+export function lireMemoire(chemin) {
+  if (!chemin || !existsSync(chemin)) return [];
+  const out = [];
+  for (const l of readFileSync(chemin, "utf8").split(/\r?\n/)) {
+    if (!l.trim()) continue;
+    try { const o = JSON.parse(l); if (o && typeof o === "object" && o.cli && o.issue) out.push(o); } catch { /* ligne illisible */ }
+  }
+  return out;
+}
+const ajouterMemoire = (chemin, ligne) => appendFileSync(chemin, JSON.stringify(ligne) + "\n", "utf8");
+
+const GUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const PREFIXES_JETON = /^(?:gh[pousr]_|github_pat_|sk-|sk_|xox[abprs]-|AKIA|eyJ)/;
+/** Un mot de forme de jeton (préfixe connu, ou chaîne opaque longue) ; un GUID, un domaine, une adresse ou un chemin n'en sont pas. */
+export function formeDeJeton(mot) {
+  const v = String(mot ?? "").replace(/^["'(<«]+|["')>»,;.:]+$/g, "");
+  if (!v || GUID.test(v)) return false;
+  if (PREFIXES_JETON.test(v)) return true;
+  if (/[.@]/.test(v)) return false;
+  return valeurJeton(v);
+}
+const propre = (v) => (formeDeJeton(v) ? MASQUE : String(v));
+/** Un texte libre (motif, extrait d'erreur) : adresses web retirées, mots de forme de jeton masqués, `max` caractères au plus. */
+export function texteSur(texte, max = 200) {
+  const t = String(texte ?? "").replace(/https?:\/\/\S+/gi, "<url>").split(/\s+/).filter(Boolean).map((m) => (formeDeJeton(m) ? MASQUE : m)).join(" ");
+  return t.length > max ? t.slice(0, max - 1) + "…" : t;
+}
+
+/** Les arguments d'une connexion lus pour la mémoire : options `{ nom, valeur }` (valeur `null` pour un drapeau) et positionnels. */
+function lireArguments(cli, args) {
+  const t = MEMOIRE_CLI[cli] || { publiques: [], drapeaux: [] };
+  const options = [], positionnels = [];
+  for (let j = 0; j < args.length; j++) {
+    const x = String(args[j]);
+    // Une redirection et sa cible ne sont pas des arguments (`> journal.txt`, `2>&1`).
+    if (/^\d*(?:>>?|<)/.test(x)) { if (/^\d*(?:>>?|<)$/.test(x)) j++; continue; }
+    if (x.startsWith("-") && x.length > 1) {
+      const eq = x.indexOf("=");
+      if (eq > 0) { options.push({ nom: x.slice(0, eq), valeur: x.slice(eq + 1) }); continue; }
+      if (t.drapeaux.includes(x)) { options.push({ nom: x, valeur: null }); continue; }
+      const suivant = args[j + 1];
+      if (suivant !== undefined && !String(suivant).startsWith("-")) { options.push({ nom: x, valeur: String(suivant) }); j++; }
+      else options.push({ nom: x, valeur: null });
+      continue;
+    }
+    positionnels.push(x);
+  }
+  return { options, positionnels };
+}
+const valeurDe = (lus, ...noms) => { for (const o of lus.options) if (noms.includes(o.nom) && o.valeur !== null) return o.valeur; return null; };
+const aOption = (lus, ...noms) => lus.options.some((o) => noms.includes(o.nom));
+const nbMotsGeste = (geste) => geste.split(" ").length - 1;
+/** La valeur d'une variable pour cette commande : affectée en préfixe d'abord, sinon celle de l'environnement ; `null` sans valeur. */
+const valeurLue = (avant, env, nom) => valeurPrefixee(avant, nom) ?? (env?.[nom] !== undefined && env[nom] !== "" ? String(env[nom]) : null);
+const cheminLocal = (p) => (process.platform === "win32" ? String(p).replace(/^\/([a-zA-Z])\//, "$1:/") : String(p));
+
+/**
+ * Le courtier de comptes de Windows (WAM) d'Azure CLI pour cette commande : `{ etat: "coupe" | "actif" | "sans_objet", source }`.
+ * Ordre d'az : la variable `AZURE_CORE_ENABLE_BROKER_ON_WINDOWS`, puis le fichier `config` du profil (qu'écrit `az config set`, lu
+ * aussi plus tôt dans la même commande), puis le défaut, actif sous Windows (Azure CLI 2.61 et suivantes, d'après sa documentation).
+ */
+export function courtierWindows({ avant = "", env = {}, configuration = {}, plateforme = process.platform } = {}) {
+  const variable = valeurLue(avant, env, "AZURE_CORE_ENABLE_BROKER_ON_WINDOWS");
+  if (variable !== null && (VRAI.test(variable.trim()) || FAUX.test(variable.trim()))) return { etat: FAUX.test(variable.trim()) ? "coupe" : "actif", source: "variable", variable: variable.trim() };
+  const reglages = [...String(avant).matchAll(/\baz(?:\.cmd)?["']?\s+config\s+set\s+[^\n;&|]*?\bcore\.enable_broker_on_windows\s*=\s*["']?(\w+)/gi)];
+  const dernier = reglages.length ? reglages[reglages.length - 1][1] : null;
+  if (dernier && (VRAI.test(dernier) || FAUX.test(dernier))) return { etat: FAUX.test(dernier) ? "coupe" : "actif", source: "az config set" };
+  const dossier = configuration.AZURE_CONFIG_DIR && !estCalculee(configuration.AZURE_CONFIG_DIR) ? cheminLocal(configuration.AZURE_CONFIG_DIR) : join(homedir(), ".azure");
+  try {
+    let section = "", valeur = null;
+    for (const l of readFileSync(join(dossier, "config"), "utf8").split(/\r?\n/)) {
+      const s = /^\s*\[([^\]]+)\]/.exec(l);
+      if (s) { section = s[1].trim().toLowerCase(); continue; }
+      const kv = /^\s*enable_broker_on_windows\s*=\s*(\S+)/i.exec(l);
+      if (section === "core" && kv) valeur = kv[1];
+    }
+    if (valeur && (VRAI.test(valeur) || FAUX.test(valeur))) return { etat: FAUX.test(valeur) ? "coupe" : "actif", source: "réglage du profil" };
+  } catch { /* pas de fichier de réglages : le défaut */ }
+  return plateforme === "win32" ? { etat: "actif", source: "défaut" } : { etat: "sans_objet" };
+}
+
+/** La voie d'une tentative : `{ cle, libelle, environnement, preparatifs }`. La clé ne porte que des traits, jamais une valeur. */
+function voieDe(h, lus, { avant, env, configuration }) {
+  const a = (...noms) => aOption(lus, ...noms);
+  const voie = (cle, libelle, plus = {}) => ({ cle, libelle, environnement: {}, preparatifs: [], ...plus });
+  switch (h.geste) {
+    case "az login": {
+      if (a("--use-device-code")) return voie("code-appareil", "code d'appareil (`--use-device-code`)");
+      if (a("--service-principal")) return voie("principal-service", "principal de service (`--service-principal`)");
+      if (a("--identity")) return voie("identite-geree", "identité managée (`--identity`)");
+      if (a("--federated-token")) return voie("jeton-federe", "jeton fédéré (`--federated-token`)");
+      if (a("--username", "-u") && a("--password", "-p")) return voie("mot-de-passe", "nom d'utilisateur et mot de passe");
+      const courtier = courtierWindows({ avant, env, configuration });
+      if (courtier.etat === "actif") return voie("courtier-windows", `fenêtre de comptes de Windows (courtier WAM, ${courtier.source === "défaut" ? "actif par défaut" : `actif par ${courtier.source}`})`);
+      const navigateur = valeurLue(avant, env, "BROWSER");
+      const lien = navigateur !== null && NAVIGATEUR_MUET.has(navigateur.trim().toLowerCase());
+      const sans = courtier.etat === "coupe";
+      const environnement = {};
+      if (lien) environnement.BROWSER = navigateur.trim();
+      if (courtier.variable) environnement.AZURE_CORE_ENABLE_BROKER_ON_WINDOWS = courtier.variable;
+      return voie(["navigateur", lien ? "lien" : "ouvert", sans ? "sans-courtier" : null].filter(Boolean).join("+"),
+        `navigateur, ${lien ? `lien affiché (\`BROWSER=${navigateur.trim()}\`)` : "ouvert sur le poste"}${sans ? ", sans courtier Windows" : ""}`,
+        { environnement, preparatifs: sans && !courtier.variable ? ["az config set core.enable_broker_on_windows=false"] : [] });
+    }
+    case "az account set": return voie("abonnement", "choix de l'abonnement actif");
+    case "gcloud auth login":
+    case "gcloud auth application-default login":
+      if (a("--cred-file")) return voie("fichier-identifiants", "fichier d'identifiants (`--cred-file`)");
+      if (a("--login-config")) return voie("federation", "fédération d'identités (`--login-config`)");
+      if (a("--no-browser")) return voie("autre-poste", "navigateur d'un autre poste (`--no-browser`)");
+      if (a("--no-launch-browser")) return voie("lien", "lien affiché (`--no-launch-browser`)");
+      return voie("navigateur", "navigateur ouvert sur le poste");
+    case "gcloud config set account": return voie("compte-actif", "choix du compte actif");
+    case "aws sso login":
+      if (a("--use-device-code")) return voie("code-appareil", "code d'appareil (`--use-device-code`)");
+      if (a("--no-browser")) return voie("lien", "lien affiché (`--no-browser`)");
+      return voie("navigateur", "navigateur ouvert sur le poste");
+    case "aws configure": return voie("cles-saisies", "saisie des clés (`aws configure`)");
+    case "aws configure set": return voie("reglage", "réglage écrit (`aws configure set`)");
+    case "aws configure import": return voie("import-cles", "import de clés (`aws configure import`)");
+    case "aws configure sso":
+    case "aws configure sso-session": return voie("configuration-sso", "configuration SSO");
+    case "kubectl config use-context": return voie("contexte", "changement de contexte");
+    case "gh auth login":
+      if (a("--with-token")) return voie("jeton", "jeton lu sur l'entrée standard (`--with-token`)");
+      if (a("--web", "-w")) return voie("navigateur", "navigateur (`--web`)");
+      return voie("interactif", "questions interactives");
+    case "gh auth switch": return voie("changement-compte", "changement de compte");
+    default: return voie("autre", h.geste);
+  }
+}
+
+/** Le compte que la commande nomme, « » quand elle n'en nomme aucun ; une valeur de forme de jeton y est masquée. */
+function compteDe(h, lus, { avant, env }) {
+  const nomme = (nature, v) => (v === null || v === undefined || v === "" ? "" : `${nature} ${propre(v)}`);
+  const apres = (k) => lus.positionnels[nbMotsGeste(h.geste) + k] ?? null;
+  const val = (...noms) => valeurDe(lus, ...noms);
+  switch (h.cli) {
+    case "az": return h.geste === "az account set" ? nomme("abonnement", val("--subscription", "-s", "--name", "-n"))
+      : (nomme("annuaire", val("--tenant", "-t")) || nomme("utilisateur", val("--username", "-u")));
+    case "gcloud": return nomme("compte", val("--account") ?? (h.geste === "gcloud auth login" || h.geste === "gcloud config set account" ? apres(0) : null));
+    case "aws": return nomme("profil", val("--profile") ?? valeurLue(avant, env, "AWS_PROFILE") ?? "default");
+    case "kubectl": return nomme("contexte", apres(0));
+    case "gh": return [nomme("hôte", val("--hostname", "-h") ?? "github.com"), nomme("utilisateur", val("--user", "-u"))].filter(Boolean).join(", ");
+    default: return "";
+  }
+}
+
+/** Les arguments rebâtis : les mots du geste, les positionnels gardés, chaque option avec sa valeur si elle est publique, sinon masquée. */
+function argumentsAssainis(h, lus) {
+  const t = MEMOIRE_CLI[h.cli] || { publiques: [] };
+  const n = nbMotsGeste(h.geste), gardes = POSITIONNELS_GARDES[h.geste] || 0;
+  const out = lus.positionnels.slice(0, n).concat(lus.positionnels.slice(n, n + gardes).map(propre), lus.positionnels.slice(n + gardes).map(() => MASQUE));
+  for (const o of lus.options) {
+    if (o.valeur === null) out.push(o.nom);
+    else out.push(o.nom, t.publiques.includes(o.nom) ? propre(o.valeur) : MASQUE);
+  }
+  return out;
+}
+
+/**
+ * La tentative que porte une connexion reconnue : CLI, geste, compte, voie, portée, variables de configuration, environnement de
+ * la voie, préparatifs, arguments rebâtis et passe-outre. `avant` : le texte de la commande jusqu'à la connexion.
+ */
+export function tentativeDe(h, { avant = "", env = {} } = {}) {
+  const lus = lireArguments(h.cli, h.args || []);
+  const cli = CLI[h.cli];
+  const configuration = {};
+  for (const v of cli.variables) {
+    let val = valeurPrefixee(avant, v);
+    if (val === null && cli.drapeau && h.drapeau !== null && h.drapeau !== undefined && v === cli.variables[0]) val = h.drapeau;
+    if (val === null && env[v] !== undefined && env[v] !== "") val = String(env[v]);
+    if (val !== null && val !== "") configuration[v] = propre(val);
+  }
+  const poste = String(valeurLue(avant, env, MARQUEUR) || "").trim().toLowerCase() === "poste";
+  const voie = voieDe(h, lus, { avant, env, configuration });
+  return {
+    cli: h.cli, geste: h.geste, compte: compteDe(h, lus, { avant, env }), voie: voie.libelle, cle_voie: voie.cle,
+    portee: Object.keys(configuration).length ? "projet" : poste ? "poste" : null,
+    configuration, environnement: voie.environnement, preparatifs: voie.preparatifs, arguments: argumentsAssainis(h, lus),
+    reessai: VRAI.test(String(valeurLue(avant, env, MARQUEUR_REESSAI) || "").trim()),
+  };
+}
+
+const cite = (v) => (/^[\w@%+=:,./-]+$/.test(String(v)) ? String(v) : `"${String(v).replace(/(["$`])/g, "\\$1")}"`);
+/**
+ * La commande à rejouer pour une voie consignée, en Bash et en PowerShell. `configuration` : les variables de portée à poser, par
+ * défaut celles de la voie consignée ; celles de la tentative quand sa portée est tranchée, car la portée reste le choix de l'utilisateur.
+ */
+export function commandesDe(l, { configuration = l.configuration || {}, poste = false } = {}) {
+  const portee = { ...(poste ? { [MARQUEUR]: "poste" } : {}), ...configuration };
+  const vars = { ...portee, ...(l.environnement || {}) };
+  const bash = (o) => Object.entries(o).map(([k, v]) => `${k}=${cite(v)} `).join("");
+  const ps = (o) => Object.entries(o).map(([k, v]) => `$env:${k} = "${v}"; `).join("");
+  const cmd = [l.cli, ...(l.arguments || []).map(cite)].join(" ");
+  const prep = l.preparatifs || [];
+  return {
+    bash: prep.map((p) => `${bash(portee)}${p} && `).join("") + bash(vars) + cmd,
+    powershell: ps(vars) + prep.map((p) => `${p}; `).join("") + cmd,
+  };
+}
+
+const cleVoie = (t) => [t.cli, t.geste, t.compte, t.cle_voie].join("|");
+const cleCompte = (t) => [t.cli, t.geste, t.compte].join("|");
+/** Pour chaque voie, sa dernière issue décisive et ses échecs de suite ; pour chaque compte, la dernière voie réussie. */
+export function etatDesVoies(lignes) {
+  const voies = new Map(), echecs = new Map(), reussies = new Map();
+  for (const l of lignes) {
+    if (!DECISIVES.has(l.issue)) continue;
+    voies.set(cleVoie(l), l);   // les lignes s'ajoutent dans l'ordre : la dernière l'emporte
+    echecs.set(cleVoie(l), l.issue === "reussie" ? 0 : (echecs.get(cleVoie(l)) || 0) + 1);
+  }
+  for (const l of voies.values()) {
+    if (l.issue !== "reussie") continue;
+    const p = reussies.get(cleCompte(l));
+    if (!p || String(l.ts) >= String(p.ts)) reussies.set(cleCompte(l), l);
+  }
+  return { voies, echecs, reussies };
+}
+
+const libelleCompte = (c) => c || "compte non précisé";
+const quand = (ts) => {
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return String(ts);
+  const p = (n) => String(n).padStart(2, "0");
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} à ${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+const rejouer = (reussie, t) => {
+  const c = commandesDe(reussie, t.portee ? { configuration: t.configuration, poste: t.portee === "poste" } : {});
+  return `Bash \`${c.bash}\` · PowerShell \`${c.powershell}\`.`;
+};
+const pied = (memoire) => `Mémoire des voies : ${memoire.chemin} (\`node "${HOOK_FICHIER}" --lister --projet "${memoire.racine}"\`).`;
+const passeOutre = (quoi) => `${quoi} : préfixe la commande de \`${MARQUEUR_REESSAI}=1\` (PowerShell : \`$env:${MARQUEUR_REESSAI} = "1"; …\`) ; l'issue du nouvel essai s'inscrit à la mémoire et remplace celle-ci.`;
+
+/** Le refus que la mémoire oppose à une tentative dont la portée est tranchée, ou `null`. */
+function jugerMemoire(t, memoire) {
+  if (t.reessai) return null;
+  const { voies, echecs, reussies } = memoire.etat;
+  const derniere = voies.get(cleVoie(t));
+  const reussie = reussies.get(cleCompte(t)) || null;
+  if (derniere && derniere.issue !== "reussie") {
+    const n = echecs.get(cleVoie(t)) || 1;
+    const refusee = derniere.issue === "refusee";
+    return [`VOIE DE CONNEXION DÉJÀ ${refusee ? "REFUSÉE" : "EN ÉCHEC"} (TF-3224) — \`${t.geste}\` par la voie « ${t.voie} » (${libelleCompte(t.compte)}) : `
+      + `${refusee ? "refusée" : "échouée"} le ${quand(derniere.ts)}${n > 1 ? `, ${n} fois de suite` : ""}${derniere.motif ? ` — ${derniere.motif}` : ""}. `
+      + (refusee ? "La réessayer ne la fera pas passer." : "La rejouer sans changement donnera le même échec."),
+    reussie ? `Voie qui a réussi pour ce compte le ${quand(reussie.ts)} : « ${reussie.voie} ». Rejoue-la : ${rejouer(reussie, t)}`
+      : "Aucune voie n'a encore réussi pour ce compte : cherches-en une autre (references/INTEGRATIONS-FOURNISSEURS.md, section « Connexion d'un CLI à session globale ») ou demande à l'utilisateur laquelle il admet.",
+    passeOutre("Pour passer outre (la règle a changé, l'utilisateur demande un nouvel essai)"), pied(memoire)].join("\n");
+  }
+  if (reussie && !derniere && reussie.cle_voie !== t.cle_voie) {
+    return [`UNE AUTRE VOIE A DÉJÀ RÉUSSI POUR CE COMPTE (TF-3224) — \`${t.geste}\` (${libelleCompte(t.compte)}) : la voie tentée, « ${t.voie} », `
+      + `n'est pas celle qui a réussi le ${quand(reussie.ts)}, « ${reussie.voie} ». Reprends d'abord la voie qui a réussi : ${rejouer(reussie, t)}`,
+    passeOutre("Pour essayer quand même une autre voie"), pied(memoire)].join("\n");
+  }
+  return null;
+}
+
+/** La ligne que la mémoire ajoute au refus de portée (TF-3044) : la voie qui a réussi pour ce compte, la question restant posée. */
+function rappelPortee(t, memoire) {
+  const r = memoire.etat.reussies.get(cleCompte(t));
+  if (!r) return "";
+  const cfg = Object.entries(r.configuration || {}).map(([k, v]) => `${k}=${v}`).join(", ");
+  return `\nMémoire des voies (TF-3224) : pour ${libelleCompte(t.compte)}, la voie qui a réussi le ${quand(r.ts)} est « ${r.voie} »`
+    + `${r.portee ? `, en portée ${r.portee}${cfg ? ` (${cfg})` : ""}` : ""}. Une fois la portée tranchée par l'utilisateur, reprends cette voie.`;
+}
+
+/** Le dossier où le harnais écrit la sortie des tâches d'arrière-plan (`<dossier>/<session>/tasks/<tâche>.output`), non documenté. */
+const dossierTaches = (env) => env?.FORGE_TACHES_HARNAIS || join(tmpdir(), "claude");
+
+/** Les 64 derniers Kio d'un fichier. */
+function finDeFichier(f, max = 65536) {
+  const fd = openSync(f, "r");
+  try {
+    const taille = fstatSync(fd).size, n = Math.min(taille, max);
+    const b = Buffer.alloc(n);
+    readSync(fd, b, 0, n, taille - n);
+    return b.toString("utf8");
+  } finally { closeSync(fd); }
+}
+
+function signatureRefus(texte) {
+  for (const [re, libelle] of SIGNATURES_REFUS) {
+    const m = re.exec(String(texte || ""));
+    if (m) return { libelle, code: /^AADSTS/i.test(m[0]) ? m[0].toUpperCase() : null };
+  }
+  return null;
+}
+
+/** Un extrait d'erreur sûr : la ligne qui dit l'erreur, sans adresse web ni jeton ; aucune ligne qui parle de mot de passe ou de jeton. */
+function extraitErreur(texte) {
+  const lignes = String(texte || "").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !/^Exit code \d+$/.test(l));
+  const l = lignes.find((x) => /AADSTS\d+|error|erreur|denied|refus|failed|échec|blocked|bloqu|impossible|unauthori|expired|expiré/i.test(x)) || lignes[0];
+  if (!l || /pass(?:word|wd)?\b|mot de passe|secret|token|jeton|credential|cookie|\bkey\b|\bclé\b|bearer/i.test(l)) return null;
+  return texteSur(l, 160);
+}
+
+/** Le motif d'un refus ou d'un échec : signature reconnue, codes AADSTS, code de sortie et extrait d'erreur sûr. */
+function motifDeSortie({ texte, code, signature }) {
+  const parts = [];
+  const codes = [...new Set((String(texte || "").match(/\bAADSTS\d+\b/gi) || []).map((c) => c.toUpperCase()))].slice(0, 3);
+  if (signature) parts.push(signature.libelle);
+  if (codes.length) parts.push(codes.join(", "));
+  if (code) parts.push(`exit ${code}`);
+  const extrait = extraitErreur(texte);
+  if (extrait) parts.push(`« ${extrait} »`);
+  return parts.join(" · ") || "sans motif lisible";
+}
+
+/** L'issue que dit la sortie d'une tâche : un signe de réussite d'abord (az liste aussi les annuaires qui ont refusé), puis un refus. */
+function issueDeSortieTache(cli, texte) {
+  if (SIGNES_REUSSITE[cli]?.test(texte)) return { issue: "reussie" };
+  const signature = signatureRefus(texte);
+  return signature ? { issue: "refusee", motif: motifDeSortie({ texte, signature, code: null }) } : null;
+}
+
+/** Résout les tentatives d'arrière-plan sans issue par la sortie que le harnais en écrit ; rend les lignes ajoutées. */
+function resoudreEnAttente(chemin, lignes, { taches, maintenant }) {
+  const sur = (x) => /^[\w-]{1,80}$/.test(String(x || ""));
+  const closes = new Set(lignes.filter((l) => l.tache && l.issue !== "en_cours").map((l) => l.tache));
+  const ouvertes = lignes.filter((l) => l.issue === "en_cours" && sur(l.tache) && sur(l.session) && !closes.has(l.tache)
+    && maintenant.getTime() - Date.parse(l.ts) < ATTENTE_MAX_MS);
+  if (!ouvertes.length || !taches) return [];
+  let dossiers = [];
+  try { dossiers = readdirSync(taches); } catch { return []; }
+  const ajouts = [];
+  for (const l of ouvertes) {
+    if (closes.has(l.tache)) continue;
+    const sortie = dossiers.map((d) => join(taches, d, l.session, "tasks", `${l.tache}.output`)).find((f) => existsSync(f));
+    if (!sortie) continue;
+    let r = null;
+    try { r = issueDeSortieTache(l.cli, finDeFichier(sortie)); } catch { /* sortie illisible : la tentative reste en cours */ }
+    if (!r) continue;
+    const { motif: _ancien, ...reste } = l;
+    const ligne = { ...reste, ts: maintenant.toISOString(), issue: r.issue, ...(r.motif ? { motif: r.motif } : {}), source: "sortie de la tâche" };
+    ajouterMemoire(chemin, ligne);
+    ajouts.push(ligne);
+    closes.add(l.tache);
+  }
+  return ajouts;
+}
+
+/** La mémoire du projet pour un jugement : ses lignes (tâches d'arrière-plan résolues d'abord) et son état ; `null` si elle est vide. */
+function ouvrirMemoire(racine, { env, taches, maintenant }) {
+  const chemin = cheminMemoire(racine);
+  if (!chemin || !existsSync(chemin)) return null;
+  let lignes = lireMemoire(chemin);
+  try { lignes = lignes.concat(resoudreEnAttente(chemin, lignes, { taches: taches ?? dossierTaches(env), maintenant })); } catch { /* une résolution impossible ne bloque rien */ }
+  if (!lignes.length) return null;
+  return { chemin, racine: racinePrincipale(resolve(racine)), lignes, etat: etatDesVoies(lignes) };
+}
+
+/** L'issue que l'outil rapporte : `{ issue, texte, code, signature, tache }`. */
+function resultatOutil(entree) {
+  const rep = entree.tool_response;
+  if (entree.hook_event_name === "PostToolUseFailure" || typeof rep === "string") {
+    if (entree.is_interrupt === true) return { issue: "interrompue" };
+    const texte = String(entree.hook_event_name === "PostToolUseFailure" ? (entree.error ?? rep ?? "") : rep);
+    const code = (/^Exit code (\d+)/m.exec(texte) || [])[1] ?? null;
+    const signature = signatureRefus(texte);
+    if (signature) return { issue: "refusee", texte, code, signature };
+    if (/Command timed out|interrupted by user|\binterrompu/i.test(texte)) return { issue: "interrompue" };
+    return { issue: "echouee", texte, code, signature: null };
+  }
+  if (rep && typeof rep === "object") {
+    if (rep.backgroundTaskId) return { issue: "en_cours", tache: String(rep.backgroundTaskId) };
+    if (rep.interrupted === true) return { issue: "interrompue" };
+  }
+  return { issue: "reussie" };
+}
+
+/**
+ * L'issue de l'outil est celle de la connexion du segment `k` seulement si la connexion est la dernière commande jouée : rien
+ * après elle, ou, quand l'outil a réussi, seulement des `&&` (chaque maillon a donc réussi). `az login; echo fini`,
+ * `az login | tee x` et `az login || true` ne disent rien de la connexion.
+ */
+function attribuable(segs, k, issue) {
+  let dernier = segs.length - 1;
+  while (dernier > k && !segs[dernier].texte.trim()) dernier--;
+  if (dernier === k) return true;
+  if (issue !== "reussie") return false;
+  for (let j = k; j < dernier; j++) if (segs[j].sep !== "&&") return false;
+  return true;
+}
+
+/** L'avis que la session reçoit après l'outil : ce qui est consigné, et ce qu'il faut faire ensuite. */
+function avisEcriture(l, etat, { chemin, racine }) {
+  const qui = `${l.geste} · ${libelleCompte(l.compte)} · ${l.voie}`;
+  const consigne = (quoi) => `\`node "${HOOK_FICHIER}" --consigner refusee ${quoi} --motif "<ce que l'utilisateur a vu>" --projet "${racine}"\``;
+  if (l.issue === "reussie") return `TF-3224 — voie réussie consignée à la mémoire des voies (${chemin}) : ${qui}. Les prochaines connexions de ce compte la reprendront d'abord.`;
+  if (l.issue === "refusee" || l.issue === "echouee") {
+    const r = etat.reussies.get(cleCompte(l));
+    return `TF-3224 — voie ${l.issue === "refusee" ? "refusée" : "en échec"} consignée à la mémoire des voies : ${qui} (${l.motif}). Ne la réessaie pas : `
+      + (r ? `la voie qui a réussi pour ce compte le ${quand(r.ts)} est « ${r.voie} » : ${rejouer(r, l)}`
+        : "aucune voie n'a encore réussi pour ce compte ; cherches-en une autre (references/INTEGRATIONS-FOURNISSEURS.md) ou demande à l'utilisateur laquelle il admet.")
+      + ` Un nouvel essai de la même voie demande \`${MARQUEUR_REESSAI}=1\` en préfixe.`;
+  }
+  if (l.issue === "en_cours") return `TF-3224 — connexion lancée en arrière-plan (tâche ${l.tache}) : son issue sera lue dans la sortie de la tâche à la prochaine commande \`${l.cli}\`. `
+    + `Si la sortie ne la dit pas (refus vu dans le navigateur, tâche arrêtée), consigne-la : ${consigne(`--tache ${l.tache}`)}, ou \`reussie\` à la place de \`refusee\`.`;
+  if (l.issue === "interrompue") return `TF-3224 — connexion interrompue : elle n'est pas consignée comme un refus. Si l'utilisateur a vu un refus (dans le navigateur, par exemple), `
+    + `consigne-le : ${consigne(`--commande "<la commande lancée>"`)}.`;
+  return null;
+}
+
+/** PostToolUse et PostToolUseFailure : l'issue de chaque connexion observée s'inscrit à la mémoire du projet. */
+export function consigner(entree, { env = process.env, racine, taches, maintenant = new Date() } = {}) {
+  const chemin = cheminMemoire(racine);
+  if (!chemin) return { decision: "laisse" };
+  const avis = [];
+  let lignes = lireMemoire(chemin);
+  try {
+    const resolues = resoudreEnAttente(chemin, lignes, { taches: taches ?? dossierTaches(env), maintenant });
+    lignes = lignes.concat(resolues);
+    for (const l of resolues) avis.push(`TF-3224 — la connexion lancée en arrière-plan (tâche ${l.tache}) est consignée ${l.issue === "reussie" ? "réussie" : "refusée"} d'après sa sortie : ${l.geste} · ${libelleCompte(l.compte)} · ${l.voie}${l.motif ? ` (${l.motif})` : ""}.`);
+  } catch { /* une résolution impossible n'empêche pas de consigner */ }
+  const nu = sansTextesCites(entree.tool_input.command);
+  const segs = segmenter(nu);
+  const resultat = resultatOutil(entree);
+  const racineP = racinePrincipale(resolve(racine));
+  for (let k = 0; k < segs.length; k++) {
+    const seg = segs[k];
+    for (const h of analyserSegment(seg.texte)) {
+      const imbrique = h.interne !== undefined;
+      // Une connexion au milieu d'un script imbriqué ne reçoit pas l'issue du script entier.
+      if (imbrique && segmenter(h.interne).filter((s) => s.texte.trim()).length > 1) continue;
+      if (resultat.issue !== "en_cours" && !attribuable(segs, k, resultat.issue)) continue;
+      const avant = imbrique ? `${nu.slice(0, seg.debut + seg.texte.length)} ; ${h.interne.slice(0, h.fin)}` : nu.slice(0, seg.debut + seg.texte.length);
+      const ligne = { schema: SCHEMA_MEMOIRE, ts: maintenant.toISOString(), ...tentativeDe(h, { avant, env }), issue: resultat.issue };
+      if (resultat.issue === "refusee" || resultat.issue === "echouee") ligne.motif = motifDeSortie(resultat);
+      if (resultat.tache) ligne.tache = resultat.tache;
+      ligne.session = entree.session_id || null;
+      ligne.outil = entree.tool_name;
+      ligne.source = entree.hook_event_name;
+      ajouterMemoire(chemin, ligne);
+      lignes.push(ligne);
+      const a = avisEcriture(ligne, etatDesVoies(lignes), { chemin, racine: racineP });
+      if (a) avis.push(a);
+    }
+  }
+  return avis.length ? { decision: "laisse", avis: avis.join("\n") } : { decision: "laisse" };
+}
+
+/** `--consigner` et `--lister` : la session consigne une issue que le hook n'a pas vue, ou lit l'état des voies du projet. */
+export function principalMemoire(argv, { env = process.env, sortie = (t) => process.stdout.write(t + "\n"), erreur = (t) => process.stderr.write(t + "\n"), maintenant = new Date() } = {}) {
+  const val = (o) => { const i = argv.indexOf(o); return i >= 0 && i + 1 < argv.length ? argv[i + 1] : null; };
+  const usage = "usage : --consigner reussie|refusee|echouee (--tache <id> | --commande \"<commande>\") [--motif \"<texte>\"] [--projet <dossier>] · --lister [--projet <dossier>]";
+  const racine = val("--projet") ? resolve(val("--projet")) : racineDuProjet(process.cwd(), env);
+  const chemin = cheminMemoire(racine);
+  if (!chemin) { erreur(`mémoire des voies indisponible : ni forge/ ni .claude/ sous ${racinePrincipale(racine)} (le hook ne crée jamais ce dossier)`); return 1; }
+  const lignes = lireMemoire(chemin);
+  if (argv.includes("--lister")) {
+    const { voies } = etatDesVoies(lignes);
+    const closes = new Set(lignes.filter((l) => l.tache && l.issue !== "en_cours").map((l) => l.tache));
+    const attente = lignes.filter((l) => l.issue === "en_cours" && l.tache && !closes.has(l.tache));
+    sortie(`Mémoire des voies : ${chemin} — ${voies.size} voie(s) jugée(s), ${attente.length} tentative(s) d'arrière-plan sans issue.`);
+    for (const l of [...voies.values()].sort((a, b) => String(a.ts).localeCompare(String(b.ts))))
+      sortie(`- ${l.geste} · ${libelleCompte(l.compte)} · ${l.voie} : ${l.issue} le ${quand(l.ts)}${l.motif ? ` (${l.motif})` : ""}`);
+    for (const l of attente) sortie(`- ${l.geste} · ${libelleCompte(l.compte)} · ${l.voie} : en cours depuis le ${quand(l.ts)} (tâche ${l.tache})`);
+    return 0;
+  }
+  const issue = val("--consigner");
+  if (!DECISIVES.has(issue)) { erreur(usage); return 2; }
+  let base = null;
+  if (val("--tache")) {
+    base = [...lignes].reverse().find((l) => l.tache === val("--tache")) || null;
+    if (!base) { erreur(`tâche ${val("--tache")} absente de la mémoire ${chemin}`); return 1; }
+  } else if (val("--commande")) {
+    const nu = sansTextesCites(val("--commande"));
+    for (const seg of segmenter(nu)) {
+      const [h] = analyserSegment(seg.texte);
+      if (h) { base = tentativeDe(h, { avant: nu.slice(0, seg.debut + seg.texte.length), env }); break; }
+    }
+    if (!base) { erreur("la commande ne porte aucune connexion jugée (az login, gcloud auth login, aws sso login, gh auth login…)"); return 1; }
+  } else { erreur(usage); return 2; }
+  const { schema: _s, ts: _t, issue: _i, motif: _m, source: _o, ...reste } = base;
+  const ligne = { schema: SCHEMA_MEMOIRE, ts: maintenant.toISOString(), ...reste, issue, ...(val("--motif") ? { motif: texteSur(val("--motif")) } : {}), source: "consigné par la session" };
+  ajouterMemoire(chemin, ligne);
+  sortie(`Consigné à ${chemin} : ${ligne.geste} · ${libelleCompte(ligne.compte)} · ${ligne.voie} → ${issue}${ligne.motif ? ` (${ligne.motif})` : ""}.`);
+  return 0;
+}
+
+// Le point d'entrée se compare sans la casse : une session qui tape `c:\dev\…` pour `C:\dev\…` lance bien `--consigner`.
+if (process.argv[1] && resolve(process.argv[1]).toLowerCase() === HOOK_FICHIER.toLowerCase()) {
+  const argv = process.argv.slice(2);
+  if (argv.includes("--consigner") || argv.includes("--lister")) {
+    let code = 1;
+    try { code = principalMemoire(argv); } catch (e) { process.stderr.write(`[hook-connexion-cli] ${e.message}\n`); }
+    process.exit(code);
+  }
   let brut = "";
   try { brut = readFileSync(0, "utf8"); } catch { /* pas de stdin */ }
   let entree = {};
@@ -327,6 +950,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   let v = { decision: "laisse" };
   try { v = juger(entree); } catch { /* une panne du juge ne bloque jamais un outil */ }
   if (v.decision === "refuse") { process.stderr.write(v.motif + "\n"); process.exit(2); }
-  if (v.avis) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: v.avis } }) + "\n");
+  if (v.avis) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: entree?.hook_event_name || "PreToolUse", additionalContext: v.avis } }) + "\n");
   process.exit(0);
 }

@@ -13,6 +13,10 @@
  * (écho, grep, message de commit, heredoc) et un outil qui n'est pas une commande.
  * Remède joué (TF-1013) : les commandes que le refus propose, une fois ses espaces réservés remplacés, PASSENT.
  * Parité : la table de la doctrine nomme chaque variable de la table du hook, et chaque lanceur la connaît.
+ * TF-3223 : une lecture d'aide (`--help`, `-h`, `help`) passe sans question ; `-h <hôte>` de gh et un `help` valeur restent jugés.
+ * TF-3224 : la mémoire des voies, écrite en PostToolUse et PostToolUseFailure (refus de l'accès conditionnel, voie réussie, tâche
+ * d'arrière-plan résolue par sa sortie, consignation à la main), relue en PreToolUse (voie refusée refusée, autre voie refusée au profit
+ * de la voie réussie, passe-outre, remède joué), sans jamais un secret, au bon emplacement (produit, pilot, arbre principal), ignorée par git.
  *
  * `CONNEXION_CLI_HOOK=<fichier>` remplace le hook jugé : la recette doit alors rendre ROUGE (preuve qu'elle
  * juge la barrière et non une constante) — joué avec un hook qui laisse tout passer.
@@ -35,8 +39,10 @@ let pass = 0, fail = 0;
 const check = (nom, fn) => { try { fn(); console.log(`  [PASS] ${nom}`); pass++; } catch (e) { console.error(`  [FAIL] ${nom} — ${e.message}`); fail++; } };
 
 // L'environnement du hook : celui du poste, SANS aucune des variables jugées, pour que le poste de recette ne colore pas les cas.
+// TF-3224 : ni celles qui changent la voie lue (navigateur, courtier Windows, profil AWS), ni le passe-outre, ni le dossier des tâches.
 const NETTOYE = { ...process.env };
-for (const k of [MARQUEUR, ...Object.values(CLI).flatMap((c) => c.variables)]) delete NETTOYE[k];
+for (const k of [MARQUEUR, ...Object.values(CLI).flatMap((c) => c.variables), "BROWSER", "AZURE_CORE_ENABLE_BROKER_ON_WINDOWS", "AWS_PROFILE",
+  "FORGE_CONNEXION_REESSAI", "FORGE_TACHES_HARNAIS"]) delete NETTOYE[k];
 const jouer = (tool_name, command, extra = {}, projet = PROJET) => {
   const r = spawnSync(process.execPath, [HOOK], {
     encoding: "utf8", input: JSON.stringify({ tool_name, tool_input: { command } }),
@@ -382,6 +388,242 @@ check("le hook jugé existe", () => { if (!existsSync(HOOK)) throw new Error(`${
     if (r.code !== 0 || r.out.trim()) throw new Error(`exit ${r.code}, sortie « ${r.out.slice(0, 120)} »`);
   });
 }
+
+// ---------------------------------------------------------------- TF-3224 : la mémoire des voies de connexion
+// Le fait (retour RT-64 de Produit-84, 15/12/2026) : la connexion par code de la CLI Azure a été refusée par l'accès conditionnel du client
+// (« Accès impossible »), la connexion par navigateur avec lien affiché (`BROWSER=echo`, courtier Windows coupé, `AZURE_CONFIG_DIR` propre au
+// produit) a réussi, et aucun fichier ne gardait ni l'une ni l'autre. Consigne du porteur : « si une certaine façon de se connecter échoue, ça ne
+// sert à rien de réessayer 10 fois, et si une autre fonctionne, la conserver comme fonctionnement fructueux de connexion pour les prochaines fois ».
+// Sur le hook d'avant, rien ne s'écrit et la voie refusée repasse. Les jetons d'essai s'assemblent à l'exécution : aucun n'est écrit en clair ici.
+{
+  const base = mkdtempSync(join(tmpdir(), "hook-connexion-memoire-"));
+  try {
+    const P = join(base, "produit");
+    mkdirSync(join(P, "forge"), { recursive: true });
+    mkdirSync(join(P, ".git"));
+    const profil = (nom, courtier) => {   // un profil hors du dépôt ; `courtier` écrit le réglage du courtier Windows à son fichier `config`
+      const d = join(base, "connexions", nom);
+      mkdirSync(d, { recursive: true });
+      if (courtier !== undefined) writeFileSync(join(d, "config"), `[core]\nenable_broker_on_windows = ${courtier}\n`, "utf8");
+      return d;
+    };
+    const CFG = profil("az", "false"), CFG2 = profil("az2", "false"), CFG3 = profil("az3", "false"), CFG4 = profil("az4", "false"), CFG_GH = profil("gh");
+    const TACHES = join(base, "taches-harnais"), MAISON = join(base, "maison");
+    mkdirSync(MAISON, { recursive: true });
+    const MEM = join(P, "forge", "connexions-cli.jsonl");
+    const SESSION = "s-essai-3224";
+    const envM = { FORGE_TACHES_HARNAIS: TACHES, USERPROFILE: MAISON, HOME: MAISON };
+    const evt = (hook_event_name, tool_name, command, plus = {}, projet = P) => {
+      const r = spawnSync(process.execPath, [HOOK], { encoding: "utf8",
+        input: JSON.stringify({ hook_event_name, session_id: SESSION, cwd: projet, tool_name, tool_input: { command }, ...plus }),
+        env: { ...NETTOYE, ...envM, CLAUDE_PROJECT_DIR: projet } });
+      return { code: r.status, out: r.stdout || "", err: r.stderr || "" };
+    };
+    const cli = (...args) => spawnSync(process.execPath, [HOOK, ...args], { encoding: "utf8", env: { ...NETTOYE, ...envM } });
+    const contexte = (r) => { try { return JSON.parse(r.out || "{}")?.hookSpecificOutput?.additionalContext || ""; } catch { return ""; } };
+    const lignes = (f = MEM) => (existsSync(f) ? readFileSync(f, "utf8").split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l)) : []);
+    const avant = (command, outil = "Bash") => evt("PreToolUse", outil, command);
+    const SORTIE_AZ = { stdout: "[\n  {\n    \"cloudName\": \"AzureCloud\",\n    \"tenantId\": \"00000000-0000-0000-0000-000000000001\",\n    \"user\": { \"name\": \"moi@contoso.example\", \"type\": \"user\" }\n  }\n]",
+      stderr: "", interrupted: false, isImage: false };
+    const reussi = (command, reponse = SORTIE_AZ) => evt("PostToolUse", "Bash", command, { tool_response: reponse });
+    const echoue = (command, error, plus = {}) => evt("PostToolUseFailure", "Bash", command, { error, is_interrupt: false, ...plus });
+    const AZ = (d) => `AZURE_CONFIG_DIR="${d}"`;
+    const CODE = `${AZ(CFG)} az login --use-device-code --tenant contoso.example`;
+    const LIEN = `${AZ(CFG)} BROWSER=echo az login --tenant contoso.example`;
+    const REFUS_CA = "Exit code 1\nERROR: AADSTS53003: Access has been blocked by Conditional Access policies. The access policy does not allow token issuance.";
+
+    check("TF-3224 écriture — un refus de l'accès conditionnel (PostToolUseFailure) s'inscrit : CLI, geste, compte, voie, issue, motif, profil", () => {
+      const r = echoue(CODE, REFUS_CA);
+      if (r.code !== 0) throw new Error(`exit ${r.code} : ${r.err.slice(0, 200)}`);
+      const l = lignes();
+      if (l.length !== 1) throw new Error(`${l.length} ligne(s) à la mémoire ${MEM}`);
+      const attendu = { schema: "connexions-cli@1", cli: "az", geste: "az login", compte: "annuaire contoso.example", issue: "refusee" };
+      for (const [k, v] of Object.entries(attendu)) if (l[0][k] !== v) throw new Error(`${k} = ${JSON.stringify(l[0][k])} au lieu de ${JSON.stringify(v)}`);
+      if (!/code d'appareil/.test(l[0].voie) || !/AADSTS53003/.test(l[0].motif || "") || l[0].configuration?.AZURE_CONFIG_DIR !== CFG) throw new Error(JSON.stringify(l[0]).slice(0, 300));
+      if (!/TF-3224/.test(contexte(r)) || !/ne la réessaie pas/i.test(contexte(r))) throw new Error(`avis : ${r.out.slice(0, 200)}`);
+    });
+    check("TF-3224 lecture — la même voie pour le même compte est refusée avant l'outil (exit 2), avec sa date, son motif et le passe-outre", () => {
+      const r = avant(CODE);
+      if (r.code !== 2 || !/TF-3224/.test(r.err) || !/AADSTS53003/.test(r.err) || !/FORGE_CONNEXION_REESSAI=1/.test(r.err)
+        || !/\d{2}\/\d{2}\/\d{4} à \d{2}:\d{2}/.test(r.err)) throw new Error(`exit ${r.code} : ${r.err.slice(0, 300)}`);
+    });
+    check("TF-3224 lecture — le refus ne s'étend pas à un autre compte (annuaire fabrikam.example)", () => {
+      const r = avant(`${AZ(CFG)} az login --use-device-code --tenant fabrikam.example`);
+      if (r.code !== 0) throw new Error(`exit ${r.code} : ${r.err.slice(0, 200)}`);
+    });
+    check("TF-3224 passe-outre — `FORGE_CONNEXION_REESSAI=1` en préfixe Bash, et par `$env:` sous PowerShell, laisse passer la voie refusée", () => {
+      const b = avant(`FORGE_CONNEXION_REESSAI=1 ${CODE}`);
+      const p = avant(`$env:FORGE_CONNEXION_REESSAI = "1"; $env:AZURE_CONFIG_DIR = "${CFG}"; az login --use-device-code --tenant contoso.example`, "PowerShell");
+      if (b.code !== 0 || p.code !== 0) throw new Error(`Bash exit ${b.code} (${b.err.slice(0, 120)}), PowerShell exit ${p.code} (${p.err.slice(0, 120)})`);
+    });
+    check("TF-3224 écriture — la voie qui réussit (PostToolUse) s'inscrit : navigateur, lien affiché, sans courtier Windows (lu au profil)", () => {
+      const r = reussi(LIEN);
+      const x = lignes().at(-1);
+      if (r.code !== 0 || x?.issue !== "reussie" || !/lien affiché/.test(x.voie) || !/sans courtier Windows/.test(x.voie) || x.environnement?.BROWSER !== "echo") throw new Error(JSON.stringify(x).slice(0, 300));
+    });
+    check("TF-3224 lecture — la voie refusée, retentée, est refusée en citant la voie qui a réussi et sa commande", () => {
+      const r = avant(CODE);
+      if (r.code !== 2 || !/a réussi/.test(r.err) || !/BROWSER=echo/.test(r.err) || !/enable_broker_on_windows=false/.test(r.err)) throw new Error(`exit ${r.code} : ${r.err.slice(0, 400)}`);
+    });
+    check("TF-3224 remède joué (TF-1013) — les commandes Bash et PowerShell de la voie qui a réussi, proposées par le refus, PASSENT", () => {
+      const refus = avant(CODE);
+      const ligne = refus.err.split("\n").find((l) => /Rejoue-la/.test(l) && l.includes("Bash `"));
+      if (!ligne) throw new Error(`ligne de remède absente : ${refus.err.slice(0, 300)}`);
+      const i = ligne.indexOf("Bash `") + 6, j = ligne.indexOf("PowerShell `") + 12;
+      const remedes = [["Bash", ligne.slice(i, ligne.indexOf("` ·", i))], ["PowerShell", ligne.slice(j, ligne.lastIndexOf("`"))]];
+      for (const [outil, cmd] of remedes) {
+        const r = avant(cmd, outil);
+        if (r.code !== 0) throw new Error(`${outil} refusé (exit ${r.code}) : « ${cmd} » → ${r.err.slice(0, 200)}`);
+      }
+    });
+    check("TF-3224 lecture — une AUTRE voie que celle qui a réussi pour ce compte est refusée avec la voie réussie ; le passe-outre la laisse passer", () => {
+      const autre = `${AZ(CFG)} az login --tenant contoso.example`;   // navigateur ouvert sur le poste : pas la voie qui a réussi
+      const r = avant(autre), o = avant(`FORGE_CONNEXION_REESSAI=1 ${autre}`);
+      if (r.code !== 2 || !/TF-3224/.test(r.err) || !/BROWSER=echo/.test(r.err) || o.code !== 0) throw new Error(`exit ${r.code}/${o.code} : ${r.err.slice(0, 300)}`);
+    });
+    check("TF-3224 lecture — la voie qui a réussi, rejouée telle quelle, passe", () => {
+      const r = avant(LIEN);
+      if (r.code !== 0) throw new Error(`exit ${r.code} : ${r.err.slice(0, 200)}`);
+    });
+    check("TF-3224 lecture — le refus de portée (TF-3044) cite la voie qui a réussi pour ce compte, sans retirer la question", () => {
+      const r = avant("az login --tenant contoso.example");
+      if (r.code !== 2 || !/TF-3044/.test(r.err) || !/UNE question fermée/.test(r.err) || !/Mémoire des voies \(TF-3224\)/.test(r.err) || !/lien affiché/.test(r.err)) throw new Error(`exit ${r.code} : ${r.err.slice(0, 400)}`);
+    });
+
+    // Arrière-plan : la tâche s'inscrit en cours, puis la sortie que le harnais en écrit la résout à la commande suivante du même CLI.
+    const sortieTache = (dossier, tache, texte) => { const d = join(TACHES, dossier, SESSION, "tasks"); mkdirSync(d, { recursive: true }); writeFileSync(join(d, `${tache}.output`), texte, "utf8"); };
+    const fond = (tache) => ({ stdout: "", stderr: "", interrupted: false, isImage: false, backgroundTaskId: tache });
+    check("TF-3224 arrière-plan — une connexion lancée en arrière-plan s'inscrit `en_cours` avec sa tâche ; l'avis dit comment consigner son issue", () => {
+      const r = reussi(`${AZ(CFG2)} BROWSER=echo az login --tenant fabrikam.example`, fond("bessai3224a"));
+      const x = lignes().at(-1);
+      if (x?.issue !== "en_cours" || x.tache !== "bessai3224a" || x.session !== SESSION || !/--consigner/.test(contexte(r))) throw new Error(`${JSON.stringify(x).slice(0, 200)} — avis : ${r.out.slice(0, 200)}`);
+    });
+    check("TF-3224 arrière-plan — la sortie de la tâche (liste des abonnements) la résout `reussie` à la commande az suivante", () => {
+      sortieTache("0123abcd", "bessai3224a", "Opening in existing browser session.\n" + SORTIE_AZ.stdout + "\n");
+      reussi(`${AZ(CFG2)} az account show`, { stdout: "{}", stderr: "", interrupted: false, isImage: false });
+      if (!lignes().some((x) => x.tache === "bessai3224a" && x.issue === "reussie" && x.compte === "annuaire fabrikam.example")) throw new Error(JSON.stringify(lignes().filter((x) => x.tache === "bessai3224a")).slice(0, 300));
+    });
+    check("TF-3224 arrière-plan — un refus lu dans la sortie de la tâche est consigné, et la même voie est refusée à la tentative suivante", () => {
+      const cmd = `${AZ(CFG2)} az login --use-device-code --tenant fabrikam.example`;
+      reussi(cmd, fond("bessai3224b"));
+      sortieTache("4567ef01", "bessai3224b", "To sign in, use a web browser to open the page and enter the code to authenticate.\nERROR: AADSTS53003: Access has been blocked by Conditional Access policies.\n");
+      const r = avant(cmd);
+      if (r.code !== 2 || !/AADSTS53003/.test(r.err) || !lignes().some((x) => x.tache === "bessai3224b" && x.issue === "refusee")) throw new Error(`exit ${r.code} : ${r.err.slice(0, 300)}`);
+    });
+    check("TF-3224 consignation — `--consigner refusee --tache` inscrit le refus que la sortie ne dit pas (vu dans le navigateur) ; la voie est refusée ensuite", () => {
+      const cmd = `${AZ(CFG3)} az login --use-device-code --tenant northwind.example`;
+      reussi(cmd, fond("bessai3224c"));
+      const c = cli("--consigner", "refusee", "--tache", "bessai3224c", "--motif", "Accès impossible : flux d'authentification restreint par votre administrateur (capture du porteur)", "--projet", P);
+      const r = avant(cmd);
+      if (c.status !== 0 || r.code !== 2 || !/Accès impossible/.test(r.err)) throw new Error(`consigner exit ${c.status} (${(c.stderr || "").slice(0, 160)}) ; avant exit ${r.code} : ${r.err.slice(0, 200)}`);
+    });
+    check("TF-3224 consignation — `--consigner reussie --commande \"…\"` inscrit une voie réussie que le hook n'a pas vue ; `--lister` la montre", () => {
+      const c = cli("--consigner", "reussie", "--commande", `GH_CONFIG_DIR="${CFG_GH}" gh auth login --hostname github.com --web`, "--projet", P);
+      const l = cli("--lister", "--projet", P);
+      if (c.status !== 0 || !lignes().some((x) => x.cli === "gh" && x.issue === "reussie" && /--web/.test(x.voie)) || l.status !== 0 || !/gh auth login/.test(l.stdout) || !/reussie/.test(l.stdout))
+        throw new Error(`${c.status} ${(c.stderr || "").slice(0, 160)} / ${l.status} ${(l.stdout || "").slice(0, 200)}`);
+    });
+    check("TF-3224 consignation — sans dossier de mémoire, une tâche inconnue ou une commande sans connexion : refus dit (exit 1), usage incomplet (exit 2)", () => {
+      const sans = join(base, "sans-memoire"); mkdirSync(sans, { recursive: true });
+      const codes = [cli("--lister", "--projet", sans).status, cli("--consigner", "refusee", "--tache", "inconnue", "--projet", P).status,
+        cli("--consigner", "refusee", "--commande", "az account show", "--projet", P).status, cli("--consigner", "peut-etre", "--tache", "x", "--projet", P).status];
+      if (JSON.stringify(codes) !== JSON.stringify([1, 1, 1, 2])) throw new Error(JSON.stringify(codes));
+    });
+    check("TF-3224 secret — un mot de passe de principal de service, un jeton en variable et un jeton dans l'erreur n'entrent jamais à la mémoire", () => {
+      const SECRET = ["Zx9", "Q7wLm2RtY8vBn4Kp6Hs3Jd5Fg1Ac0Ve"].join("-");   // assemblés à l'exécution : aucun n'est écrit en clair dans ce fichier
+      const JETON = ["gh", "p_", "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"].join("");
+      const SP = `${AZ(CFG4)} az login --service-principal -u 11111111-2222-3333-4444-555555555555`;
+      echoue(`${SP} -p ${SECRET} --tenant contoso.example`, "Exit code 1\nERROR: AADSTS7000215: Invalid client secret provided.");
+      echoue(`${SP} --password=${SECRET} --tenant contoso.example`, `Exit code 1\nERROR: unexpected value ${SECRET}`);
+      reussi(`GH_CONFIG_DIR="${CFG_GH}" GH_TOKEN=${JETON} gh auth login --hostname github.com --with-token`, { stdout: "", stderr: "", interrupted: false, isImage: false });
+      echoue(`GH_CONFIG_DIR="${CFG_GH}" gh auth login --hostname github.com --with-token`, `Exit code 1\nerror validating token: HTTP 401: Bad credentials ${JETON}`);
+      const texte = readFileSync(MEM, "utf8");
+      const n = lignes().filter((x) => /principal de service|jeton lu/.test(x.voie || "")).length;
+      if (texte.includes(SECRET) || texte.includes(JETON)) throw new Error("un secret est entré à la mémoire");
+      if (n !== 4 || !texte.includes("<masqué>")) throw new Error(`${n} ligne(s) de ces connexions au lieu de 4, masque présent : ${texte.includes("<masqué>")}`);
+    });
+    check("TF-3224 attribution — `;`, un tube ou une commande suivante en échec ne prêtent pas leur issue à la connexion ; une chaîne `&&` réussie, si", () => {
+      const n = lignes().length;
+      reussi(`${AZ(CFG4)} az login --tenant pointvirgule.example; echo fini`);
+      reussi(`${AZ(CFG4)} az login --tenant tube.example | tee journal.txt`);
+      echoue(`${AZ(CFG4)} az login --tenant suite.example && az account show`, "Exit code 1\nERROR: Please run 'az login' to setup account.");
+      const rien = lignes().slice(n);
+      reussi(`${AZ(CFG4)} az login --tenant chaine.example && az account show`);
+      const apres = lignes().slice(n);
+      if (rien.length !== 0 || apres.length !== 1 || apres[0].compte !== "annuaire chaine.example" || apres[0].issue !== "reussie") throw new Error(JSON.stringify(apres.map((x) => [x.compte, x.issue])));
+    });
+    check("TF-3224 — une interruption ne vaut pas refus : consignée `interrompue`, la même voie repasse", () => {
+      const cmd = `${AZ(CFG4)} az login --use-device-code --tenant interrompu.example`;
+      echoue(cmd, "Exit code 130\n", { is_interrupt: true });
+      const x = lignes().at(-1), r = avant(cmd);
+      if (x?.issue !== "interrompue" || r.code !== 0) throw new Error(`${x?.issue} / exit ${r.code} : ${r.err.slice(0, 160)}`);
+    });
+    check("TF-3224 — une lecture d'aide (TF-3223) n'est pas consignée", () => {
+      const n = lignes().length;
+      reussi(`${AZ(CFG4)} az login --help`, { stdout: "Command\n    az login : Log in to Azure.", stderr: "", interrupted: false, isImage: false });
+      if (lignes().length !== n) throw new Error("une lecture d'aide a été consignée");
+    });
+
+    // Emplacement : `.claude/` au pilot, aucun dossier créé, l'arbre principal d'un dépôt à arbres liés.
+    check("TF-3224 emplacement — au pilot (todo/TODO.jsonl), la mémoire vit sous .claude/ ; sans forge/ ni .claude/, aucun dossier n'est créé", () => {
+      const pilot = join(base, "pilot"), nu = join(base, "sans-forge");
+      mkdirSync(join(pilot, "todo"), { recursive: true }); mkdirSync(join(pilot, ".claude"), { recursive: true }); mkdirSync(nu, { recursive: true });
+      writeFileSync(join(pilot, "todo", "TODO.jsonl"), "", "utf8");
+      evt("PostToolUse", "Bash", `${AZ(CFG4)} az login --tenant pilot.example`, { tool_response: SORTIE_AZ }, pilot);
+      evt("PostToolUse", "Bash", `${AZ(CFG4)} az login --tenant nu.example`, { tool_response: SORTIE_AZ }, nu);
+      if (!lignes(join(pilot, ".claude", "connexions-cli.jsonl")).some((x) => x.compte === "annuaire pilot.example")) throw new Error("mémoire du pilot absente de .claude/");
+      if (existsSync(join(nu, "forge")) || existsSync(join(nu, ".claude"))) throw new Error("un dossier a été créé dans un projet qui n'en avait pas");
+    });
+    check("TF-3224 emplacement — depuis un arbre lié (git worktree), la mémoire vit dans l'arbre principal", () => {
+      const M = join(base, "principal"), W = join(base, "lie");
+      const git = (...a) => spawnSync("git", a, { encoding: "utf8" });
+      git("init", "-q", M);
+      git("-C", M, "-c", "user.name=essai", "-c", "user.email=essai@exemple.test", "commit", "-q", "--allow-empty", "-m", "essai");
+      const wt = git("-C", M, "worktree", "add", "-q", W);
+      if (wt.status !== 0) throw new Error(`git worktree add : ${wt.stderr}`);
+      mkdirSync(join(M, "forge"), { recursive: true }); mkdirSync(join(W, "forge"), { recursive: true });
+      evt("PostToolUse", "Bash", `${AZ(CFG4)} az login --tenant lie.example`, { tool_response: SORTIE_AZ }, W);
+      if (!lignes(join(M, "forge", "connexions-cli.jsonl")).some((x) => x.compte === "annuaire lie.example") || existsSync(join(W, "forge", "connexions-cli.jsonl")))
+        throw new Error("la mémoire n'est pas dans l'arbre principal");
+    });
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+}
+
+check("TF-3224 câblage — PostToolUse et PostToolUseFailure sur Bash|PowerShell, au pilot et au gabarit des produits ; le contrat d'héritage l'exige par évènement et déclare le journal", () => {
+  const cable = (j, evenement, motif) => (j.hooks?.[evenement] || []).some((g) => /Bash/.test(g.matcher || "") && /PowerShell/.test(g.matcher || "") && (g.hooks || []).some((h) => motif.test(h.command || "")));
+  const pilot = JSON.parse(lire(".claude", "settings.json")), gabarit = JSON.parse(lire("gabarits", "settings-produit.json"));
+  const manques = [];
+  for (const ev of ["PostToolUse", "PostToolUseFailure"]) {
+    if (!cable(pilot, ev, /oracles\/hook-connexion-cli\.mjs/)) manques.push(`.claude/settings.json ${ev}`);
+    if (!cable(gabarit, ev, /factory\.mjs"? connexion-cli/)) manques.push(`gabarits/settings-produit.json ${ev}`);
+  }
+  const heritage = JSON.parse(lire("gabarits", "HERITAGE.json"));
+  const settings = heritage.artefacts.find((a) => a.cible === ".claude/settings.json");
+  for (const ev of ["PreToolUse", "PostToolUse", "PostToolUseFailure"]) if (!(settings?.motif_exige_par_evenement?.[ev] || []).includes("forge/hooks/factory.mjs connexion-cli")) manques.push(`HERITAGE motif_exige_par_evenement.${ev}`);
+  if (!(heritage.journaux_de_hooks || []).some((j) => j.chemin === "forge/connexions-cli.jsonl")) manques.push("HERITAGE journaux_de_hooks");
+  if (!((heritage.artefacts.find((a) => a.source === "gabarits/gitignore-produit") || {}).motifs_exiges || []).includes("forge/connexions-cli.jsonl")) manques.push("HERITAGE motifs_exiges du .gitignore");
+  if (manques.length) throw new Error(manques.join(", "));
+});
+check("TF-3224 ignoré — git ne voit jamais la mémoire : .claude/connexions-cli.jsonl par le .gitignore du pilot, forge/connexions-cli.jsonl par celui du gabarit", () => {
+  const ci = spawnSync("git", ["-C", RACINE, "check-ignore", "-v", ".claude/connexions-cli.jsonl"], { encoding: "utf8" });
+  if (ci.status !== 0 || !/^\.gitignore:/.test(ci.stdout)) throw new Error(`le .gitignore du pilot ne couvre pas .claude/connexions-cli.jsonl : ${ci.stdout}${ci.stderr}`);
+  const d = mkdtempSync(join(tmpdir(), "hook-connexion-gi-"));
+  try {
+    spawnSync("git", ["init", "-q"], { cwd: d });
+    writeFileSync(join(d, ".gitignore"), lire("gabarits", "gitignore-produit"), "utf8");
+    mkdirSync(join(d, "forge"), { recursive: true });
+    writeFileSync(join(d, "forge", "connexions-cli.jsonl"), "{}\n", "utf8");
+    const vu = spawnSync("git", ["status", "--porcelain", "--untracked-files=all"], { cwd: d, encoding: "utf8" }).stdout;
+    if (/connexions-cli/.test(vu)) throw new Error(`git voit la mémoire d'un produit : ${vu}`);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+check("TF-3224 doctrine — references/INTEGRATIONS-FOURNISSEURS.md nomme la mémoire, ses deux emplacements, son passe-outre et la consignation à la main", () => {
+  const doc = lire("references", "INTEGRATIONS-FOURNISSEURS.md");
+  const manques = ["TF-3224", "forge/connexions-cli.jsonl", ".claude/connexions-cli.jsonl", "FORGE_CONNEXION_REESSAI=1", "--consigner"].filter((m) => !doc.includes(m));
+  if (manques.length) throw new Error(`absent de la doctrine : ${manques.join(", ")}`);
+});
 
 console.log(`\nhook-connexion-cli : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

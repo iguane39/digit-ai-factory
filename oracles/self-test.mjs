@@ -139,9 +139,12 @@ writeFileSync(join(verte, ".claude", "settings.json"),
     PostToolUse: [{ hooks: [{ type: "command", command: "node forge/hooks/factory.mjs suivi-agents" }] },
       { matcher: "Write|Edit|MultiEdit", hooks: ["page-html", "ecriture", "droits-accordes", "sessions"].map((n) => ({ type: "command", command: `node forge/hooks/factory.mjs ${n}` })) },
       // TF-2211 (HERITAGE 1.55.0, 06/11/2026) : les contrôles propres du produit joués à l'écriture d'un run_open et d'un run_close.
-      { matcher: "Bash|PowerShell", hooks: [{ type: "command", command: "node forge/hooks/factory.mjs controles-produit" }] },
+      { matcher: "Bash|PowerShell", hooks: [{ type: "command", command: "node forge/hooks/factory.mjs controles-produit" },
+        // TF-3224 (HERITAGE 1.95.0, 15/12/2026) : la mémoire des voies de connexion s'écrit après l'outil, réussi ou en échec, comme au gabarit.
+        { type: "command", command: "node forge/hooks/factory.mjs connexion-cli" }] },
       // TF-3142 (HERITAGE 1.93.0, 07/12/2026) : le hook fichiers-env est aussi exigé en PostToolUse (TF-3127), comme au gabarit.
       { matcher: "Read|Grep|Bash|PowerShell", hooks: [{ type: "command", command: "node forge/hooks/factory.mjs fichiers-env" }] }],
+    PostToolUseFailure: [{ matcher: "Bash|PowerShell", hooks: [{ type: "command", command: "node forge/hooks/factory.mjs connexion-cli" }] }],
     UserPromptSubmit: [{ hooks: [{ type: "command", command: "node forge/hooks/factory.mjs lexique" }, { type: "command", command: "node forge/hooks/factory.mjs sessions" }] }] } })
     // TF-1903 (21/10/2026) : le lanceur s'appelle par un chemin ancré sur la racine du projet (R-43), comme au gabarit.
     .replace(/node forge\/hooks\/factory\.mjs/g, () => 'node \\"${CLAUDE_PROJECT_DIR}/forge/hooks/factory.mjs\\"') + "\n");

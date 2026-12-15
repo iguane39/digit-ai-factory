@@ -130,6 +130,9 @@ forge/frictions.jsonl
 # elle-même reste au ledger (reponse_humain) et à la restitution. Les quatre journaux des hooks de la factory sont nommés dans la clé
 # `journaux_de_hooks` de gabarits\HERITAGE.json : un balayage de secrets du produit les exclut par cette liste.
 forge/gestes-approuves.jsonl
+# TF-3224 (15/12/2026) : la mémoire des voies de connexion des CLI (forge/hooks/factory.mjs connexion-cli) : voie réussie, voie
+# refusée, date, profil. État du poste, sans secret ni jeton : elle ne se commite jamais et ne voyage avec aucun fichier suivi.
+forge/connexions-cli.jsonl
 
 # ---- CE QUI N'EST PAS ICI, ET C'EST UNE DÉCISION ------------------------------------------------
 # `old\` N'EST PAS EXCLU. L'arbitrage C1, amendé par décision humaine du 13/08/2026 (TF-0150), le

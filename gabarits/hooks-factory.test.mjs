@@ -324,6 +324,19 @@ try {
     cNu.status === 2 && /TF-3044/.test(cNu.stderr) && /\(a\) locale à ce projet, ou \(b\) pour tout le poste/.test(cNu.stderr), cNu.stdout + cNu.stderr);
   check("25 bis connexion de CLI : la variable en chemin absolu, le marqueur `poste` et une lecture passent par le lanceur",
     cLocal.status === 0 && cPoste.status === 0 && cLecture.status === 0, `${cLocal.stderr} ${cPoste.stderr} ${cLecture.stderr}`);
+  // 25 ter — TF-3224 (15/12/2026), la mémoire des voies par le lanceur : un refus de l'accès conditionnel, reçu en PostToolUseFailure, s'écrit à
+  // forge/connexions-cli.jsonl DU PRODUIT ; la même connexion, rejouée, est refusée en PreToolUse (exit 2) avec son motif. Le profil az vit hors du produit.
+  const profil25 = join(base, "profil-az-25");
+  mkdirSync(profil25, { recursive: true });
+  const cmd25 = `AZURE_CONFIG_DIR="${profil25}" az login --use-device-code --tenant contoso.example`;
+  const evt25 = (hook_event_name, plus = {}) => spawnSync(process.execPath, [lanceur, "connexion-cli"], { encoding: "utf8", cwd: P, env: envSansCli,
+    input: JSON.stringify({ hook_event_name, session_id: "s-heritage-25", tool_name: "Bash", cwd: P, tool_input: { command: cmd25 }, ...plus }) });
+  const e25 = evt25("PostToolUseFailure", { error: "Exit code 1\nERROR: AADSTS53003: Access has been blocked by Conditional Access policies." });
+  const memoire25 = join(P, "forge", "connexions-cli.jsonl");
+  const lu25 = existsSync(memoire25) ? readFileSync(memoire25, "utf8") : "";
+  const r25 = evt25("PreToolUse");
+  check("25 ter connexion de CLI : un refus reçu en PostToolUseFailure s'écrit à forge/connexions-cli.jsonl du produit, et la même voie est refusée ensuite par le lanceur (TF-3224)",
+    e25.status === 0 && /"issue":"refusee"/.test(lu25) && /AADSTS53003/.test(lu25) && r25.status === 2 && /TF-3224/.test(r25.stderr), `${e25.status} ${e25.stderr} | ${lu25.slice(0, 200)} | ${r25.status} ${r25.stderr.slice(0, 200)}`);
 
   // 15 — TF-1913 (26/10/2026, D-82 (a)), la critique d'implémentation exigée par le lanceur : le juge est celui du pilot, il agit chez le produit
   // sans recopie. Le produit jetable vit sous le dossier temporaire, où tout fichier est un brouillon : la page écrite porte donc le chemin d'un
@@ -512,7 +525,8 @@ try {
   const journaux22 = (heritage22.journaux_de_hooks || []).map((j) => j.chemin);
   check("22 journaux de hooks : le contrat d'héritage nomme les journaux écrits par les hooks, et chacun est cité par une source de hook du pilot",
     journaux22.length >= 5 && ["forge/lecons-rappels.jsonl", "forge/gestes-approuves.jsonl", "forge/gestes-en-cours.jsonl", "forge/frictions.jsonl", "forge/sessions.jsonl"].every((c) => journaux22.includes(c))
-      && journaux22.every((c) => ["oracles/hook-lecons.mjs", "oracles/hook-gestes-distants.mjs", "scripts/lecons.mjs", "oracles/lib-gestes-en-cours.mjs", "oracles/lib-sessions.mjs"]
+      && journaux22.every((c) => ["oracles/hook-lecons.mjs", "oracles/hook-gestes-distants.mjs", "scripts/lecons.mjs", "oracles/lib-gestes-en-cours.mjs", "oracles/lib-sessions.mjs",
+        "oracles/hook-connexion-cli.mjs"]   // TF-3224 : la mémoire des voies de connexion, forge/connexions-cli.jsonl
         .some((f) => { try { return readFileSync(join(PILOT, f), "utf8").includes(c.split("/").pop()); } catch { return false; } })),
     JSON.stringify(journaux22));
   const gitignore22 = (texte) => {

@@ -85,3 +85,7 @@ __pycache__/
 # TF-2150 (04/11/2026) : journaux de session des leçons, état machine — les rappels servis au geste par
 # oracles/hook-lecons.mjs ; `scripts/lecons.mjs --recidives` les croise avec les frictions du tour, exclues plus haut (TF-2141).
 .claude/lecons-rappels.jsonl
+
+# TF-3224 (15/12/2026) : la mémoire des voies de connexion des CLI (oracles/hook-connexion-cli.mjs), état du poste ; elle porte
+# des chemins de profil et des noms d'annuaire, jamais un secret. Au pilot `.claude/`, chez un produit `forge/`.
+.claude/connexions-cli.jsonl
