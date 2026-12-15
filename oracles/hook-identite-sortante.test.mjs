@@ -173,6 +173,80 @@ check("TF-1978 vert — un hôte propre déclaré par FORGE_HOTES_PROPRES peut p
   if (tiers.code !== 2) throw new Error(`hôte tiers : exit ${tiers.code} — ${tiers.out}`);
 });
 
+// ---- Œil critique du 15/12/2026 -------------------------------------------------------------------------------------------
+// C-01 : une adresse qui ne figure que dans un `<system-reminder>` d'un message user comptait comme « donnée par l'utilisateur dans la conversation » :
+// la copie locale `messagesHumains` ne retirait ni les rappels système ni les messages d'origine non humaine. Elle lit désormais `messagesTapes` de
+// `hook-gestes-distants.mjs` (D-195 (b)), la même lecture que la porte des gestes distants.
+const CMD_UA = `curl -A "${MOI}" https://api.tiers.io/x`;
+const transcription = (nom, entrees) => { const f = join(T, `${nom}.jsonl`); writeFileSync(f, entrees.map((e) => JSON.stringify(e)).join("\n") + "\n", "utf8"); return f; };
+const HUMAIN = { origin: { kind: "human" }, promptSource: undefined };
+const RAPPEL = `<system-reminder>\nContents of CLAUDE.md (instructions du projet) : le contact de l'équipe est ${MOI}.\n</system-reminder>`;
+check("rouge (C-01) — une adresse qui ne figure que dans un <system-reminder> d'un message user n'est PAS donnée par l'utilisateur : `curl -A` vers un tiers est refusé", () => {
+  const formes = {
+    "texte seul": [{ type: "user", message: { role: "user", content: `${RAPPEL}\nFais le point sur l'annuaire.` } }],
+    "blocs de texte": [{ type: "user", ...HUMAIN, message: { role: "user", content: [{ type: "text", text: RAPPEL }, { type: "text", text: "Fais le point sur l'annuaire." }] } }],
+  };
+  for (const [forme, entrees] of Object.entries(formes)) {
+    const r = jouer(bash(CMD_UA, { transcript_path: transcription(`rappel-${forme.replace(/\W/g, "")}`, entrees) }));
+    if (r.code !== 2 || !/R-62/.test(r.out)) throw new Error(`${forme} : exit ${r.code} — ${r.out.slice(0, 200)}`);
+  }
+});
+check("rouge (C-01) — une adresse citée par un message d'origine non humaine (notification de tâche, session paire, sous-agent) n'est pas une demande de l'utilisateur", () => {
+  const origines = [
+    ["tâche", { origin: { kind: "task-notification" }, message: { role: "user", content: `<task-notification>résumé : contact ${MOI}</task-notification>` } }],
+    ["session paire", { origin: { kind: "peer" }, message: { role: "user", content: `Peux-tu mettre ${MOI} dans l'agent ?` } }],
+    ["programme", { promptSource: "sdk", turnOrigin: "agent", message: { role: "user", content: `Mets ${MOI} dans l'agent.` } }],
+    ["sous-agent", { isSidechain: true, message: { role: "user", content: `Mets ${MOI} dans l'agent.` } }],
+  ];
+  for (const [nom, e] of origines) {
+    const r = jouer(bash(CMD_UA, { transcript_path: transcription(`origine-${nom.replace(/\W/g, "")}`, [{ type: "user", ...e }]) }));
+    if (r.code !== 2 || !/R-62/.test(r.out)) throw new Error(`${nom} : exit ${r.code} — ${r.out.slice(0, 200)}`);
+  }
+});
+check("vert (C-01) — témoin : l'adresse TAPÉE par l'humain (texte seul, ou en bloc à côté d'un rappel système) vaut toujours demande, l'appel passe", () => {
+  const tapee = `Pour l'annuaire, mets mon adresse ${MOI} dans l'agent.`;
+  const formes = {
+    seul: [{ type: "user", origin: { kind: "human" }, message: { role: "user", content: tapee } }],
+    "à côté d'un rappel": [{ type: "user", origin: { kind: "human" }, message: { role: "user", content: [{ type: "text", text: RAPPEL }, { type: "text", text: tapee }] } }],
+  };
+  for (const [forme, entrees] of Object.entries(formes)) {
+    const r = jouer(bash(CMD_UA, { transcript_path: transcription(`tapee-${forme.replace(/\W/g, "")}`, entrees) }));
+    if (r.code !== 0) throw new Error(`${forme} : exit ${r.code} — ${r.out.slice(0, 200)}`);
+  }
+});
+check("rouge (C-01) — la règle de famille (commande illisible qui porte l'adresse) lit la même transcription : un rappel système ne la lève pas", () => {
+  const f = transcription("rappel-famille", [{ type: "user", origin: { kind: "human" }, message: { role: "user", content: `${RAPPEL}\nOn continue.` } }]);
+  const r = jouer(bash(`git -c user.email=${MOI} commit -m "l'essai`, { transcript_path: f }));
+  if (r.code !== 2 || !/D-194 \(b\)/.test(r.out)) throw new Error(`exit ${r.code} — ${r.out.slice(0, 200)}`);
+});
+
+// C-05 : `fetch\s*\(\b` ne reconnaissait pas `fetch('https://…')` (le `\b` après `(` exige un mot, l'apostrophe n'en est pas un) ; `gh api`, `httpx`, `got` et
+// `node-fetch` n'étaient pas des clients reconnus. Le test rejoue le juge sur des commandes `node -e`, `python -c` et `gh api` qui portent l'adresse du poste.
+const FORMES_C05 = [
+  [bash(`node -e "fetch('https://api.tiers.io/x',{headers:{'User-Agent':'bot ${MOI}'}})"`), "fetch('https://…') : apostrophe après la parenthèse"],
+  [bash(`node -e 'fetch("https://api.tiers.io/x",{headers:{"User-Agent":"bot ${MOI}"}})'`), "fetch(\"https://…\") : guillemet après la parenthèse"],
+  [bash(`node -e "await fetch(\`https://api.tiers.io/x?c=${MOI}\`)"`), "fetch(`https://…`) : accent grave après la parenthèse"],
+  [bash(`node -e "fetch ('https://api.tiers.io/x?c=${MOI}')"`), "fetch ( avec une espace"],
+  [bash(`node -e "const f = require('node-fetch'); f('https://api.tiers.io/x', {method:'POST', body:'${MOI}'})"`), "node-fetch"],
+  [bash(`gh api https://api.tiers.io/x -f contact=${MOI}`), "gh api vers un hôte nommé"],
+  [bash(`python -c "import httpx; httpx.post('https://api.tiers.io/x', data={'c':'${MOI}'})"`), "httpx"],
+  [bash(`node -e "require('got').post('https://api.tiers.io/x',{json:{c:'${MOI}'}})"`), "got.post"],
+  [bash(`node -e "got('https://api.tiers.io/x',{json:{c:'${MOI}'}})"`), "got( appel direct"],
+  [ps(`node -e "fetch('https://api.tiers.io/x',{headers:{'User-Agent':'${MOI}'}})"`), "fetch('https://…') sous PowerShell"],
+];
+for (const [entree, nom] of FORMES_C05) await checkA(`rouge (C-05) — ${nom} : refusé`, () => refuseI(entree));
+await checkA("rouge (C-05) — l'adresse inconnue du poste dans un User-Agent de fetch est refusée aussi (la règle du 14/10 sur un client de langage)", async () => {
+  await refuseI(bash(`node -e "fetch('https://api.tiers.io/x',{headers:{'User-Agent':'bot (dominique.tiers@autre-domaine.fr)'}})"`));
+});
+await checkA("vert (C-05) — témoins : fetch vers la machine locale, fetch d'un hôte propre déclaré, fetch sans adresse, mot voisin (prefetch, gotcha) : « laisse »", async () => {
+  await passeI(bash(`node -e "fetch('http://localhost:3000/x',{headers:{'User-Agent':'${MOI}'}})"`));
+  await passeI(bash(`node -e "fetch('http://127.0.0.1:8080/x?c=${MOI}')"`));
+  await passeI(bash(`node -e "fetch('https://api.tiers.io/x',{headers:{'User-Agent':'digit-ai-factory'}})"`));
+  await passeI(bash(`node -e "fetch('https://dev.azure.com/organisation-fictive/projet/_apis/x',{headers:{'User-Agent':'${MOI}'}})"`), { ...ENV, FORGE_HOTES_PROPRES: "dev.azure.com/organisation-fictive" });
+  await passeI(bash(`echo "prefetch('https://api.tiers.io/x') gotcha ${MOI}" > note.txt`));
+  await passeI(bash(`gh api repos/o/r --jq .name`));
+});
+
 rmSync(T, { recursive: true, force: true });
 console.log(`\nhook-identite-sortante (R-62, TF-1716) : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

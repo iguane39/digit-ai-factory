@@ -41,6 +41,11 @@
  * refusées ; une panne du juge et une entrée illisible aussi. Réglage humain qui rétablit l'ancien comportement :
  * `FORGE_GARDE_ILLISIBLE=laisse` (`references\GESTES-DISTANTS.md`, « Ce que la garde ne sait pas lire »).
  *
+ * ŒIL CRITIQUE DU 15/12/2026. C-01 : « donnée par l'utilisateur » se lit par `messagesTapes` de `hook-gestes-distants.mjs` (rappels système, blocs de
+ * hook, messages d'origine non humaine retirés), non par une copie locale. C-05 : `fetch('https://…')` et `fetch("…")` sont reconnus (le `\b` final ne
+ * les voyait pas), et `gh api`, `httpx`, `got`, `node-fetch` comptent comme clients. Non jugé : `gh api <chemin relatif>` n'a aucun hôte lisible (github.com
+ * est implicite), la garde ne le juge donc que lorsque la commande nomme une adresse à schéma.
+ *
  * Usage : node oracles\hook-identite-sortante.mjs      (stdin : JSON du hook PreToolUse)
  * Exit : 0 laisse passer · 2 refuse (motif sur stderr).
  */
@@ -51,7 +56,9 @@ import { fileURLToPath } from "node:url";
 export const OUTILS = new Set(["Bash", "PowerShell", "WebFetch"]);
 const ADRESSE = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 /** Une commande qui ÉMET une requête HTTP : client en ligne de commande, ou client d'un langage dans la commande. */
-export const CLIENT_HTTP = /\b(curl|wget|Invoke-WebRequest|Invoke-RestMethod|iwr|irm|http(?:ie)?\s|requests\.(?:get|post|put|patch|request)|urllib|http\.client|fetch\s*\(|axios|WebClient|HttpClient)\b/i;
+// Œil critique du 15/12/2026 (C-05) : `fetch\s*\(\b` ne reconnaissait jamais `fetch('https://…')` (le `\b` après `(` veut un mot, l'apostrophe n'en est pas un) ;
+// `fetch(`, `got(` et `got.get|post|…` se lisent donc hors du `\b` final, et `gh api`, `httpx`, `got` (importé), `node-fetch` rejoignent la liste.
+export const CLIENT_HTTP = /\b(?:curl|wget|Invoke-WebRequest|Invoke-RestMethod|iwr|irm|http(?:ie)?\s|requests\.(?:get|post|put|patch|request)|urllib|http\.client|axios|WebClient|HttpClient|gh\s+api|httpx|node-fetch)\b|\bfetch\s*\(|\bgot\s*\(|\bgot\.(?:get|post|put|patch|delete|head|stream|extend)\b|["']got["']/i;
 /** Un en-tête User-Agent ou From, sous ses formes courantes (curl -H / -A / --user-agent, PowerShell -UserAgent, dictionnaire). */
 const ENTETE_IDENTITE = /(user-?agent|\bFrom)\s*["']?\s*[:=]\s*["']?[^"'\n]*?[\w.+-]+@[\w-]+(?:\.[\w-]+)+|(?:\s-A|--user-agent|-UserAgent)\s+["']?[^"'\n]*?[\w.+-]+@[\w-]+(?:\.[\w-]+)+/i;
 const NEUTRES = /@(?:example\.(?:com|org|net)|exemple\.(?:fr|com)|invalid|test|localhost)\b|^no-?reply@/i;
@@ -275,21 +282,15 @@ export function versHotesPropres(req, env = process.env) {
   return cibles.length > 0 && cibles.every((u) => propres.some((h) => couvre(u.toLowerCase(), h)));
 }
 
-/** Les messages humains de la session, lus au transcript. */
-export function messagesHumains(cheminTranscript) {
+/**
+ * Les messages TAPÉS par l'humain dans la session, en minuscules. Œil critique du 15/12/2026 (C-01) : la copie locale d'avant ne retirait ni les
+ * `<system-reminder>`, ni les blocs de hook, ni les messages d'origine non humaine ; une adresse qui ne figurait que dans un rappel système
+ * passait pour « donnée par l'utilisateur ». La lecture est celle de `messagesTapes` de `hook-gestes-distants.mjs` (D-195 (b)), importée à l'appel.
+ */
+export async function messagesHumains(cheminTranscript, lecteur = null) {
   if (!cheminTranscript || !existsSync(cheminTranscript)) return "";
-  const out = [];
-  try {
-    for (const l of readFileSync(cheminTranscript, "utf8").split(/\r?\n/)) {
-      if (!l.trim()) continue;
-      let e; try { e = JSON.parse(l); } catch { continue; }
-      if (e?.type !== "user" || e.isMeta) continue;
-      const c = e.message?.content;
-      if (typeof c === "string") out.push(c);
-      else if (Array.isArray(c) && !c.some((b) => b.type === "tool_result")) out.push(c.filter((b) => b.type === "text").map((b) => b.text).join("\n"));
-    }
-  } catch { /* transcript illisible : aucune demande lue */ }
-  return out.join("\n").toLowerCase();
+  const { messagesTapes } = lecteur ?? await import("./hook-gestes-distants.mjs");
+  try { return messagesTapes(cheminTranscript).join("\n").toLowerCase(); } catch { return ""; /* transcript illisible : aucune demande lue */ }
 }
 
 const masque = (a) => a.replace(/^(.{2})[^@]*(@.*)$/, "$1…$2");
@@ -317,7 +318,7 @@ export async function juger(entree, env = process.env) {
     if (fautes.length) {
       if (go) return { decision: "laisse", motif: `demande consignée : ${env.FORGE_IDENTITE_GO}` };
       if (!req.inconnu && versHotesPropres(req, env)) return { decision: "laisse", motif: "requête vers un hôte propre de l'utilisateur, déclaré par FORGE_HOTES_PROPRES" };
-      const humain = messagesHumains(entree?.transcript_path);
+      const humain = await messagesHumains(entree?.transcript_path, lecteur);
       if (fautes.every((a) => humain.includes(a))) return { decision: "laisse", motif: "adresse donnée par l'utilisateur dans la conversation" };
       return {
         decision: "refuse",
@@ -335,7 +336,8 @@ export async function juger(entree, env = process.env) {
     const bas = clairCommande.toLowerCase();
     const portees = identitesDuPoste().filter((a) => bas.includes(a));
     const causes = portees.length ? lecteur.causesIllisibles(commande, lecteur.dialecteDe(outil)) : [];
-    if (causes.length && !portees.every((a) => messagesHumains(entree?.transcript_path).includes(a))) {
+    const humain = causes.length ? await messagesHumains(entree?.transcript_path, lecteur) : "";
+    if (causes.length && !portees.every((a) => humain.includes(a))) {
       return {
         decision: "refuse",
         illisible: causes,
