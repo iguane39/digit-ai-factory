@@ -4951,6 +4951,28 @@
    ],
    "regle": "oracles/hook-page-html.mjs se joue aussi en PostToolUse sur Bash et PowerShell quand une page .html d'output/ a changé, et rappelle R-32, R-32 quater et R-32 quinquies avec leur état mesuré",
    "oracle": "oracles/hook-page-html.mjs --self-test, 10 cas et 5 cas de câblage TF-3230 (pilot b44e0480)"
+  },
+  {
+   "cle": "page-html-repli-cartes-colonnes-dimensionnees",
+   "famille": "page-html-socle",
+   "libelle": "Le repli en cartes laisse agir un colgroup à largeurs : la carte prend la largeur d'une colonne et la page s'allonge. Fait du 15/12/2026 (digit-ai-marketing, RA-246) : 57 152 px au lieu de 45 621 à 390 px.",
+   "creee_le": "2026-12-15",
+   "fondee_par": [
+    "TF-3232"
+   ],
+   "regle": "la règle de repli en cartes du socle porte table.repli-cartes colgroup { display: none } dans le boilerplate et toutes ses copies (digit-ai-page-html 1.68.0)",
+   "oracle": "forge-agents, digit-ai-page-html scripts/self_test.py run_repli_cartes, fixture v1-repli-cartes-colgroup.html mesurée par render_page.py à 390 px"
+  },
+  {
+   "cle": "page-html-onglets-ancre-reecrite",
+   "famille": "page-html-socle",
+   "libelle": "Le composant d'onglets réécrit l'adresse sur le panneau quand l'ancre change : une adresse copiée ne rouvre plus la fiche visée. Fait du 15/12/2026 (digit-ai-marketing, RA-247).",
+   "creee_le": "2026-12-15",
+   "fondee_par": [
+    "TF-3233"
+   ],
+   "regle": "tabs.js ouvre l'onglet qui contient l'ancre reçue et garde cette ancre dans l'adresse (digit-ai-page-html 1.68.0)",
+   "oracle": "forge-agents, digit-ai-page-html scripts/self_test.py run_tabs_hash, fixture tabs-hash-onglet-vise.html"
   }
  ],
  "cliquet_porteur": {
