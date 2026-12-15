@@ -676,6 +676,22 @@ function selfTest() {
     if (jouerCalendrier(note, prod, JOUR).length) casse.push("CALENDRIER : un autre fichier que le calendrier le fait juger");
   }
 
+  // TF-3238 (15/12/2026) — LA SORTIE D'UNE ÉCRITURE ATTEINT LE MODÈLE. Mesuré sur les transcripts du pilot : 1 340 sorties de ce hook après un Write
+  // ou un Edit, enregistrées comme `hook_success` sans `hook_additional_context` associé, et aucune dans les 9 081 requêtes envoyées au modèle ;
+  // `hook-suivi-agents`, qui passe par `additionalContext`, y figure 636 fois. Appelé par le harnais (JSON sur l'entrée standard), le hook rend donc
+  // le JSON `hookSpecificOutput.additionalContext` d'un PostToolUse, contenu inchangé ; appelé à la main (`--fichier`), il garde le texte nu.
+  {
+    const lancerHarnais = spawnSync(process.execPath, [fileURLToPath(import.meta.url)], { encoding: "utf8", cwd: dir, timeout: 60000, input: entree(rouge) });
+    let sortieHarnais = null; try { sortieHarnais = JSON.parse(lancerHarnais.stdout).hookSpecificOutput; } catch { /* pas du JSON */ }
+    const lancerMain = spawnSync(process.execPath, [fileURLToPath(import.meta.url), "--fichier", rouge], { encoding: "utf8", cwd: dir, timeout: 60000 });
+    if (sortieHarnais?.hookEventName !== "PostToolUse" || !/style FAIL/.test(sortieHarnais?.additionalContext || ""))
+      casse.push(`TF-3238 : après un Write, le constat de style n'est pas rendu en additionalContext d'un PostToolUse — un stdout nu n'atteint pas le modèle (${String(lancerHarnais.stdout).slice(0, 160)})`);
+    else if (sortieHarnais.additionalContext.trim() !== String(lancerMain.stdout).trim())
+      casse.push("TF-3238 : le contenu rendu en additionalContext diffère du texte nu de la ligne de commande — le passage en JSON ne doit pas changer le contenu");
+    if (!/style FAIL/.test(lancerMain.stdout || "") || /^\s*\{/.test(lancerMain.stdout || ""))
+      casse.push(`TF-3238 : en ligne de commande (--fichier), la sortie n'est plus le texte nu lisible par un humain (${String(lancerMain.stdout).slice(0, 160)})`);
+  }
+
   // TF-2588 : le retrait du banc retire VRAIMENT, sous un chemin accentué comme sous un chemin ASCII (Node 25.2.1 / Windows :
   // `rmSync` ne supprimait rien, sans erreur, sous « Sébastien »). Le cas pose son propre dossier accentué : il ne dépend pas du poste.
   for (const nomDossier of ["accentue-é", "ascii"]) {
@@ -693,7 +709,8 @@ function selfTest() {
     ? `Self-test hook-ecriture : ${casse.length} DÉFAUT(S)\n - ${casse.join("\n - ")}`
     : "Self-test hook-ecriture : 14 cas d'avant + À REJOUER (TF-1960) PASS — courriel à un tiers de 90 mots rappelé avec son passage et sa passe 2 sur 3, jamais FAIL, le même réécrit PASS, courriel anglais rappelé puis PASS avec `langue: en` ; + D8 (TF-1907) PASS — livrable d'une famille qui engage la fiche sans fiche NOMMÉ, gabarit vierge refusé comme fiche, fiche qui nomme le livrable PASS, exemption motivée PASS, exemption sans motif et fiche déclarée introuvable NOMMÉES, fiche déclarée présente PASS, famille sans D8 et fichier hors `output\\` silencieux, page HTML signalée par le hook de page, chemin PRODUIT par le lanceur de la factory " + (produitNonJoue ? `(NON JOUÉ : ${produitNonJoue}) ` : "(joué) ") + "; les 14 d'avant : (.md reconnu ; .html, README.md, node_modules et entrée illisible écartés ; texte fautif FAIL ; texte sobre PASS ; fichier absent silencieux ; oracle absent DIT ; G8 dans ses TROIS sens — pas de famille demandée hors `output\\`, famille résolue sur un « Synthese … », type absent du catalogue NOMMÉ à l'écriture (TF-1076) ; CM-1 dans ses DEUX sens — un contrôle de sécurité écrit à la main NOMMÉ, un fichier ordinaire silencieux (TF-1077)) ; + RANGEMENT (TF-2041) PASS — livrable à la racine d'un output\\ rangé en familles signalé sur la référence distante quand le clone est en retard et sur l'arbre local sinon, rangé dans sa famille, index régénérés, fichier hors output\\ et output\\ plat silencieux, hors dépôt git signalé sur l'arbre local"
     + " ; + ENGAGEMENTS et CALENDRIER (D-193 (a), TF-2333 et TF-2330) PASS, à double sens — engagement au livrable absent nommé à l'écriture d'un livrable et du registre, et par la ligne de commande du hook, puis silencieux une fois le livrable produit ; livrable qui promet un outil hors registre nommé avec son extrait, silencieux une fois cité ; action échue nommée ; pilot sans registre et fichier hors livrable silencieux ; date de séance hors forme nommée à l'écriture du calendrier, corrigée puis séance à J-3 annoncée"
-    + " ; + RETRAIT du banc (TF-2588) PASS — fichier et dossier retirés pour de bon sous un chemin accentué comme sous un chemin ASCII");
+    + " ; + RETRAIT du banc (TF-2588) PASS — fichier et dossier retirés pour de bon sous un chemin accentué comme sous un chemin ASCII"
+    + " ; + SORTIE vers le modèle (TF-3238) PASS — appelé par le harnais, le hook rend le constat en additionalContext d'un PostToolUse, contenu identique au texte nu que la ligne de commande (--fichier) garde");
   return casse.length ? 1 : 0;
 }
 
@@ -721,6 +738,8 @@ if (lanceEnDirect) {
   if (brut && existsSync(resolve(brut))) lignes.push(...jouerControleMaison(resolve(brut)), ...jouerRangement(resolve(brut)),
     ...jouerEngagements(resolve(brut)), ...jouerCalendrier(resolve(brut)));
   if (!lignes.length) process.exit(0);
-  if (lignes.length) console.log(lignes.join("\n"));
+  // TF-3238 : appelé par le harnais (entrée standard), le constat entre au contexte par `additionalContext` ; un stdout nu d'un PostToolUse
+  // qui sort en 0 n'atteint pas le modèle. Appelé à la main (`--fichier`), le texte nu reste lisible par un humain.
+  if (lignes.length) console.log(i >= 0 ? lignes.join("\n") : JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: lignes.join("\n") } }));
   process.exit(0);
 }

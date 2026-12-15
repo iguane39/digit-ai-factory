@@ -377,11 +377,25 @@ process.exit(fail ? 1 : 0);
   const sortiePlafond = lancerShell("Bash", "tf3230-g");
   if ((sortiePlafond.match(/a changé par un script/g) || []).length !== 4 || !/1 autre\(s\) page\(s\)[^\n]*NON jugée\(s\)/.test(sortiePlafond))
     casse.push("TF-3230 : cinq pages changées ne donnent pas quatre pages jugées et une page nommée non jugée (plafond) : " + sortiePlafond.split("\n").filter((l) => /a changé|NON jugée/.test(l)).join(" | ").slice(0, 300));
+  // TF-3238 (15/12/2026) : la sortie d'une écriture Write ou Edit atteint le modèle. Mesuré sur les transcripts du pilot : 12 sorties de ce
+  // hook après un Write ou un Edit de page, enregistrées comme `hook_success` sans `hook_additional_context` associé, et aucune dans les
+  // 9 081 requêtes envoyées au modèle ; `hook-suivi-agents`, qui passe par `additionalContext`, y figure 636 fois. Appelé par le harnais
+  // (JSON sur l'entrée standard), le hook rend donc le JSON d'un PostToolUse, contenu inchangé ; appelé à la main (`--fichier`), il garde le texte nu.
+  const lancerEcriture = spawnSync(process.execPath, [cible], { encoding: "utf8", timeout: 120000, cwd: projetShell,
+    input: JSON.stringify({ tool_name: "Write", tool_input: { file_path: pageHorsLivrable }, session_id: "tf3238-a" }),
+    env: { ...process.env, CLAUDE_PROJECT_DIR: projetShell, TEMP: memoShell, TMP: memoShell, TMPDIR: memoShell } });
+  let sortieEcriture = null; try { sortieEcriture = JSON.parse(lancerEcriture.stdout).hookSpecificOutput; } catch { /* pas du JSON */ }
+  const texteNu = lancerHook(pageHorsLivrable);
+  if (sortieEcriture?.hookEventName !== "PostToolUse" || !/\[page-html\]/.test(sortieEcriture?.additionalContext || ""))
+    casse.push("TF-3238 : après un Write de page, le constat n'est pas rendu en `additionalContext` d'un PostToolUse — un stdout nu n'atteint pas le modèle : " + String(lancerEcriture.stdout).slice(0, 160));
+  else if (sortieEcriture.additionalContext.trim() !== texteNu.trim())
+    casse.push("TF-3238 : le contenu rendu en additionalContext diffère du texte nu de la ligne de commande — le passage en JSON ne doit pas changer le contenu");
+  if (!/\[page-html\]/.test(texteNu) || /^\s*\{/.test(texteNu)) casse.push("TF-3238 : en ligne de commande (--fichier), la sortie n'est plus le texte nu lisible par un humain : " + texteNu.slice(0, 160));
   // TF-3230 : le câblage du pilot et du gabarit des produits, et la fusion qui l'apporte aux produits déjà ouverts (5 contrôles).
   casse.push(...defautsDeCablage(join(ICI, "..", "gabarits", "settings-produit.json"), join(ICI, "..", ".claude", "settings.json"), dir));
   rmSync(dir, { recursive: true, force: true });
   console.log(casse.length ? `Self-test hook-page-html : ${casse.length} DÉFAUT(S)\n - ${casse.join("\n - ")}`
-    : "Self-test hook-page-html : 32/32 PASS — 5 cas de câblage TF-3230 (pilot et gabarit des produits jouent page-html après Bash et PowerShell ; la fusion de l'ouverture élargit un produit à Write|Edit|MultiEdit seul, en groupe seul ou mêlé, sans toucher un matcher propre) PASS — 10 cas TF-3230 (page d'output retouchée par Bash ou PowerShell : rappel R-32, R-32 quater, R-32 quinquies avec l'état mesuré, retouche après un premier appel rappelée, plafond de 4 pages, silence sans page changée, sous old\\ ou hors HTML, silence après une écriture Write/Edit qui a jugé la page, état à jour dit conforme) PASS — 17 cas d'avant : 14 cas d'avant + D8 (TF-1907, page sans fiche signalée, exemption motivée en meta silencieuse, famille sans D8 silencieuse) PASS — les 14 d'avant : (cas rouge : page en défaut signalée avec sa règle ; page conforme PASS ; fichier absent silencieux ; oracle absent DIT ; entrée .html reconnue ; .md ignoré ; JSON illisible ignoré ; oracle documentaire en défaut AVERTIT avec sa règle ; conforme dit PASS ; absent DIT ; deux oracles documentaires déclarés ; G8 dans ses TROIS sens sur une page lancée pour de bon — pas de famille demandée hors `output\\`, famille résolue sur une « Synthese … », type absent du catalogue NOMMÉ à l'écriture, TF-1874)");
+    : "Self-test hook-page-html : 34/34 PASS — 2 cas TF-3238 (appelé par le harnais après un Write, le hook rend le constat en additionalContext d'un PostToolUse, contenu identique au texte nu que la ligne de commande --fichier garde) PASS — 5 cas de câblage TF-3230 (pilot et gabarit des produits jouent page-html après Bash et PowerShell ; la fusion de l'ouverture élargit un produit à Write|Edit|MultiEdit seul, en groupe seul ou mêlé, sans toucher un matcher propre) PASS — 10 cas TF-3230 (page d'output retouchée par Bash ou PowerShell : rappel R-32, R-32 quater, R-32 quinquies avec l'état mesuré, retouche après un premier appel rappelée, plafond de 4 pages, silence sans page changée, sous old\\ ou hors HTML, silence après une écriture Write/Edit qui a jugé la page, état à jour dit conforme) PASS — 17 cas d'avant : 14 cas d'avant + D8 (TF-1907, page sans fiche signalée, exemption motivée en meta silencieuse, famille sans D8 silencieuse) PASS — les 14 d'avant : (cas rouge : page en défaut signalée avec sa règle ; page conforme PASS ; fichier absent silencieux ; oracle absent DIT ; entrée .html reconnue ; .md ignoré ; JSON illisible ignoré ; oracle documentaire en défaut AVERTIT avec sa règle ; conforme dit PASS ; absent DIT ; deux oracles documentaires déclarés ; G8 dans ses TROIS sens sur une page lancée pour de bon — pas de famille demandée hors `output\\`, famille résolue sur une « Synthese … », type absent du catalogue NOMMÉ à l'écriture, TF-1874)");
   return casse.length ? 1 : 0;
 }
 
@@ -426,6 +440,8 @@ if (lanceEnDirect) {
   // TF-3230 : cette écriture date l'appel — le Bash qui la suit ne rejuge pas la page que ce hook vient de juger.
   try { noterAppel(JSON.parse(stdin || "{}")?.session_id); } catch { /* pas d'entrée de hook (--fichier) */ }
   const lignes = jouerPage(page);
-  if (lignes.length) console.log(lignes.join("\n"));
+  // TF-3238 : appelé par le harnais (entrée standard), le constat entre au contexte par `additionalContext` ; un stdout nu d'un PostToolUse
+  // qui sort en 0 n'atteint pas le modèle. Appelé à la main (`--fichier`), le texte nu reste lisible par un humain.
+  if (lignes.length) console.log(i >= 0 ? lignes.join("\n") : JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: lignes.join("\n") } }));
   process.exit(0);
 }
