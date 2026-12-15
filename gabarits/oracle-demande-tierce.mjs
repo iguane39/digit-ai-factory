@@ -25,7 +25,20 @@
  * personne absent de la liste `noms`. L'heuristique de T2 est lexicale : elle accepte un statut qui
  * emploie un des mots attendus sans garantir qu'il dise la bonne chose.
  *
- * Usage : node oracle-demande-tierce.mjs <fichier> [--noms Prénom,Nom,...] [--noms-fichier <liste>] [--json]
+ * UNE DEMANDE ÉCRITE EN PAGE HTML (TF-3225, RT-65 de Produit-84 du 15/12/2026). Le 15/12/2026, une page
+ * dont les `<h2>` portaient les quatre titres du gabarit a rendu T1 FAIL « parties absentes », alors que
+ * son texte extrait par script rendait PASS : le juge ne lisait que les titres seuls sur une ligne du
+ * Markdown. Une page HTML (racine `<html>` ou `<!doctype html>`, extension .html ou .htm, ou à défaut
+ * des `<h1>` à `<h3>` sans bloc ```text) est maintenant convertie en lignes de texte, sans dépendance :
+ * les titres `h1` à `h3` deviennent des lignes « ## titre » (seules elles tiennent lieu de titre de
+ * partie : un lien de sommaire ou un paragraphe qui reprend un titre n'en est pas un), chaque élément de
+ * bloc ouvre une ligne, les entités courantes sont décodées. Sont écartés `head`, `script`, `style`,
+ * `template`, `noscript`, `svg`, `nav` et `footer`. Les règles T1 à T5 jugent ensuite ce texte comme celui
+ * d'un fichier Markdown ; le contrat JSON de sortie ne change pas. Ce que le HTML ne permet pas de
+ * juger est dit dans NON_JUGE_HTML, repris au `non_juge` d'une page.
+ *
+ * Usage : node oracle-demande-tierce.mjs <fichier> [--noms Prénom,Nom,...] [--noms-fichier <liste>] [--json] [--html | --texte]
+ *         --html / --texte : force la lecture en page HTML ou en texte ; sans l'un ni l'autre, le format se reconnaît.
  *         --noms-fichier : un tableau JSON de noms (ou un objet portant `noms`), ou un texte à un nom par ligne
  *         (virgules et points-virgules admis) ; la variable FORGE_NOMS_PERSONNES (noms séparés par des virgules)
  *         s'ajoute aux deux. Les trois sources se cumulent.
@@ -38,7 +51,7 @@ import { readFileSync, existsSync } from "node:fs";
 export const ORACLE = "oracle-demande-tierce";
 export const DOMAINE = "Forme d'une demande remise à une équipe tierce";
 
-export const VERSION = "1.0.0";
+export const VERSION = "1.1.0";
 
 export const PARTIES = ["Prochaines étapes", "Statut et impacts des actions", "Étapes suivantes", "Vérification finale"];
 export const BORNE_PHRASES = 3;
@@ -49,6 +62,13 @@ export const NON_JUGE = [
   "la cause donnée à un geste qui échappe à la chaîne, et sa source (TF-1513, partie 2)",
   "la pertinence de la demande et l'ordre de ses gestes",
   "un nom de personne absent de la liste passée par `noms`",
+];
+
+//: Ajouté au `non_juge` quand la demande est une page HTML (TF-3225).
+export const NON_JUGE_HTML = [
+  "page HTML : le rendu n'est pas jugé, le texte est extrait du code ; un passage masqué par la feuille de style ou l'attribut `hidden` compte comme visible",
+  "page HTML : seules les balises h1 à h3 tiennent lieu de titre de partie ; head, script, style, template, noscript, svg, nav et footer sont écartés, et le texte d'un autre bandeau (aside, en-tête) à la suite de la dernière partie est lu comme le sien",
+  "page HTML : l'adresse d'un lien (attribut href) n'est pas lue, T4 ne compte que l'adresse écrite dans le texte ; une entité hors de la table courante (lettres accentuées, guillemets, tirets, espace insécable) reste telle quelle",
 ];
 
 //: Les motifs exclus. `zone` dit où le motif est cherché : le texte entier, ou le texte hors vérification finale
@@ -84,11 +104,51 @@ export function mesurerStatut(texte) {
   return { phrases, mots };
 }
 
+// ---- LA DEMANDE EN PAGE HTML (TF-3225) -----------------------------------------------------------
+
+//: Entités courantes ; une autre reste telle quelle (dit au NON_JUGE_HTML).
+const ENTITES = {
+  amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " ", rsquo: "’", lsquo: "‘", laquo: "«", raquo: "»",
+  hellip: "…", mdash: "—", ndash: "–", eacute: "é", Eacute: "É", egrave: "è", Egrave: "È", ecirc: "ê", Ecirc: "Ê",
+  euml: "ë", agrave: "à", Agrave: "À", acirc: "â", ccedil: "ç", Ccedil: "Ç", ocirc: "ô", ucirc: "û", ugrave: "ù",
+  icirc: "î", iuml: "ï",
+};
+const decoderEntites = (t) => t.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z][a-z0-9]*));/gi, (tout, dec, hex, nom) => {
+  if (dec || hex) { const n = dec ? Number(dec) : parseInt(hex, 16); try { return String.fromCodePoint(n); } catch { return tout; } }
+  return Object.prototype.hasOwnProperty.call(ENTITES, nom) ? ENTITES[nom] : tout;
+});
+
+/** Vrai pour une page HTML : racine `<html>` ou `<!doctype html>`, ou `<h1>` à `<h3>` sans bloc ```text. */
+export function estHtml(source) {
+  const t = String(source).replace(/^\uFEFF/, "").replace(/^\s*(?:<!--[\s\S]*?-->\s*)*/, "");
+  if (/^<!doctype\s+html|^<html[\s>]/i.test(t)) return true;
+  return !/```text\n/.test(t) && /<h[1-3][\s>][\s\S]*?<\/h[1-3]>/i.test(t);
+}
+
+/**
+ * Le texte d'une page HTML, une ligne par élément de bloc ; les titres h1 à h3 sont écrits « ## titre »
+ * et sont les seuls que `decouper` reconnaît comme titres de partie en HTML. Un numéro en tête de titre
+ * (« 1 », « 2. ») est retiré, comme celui d'un titre Markdown.
+ */
+export function htmlEnTexte(source) {
+  let h = String(source).replace(/\r\n/g, "\n").replace(/^\uFEFF/, "");
+  h = h.replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<(script|style|head|template|noscript|svg|nav|footer)\b[\s\S]*?<\/\1\s*>/gi, "\n")
+    .replace(/<title\b[\s\S]*?<\/title\s*>/gi, "\n");
+  const enLigne = (t) => decoderEntites(t.replace(/<[^>]*>/g, "")).replace(/\s+/g, " ").trim();
+  h = h.replace(/<h([1-3])\b[^>]*>([\s\S]*?)<\/h\1\s*>/gi, (_, __, interieur) => `\n## ${enLigne(interieur).replace(/^\d+[.)]?\s*/, "")}\n`)
+    .replace(/<\/?(?:td|th)\b[^>]*>/gi, " ")
+    .replace(/<\/?(?:p|div|section|article|main|aside|header|ul|ol|li|tr|table|thead|tbody|br|hr|pre|blockquote|dl|dt|dd|figure|figcaption|details|summary|form|fieldset|caption|h[1-6])\b[^>]*>/gi, "\n");
+  return h.split("\n").map((l) => (l.startsWith("## ") ? l : enLigne(l))).filter((l) => l !== "").join("\n");
+}
+
 /** La partie `i` : lignes entre son titre et le titre suivant. Un titre peut porter un « ## », du gras, un numéro. */
-function decouper(bloc) {
+function decouper(bloc, marques = false) {
   const lignes = bloc.split("\n");
   const titre = (l) => l.trim().replace(/^#+\s*/, "").replace(/^\d+[.)]\s*/, "").replace(/\*\*/g, "").replace(/\s*:\s*$/, "").trim();
-  const positions = PARTIES.map((p) => lignes.findIndex((l) => titre(l).toLowerCase() === p.toLowerCase()));
+  //: En HTML (`marques`), une ligne ne vaut titre que si elle vient d'un h1 à h3 (« ## ») : un lien de sommaire ou un paragraphe qui reprend le titre n'en est pas un.
+  const estTitre = (l, p) => (!marques || l.startsWith("## ")) && titre(l).toLowerCase() === p.toLowerCase();
+  const positions = PARTIES.map((p) => lignes.findIndex((l) => estTitre(l, p)));
   const partie = (i) => {
     if (positions[i] < 0) return "";
     const fin = positions.slice(i + 1).find((x) => x > positions[i]) ?? lignes.length;
@@ -97,14 +157,15 @@ function decouper(bloc) {
   return { lignes, positions, partie };
 }
 
-export function verifier(source, { noms = [] } = {}) {
+export function verifier(source, { noms = [], html = undefined } = {}) {
   const texte = String(source).replace(/\r\n/g, "\n");
-  const bloc = (texte.match(/```text\n([\s\S]*?)```/) || [null, texte])[1];
+  const enHtml = html === undefined ? estHtml(texte) : Boolean(html);
+  const bloc = enHtml ? htmlEnTexte(texte) : (texte.match(/```text\n([\s\S]*?)```/) || [null, texte])[1];
   const constats = [];
   const ko = (regle, message, remede) => constats.push({ regle, statut: "FAIL", message, remede });
   const ok = (regle, message) => constats.push({ regle, statut: "PASS", message });
 
-  const { lignes, positions, partie } = decouper(bloc);
+  const { lignes, positions, partie } = decouper(bloc, enHtml);
 
   // ---- T1 : les 4 parties, dans l'ordre -------------------------------------------------
   const absentes = PARTIES.filter((_, i) => positions[i] < 0);
@@ -114,7 +175,7 @@ export function verifier(source, { noms = [] } = {}) {
   } else if (!positions.every((x, i) => i === 0 || x > positions[i - 1])) {
     ko("T1", "les 4 parties ne sont pas dans l'ordre : Prochaines étapes, Statut et impacts des actions, Étapes suivantes, Vérification finale",
       "remettre les parties dans l'ordre du gabarit");
-  } else ok("T1", "les 4 parties sont présentes et dans l'ordre");
+  } else ok("T1", `les 4 parties sont présentes et dans l'ordre${enHtml ? " (page HTML : titres h1 à h3)" : ""}`);
 
   // ---- T2 / T3 : le statut ------------------------------------------------------------------
   // Sans les 4 parties dans l'ordre, les bornes d'une partie ne sont pas fiables : T2 à T4 ne sont pas jugées.
@@ -162,7 +223,7 @@ export function verifier(source, { noms = [] } = {}) {
     for (const t of trouves) ko("T5", `motif exclu « ${t.libelle} » : « ${t.extrait} »`, "retirer ou réécrire ce passage (gabarits\\DEMANDE-TIERCE.md, « Exclu de toute demande »)");
   } else ok("T5", `aucun des ${EXCLUS.length} motifs exclus${noms.length ? `, aucun des ${noms.length} noms déclarés` : " (noms de personnes non jugés : aucune liste fournie)"}`);
 
-  return { version: VERSION, constats, verdict: constats.some((c) => c.statut === "FAIL") ? "FAIL" : "PASS", non_juge: NON_JUGE };
+  return { version: VERSION, constats, verdict: constats.some((c) => c.statut === "FAIL") ? "FAIL" : "PASS", non_juge: enHtml ? [...NON_JUGE, ...NON_JUGE_HTML] : NON_JUGE };
 }
 
 // ---- LES NOMS DE PERSONNES ET LE CONTRAT COMMUN (TF-1520, décision du 02/10/2026 : combler les deux écarts du contrôle repris du produit) ----
@@ -210,7 +271,7 @@ if (lanceEnDirect) {
   const args = process.argv.slice(2);
   const valeurDe = (opt) => { const i = args.indexOf(opt); return i >= 0 && args[i + 1] && !args[i + 1].startsWith("--") ? args[i + 1] : null; };
   const fichier = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--noms" && args[i - 1] !== "--noms-fichier");
-  const usage = "usage : node oracle-demande-tierce.mjs <fichier> [--noms Prénom,Nom,...] [--noms-fichier <liste>] [--json]";
+  const usage = "usage : node oracle-demande-tierce.mjs <fichier> [--noms Prénom,Nom,...] [--noms-fichier <liste>] [--json] [--html | --texte]";
   if (!fichier || !existsSync(fichier)) {
     console.error(usage);
     process.exit(2);
@@ -222,7 +283,9 @@ if (lanceEnDirect) {
     console.error(e.message);
     process.exit(2);
   }
-  const r = verifier(readFileSync(fichier, "utf8"), { noms });
+  //: --html ou --texte force le format ; sinon une extension .html ou .htm vaut page HTML, et à défaut le contenu décide.
+  const html = args.includes("--html") ? true : args.includes("--texte") ? false : /\.html?$/i.test(fichier) ? true : undefined;
+  const r = verifier(readFileSync(fichier, "utf8"), { noms, html });
   if (args.includes("--json")) console.log(JSON.stringify(enContrat(fichier, r, noms.length), null, 1));
   else {
     console.log(`oracle-demande-tierce ${VERSION} — ${fichier}`);

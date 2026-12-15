@@ -3,7 +3,7 @@
 <!-- Gabarit du pilot (gabarits\DEMANDE-TIERCE.md). Juge exécutable :
      node gabarits\oracle-demande-tierce.mjs <fichier> [--noms Prénom,Nom,...]
      Il rend 0 si la forme est tenue, 1 sinon, 2 si le fichier est illisible.
-     Fixtures rouge et verte : oracles\fixtures\demande-tierce-*.md.
+     Fixtures rouge et verte : oracles\fixtures\demande-tierce-*.md (Markdown) et *.html (page HTML).
      Origine : retours du 01/10/2026 d'un produit (RA-59 : la forme en cinq parties ;
      RA-65 : la refonte en quatre parties ; RA-71 : le renvoi à un message précédent ;
      RA-72 : le statut trop long) ; tâches TF-1517, TF-1544, TF-1603, TF-1604, TF-1513. -->
@@ -66,3 +66,14 @@ Il juge la forme : parties, ordre, bornes du statut, présence d'une adresse com
 résultat observable, motifs exclus. Il ne juge pas la justesse du statut, la cause d'un geste
 manuel, ni les noms de personnes que personne ne lui a donnés : la liste se passe par `--noms`.
 Un statut dont la forme est tenue peut rester faux (RA-72 portait une conséquence fausse).
+
+## La demande écrite en page HTML
+
+Une demande remise en page HTML (extension `.html`, racine `<html>`, ou `--html`) se juge sans
+extraction à la main (TF-3225, RT-65 de Produit-84 du 15/12/2026). Les quatre titres sont des
+`<h1>`, `<h2>` ou `<h3>` ; un lien de sommaire ou un paragraphe qui reprend un titre n'en tient pas
+lieu. `head`, `script`, `style`, `nav` et `footer` ne sont pas lus. Écrire l'adresse de la vérification
+finale dans le texte : l'attribut `href` d'un lien n'est pas lu. Le rendu, le texte masqué par la
+feuille de style et les entités hors de la table courante ne sont pas jugés ; le `non_juge` de la
+sortie le dit. Fixtures : `oracles\fixtures\demande-tierce-verte.html` et
+`demande-tierce-partie-manquante.html`.
