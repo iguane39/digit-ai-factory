@@ -467,7 +467,7 @@ html:not(.js) tr[data-detail][hidden] { display: table-row !important; }
 <!-- COMPOSANT-GABARIT:FIN tableaux.css -->
 <!-- COMPOSANT-GABARIT:DEBUT modale.css — copie de gd-guide-de-reference/composants/modale.css,
      posée par generateur/construire-guide.py. NE PAS ÉDITER ICI : la SOURCE fait foi (--constat). -->
-<style data-composant-gabarit="gd-guide-de-reference/modale.css" data-empreinte="sha256:d79b9c8e958c44c92b22bdece11cc587c03c937ae0bb206aa2c8c7ef6a204822">
+<style data-composant-gabarit="gd-guide-de-reference/modale.css" data-empreinte="sha256:0e81f83d5fc39a9c0b52cc23b473d16a3a1c849608ce208671aa80dc5e7d3552">
 /* gd-guide-de-reference · modale.css — la FENÊTRE MODALE à onglets.
  *
  * Deux emplois dans le document source, une seule mécanique : le FICHIER SOURCE Markdown
@@ -519,7 +519,8 @@ a.code-fiche:hover code, a.code-fiche:focus-visible code { background: var(--acc
 @media (max-width: 760px) { .modale-onglets button, .modale-fermer { min-height: 44px; } }
 @media print {
   .modale { display: none; }
-  .modale-corps[role="tabpanel"][hidden] { display: block; }
+  /* !important : sans lui, la garde [hidden] { display: none !important } du socle l'emporte (L16, TF-3236). */
+  .modale-corps[role="tabpanel"][hidden] { display: block !important; }
 }
 </style>
 <!-- COMPOSANT-GABARIT:FIN modale.css -->

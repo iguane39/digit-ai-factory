@@ -49,5 +49,6 @@ a.code-fiche:hover code, a.code-fiche:focus-visible code { background: var(--acc
 @media (max-width: 760px) { .modale-onglets button, .modale-fermer { min-height: 44px; } }
 @media print {
   .modale { display: none; }
-  .modale-corps[role="tabpanel"][hidden] { display: block; }
+  /* !important : sans lui, la garde [hidden] { display: none !important } du socle l'emporte (L16, TF-3236). */
+  .modale-corps[role="tabpanel"][hidden] { display: block !important; }
 }
