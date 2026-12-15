@@ -71,7 +71,12 @@ généralité du skill `oeil-critique` (vaut-il dans un autre projet, pour une a
 révèle-t-il une règle manquante, a-t-il des chances de revenir ?) ; l'entrée `type: retour` porte les
 4 réponses. Majorité de « oui » : il remonte au pilot par le lot. Majorité de « non » : c'est un défaut
 de livrable, il se corrige ici, sans lot. Une préférence de l'humain va au fichier des préférences du
-pilot, une convention du client au `CONVENTIONS-CLIENT.md` de son projet commun. **Forçage** : quand
+pilot, une convention du client au `CONVENTIONS-CLIENT.md` de son projet commun. **Projet commun
+déclaré (TF-3227, 15/12/2026)** : un client peut tenir un projet commun par tenant ; le produit
+déclare le sien dans `forge/PROJET-COMMUN.json` (`{"schema": "forge/projet-commun@1", "chemin":
+"<dossier, relatif au dossier _<client>>"}`). Le hook d'ouverture et le standard d'audit lisent alors
+celui-là, et une déclaration inutilisable est dite, jamais remplacée par le premier dossier du
+client. Sans déclaration, le premier dossier qui porte `CONVENTIONS-CLIENT.md` vaut. **Forçage** : quand
 l'humain demande de remonter à la Factory, le lot part même si le test dit « produit », au format
 ci-dessus ; une seule question groupée, et seulement pour un champ obligatoire qu'aucune trace ne
 remplit. **Barrière dès la 2e fois** : un défaut qui revient demande une barrière (hook, contrôle

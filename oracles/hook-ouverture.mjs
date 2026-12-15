@@ -27,6 +27,7 @@ import { constatR47 } from "./lib-resume-r47.mjs";
 import { lancerRejeuHebdomadaire, lignesOuverture as lignesConsommateursRouges, lignesRejeuOuverture, traceRouges } from "./consommateurs-skills.mjs";
 import { skillsInstalles } from "../scripts/lib-config-installee.mjs";
 import { racineDuPoste } from "../scripts/lib-canal-stable.mjs";
+import { projetCommunDeclare } from "./lib-projet-commun-declare.mjs";
 import { LECTEUR_MINUSCULE } from "./hook-flotte.mjs";
 import { cheminTrace as cheminTraceWorkflows, lancerReleve as lancerReleveWorkflows, lignesOuverture as lignesWorkflowsHeberges, lignesOuvertureProduit as lignesWorkflowsProduit, aDesWorkflows as aDesWorkflowsHeberges } from "./releve-workflows-heberges.mjs";
 
@@ -1140,8 +1141,12 @@ export function dossierClient(cwd, racine) {
 export function lignesProjetCommun(cwd, racineParc) {
   const client = dossierClient(cwd, racineParc);
   if (!client) return [];
+  // TF-3227 : le projet commun que le produit déclare (forge/PROJET-COMMUN.json) prime ; la recherche du premier dossier ne vaut qu'à défaut.
+  const decl = projetCommunDeclare(cwd, client);
+  if (decl.refus) return ["", "## Projet commun du client (TF-2951)", `- déclaration du projet commun inutilisable (TF-3227) : ${enSlash(decl.refus)} ; aucun autre projet commun n'est pris à sa place`];
   let commun = null;
-  try {
+  if (decl.projet_commun) commun = existsSync(join(decl.projet_commun, "tools", "projet-commun", "installer-produit.mjs")) ? decl.projet_commun : null;
+  else try {
     for (const d of readdirSync(client, { withFileTypes: true })) {
       const dossier = join(client, d.name);
       if (d.isDirectory() && existsSync(join(dossier, "CONVENTIONS-CLIENT.md")) && existsSync(join(dossier, "tools", "projet-commun", "installer-produit.mjs"))) { commun = dossier; break; }
@@ -1176,8 +1181,15 @@ function lignesPreferences() {
   }
   const client = dossierClient(process.cwd(), racineClienteDuPoste(process.cwd()));
   if (!client) return out;
-  let fichier = existsSync(join(client, "CONVENTIONS-CLIENT.md")) ? join(client, "CONVENTIONS-CLIENT.md") : null;
-  if (!fichier) {
+  // TF-3227 : un produit qui déclare son projet commun reçoit les conventions de CELUI-LÀ, jamais celles du premier dossier trouvé.
+  const decl = projetCommunDeclare(process.cwd(), client);
+  if (decl.refus) {
+    out.push("", "## Conventions du client (T1, TF-1946)", `- déclaration du projet commun inutilisable (TF-3227) : ${enSlash(decl.refus)} ; aucune convention d'un autre projet commun n'est injectée à sa place`);
+    return out;
+  }
+  let fichier = decl.projet_commun && existsSync(join(decl.projet_commun, "CONVENTIONS-CLIENT.md")) ? join(decl.projet_commun, "CONVENTIONS-CLIENT.md")
+    : existsSync(join(client, "CONVENTIONS-CLIENT.md")) ? join(client, "CONVENTIONS-CLIENT.md") : null;
+  if (!fichier && !decl.projet_commun) {
     try {
       for (const d of readdirSync(client, { withFileTypes: true })) {
         if (d.isDirectory() && existsSync(join(client, d.name, "CONVENTIONS-CLIENT.md"))) { fichier = join(client, d.name, "CONVENTIONS-CLIENT.md"); break; }
@@ -1186,7 +1198,8 @@ function lignesPreferences() {
   }
   if (fichier) {
     try { out.push("", `## Conventions du client (T1, TF-1946 — ${enSlash(fichier)})`, ...corpsPlafonne(fichier)); } catch { /* illisible */ }
-  } else out.push("", "## Conventions du client (T1, TF-1946)", `- aucun CONVENTIONS-CLIENT.md sous ${enSlash(client)} ni un niveau dessous : une convention de ce client rappelée par l'humain s'y écrit, dans son projet commun, en une ligne datée (2 Ko au plus)`);
+  } else if (decl.projet_commun) out.push("", "## Conventions du client (T1, TF-1946)", `- le projet commun déclaré par ${enSlash(decl.declaration)} (${enSlash(decl.projet_commun)}) ne porte pas de CONVENTIONS-CLIENT.md : une convention de ce client rappelée par l'humain s'y écrit, en une ligne datée (2 Ko au plus)`);
+  else out.push("", "## Conventions du client (T1, TF-1946)", `- aucun CONVENTIONS-CLIENT.md sous ${enSlash(client)} ni un niveau dessous : une convention de ce client rappelée par l'humain s'y écrit, dans son projet commun, en une ligne datée (2 Ko au plus)`);
   return out;
 }
 

@@ -18,6 +18,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from "node:pat
 import { fileURLToPath } from "node:url";
 import { sessionCourante } from "./lib-session.mjs";
 import { racineDuPoste } from "../scripts/lib-canal-stable.mjs";
+import { projetCommunDeclare } from "./lib-projet-commun-declare.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 export const CHEMIN_CARTE = join(ICI, "..", "references", "CARTE-FORGES.json");
@@ -476,7 +477,12 @@ export function standardClientAudit(chemin, racine = racineDuParc()) {
   const client = dossierClientDe(chemin, racine);
   if (!client) return vide;
   const sortie = { ...vide, client: basename(client) };
-  const communs = [client, ...lister(client).filter((e) => e.isDirectory()).map((e) => join(client, e.name))]
+  // TF-3227 (15/12/2026) : un client peut tenir un projet commun par tenant ; celui que le produit déclare (forge/PROJET-COMMUN.json)
+  // est le seul lu, et une déclaration inutilisable est un refus dit, jamais remplacée par le premier dossier trouvé.
+  const decl = projetCommunDeclare(chemin, client);
+  if (decl.refus) { sortie.refus.push(decl.refus); return sortie; }
+  if (decl.projet_commun) sortie.projet_commun = decl.projet_commun;
+  const communs = (decl.projet_commun ? [decl.projet_commun] : [client, ...lister(client).filter((e) => e.isDirectory()).map((e) => join(client, e.name))])
     .filter((d) => existsSync(join(d, "CONVENTIONS-CLIENT.md")) || existsSync(join(d, "STANDARD-AUDIT.json")));
   for (const commun of communs) {
     sortie.projet_commun = sortie.projet_commun || commun;

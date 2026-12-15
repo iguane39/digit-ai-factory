@@ -1748,6 +1748,35 @@ if (veut(2951)) {
       if (!s.includes(SECTION)) throw new Error("section « Projet commun du client » absente sous le canal stable");
       if (!s.includes("## Conventions du client (T1, TF-1946 —")) throw new Error("section « Conventions du client » absente sous le canal stable");
     });
+    // TF-3227 (15/12/2026, RT-6 de Produit-90) : un client tient un projet commun par tenant. ROUGE (code d'avant) : le produit du second
+    // tenant reçoit les conventions et l'installateur du PREMIER dossier trouvé (commun-fictif). VERT : sa déclaration forge/PROJET-COMMUN.json
+    // prime ; une déclaration qui désigne un dossier absent est dite, et aucun autre projet commun n'est pris à sa place.
+    const communB = join(client, "commun-tenant-b");
+    depot(communB);
+    mkdirSync(join(communB, "tools", "projet-commun"), { recursive: true });
+    writeFileSync(join(communB, "CONVENTIONS-CLIENT.md"), "# Conventions" + NL + NL + "- Convention propre au tenant B." + NL);
+    writeFileSync(join(communB, "tools", "projet-commun", "installer-produit.mjs"), "console.log('installateur factice B');" + NL);
+    writeFileSync(join(communB, "tools", "projet-commun", "lib-projet-commun.mjs"), 'export const RELAIS_REL = ".claude/hooks/projet-commun-fictif.mjs";' + NL);
+    const produitB = join(client, "produit-tenant-b");
+    depot(produitB);
+    mkdirSync(join(produitB, "forge"), { recursive: true });
+    writeFileSync(join(produitB, "forge", "PROJET-COMMUN.json"), JSON.stringify({ schema: "forge/projet-commun@1", chemin: "commun-tenant-b" }) + NL);
+    check("TF-3227 rouge/vert — un produit qui déclare son projet commun reçoit les conventions et l'installateur de CELUI-LÀ, pas du premier dossier", () => {
+      const s = jouer(produitB);
+      if (!s.includes("Convention propre au tenant B.")) throw new Error("les conventions du projet commun déclaré ne sont pas injectées");
+      if (s.includes("Une convention factice.")) throw new Error("les conventions du premier projet commun trouvé sont injectées malgré la déclaration");
+      const installateurB = join(communB, "tools", "projet-commun", "installer-produit.mjs").replace(/\\/g, "/");
+      if (!s.includes(installateurB)) throw new Error("la ligne du projet commun ne nomme pas l'installateur du projet commun déclaré");
+    });
+    check("TF-3227 vert — une déclaration qui désigne un dossier absent est dite, sans conventions d'un autre projet commun", () => {
+      const produitC = join(client, "produit-declaration-fausse");
+      depot(produitC);
+      mkdirSync(join(produitC, "forge"), { recursive: true });
+      writeFileSync(join(produitC, "forge", "PROJET-COMMUN.json"), JSON.stringify({ schema: "forge/projet-commun@1", chemin: "commun-absent" }) + NL);
+      const s = jouer(produitC);
+      if (!s.includes("déclaration du projet commun inutilisable (TF-3227)")) throw new Error("la déclaration inutilisable n'est pas dite");
+      if (s.includes("Une convention factice.") || s.includes("Convention propre au tenant B.")) throw new Error("des conventions d'un autre projet commun sont injectées à la place");
+    });
   } finally { rmSync(parc, { recursive: true, force: true }); }
 }
 

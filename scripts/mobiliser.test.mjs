@@ -489,6 +489,32 @@ try {
     att(a.code === 0 && a.sortie.verdict === "PRESENT", `demande tracée avant le 05/11 : non rétroactif : exit ${a.code} ${a.brut.slice(0, 300)}`);
   });
 
+  // TF-3227 (RT-6 de Produit-90, 15/12/2026) : un client tient un projet commun par tenant. ROUGE (code d'avant) : standardClientAudit
+  // rend le PREMIER dossier qui porte CONVENTIONS-CLIENT.md ou STANDARD-AUDIT.json. VERT : la déclaration forge/PROJET-COMMUN.json du produit prime,
+  // et une déclaration qui désigne un dossier absent est un refus dit, sans projet commun pris à sa place.
+  {
+    const { standardClientAudit } = await import(new URL("../oracles/lib-mobilisation.mjs", import.meta.url).href);
+    const client = join(T, "_ClientDeuxTenants");
+    for (const [nom, tenant] of [["commun-a", "tenant-a"], ["commun-b", "tenant-b"]]) {
+      mkdirSync(join(client, nom), { recursive: true });
+      writeFileSync(join(client, nom, "CONVENTIONS-CLIENT.md"), `# Conventions\n\n- Audit : modèle du ${tenant}.\n`, "utf8");
+      writeFileSync(join(client, nom, "STANDARD-AUDIT.json"), JSON.stringify({ tenant }), "utf8");
+    }
+    const declarer = (nom, chemin) => { const d = join(client, nom); mkdirSync(join(d, "forge"), { recursive: true }); writeFileSync(join(d, "forge", "PROJET-COMMUN.json"), JSON.stringify({ schema: "forge/projet-commun@1", chemin }), "utf8"); return d; };
+    check("rouge → vert — TF-3227 : le standard d'audit d'un produit qui déclare son projet commun est celui de CE projet commun, pas du premier dossier", () => {
+      const s = standardClientAudit(declarer("produit-b", "commun-b"), T);
+      att(s.projet_commun === join(client, "commun-b") && s.tenant === "tenant-b", `projet commun ${s.projet_commun}, tenant ${s.tenant}`);
+      att(s.conventions.every((l) => !/tenant-a/.test(l)), `conventions du tenant A lues : ${s.conventions.join(" | ")}`);
+    });
+    check("vert — TF-3227 : une déclaration vers un dossier absent est un refus dit ; sans déclaration, la recherche du premier dossier reste", () => {
+      const s = standardClientAudit(declarer("produit-faux", "commun-absent"), T);
+      att(s.projet_commun === null && s.refus.some((r) => /absent du disque/.test(r)), `refus attendu : ${JSON.stringify(s.refus)} ${s.projet_commun}`);
+      const libre = join(client, "produit-sans-declaration"); mkdirSync(join(libre, "forge"), { recursive: true });
+      const t = standardClientAudit(libre, T);
+      att(t.projet_commun === join(client, "commun-a"), `sans déclaration, premier dossier attendu : ${t.projet_commun}`);
+    });
+  }
+
   // TF-2264 (RT-55 de Produit-84, 06/11/2026) : le verdict de format d'un livrable se cherche sous DEUX motifs de la carte
   // (`output/**/*.oracles.json`, puis `.oracles/output/**/*.oracles.json`). Le premier motif qui trouvait un fichier gagnait, si ancien soit-il :
   // l'ancien verdict de `output/02-fiches-securite` (30/10) masquait le verdict frais que run-oracles venait d'écrire sous `.oracles/output/`.
