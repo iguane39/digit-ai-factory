@@ -4973,6 +4973,17 @@
    ],
    "regle": "tabs.js ouvre l'onglet qui contient l'ancre reçue et garde cette ancre dans l'adresse (digit-ai-page-html 1.68.0)",
    "oracle": "forge-agents, digit-ai-page-html scripts/self_test.py run_tabs_hash, fixture tabs-hash-onglet-vise.html"
+  },
+  {
+   "cle": "question-tierce-sans-filtre",
+   "famille": "gabarit-document",
+   "libelle": "Une question à une équipe tierce est écrite sans passer le filtre de bon sens, ou sans ce qu'une autre session doit savoir pour la reprendre. Fait du 15/12/2026 (Produit-84, RT-68) : 12 questions, dont 6 sans objet.",
+   "creee_le": "2026-12-15",
+   "fondee_par": [
+    "TF-3247"
+   ],
+   "regle": "gabarits/DEMANDE-TIERCE.md : filtre de bon sens en 4 tests avant chaque question ; chaque question porte constat, réponse attendue, proposition avec repli et mise en œuvre",
+   "oracle": "gabarits/oracle-demande-tierce.mjs 1.2.0, règle T6, recette gabarits/oracle-demande-tierce.test.mjs (fixtures demande-tierce-question-sans-reponse-attendue.md et .html)"
   }
  ],
  "cliquet_porteur": {
