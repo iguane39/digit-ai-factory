@@ -332,8 +332,9 @@ function jugerFlotte(entree, { maison } = {}) {
   // (references/RELECTURE-INTENTION.md) : le rappel ne le présente plus comme un essai en cours (œil critique du 10/11/2026).
   // Œil critique du 10/11/2026 (A4) : le rappel tenait 894 caractères et se recopiait à chaque appel d'agent, 8 fois
   // dans un même tour ; il garde la commande et la règle de campagne, le détail vit dans la référence.
-  const rappel = (cible) => "RELECTURE D'INTENTION (essai D-23 (a) du 18/10/2026, en service depuis le 2026-11-01 par D-73 (b)) — cet appel vise « " + cible + " » : "
-    + "relire la consigne avant le lancement, `node scripts/relecture-intention.mjs --preparer consigne --fichier <consigne.md>` (chez un produit, le script du pilot), "
+  // Œil critique du 15/12/2026 (A9) : 501 caractères après A4, pour une cible de 450 ; la date d'essai et la mention du produit sortent.
+  const rappel = (cible) => "RELECTURE D'INTENTION (essai D-23 (a), en service par D-73 (b)) — cet appel vise « " + cible + " » : "
+    + "relire la consigne avant le lancement, `node scripts/relecture-intention.mjs --preparer consigne --fichier <consigne.md>`, "
     + "puis la passer à un `verificateur` « Relecture d'intention » ; une campagne relit une fois son gabarit commun (D-47 (a)). "
     + "Alerte, jamais blocage : l'appel part tel quel. `references/RELECTURE-INTENTION.md`.";
   if (type && !GENERIQUES.has(type)) return { decision: "rappelle", message: rappel(type) };
