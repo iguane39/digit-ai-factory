@@ -1,0 +1,81 @@
+{
+  "cible": "output/04-plans/Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102e.md",
+  "date_iso": "2026-11-02T09:04:06.837Z",
+  "registre_version": "2.47.0",
+  "profil": "digit-ai",
+  "niveau": "diffuse",
+  "verdict": "PASS",
+  "perimetre": "disque",
+  "perimetre_motif": null,
+  "resume": {
+    "pass": 4,
+    "fail": 0,
+    "skip": 3,
+    "cache": 0
+  },
+  "bilan_fichiers": {
+    "jugé": [
+      "output\\04-plans\\Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102e.md"
+    ],
+    "exempté": [],
+    "délégué": [],
+    "signalé": []
+  },
+  "bilan_complet": true,
+  "exemptions_actives": [],
+  "resultats": [
+    {
+      "domaine": "Lisibilité d'un document (Markdown)",
+      "file": "output\\04-plans\\Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102e.md",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "domaine": "Format / livraison / versioning",
+      "file": "output\\04-plans\\Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102e.md",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "domaine": "Sécurité / secrets",
+      "file": "output\\04-plans\\Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102e.md",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · aucun secret détecté"
+    },
+    {
+      "domaine": "Calculs / chiffres",
+      "file": "output\\04-plans\\Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102e.md",
+      "verdict": "SKIP",
+      "detail": "aucune table détectée, aucun effectif annoncé ancré, aucun pourcentage ni unité publiés"
+    },
+    {
+      "domaine": "Traçabilité des affirmations chiffrées",
+      "file": "output\\04-plans\\Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102e.md",
+      "verdict": "SKIP",
+      "detail": "aucune affirmation chiffrée hors table détectée"
+    },
+    {
+      "domaine": "Nommage / convention de livraison",
+      "file": "output\\04-plans\\Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102e.md",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · nom conforme à la convention du profil"
+    },
+    {
+      "domaine": "Cohérence inter-documents",
+      "file": "output\\04-plans\\Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102e.md",
+      "verdict": "SKIP",
+      "detail": "rien de jugeable : aucune grandeur commune concordante entre fichiers, et aucun contrôle de fond vérifié"
+    }
+  ],
+  "actions_couverture": [],
+  "empreinte": {
+    "format": "forge-ops/empreinte@1",
+    "release": "output\\04-plans\\Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102e.md",
+    "ts": "2026-11-02T09:04:06.837Z",
+    "fichiers": {
+      "output\\04-plans\\Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102e.md": "cf3d8ed92a953faf1fd4e9319e3ec9d7ea37cbc9cb042ad14d932dc42e440e5c"
+    }
+  },
+  "empreinte_motif": null,
+  "verdict_oracles": "PASS"
+}

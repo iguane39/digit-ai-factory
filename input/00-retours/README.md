@@ -1094,6 +1094,8 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-90 - RETOURS - 20261203a.tf.jsonl` | fichier | 1,9 Ko | 1 ligne(s) JSONL |
 | `Produit-90 - RETOURS - 20261214a.md` | fichier | 6,0 Ko | Retours forges — Produit-90 — 20261214a |
 | `Produit-90 - RETOURS - 20261214a.tf.jsonl` | fichier | 2,8 Ko | 3 ligne(s) JSONL |
+| `Produit-90 - RETOURS - 20261215a.md` | fichier | 3,6 Ko | Retours forges — Produit-90 — 20261215a |
+| `Produit-90 - RETOURS - 20261215a.tf.jsonl` | fichier | 1,1 Ko | 1 ligne(s) JSONL |
 | `Produit-91 - RETOURS - 20261207a.md` | fichier | 5,3 Ko | Retours forges — Produit-91 — 20261207a |
 | `Produit-91 - RETOURS - 20261207a.tf.jsonl` | fichier | 2,1 Ko | 2 ligne(s) JSONL |
 | `Produit-91 - RETOURS - 20261207b.md` | fichier | 2,8 Ko | Retours forges — Produit-91 — 20261207b |
@@ -1106,4 +1108,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-93 - RETOURS - 20261214a.md` | fichier | 5,3 Ko | Retours forges — Produit-92 — 20261214a |
 | `Produit-93 - RETOURS - 20261214a.tf.jsonl` | fichier | 1,3 Ko | 1 ligne(s) JSONL |
 
-_1087 fichier(s), 2 sous-dossier(s)_
+_1089 fichier(s), 2 sous-dossier(s)_
