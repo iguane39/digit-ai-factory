@@ -49,10 +49,15 @@ export const LEXIQUE = [
   // des appels. Secondaire : le Trio dit QUI travaille, il ne retire pas la route d'une consigne (« audit complet avec le Trio »).
   // T10 (revue 20261215a) : « Trio d' » suivi d'un infinitif est un appel (« Demande au Trio d'améliorer ce document »), suivi d'un nom
   // non (« trio d'options », « trio d'enfer ») ; un adjectif courant après le mot (« Trio gagnant ») n'en fait pas un appel non plus.
-  { skill: "delegue-a-codex-et-gemini", motif: /(?:^\s*\/?[Tt]rio|(?<![\p{L}\p{N}_\-./\\])(?:Trio|TRIO))(?![\p{L}\p{N}_\-/\\]|\.[\p{L}\p{N}])(?!\s+d(?:e|es|u)\b|\s+d['’](?!enfer\b)(?![\p{L}]+(?:er|ir|re)\b))(?!\s+(?:gagnante?s?|infernale?s?|commerciale?s?|vocale?s?|musicale?s?|amoureux|majeure?s?|mineure?s?)\b)/u, forme: "« le Trio » : Claude, Gemini et Codex ensemble", secondaire: true, horsCode: true },
+  // V22 (revue 20261215b) : « Trio de » suivi d'un infinitif est aussi un appel (« Demande au Trio de relire cette note ») ; la double
+  // négation qui faisait de « Un Trio d'enfer » un appel est retirée, et les noms en -er, -ir, -re (« enfer », « acier », « ordre »)
+  // forment une liste fermée d'exclusions. « Trio des », « Trio du » ne sont jamais des appels.
+  { skill: "delegue-a-codex-et-gemini", motif: /(?:^\s*\/?[Tt]rio|(?<![\p{L}\p{N}_\-./\\])(?:Trio|TRIO))(?![\p{L}\p{N}_\-/\\]|\.[\p{L}\p{N}])(?!\s+d(?:es|u)\b)(?!\s+d(?:e\s+|['’])(?!(?!(?:enfer|acier|ordre|affaires?|hiver|cuir|plaisir|avenir|d[ée]sir|sorci[eè]re?|chevalier|cavalier|pilier|atelier|cahier|dossier|quartier|m[ée]tier|style|choc|t[êe]te|base|as|options?)\b)[\p{L}]+(?:er|ir|re|oir)\b))(?!\s+(?:gagnante?s?|infernale?s?|commerciale?s?|vocale?s?|musicale?s?|amoureux|majeure?s?|mineure?s?)\b)/u, forme: "« le Trio » : Claude, Gemini et Codex ensemble", secondaire: true, horsCode: true },
   // T10 (revue 20261215a, cause de TF-2907) : une demande qui nomme Codex ET Gemini (ou Antigravity) fait travailler le Trio, sauf quand
   // elle parle de leur API ou de leur SDK dans un produit (→ integre-openai-gemini).
-  { skill: "delegue-a-codex-et-gemini", motif: /^(?=[\s\S]*(?<![\p{L}\p{N}_\-./\\])Codex\b)(?=[\s\S]*(?<![\p{L}\p{N}_\-./\\])(?:Gemini|Antigravity)\b)(?![\s\S]*\b(?:API|APIs|SDK|cl[ée]s?\s+d['’]API)\b)/u, forme: "Codex et Gemini nommés ensemble", secondaire: true, horsCode: true },
+  // V22 (revue 20261215b) : sans égard à la casse (« fais relire par codex et gemini ») ; seule l'API ou le SDK de Gemini, d'OpenAI, de
+  // Codex ou de Google, ou une clé d'API, écarte l'appel : « la spec de notre API » relue par Codex et Gemini reste un appel au Trio.
+  { skill: "delegue-a-codex-et-gemini", motif: /^(?=[\s\S]*(?<![\p{L}\p{N}_\-./\\])Codex\b)(?=[\s\S]*(?<![\p{L}\p{N}_\-./\\])(?:Gemini|Antigravity)\b)(?![\s\S]*\b(?:API|APIs|SDK)\s+(?:de\s+|d['’])?(?:l['’])?(?:Gemini|OpenAI|Codex|Google)\b)(?![\s\S]*\bcl[ée]s?\s+d['’]API\b)/iu, forme: "Codex et Gemini nommés ensemble", secondaire: true, horsCode: true },
   // Consigne du porteur du 05/12/2026 : « Crée un skill TODO qui itère pour traiter tous les retours et les TODOs du projet ».
   // « TODO » ou « TODOs » EN TÊTE de message, hors fichier et chemin (« TODO.md », « todo/… », « TODO-FORGE ») ; ailleurs,
   // seulement la demande au présent « traite (tous) les retours et (les) TODOs », dans les deux ordres, ou « vide la boîte
@@ -647,6 +652,17 @@ if (ESTLE_POINT_D_ENTREE && process.argv.includes("--self-test")) {
     ["Fais relire la note par Codex et par Antigravity", ["delegue-a-codex-et-gemini"]],
     ["Intègre l'API Gemini et l'API de Codex dans le produit", []],
     ["Codex a rendu son rapport hier", []],
+    // V22 (revue 20261215b) : « Trio de » + infinitif, « Trio d'enfer » en majuscule, casse de « codex et gemini », API d'un produit.
+    ["Demande au Trio de relire cette note", ["delegue-a-codex-et-gemini"]],
+    ["Dis au Trio de concevoir 3 maquettes", ["delegue-a-codex-et-gemini"]],
+    ["Un Trio d'enfer pour la démo", []],
+    ["Trio d'ordre classique", []],
+    ["Le Trio de tête du classement", []],
+    ["Le Trio des meilleurs relecteurs", []],
+    ["fais relire par codex et gemini", ["delegue-a-codex-et-gemini"]],
+    ["Fais relire la spec de notre API par Codex et Gemini", ["delegue-a-codex-et-gemini"]],
+    ["Intègre l'API Gemini et l'API OpenAI dans Codex", []],
+    ["Range la clé d'API de Gemini, pas besoin de Codex", []],
     // Consigne du porteur du 05/12/2026 : le skill todo traite en boucle les retours et le registre ; chaque vert a son rouge.
     ["TODO", ["todo"]],
     ["todos : vide la file avant ce soir", ["todo"]],
