@@ -4918,6 +4918,39 @@
    ],
    "regle": "D-285 (a) du 14/12/2026 : scripts/canal-stable.mjs garde la version courante et la précédente ; les plus anciennes se retirent après chaque bascule et par --purger, sans suivre les jonctions vers les données vivantes",
    "oracle": "scripts/canal-stable.test.mjs, section 6 bis : la plus ancienne purgée, la courante et la précédente gardées, la cible de la jonction vers les données vivantes intacte, --purger rejoué sans effet"
+  },
+  {
+   "cle": "voie-connexion-sans-memoire",
+   "famille": "hook-ou-gate",
+   "libelle": "Une voie de connexion d'un CLI cloud refusée se réessaie, et celle qui a réussi s'oublie d'une session à l'autre. Fait du 15/12/2026 (Produit-84) : connexion par code refusée par l'accès conditionnel du client, connexion par navigateur réussie, rien de gardé.",
+   "creee_le": "2026-12-15",
+   "fondee_par": [
+    "TF-3224"
+   ],
+   "regle": "consigne du porteur portée par le lot : « ne pas réessayer une voie qui échoue, conserver celle qui marche » ; oracles/hook-connexion-cli.mjs consigne chaque voie (PostToolUse et PostToolUseFailure) dans une mémoire du projet sans secret et refuse de rejouer une voie refusée",
+   "oracle": "oracles/hook-connexion-cli.test.mjs, cas TF-3224 (pilot 360dc712) : voie refusée consignée, reprise refusée, voie réussie proposée, aucun secret retrouvé dans la mémoire"
+  },
+  {
+   "cle": "projet-commun-unique-par-client-suppose",
+   "famille": "contrat-interface-forge",
+   "libelle": "Le code suppose un seul projet commun par client et prend le premier dossier trouvé, alors qu'un client peut en tenir un par périmètre (tenant, marque). Fait du 15/12/2026 (Produit-90) : deux projets communs, un par tenant.",
+   "creee_le": "2026-12-15",
+   "fondee_par": [
+    "TF-3227"
+   ],
+   "regle": "un produit déclare son projet commun dans forge/PROJET-COMMUN.json ; la déclaration prime sur la recherche du premier dossier, et une déclaration inutilisable est dite (oracles/lib-projet-commun-declare.mjs)",
+   "oracle": "oracles/hook-ouverture.test.mjs, cas TF-3227 de la section TF-2951, et scripts/mobiliser.test.mjs, cas TF-3227 (pilot 2a5896eb)"
+  },
+  {
+   "cle": "hook-contourne-par-ecriture-shell",
+   "famille": "hook-ou-gate",
+   "libelle": "Un hook qui ne voit que les outils d'édition laisse passer le même geste fait par un script lancé depuis Bash ou PowerShell. Fait du 14/12/2026 (Produit-90) : fiche HTML retouchée par Python, remise sans journal, sans REVUE.md ni historique.",
+   "creee_le": "2026-12-15",
+   "fondee_par": [
+    "TF-3230"
+   ],
+   "regle": "oracles/hook-page-html.mjs se joue aussi en PostToolUse sur Bash et PowerShell quand une page .html d'output/ a changé, et rappelle R-32, R-32 quater et R-32 quinquies avec leur état mesuré",
+   "oracle": "oracles/hook-page-html.mjs --self-test, 10 cas et 5 cas de câblage TF-3230 (pilot b44e0480)"
   }
  ],
  "cliquet_porteur": {
