@@ -47,8 +47,8 @@
   "vu_le": "2026-10-13"
  },
  "gabarits/hooks-factory.test.mjs": {
-  "cas": 68,
-  "vu_le": "2026-12-06"
+  "cas": 69,
+  "vu_le": "2026-12-15"
  },
  "gabarits/ledger.test.mjs": {
   "cas": 110,

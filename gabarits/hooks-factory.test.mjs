@@ -103,7 +103,9 @@ try {
     "scripts/relecture-intention.mjs", "scripts/relever-contexte-sessions.mjs", "scripts/lib-config-installee.mjs", "todo/noms-de-personnes.mjs",
     "todo/anonymiser-entrant.mjs", "scripts/lib-confidentiel.mjs", "scripts/lib-parc.mjs", "scripts/fusionner-env.mjs",
     // TF-2737 : le hook du renommage d'un livrable lit la découpe de `hook-gardes-commande.mjs`, qui importe `scripts/env-session.mjs`, et nomme `scripts/renommer-livrable.mjs`.
-    "scripts/env-session.mjs", "scripts/renommer-livrable.mjs"]) {
+    "scripts/env-session.mjs", "scripts/renommer-livrable.mjs",
+    // TF-3222 : `oracles/lib-mobilisation.mjs` (importé par `oracle-synthese.mjs`, donc par le juge de restitution) résout la racine du poste par `scripts/lib-canal-stable.mjs`.
+    "scripts/lib-canal-stable.mjs"]) {
     mkdirSync(join(copie, dirname(f)), { recursive: true });
     copyFileSync(join(PILOT, f), join(copie, f));
   }
