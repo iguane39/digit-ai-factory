@@ -55,3 +55,8 @@
 {"type":"scelle","decision":"D-298","option":"b","motif":"5 cas en 4 semaines (2 dépenses sans accord, 3 contrôles du poste contournés) ; la règle existe déjà (aucune API payante sans accord) et n'a pas suffi : un garde qui refuse sans GO est la barrière dès la 2e fois","poste":"Dell-XPS-16","ts":"2026-12-16T09:52:06.705Z"}
 {"type":"scelle","decision":"D-299","option":"b","motif":"environ 500 messages en anglais en 4 semaines, intermédiaires surtout, quelques réponses finales ; un refus ajouterait des doublons à l'écran, que D-291 (b) vient de réduire ; un avertissement qui compte tous les messages du tour suffit à corriger","poste":"Dell-XPS-16","ts":"2026-12-16T09:52:06.878Z"}
 {"type":"scelle","decision":"D-300","option":"b","motif":"environ 20 refus LOT en 4 semaines, tous de forme ; 4 visaient un retour écrit par une autre session, 5 forçaient un lot sans demande pour la Factory ; borner la règle aux retours de la session destinés à une forge garde son but","poste":"Dell-XPS-16","ts":"2026-12-16T09:52:07.032Z"}
+{"type":"choix","decision":"D-296","choix":"b","recommandation":"b","accord":true,"poste":"Dell-XPS-16","ts":"2026-12-16T11:13:47.304Z"}
+{"type":"choix","decision":"D-297","choix":"b","recommandation":"b","accord":true,"poste":"Dell-XPS-16","ts":"2026-12-16T11:13:47.501Z"}
+{"type":"choix","decision":"D-298","choix":"b","recommandation":"b","accord":true,"poste":"Dell-XPS-16","ts":"2026-12-16T11:13:47.666Z"}
+{"type":"choix","decision":"D-299","choix":"b","recommandation":"b","accord":true,"poste":"Dell-XPS-16","ts":"2026-12-16T11:13:47.847Z"}
+{"type":"choix","decision":"D-300","choix":"b","recommandation":"b","accord":true,"poste":"Dell-XPS-16","ts":"2026-12-16T11:13:48.067Z"}
