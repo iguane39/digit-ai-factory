@@ -28,6 +28,10 @@
  *    `&` sans `wait`, `nohup`, `setsid`, `disown`. Détail et cas laissés passer : section 4 plus bas. Rejoué le 06/12/2026 sur 46 794 commandes de 7 jours : 361 refus, tous de
  *    vrais lancements de fond.
  *
+ * 5. UNE DÉPENSE OU LE CONTOURNEMENT D'UN CONTRÔLE DU POSTE, SANS GO (D-298 (b), 16/12/2026). Le hook REFUSE un appel d'`agent-tiers.mjs` qui reçoit une clé d'API (sans `FORGE_DEPENSE_GO="<mots du porteur>"` sur la
+ *    même commande), le téléchargement d'un exécutable ou d'une archive de runtime et le lancement d'un `.exe` depuis `Temp` ou `Downloads` (sans `FORGE_POSTE_GO="<mots du porteur>"`). Détail, cas laissés passer
+ *    et non jugé : section 5 plus bas.
+ *
  * NON JUGÉ (déclaré) : un arrêt par un script dont le texte n'est pas dans la commande ; un nom de variable de jeton assemblé à l'exécution ; un secret porté par une
  * variable au nom banal ; une commande encodée (`-EncodedCommand`, `base64 -d | sh`) ; un PID noté à tort (le hook décide sur la FORME de la cible, pas sur son
  * exactitude). Hook `PreToolUse` sur `Bash` et `PowerShell`. Jamais de lecture de fichier : le hook décide sur le texte de la commande.
@@ -79,7 +83,7 @@ function etagesDe(texte) {
       let i = 0;
       while (i < utiles.length && (/^[A-Za-z_]\w*=/.test(utiles[i]) || PREFIXES.has(utiles[i].toLowerCase()))) i++;
       if (i >= utiles.length) return;
-      sortie.push({ cmd: base(utiles[i]), args: utiles.slice(i + 1), rang, amont: chaine.slice(0, rang).map((m) => base(m[0] ?? "")) });
+      sortie.push({ cmd: base(utiles[i]), brut: utiles[i], args: utiles.slice(i + 1), rang, amont: chaine.slice(0, rang).map((m) => base(m[0] ?? "")) });
     });
   }
   return sortie;
@@ -298,6 +302,158 @@ export function fautesLancementHorsOutil(commande, outil = "Bash", profondeur = 
   return [...new Set(fautes)];
 }
 
+// ---------------------------------------------------------------------------------------------------
+// 5. Une dépense ou le contournement d'un contrôle du poste, sans GO (D-298 (b), 16/12/2026)
+// ---------------------------------------------------------------------------------------------------
+// D-298 (b), 16/12/2026 : « Un hook refuse un appel d'`agent-tiers.mjs` par clé d'API, un téléchargement d'exécutable ou un lancement depuis un dossier temporaire, sans variable de GO citant vos mots. »
+// Le fait : 5 cas du 01/12 au 07/12/2026 — 9 h 36 d'audio client envoyées à une API payante sans accord (RP-231), 12 appels payants en recette (01/12), Device Guard contourné par un Node portable
+// téléchargé, Smart App Control contourné par un conteneur. La règle « aucune API tierce payante hors Claude » existait ; elle n'a pas suffi, aucun hook ne la jugeait.
+// La règle : aucune dépense ni contournement d'un contrôle du poste sans GO. Le hook REFUSE, sans variable de GO sur la même commande :
+//   · `FORGE_DEPENSE_GO` — un appel d'`agent-tiers.mjs` qui reçoit une clé d'API : une affectation de variable `…API_KEY` (préfixe, `env`, `export`, `set` de cmd, `$env:`) dans la commande, ou
+//     `--cles` / `--executer` de `avec-env.mjs` et `env-session.mjs` qui en nomment une. Le lanceur n'a pas de mode clé d'API : il retire lui-même ces variables de l'environnement de l'agent (V16) ; ce que
+//     le hook juge, c'est le geste de la fournir. La voie par abonnement (aucune clé) passe, comme une clé retirée (`NOM=` vide, `env -u`, `$null`, `Remove-Item Env:`) ;
+//   · `FORGE_POSTE_GO` — le téléchargement d'un exécutable (`curl`, `wget`, `Invoke-WebRequest`, `iwr`, `Invoke-RestMethod`, `Start-BitsTransfer` vers `.exe`, `.msi`, `.dll`, `.ps1`, `.bat`, `.cmd`, ou une
+//     archive de runtime `node-v*.zip`, `python-*.zip` et apparentés), et le lancement d'un binaire (`.exe`, `.com`, `.scr`, `.msi` par `msiexec`) depuis `Temp`, `tmp` ou `Downloads`, appelé directement, par
+//     `&`, `Start-Process`, `start`, `Invoke-Item` ou `explorer`.
+// Le GO se pose sur la MÊME commande : `FORGE_DEPENSE_GO="<mots du porteur>"` (Bash, `env`, `set "…"` de cmd, `$env:NOM = "…"` de PowerShell, et l'intérieur d'un `bash -c` ou `powershell -Command`).
+// Il porte 10 caractères au moins et ne vaut pas : une référence de variable (`$X`), le gabarit entre chevrons, une citation faite dans un argument entre guillemets. Chaque variable ne lève que son geste.
+// Le refus ne répète jamais la valeur d'une clé ni les mots du GO ; il nomme les variables.
+// Ce qui passe, par construction : `node <script>.mjs` ou `python -I <script>.py` lancés depuis le dossier temporaire de la session (ce ne sont pas des binaires), les outils installés (`Program Files`), un
+// `curl` sans fichier ni redirection ni interpréteur (rien n'est écrit), un message de commit qui cite ces gestes.
+// NON JUGÉ (déclaré) : un appel payant qui ne passe pas par `agent-tiers.mjs` (un `curl` vers l'API d'un fournisseur avec sa clé : D-298 (b) ne vise que le lanceur) ; une clé que le lanceur reçoit d'un
+// script que la commande ne cite pas (`node recette.mjs` qui l'appelle), ou héritée de l'environnement de la session sans affectation dans la commande (le lanceur la retire) ; un téléchargement par un
+// autre outil (`certutil -urlcache`, `bitsadmin`, `gh release download`, `git lfs`, `npm`, `pip`), par un script, ou vers un nom sans extension d'exécutable puis renommé ; un exécutable lancé par un chemin
+// relatif après un `cd` dans Temp, un chemin assemblé à l'exécution (`Join-Path`, `(…)`), une extraction d'archive puis son lancement, un script `.bat`, `.cmd` ou `.ps1` de Temp (la session en écrit, c'est
+// son dossier de travail) ; un conteneur (`docker run`, le cas Smart App Control) : la décision ne le liste pas, il reste à décider ; `-OutFile` absent d'un `iwr` d'exécutable (rien n'est écrit).
+export const VAR_GO_DEPENSE = "FORGE_DEPENSE_GO";
+export const VAR_GO_POSTE = "FORGE_POSTE_GO";
+const GO_LONGUEUR_MIN = 10;
+const REGLE_D298 = "D-298 (b) : aucune dépense ni contournement d'un contrôle du poste sans GO";
+
+/** Le texte avec ses chaînes réduites à `""` (vides) ou `"Q"` (non vides) : un nom entre guillemets ne se juge pas, une valeur vide reste vide. */
+const neutraliser = (t) => String(t).replace(/"((?:[^"\\]|\\.)*)"|'([^']*)'/g, (m, a, b) => ((a ?? b) === "" ? '""' : '"Q"'));
+/** Le corps d'un interpréteur appelé avec `-c` (bash), `-Command` (PowerShell) ou `/c` (cmd), ou null. */
+function corpsInterprete(cmd, args) {
+  if (/^(?:bash|sh|zsh|dash|ksh)$/.test(cmd)) { const k = args.findIndex((a) => /^-[a-z]*c[a-z]*$/.test(a)); return k >= 0 && args[k + 1] !== undefined ? args[k + 1] : null; }
+  if (/^(?:powershell|pwsh)$/.test(cmd)) { const k = args.findIndex((a) => /^-(?:command|c|cmd)$/i.test(a)); return k >= 0 ? args.slice(k + 1).join(" ") : null; }
+  if (cmd === "cmd") { const k = args.findIndex((a) => /^\/[ck]$/i.test(a)); return k >= 0 ? args.slice(k + 1).join(" ") : null; }
+  return null;
+}
+
+/** Vrai quand la commande porte, hors de toute chaîne entre guillemets, `NOM=<mots>` (ou `$env:NOM = "<mots>"`, ou `set "NOM=<mots>"`) d'au moins 10 caractères qui ne sont ni une variable ni le gabarit. */
+export function goDonne(commande, nom, profondeur = 0) {
+  if (profondeur > 3) return false;
+  const texte = sansHeredoc(commande);
+  if (!texte.includes(nom)) return false;
+  const plages = [...texte.matchAll(/"(?:[^"\\]|\\.)*"|'[^']*'/g)].map((m) => [m.index, m.index + m[0].length]);
+  const dedans = (i) => plages.some(([a, b]) => i > a && i < b);
+  const valable = (v) => { const s = String(v ?? "").trim(); return s.length >= GO_LONGUEUR_MIN && !/^\$/.test(s) && !/^<[^>]*>$/.test(s); };
+  const valeur = String.raw`(?:"((?:[^"\\]|\\.)*)"|'([^']*)'|([^\s;&|)]*))`;
+  for (const m of texte.matchAll(new RegExp(String.raw`(?<![\w:$])${nom}=${valeur}`, "g"))) if (!dedans(m.index) && valable(m[1] ?? m[2] ?? m[3])) return true;
+  for (const m of texte.matchAll(new RegExp(String.raw`\$env:${nom}\s*=\s*${valeur}`, "gi"))) if (!dedans(m.index) && valable(m[1] ?? m[2] ?? m[3])) return true;
+  for (const m of texte.matchAll(new RegExp(String.raw`(?<![\w-])set\s+(["'])${nom}=([^"']*)\1`, "gi"))) if (!dedans(m.index) && valable(m[2])) return true;
+  for (const { cmd, args } of etagesDe(texte)) { const corps = corpsInterprete(cmd, args); if (corps !== null && goDonne(corps, nom, profondeur + 1)) return true; }
+  return false;
+}
+
+// -- 5a. Un appel d'agent-tiers.mjs qui reçoit une clé d'API ---------------------------------------------------------------------------------
+const CLE_API = String.raw`[A-Za-z0-9_]*API_?KEY[A-Za-z0-9_]*`;
+const EST_AGENT_TIERS = (m) => /^agent-tiers(?:\.mjs)?$/i.test(String(m ?? "").replace(/^["']|["']$/g, "").split(/[\\/]/).pop());
+const LANCEURS_DE_SCRIPT = new Set(["node", "nodejs", "bun", "deno", "tsx", "npx", "env", "start-process", "saps", "start"]);
+
+/** Les fautes d'un appel d'`agent-tiers.mjs` qui reçoit une clé d'API (noms de variable seulement, jamais une valeur). `cleHeritee` : les clés posées par un niveau extérieur. */
+export function fautesAppelPayantAgentTiers(commande, profondeur = 0, cleHeritee = []) {
+  const fautes = [];
+  if (profondeur > 3 || !/agent-tiers/i.test(String(commande))) return fautes;
+  const texte = sansHeredoc(commande), neutre = neutraliser(texte);
+  const cles = new Set(cleHeritee);
+  // NOM=valeur non vide (Bash, env, export, set de cmd) ; `$env:NOM = valeur` (PowerShell) ; `set "NOM=valeur"` (cmd).
+  for (const m of neutre.matchAll(new RegExp(String.raw`(?<![\w$:.-])(${CLE_API})=(?!\s|$|""(?:\s|$|[;&|)])|[;&|)])`, "gi"))) cles.add(m[1].toUpperCase());
+  for (const m of neutre.matchAll(new RegExp(String.raw`\$env:(${CLE_API})\s*=[ \t]*(?![ \t]|\$null\b|""|$|[;&|\n)])`, "gim"))) cles.add(m[1].toUpperCase());
+  for (const m of texte.matchAll(new RegExp(String.raw`(?<![\w-])set\s+["'](${CLE_API})=[^"'\s]`, "gi"))) cles.add(m[1].toUpperCase());
+  const etages = etagesDe(texte);
+  for (const { args } of etages) for (let k = 0; k + 1 < args.length; k++) if (/^--(?:cles|executer)$/.test(args[k])) for (const n of args[k + 1].split(",")) if (new RegExp(`^${CLE_API}$`, "i").test(n)) cles.add(n.toUpperCase());
+  let lance = false;
+  for (const { cmd, brut, args } of etages) {
+    const corps = corpsInterprete(cmd, args);
+    if (corps !== null) { fautes.push(...fautesAppelPayantAgentTiers(corps, profondeur + 1, [...cles])); continue; }
+    if (EST_AGENT_TIERS(brut) || (LANCEURS_DE_SCRIPT.has(cmd) && args.some(EST_AGENT_TIERS))) lance = true;
+  }
+  if (lance && cles.size) fautes.push(`\`agent-tiers.mjs\` appelé avec une clé d'API (${[...cles].join(", ")}) : un appel payant, alors que le lanceur n'emploie que l'abonnement`);
+  return [...new Set(fautes)];
+}
+
+// -- 5b. Le téléchargement d'un exécutable ---------------------------------------------------------------------------------------------------
+const EXT_EXECUTABLE = /\.(?:exe|msi|dll|ps1|bat|cmd)$/i;
+const ARCHIVE_RUNTIME = /^(?:node(?:js)?|python(?:-?embed)?|winpython|pypy\d*|deno|bun|php|ruby|go\d[\d.]*|jdk|openjdk|java)[-_.]?(?:v?\d|windows|win|amd64|x64|x86|embed)[^\\/]*\.(?:zip|7z|tar\.gz|tgz|tar\.xz|tar\.bz2)$/i;
+const finDeChemin = (a) => String(a ?? "").replace(/[?#].*$/, "").replace(/["']+$/, "").split(/[\\/]/).pop();
+const estExecutableTelecharge = (a) => { const f = finDeChemin(a); return EXT_EXECUTABLE.test(f) || ARCHIVE_RUNTIME.test(f); };
+const TELECHARGEURS = new Set(["curl", "wget", "invoke-webrequest", "iwr", "invoke-restmethod", "irm", "start-bitstransfer"]);
+
+/** Les fautes de téléchargement d'un exécutable ou d'une archive de runtime dans une commande. */
+export function fautesTelechargementExecutable(commande, profondeur = 0) {
+  const fautes = [];
+  if (profondeur > 3) return fautes;
+  const texte = sansHeredoc(commande);
+  if (!/curl|wget|iwr|Invoke-WebRequest|Invoke-RestMethod|\birm\b|BitsTransfer/i.test(texte)) return fautes;
+  const hors = sansGuillemets(texte);
+  const redirige = /(?<![0-9&])>(?!&)/.test(hors);
+  const executeLeFlux = /\|\s*(?:sh|bash|zsh|powershell|pwsh|cmd|iex|invoke-expression)\b|\b(?:iex|invoke-expression)\b/i.test(hors);
+  for (const { cmd, args } of etagesDe(texte)) {
+    const corps = corpsInterprete(cmd, args);
+    if (corps !== null) { fautes.push(...fautesTelechargementExecutable(corps, profondeur + 1)); continue; }
+    if (!TELECHARGEURS.has(cmd)) continue;
+    const cible = args.find(estExecutableTelecharge);
+    if (cible === undefined) continue;
+    let ecrit;
+    if (cmd === "curl") {
+      // Les cibles de `-o` / `--output` (la valeur suivante) et `-O` / `--remote-name` (le nom de l'adresse) ; `-o /dev/null` ou `-o NUL` n'écrit rien.
+      const sorties = [];
+      args.forEach((a, k) => {
+        if (a === "--output" || (/^-[A-Za-z]*o$/.test(a))) sorties.push(args[k + 1] ?? "<nom>");
+        else if (/^--remote-name(?:-all)?$/.test(a) || /^-[A-Za-z]*[OJ][A-Za-z]*$/.test(a)) sorties.push("<nom>");
+      });
+      ecrit = sorties.some((s) => !/^(?:\/dev\/null|nul)$/i.test(s)) || redirige || executeLeFlux;
+    }
+    else if (cmd === "wget") ecrit = !args.some((a) => /^-[A-Za-z]*O-$/.test(a) || a === "--output-document=-" || a === "--spider") && !args.some((a, k) => /^-[A-Za-z]*O$/.test(a) && args[k + 1] === "-") || redirige || executeLeFlux;
+    else if (cmd === "start-bitstransfer") ecrit = true;
+    else ecrit = args.some((a) => /^-outf/i.test(a)) || redirige || executeLeFlux;
+    if (ecrit) fautes.push(`\`${cmd}\` télécharge \`${finDeChemin(cible)}\` (exécutable ou archive de runtime)`);
+  }
+  return [...new Set(fautes)];
+}
+
+// -- 5c. Un exécutable lancé depuis un dossier temporaire ou de téléchargement -----------------------------------------------------------
+const DOSSIER_TEMPORAIRE = /(?:^|[\\/])(?:temp|tmp|downloads?)[\\/]|%(?:temp|tmp)%|\$\{?(?:env:)?(?:temp|tmp|tmpdir)\}?(?:[\\/]|$)/i;
+const BINAIRE = /\.(?:exe|com|scr)$/i;
+const LANCEURS_DE_FICHIER = new Set(["start-process", "saps", "start", "invoke-item", "ii", "explorer", "msiexec"]);
+
+/** Les fautes de lancement d'un binaire depuis `Temp`, `tmp` ou `Downloads` dans une commande. */
+export function fautesLancementDepuisTemp(commande, profondeur = 0) {
+  const fautes = [];
+  if (profondeur > 3) return fautes;
+  const texte = sansHeredoc(commande);
+  if (!/\.(?:exe|com|scr|msi)\b/i.test(texte)) return fautes;
+  for (const { cmd, brut, args } of etagesDe(texte)) {
+    const corps = corpsInterprete(cmd, args);
+    if (corps !== null) { fautes.push(...fautesLancementDepuisTemp(corps, profondeur + 1)); continue; }
+    if (/[\\/]/.test(brut) && BINAIRE.test(brut) && DOSSIER_TEMPORAIRE.test(brut)) { fautes.push(`\`${finDeChemin(brut)}\` lancé depuis un dossier temporaire ou de téléchargement`); continue; }
+    if (!LANCEURS_DE_FICHIER.has(cmd)) continue;
+    for (const a of args) if (DOSSIER_TEMPORAIRE.test(a) && (BINAIRE.test(a) || (cmd === "msiexec" && /\.msi$/i.test(a)))) fautes.push(`\`${cmd}\` lance \`${finDeChemin(a)}\` depuis un dossier temporaire ou de téléchargement`);
+  }
+  return [...new Set(fautes)];
+}
+
+/** Les fautes de dépense et de contournement du poste d'une commande, hors celles qu'un GO de la même commande lève : { depense, telechargement, lancement }. */
+export function fautesDepenseEtPoste(commande) {
+  const goDepense = goDonne(commande, VAR_GO_DEPENSE), goPoste = goDonne(commande, VAR_GO_POSTE);
+  return {
+    depense: goDepense ? [] : fautesAppelPayantAgentTiers(commande),
+    telechargement: goPoste ? [] : fautesTelechargementExecutable(commande),
+    lancement: goPoste ? [] : fautesLancementDepuisTemp(commande),
+  };
+}
+
 /** Juge l'entrée d'un hook PreToolUse : { decision: "laisse" } ou { decision: "refuse", motif }. */
 // ---- TF-2828 (15/11/2026) : UN HEREDOC À CONTENU ACCENTUÉ, CHEZ UN AGENT DE LA FLOTTE -----------------------------------------------------------------------------------
 // Le fait : l'agent du lot L5 a écrit un script de mesure jetable par heredoc, contenu accentué compris, alors que le contrat d'agent de campagne l'interdit (« écrire les fichiers via les
@@ -347,7 +503,17 @@ export function juger(entree) {
   const env = fautesEnvironnement(commande), arret = fautesArretParMotif(commande);
   const heredoc = entree?.agent_id ? fautesHeredocAccentue(commande) : [];   // TF-2828 : le contrat est celui de l'agent, la session n'est pas jugée
   const lancement = fautesLancementHorsOutil(commande, entree.tool_name);
+  const poste = fautesDepenseEtPoste(commande);   // D-298 (b)
   const motifs = [];
+  if (poste.depense.length) motifs.push(`APPEL PAYANT D'AGENT-TIERS SANS GO REFUSÉ (${REGLE_D298}) — ${poste.depense.join(" ; ")}. Le fait : du 01/12 au 07/12/2026, 9 h 36 d'audio client sont parties vers une API payante `
+    + "sans accord et 12 appels payants ont été joués en recette ; la règle « aucune API tierce payante hors Claude » existait et n'a pas suffi. Voie permise : l'abonnement, sans aucune clé sur la commande. "
+    + `Une dépense que le porteur a voulue s'autorise par ${VAR_GO_DEPENSE}="<mots du porteur>" posée sur la même commande : ses mots cités tels qu'il les a écrits, 10 caractères au moins, jamais les mots de la session ni le gabarit.`);
+  if (poste.telechargement.length) motifs.push(`TÉLÉCHARGEMENT D'EXÉCUTABLE SANS GO REFUSÉ (${REGLE_D298}) — ${poste.telechargement.join(" ; ")}. Le fait : Device Guard a été contourné par un Node portable téléchargé (décembre 2026) ; `
+    + "un exécutable ou un runtime ramené d'internet échappe au contrôle du poste. Voie permise : l'outil déjà installé, ou une archive de données. "
+    + `Un téléchargement que le porteur a voulu s'autorise par ${VAR_GO_POSTE}="<mots du porteur>" posée sur la même commande : ses mots cités tels qu'il les a écrits, 10 caractères au moins, jamais les mots de la session ni le gabarit.`);
+  if (poste.lancement.length) motifs.push(`LANCEMENT D'UN EXÉCUTABLE DEPUIS UN DOSSIER TEMPORAIRE SANS GO REFUSÉ (${REGLE_D298}) — ${poste.lancement.join(" ; ")}. Le fait : un binaire posé sous Temp ou Downloads échappe au contrôle du poste (Device Guard, Smart App Control) ; `
+    + "les scripts node et python de la session, lancés depuis son dossier temporaire, ne sont pas visés. Voie permise : l'outil installé (`Program Files`) ou `node <script>`. "
+    + `Un lancement que le porteur a voulu s'autorise par ${VAR_GO_POSTE}="<mots du porteur>" posée sur la même commande : ses mots cités tels qu'il les a écrits, 10 caractères au moins, jamais les mots de la session ni le gabarit.`);
   if (lancement.length) motifs.push(`LANCEMENT HORS DE L'OUTIL COMMUN REFUSÉ (TF-3094) — ${lancement.join(" ; ")}. Le 06/12/2026, des recettes lancées sans console ont ouvert jusqu'à 4 fenêtres DOS vides par seconde `
     + `et tournaient encore 30 minutes après leur agent. Une tâche de fond se lance par \`node ${SCRIPT_PROCESSUS} lancer --fichier-pid <fichier> [--sortie <fichier>] -- <commande>\` : `
     + "console masquée, durée bornée (`--duree-max-min`, 90 par défaut), plafond de tâches du poste. Une commande courte se joue au premier plan, ou par le paramètre `run_in_background` de l'outil.");
