@@ -136,6 +136,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Note - Niveau des LLM par activite d agent - 20261123b.md` | fichier | 5,8 Ko | Niveau des LLM par activité d'agent |
 | `Digit-AI - Note - Niveau des LLM par activite d agent - 20261123c.md` | fichier | 8,0 Ko | Niveau des LLM par activité d'agent |
 | `Digit-AI - Note - Niveau des LLM par activite d agent - 20261123c.md.banc.json` | fichier | 3,6 Ko | JSON |
+| `Digit-AI - Note - Premier controle de l annexe du Trio - 20261216c.md` | fichier | 4,7 Ko | Premier contrôle de l'annexe du Trio — 20261216c |
 | `Digit-AI - Note - Recompte des graves par angle des relecteurs - 20261123a.md` | fichier | 14,7 Ko | Recompte des graves par angle des relecteurs — 20261123a |
 | `Digit-AI - Note - Refine de Prime Agent compare a oeil-critique - 20261102r.md` | fichier | 9,1 Ko | Refine de Prime Agent contre oeil-critique — 20261102r |
 | `Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121o.md` | fichier | 4,9 Ko | Relais de Claude, Codex et Antigravity |
@@ -180,4 +181,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md` | fichier | 20,0 Ko | Revue — prompt de tri des sujets TikTok et de skill, passé au crible L99 — 02/11/2026 |
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` | fichier | 9,2 Ko | JSON |
 
-_160 fichier(s), 3 sous-dossier(s)_
+_161 fichier(s), 3 sous-dossier(s)_
