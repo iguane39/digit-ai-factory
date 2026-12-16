@@ -137,11 +137,12 @@ export function fautesEnvironnement(commande, profondeur = 0) {
         else if (nomSecret(m[2])) fautes.push(`\`${cmd} env:${m[2]}\` affiche une variable de jeton`);
       }
     } else if (/^(?:node|nodejs|bun|deno)$/.test(cmd) || /^(?:python|python3|py)$/.test(cmd)) {
-      const enLigne = /^(?:node|nodejs|bun|deno)$/.test(cmd) ? /^(?:-e|--eval|-p|--print|eval)$/ : /^-c$/;
+      // A-7 : les options courtes groupées (`-pe`, `-ep`) valent `-p` et `-e` ; `[ep]` borné aux lettres minuscules d'un seul tiret (`--prof` n'en est pas).
+      const enLigne = /^(?:node|nodejs|bun|deno)$/.test(cmd) ? /^(?:--eval|--print|eval|-[a-z]*[ep][a-z]*)$/ : /^-c$/;
       if (args.some((a) => enLigne.test(a))) {
         const code = args.join(" ");
-        // C-03 : `-p` et `--print` impriment la valeur de l'expression, un puits implicite (`node -p process.env`).
-        const imprime = /^(?:node|nodejs|bun|deno)$/.test(cmd) && args.some((a) => /^(?:-p|--print)$/.test(a));
+        // C-03 : `-p` et `--print` impriment la valeur de l'expression, un puits implicite (`node -p process.env`) ; A-7 : groupés aussi (`-pe`, `-ep`).
+        const imprime = /^(?:node|nodejs|bun|deno)$/.test(cmd) && args.some((a) => /^(?:--print|-[a-z]*p[a-z]*)$/.test(a));
         const puits = /console\.(?:log|error|info|dir|warn)|process\.std(?:out|err)\.write|JSON\.stringify|util\.inspect|Object\.(?:entries|values)|\bprint\s*\(|pprint|json\.dumps/;
         const entier = /process\.env(?![\w.\[])|(?<![\w.])os\.environ(?![\w.\[])|os\.environ\.(?:items|values|copy)\s*\(|dict\s*\(\s*os\.environ\s*\)/;
         if (entier.test(code) && (imprime || puits.test(code))) fautes.push(`\`${cmd}\` avec un code en ligne qui imprime tout l'environnement`);

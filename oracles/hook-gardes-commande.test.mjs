@@ -32,6 +32,9 @@ const ENV_ROUGES = [
   // C-03 (œil critique du 16/12/2026) : `-p` et `--print` impriment la valeur de l'expression, puits implicite.
   ["node -p process.env", "node -p process.env (puits implicite, C-03)"], ["node --print process.env", "node --print process.env (C-03)"], ["node -p \"process.env\"", "node -p \"process.env\" (C-03)"],
   ["bun -p process.env", "bun -p process.env (C-03)"],
+  // A-7 (16/12/2026) : `-p` groupé avec `-e` (`-pe`, `-ep`) imprime aussi la valeur ; la reconnaissance du code en ligne ne voyait que les options isolées.
+  ["node -pe process.env", "node -pe process.env (options groupées, A-7)"], ["node -ep process.env", "node -ep process.env (options groupées, A-7)"],
+  ["node -pe \"process.env\"", "node -pe \"process.env\" (A-7)"], ["node -ep \"process.env\"", "node -ep \"process.env\" (A-7)"], ["bun -pe process.env", "bun -pe process.env (A-7)"],
   ["printenv CLAUDE_CODE_MESSAGING_TOKEN", "printenv d'une variable de jeton"], ["echo $GITHUB_TOKEN", "echo $GITHUB_TOKEN"], ["echo \"clé : ${ANTHROPIC_API_KEY}\"", "echo ${ANTHROPIC_API_KEY}"],
   ["Write-Host $env:CLAUDE_CODE_MESSAGING_TOKEN", "Write-Host $env:…TOKEN"], ["Get-Item env:MA_PASSWORD", "Get-Item env:MA_PASSWORD"],
   ["bash -c 'env | grep TOKEN'", "env sous bash -c"], ["cmd /c set", "cmd /c set"], ["powershell -Command \"Get-ChildItem env:\"", "powershell -Command"], ["echo $(printenv)", "printenv dans $( )"],
@@ -48,6 +51,7 @@ const ENV_VERTS = [
   "printenv FORGE_ROOT", "printenv HOME PATH", "echo $FORGE_ROOT", "echo $env:FORGE_ROOT", "Write-Host $env:USERNAME", "env FORGE_ROOT=C:/dev node x.mjs", "env -i PATH=/usr/bin ls", "set -e", "set -euo pipefail", "export FORGE_ROOT=C:/dev",
   "declare -x FORGE_ROOT=C:/dev", "Get-ChildItem env:FORGE_ROOT", "(Get-Item env:FORGE_ROOT).Value", "gci .", "ls -la", "dir C:\\dev", "node -e \"console.log(process.env.FORGE_ROOT)\"", "node -e \"spawn('x', [], { env: { ...process.env, A: '1' } })\"",
   "node -p \"process.env.FORGE_ROOT\"", "node -p 1+1", "node --print \"process.env['FORGE_ROOT']\"", "node -e \"process.env\"",   // témoins C-03 : une variable ordinaire, un calcul, une évaluation sans impression
+  "node -pe 1+1", "node -ep 1+1", "node -pe \"process.env.FORGE_ROOT\"", "node -ep \"process.env['FORGE_ROOT']\"",   // témoins A-7 : options groupées, sans l'environnement entier
   "python -c \"import os; print(os.environ['FORGE_ROOT'])\"", "python -c \"import os; print(os.environ.get('HOME'))\"", "echo $GIT_AUTHOR_NAME", "git log --format=%an", "cat README.md", "echo \"pas de jeton ici\"",
   `node ${SCRIPT_ENV}`, `node ${SCRIPT_ENV} --noms`, `node ${SCRIPT_ENV} --presente ANTHROPIC_API_KEY`, `node ${SCRIPT_ENV} --var FORGE_ROOT`,
 ];
