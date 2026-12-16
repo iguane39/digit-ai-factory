@@ -105,7 +105,10 @@ const [nom, ...options] = process.argv.slice(2);
 // `gcloud auth login`, `gcloud auth application-default login`, `gcloud config set account`, `aws configure`, `aws sso login`, `kubectl config use-context`, `gh auth login`, `gh auth switch`)
 // est refusée tant que la portée n'est pas tranchée : le message dit à la session de poser à l'utilisateur la question fermée (a) local au projet, (b) tout le poste. Passent : la variable de
 // répertoire du CLI posée en chemin absolu hors du dépôt, ou le marqueur `FORGE_CONNEXION_PORTEE=poste`. Une lecture n'est jamais bloquée. Bloque.
-const NOMS = new Set(["ouverture", "restitution", "page-html", "lexique", "ecriture", "publication-hebergee", "droits-accordes", "identite-sortante", "remisage", "reprise", "flotte", "gestes-distants", "mutation-en-cours", "lecons", "couts", "controles-produit", "suivi-agents", "fichiers-env", "sessions", "fiches", "renommage-livrable", "connexion-cli"]);
+// `secrets-sortie` (16/12/2026, décision humaine D-297 (b), HERITAGE 1.96.0) : hook PostToolUse sur Read, Grep, Bash et PowerShell — quand la sortie d'un outil porte une valeur de secret
+// (clé privée PEM, adresse à identifiants, paramètre `code=`, `sig=`, `key=`, `token=`, couple `password`, `secret`, `api_key`, `token`, préfixe connu, jeton JWT), un avertissement entre au contexte
+// de la session AVANT qu'elle ne rédige : « ne la recopie dans aucune réponse, aucun fichier ni aucun message ». Il nomme la forme et la ligne, jamais la valeur. Ne bloque jamais, n'écrit aucun journal.
+const NOMS = new Set(["ouverture", "restitution", "page-html", "lexique", "ecriture", "publication-hebergee", "droits-accordes", "identite-sortante", "remisage", "reprise", "flotte", "gestes-distants", "mutation-en-cours", "lecons", "couts", "controles-produit", "suivi-agents", "fichiers-env", "sessions", "fiches", "renommage-livrable", "connexion-cli", "secrets-sortie"]);
 if (!NOMS.has(nom)) { console.error(`[hooks-factory] hook inconnu : ${nom} (attendu : ${[...NOMS].join(" | ")})`); process.exit(0); }
 
 const candidats = [

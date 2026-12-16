@@ -30,6 +30,8 @@
  *  24. Fiche d'exécution des agents (D-219 (e), TF-2563, 15/11/2026) : la commande `fiches`, jouée par le lanceur comme le SubagentStop
  *      la joue, ajoute la fiche de l'agent à forge/fiches-agents.jsonl, projet en pseudonyme, sans décision ; une entrée sans agent n'écrit rien ;
  *      le gabarit la câble une fois, au SubagentStop, sans matcher, en `async`.
+ *  26. Secrets en sortie d'outil (D-297 (b), 16/12/2026) : la commande `secrets-sortie`, jouée par le lanceur comme le PostToolUse la joue, avertit avec la forme et la ligne, jamais la valeur ;
+ *      une sortie ordinaire ne dit rien ; le gabarit la câble une fois, en PostToolUse, sur Read|Grep|Bash|PowerShell.
  * Joué par oracles/self-tests.mjs (I2).
  */
 import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, readdirSync, rmSync, readFileSync, existsSync } from "node:fs";
@@ -381,6 +383,22 @@ try {
   const r25 = evt25("PreToolUse");
   check("25 ter connexion de CLI : un refus reçu en PostToolUseFailure s'écrit à forge/connexions-cli.jsonl du produit, et la même voie est refusée ensuite par le lanceur (TF-3224)",
     e25.status === 0 && /"issue":"refusee"/.test(lu25) && /AADSTS53003/.test(lu25) && r25.status === 2 && /TF-3224/.test(r25.stderr), `${e25.status} ${e25.stderr} | ${lu25.slice(0, 200)} | ${r25.status} ${r25.stderr.slice(0, 200)}`);
+
+  // 26 — D-297 (b) (16/12/2026), la sortie d'un outil qui porte un secret par le lanceur : l'avertissement entre au contexte de la session avec la forme et la ligne, jamais la
+  // valeur (assemblée ici à l'exécution : aucun faux secret en clair) ; une sortie ordinaire ne dit rien ; le gabarit câble le hook une seule fois, en PostToolUse, sur Read|Grep|Bash|PowerShell.
+  const valeur26 = ["Tr0ub4dor", "&3xyz"].join("");
+  const secretsSortie = (tool_name, tool_response) => spawnSync(process.execPath, [lanceur, "secrets-sortie"], { encoding: "utf8", cwd: P, env: envG,
+    input: JSON.stringify({ hook_event_name: "PostToolUse", tool_name, cwd: P, tool_input: {}, tool_response }) });
+  const s26 = secretsSortie("Bash", { stdout: `ok\nDB_PASSWORD=${valeur26}\n`, stderr: "" }), s26Ordinaire = secretsSortie("Bash", { stdout: "12 cas, 0 échec", stderr: "" });
+  check("26 secrets en sortie d'outil : le lanceur avertit, forme et ligne nommées, la valeur absente (D-297 (b))",
+    s26.status === 0 && !/pilot introuvable/.test(s26.stderr) && /\[secrets-sortie\] la sortie de cette commande porte une valeur de secret \(couple nom-valeur, ligne 2\) : ne la recopie dans aucune réponse/.test(s26.stdout)
+      && !s26.stdout.includes(valeur26.slice(0, 6)), s26.stdout + s26.stderr);
+  check("26 bis secrets en sortie d'outil : une sortie ordinaire ne dit rien par le lanceur", s26Ordinaire.status === 0 && s26Ordinaire.stdout === "", s26Ordinaire.stdout + s26Ordinaire.stderr);
+  const gab26 = JSON.parse(readFileSync(join(ICI, "settings-produit.json"), "utf8"));
+  const cable26 = (evenement) => gab26.hooks[evenement].filter((g) => g.hooks.some((h) => / secrets-sortie$/.test(h.command)));
+  check("26 ter secrets en sortie d'outil : le gabarit câble le hook une seule fois, en PostToolUse sur Read|Grep|Bash|PowerShell, nulle part ailleurs",
+    cable26("PostToolUse").length === 1 && cable26("PostToolUse")[0].matcher === "Read|Grep|Bash|PowerShell" && ["PreToolUse", "PostToolUseFailure", "Stop"].every((e) => cable26(e).length === 0),
+    JSON.stringify(cable26("PostToolUse").map((g) => g.matcher)));
 
   // 15 — TF-1913 (26/10/2026, D-82 (a)), la critique d'implémentation exigée par le lanceur : le juge est celui du pilot, il agit chez le produit
   // sans recopie. Le produit jetable vit sous le dossier temporaire, où tout fichier est un brouillon : la page écrite porte donc le chemin d'un

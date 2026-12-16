@@ -143,7 +143,9 @@ writeFileSync(join(verte, ".claude", "settings.json"),
         // TF-3224 (HERITAGE 1.95.0, 15/12/2026) : la mémoire des voies de connexion s'écrit après l'outil, réussi ou en échec, comme au gabarit.
         { type: "command", command: "node forge/hooks/factory.mjs connexion-cli" }] },
       // TF-3142 (HERITAGE 1.93.0, 07/12/2026) : le hook fichiers-env est aussi exigé en PostToolUse (TF-3127), comme au gabarit.
-      { matcher: "Read|Grep|Bash|PowerShell", hooks: [{ type: "command", command: "node forge/hooks/factory.mjs fichiers-env" }] }],
+      { matcher: "Read|Grep|Bash|PowerShell", hooks: [{ type: "command", command: "node forge/hooks/factory.mjs fichiers-env" }] },
+      // D-297 (b) (HERITAGE 1.96.0, 16/12/2026) : la sortie d'un outil qui porte un secret avertit la session ; son propre groupe, comme au gabarit (les cas TF-3142 ôtent le groupe de fichiers-env seul).
+      { matcher: "Read|Grep|Bash|PowerShell", hooks: [{ type: "command", command: "node forge/hooks/factory.mjs secrets-sortie" }] }],
     PostToolUseFailure: [{ matcher: "Bash|PowerShell", hooks: [{ type: "command", command: "node forge/hooks/factory.mjs connexion-cli" }] }],
     UserPromptSubmit: [{ hooks: [{ type: "command", command: "node forge/hooks/factory.mjs lexique" }, { type: "command", command: "node forge/hooks/factory.mjs sessions" }] }] } })
     // TF-1903 (21/10/2026) : le lanceur s'appelle par un chemin ancré sur la racine du projet (R-43), comme au gabarit.
