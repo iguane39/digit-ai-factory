@@ -462,6 +462,8 @@ Aucun contrôle de secret ni de sécurité n'était bloquant à ce hook : il n'y
 
 **La langue des messages du tour se compte** (D-299 (b), 16/12/2026). Du 01 au 15/12/2026, environ 500 messages sont restés en anglais, surtout des messages d'étape (« Let me… », « Now I'll… ») et plusieurs réponses finales. Le hook compte les messages anglais du tour depuis le dernier message humain réel, étapes comprises, et dit sous la réponse « N messages du tour sur M … en anglais » : un avertissement LANGUE, jamais un refus. Le français est la langue par défaut (règle 12 des consignes globales du porteur) ; le code, les chemins et les citations gardent leur langue. Le compte ne juge que les phrases d'au moins 6 mots : une étape plus courte (« Now the edits. ») n'est pas comptée.
 
+**Une valeur de secret dans la réponse se signale sous elle** (D-297 (b), volet fin de tour, 16/12/2026). Du 24/11 au 15/12/2026, environ 12 secrets sont apparus en clair dans des sessions, dont des mots de passe de production rendus par une commande puis répétés dans la réponse. Le hook passe la réponse finale à `oracles\lib-secrets-texte.mjs` et dit sous elle, en avertissement SECRET non bloquant, la forme et la ligne de chaque valeur (« adresse à identifiants, ligne 12 ») ; il ne recopie jamais la valeur. Il ne voit pas un secret sans forme reconnue (un mot de passe donné en prose, par exemple), ni les messages d'étape, ni le brouillon que `--prejuger` juge avant l'affichage.
+
 ## Règles de forme transverses
 
 1. **Deux niveaux de puces au maximum.** Au troisième, on ne lit plus — on scanne.

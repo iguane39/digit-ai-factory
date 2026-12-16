@@ -45,6 +45,8 @@ import { releveFrictions, tourDesFrictions, journaliserFrictions, controlerFrict
 // TF-2329 (D-191 (a), 10/11/2026) — les retours écrits dans le tour et restés sans lot : la lecture du ledger est celle de l'alerte d'ouverture (TF-1988), réutilisée.
 import { retoursDuTourSansLot } from "./lib-retours-produit.mjs";
 import { sessionCourante } from "./lib-session.mjs";
+// D-297 (b), 16/12/2026 — la détection des secrets d'un texte est celle de la campagne S (`lib-secrets-texte.mjs`), importée et non recopiée : elle rend la forme et la ligne, jamais la valeur.
+import { secretsDansTexte } from "./lib-secrets-texte.mjs";
 import { suivreRenommage } from "./lib-renommages-livrables.mjs";
 import { actionsAnterieuresDuTour, controlerSelecteurs, RAPPEL_SELECTEURS } from "./lib-selecteurs-actions.mjs";
 // TF-1947 (26/10/2026) — LA LECTURE DES ÉCRITURES PAR COMMANDE EST CELLE DE LA RELECTURE D'INTENTION (TF-1941),
@@ -1522,8 +1524,29 @@ export function avertsDeLangue(messages = [], finale = null) {
     message: `${anglais} message${anglais > 1 ? "s" : ""} du tour sur ${total}, étapes comprises, ${anglais > 1 ? "sont rédigés" : "est rédigé"} en anglais${finaleAnglaise ? ", dont la réponse finale" : ""} (D-299 (b)) ; ${RAPPEL_LANGUE}` }];
 }
 
-/** Les avertissements du tour que le hook dit sous la réponse quelle que soit sa forme (D-299 (b) : la langue des messages). */
-export const avertsDuTourHorsJuge = ({ messages = [], finale = "" } = {}) => [...avertsDeLangue(messages, finale)];
+// ---- D-297 (b), volet « fin de tour », 16/12/2026 — LA RÉPONSE QUI PORTE UNE VALEUR DE SECRET LE DIT SOUS ELLE -------------------------------------------
+//
+// LE FAIT (du 24/11 au 15/12/2026) : environ 12 secrets en clair dans des sessions — la clé d'une fonction de qualification affichée 2 fois, des mots de passe de production rendus par une commande puis
+// répétés dans la réponse, des valeurs de clés dans un courriel. Décision du porteur, mot pour mot : « Le hook de fin de tour signale sous la réponse une valeur de secret qu'elle contient. »
+//
+// LA RÈGLE, AVERTISSANTE (jamais un refus). La réponse finale (le message que le hook juge) passe par `secretsDansTexte` de `lib-secrets-texte.mjs` ; l'avertissement SECRET nomme chaque forme et sa ligne
+// (« adresse à identifiants, ligne 12 ») et NE RECOPIE JAMAIS la valeur : la bibliothèque ne la rend pas. Joué dans tous les chemins du hook où la session finit son tour sans refus.
+// NON JUGÉ (dit) : les messages d'étape (seule la réponse finale est lue) ; un secret sans forme reconnue (voir `lib-secrets-texte.mjs`) ; un secret dans une pièce jointe ou un fichier ; `--prejuger`
+// et `--pre-vol` ; que la valeur signalée soit vraiment un secret (un `token: 12345678` de pagination l'est pour la bibliothèque).
+export const RAPPEL_SECRET = "une valeur de secret affichée est à tenir pour exposée : retire-la de la réponse (remplace-la par une référence ou `***`), ne la recopie ni dans un fichier ni dans un courriel, et fais-la renouveler si elle est réelle.";
+
+/** L'avertissement SECRET (D-297 (b)) : une entrée au plus, qui liste chaque forme et sa ligne, jamais la valeur. */
+export function avertsDeSecret(texte) {
+  let trouves = [];
+  try { trouves = secretsDansTexte(texte); } catch { trouves = []; }
+  if (!trouves.length) return [];
+  const liste = trouves.slice(0, 8).map((s) => `${s.forme}, ligne ${s.ligne}`).join(" ; ") + (trouves.length > 8 ? ` (+${trouves.length - 8})` : "");
+  return [{ regle: "SECRET", statut: "AVERT",
+    message: `la réponse porte ${trouves.length > 1 ? `${trouves.length} valeurs` : "une valeur"} de secret en clair (D-297 (b)) : ${liste} ; ${RAPPEL_SECRET}` }];
+}
+
+/** Les avertissements du tour que le hook dit sous la réponse quelle que soit sa forme : langue des messages et secret de la réponse. */
+export const avertsDuTourHorsJuge = ({ messages = [], finale = "" } = {}) => [...avertsDeLangue(messages, finale), ...avertsDeSecret(finale)];
 
 /** Dit ces avertissements sous la réponse (sortie du hook, exit 0 ensuite à la charge de l'appelant) ; rien quand il n'y en a pas. */
 function direAvertsHorsJuge(averts) {
@@ -3032,7 +3055,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { travail, ecritures, commandes, dernierTexte, textes, fichiersMd, dernierHumain, textePrecedent,
     depuisDernierAffichage, effets, depuis, textesHumains, prejuge, enAttente, nonInteractif, releves, nombresTour, gainsLitteraux, evenementsJournalises, ecrituresDuTour: ecrit, critique: critiqueTour, livrables, remontee: remonteeTour,
     frictions: frictionsTour, depuisFrictions, retourFrictions, decisionsOuvertes, posesSession, enAttenteTour, ecrituresTourReel, ecrituresTourBrut, actionsAnterieures, messagesTour } = analyserTranscript(readFileSync(chemin, "utf8"));
-  // D-299 (b) : la langue des messages du tour, dite sous la réponse dans tous les chemins qui laissent finir le tour.
+  // D-299 (b) et D-297 (b) : la langue des messages du tour et le secret de la réponse, dits sous la réponse dans tous les chemins qui laissent finir le tour.
   const avertsHorsJuge = avertsDuTourHorsJuge({ messages: messagesTour, finale: dernierTexte });
   // TF-2257 (06/11/2026) : `FORGE_HOOKS_JOURNAL` dérive le journal ailleurs que sous `.claude\` du dépôt — la recette du hook s'en sert pour que ses
   // sessions fictives (« test-66-borne-… ») n'entrent jamais au journal réel. Absente, le chemin est celui d'avant.
@@ -3148,7 +3171,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // TF-3187 — les passages EC-14 en A_REJOUER d'oracle-ecriture de chaque document lié par la ligne « Livré : » : avertissement (dit sous la réponse, même conforme), jamais un refus.
   const concision = jugerConcisionDesLivrables({ livrables, synthese: fichierSynthese, texte: dernierTexte, racine: RACINE_HOOK });
   avertsOracle.push(...avertsDeConcision(concision));
-  // D-299 (b) : LANGUE (messages anglais du tour) rejoint les avertissements, jamais un refus.
+  // D-299 (b), D-297 (b) : LANGUE (messages anglais du tour) et SECRET (valeur en clair dans la réponse) rejoignent les avertissements, jamais un refus.
   avertsOracle.push(...avertsHorsJuge);
   // TF-2078 (RT-33) — la REMONTÉE : un skill de la Factory a servi, un livrable a été écrit à la main, aucun retour n'est consigné au ledger. Avertissante, jamais bloquante.
   const remontee = controlerRemontee({ releve: remonteeTour, racine: RACINE_HOOK, depuis, estFactory: (nom) => nomsSkillsFactory(RACINE_HOOK).has(nom) });
@@ -3231,8 +3254,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         ...(frictionsC.applicable ? { verdict: frictionsC.verdict, bloquant: frictionsC.bloquant, retenues: frictionsC.retenues.map((x) => x.type), avertissantes: frictionsC.avertissantes.map((x) => x.type) } : {}) } } : {}),
       // D-131 (a), TF-2056 — la mesure de la période d'avertissement des gains : combien de gains écrits dans le tour, quels chiffres sans sortie à l'appui.
       ...(gainsEcrits.length ? { gains: { ecrits: gainsEcrits.length, chiffres_sans_releve: gainsSans.map((x) => x.chiffre) } } : {}),
-      // D-299 (b) — la mesure de la période d'avertissement : combien de messages anglais sur combien de messages du tour.
-      ...(avertsHorsJuge.length ? { langue: compterMessagesAnglais(messagesTour) } : {}),
+      // D-299 (b), D-297 (b) — la mesure de la période d'avertissement : combien de messages anglais sur combien, et les formes de secret (jamais leur valeur).
+      ...(avertsHorsJuge.length ? { langue_secret: { ...(avertsDeLangue(messagesTour, dernierTexte).length ? compterMessagesAnglais(messagesTour) : {}), secrets: secretsDansTexte(dernierTexte).map((s) => `${s.forme}, ligne ${s.ligne}`) } } : {}),
       prejuge: !!prejuge,
       deja_refuse: !!entree.stop_hook_active,
     }) + "\n");
