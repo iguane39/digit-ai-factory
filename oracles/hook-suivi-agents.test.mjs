@@ -386,7 +386,17 @@ verifier("Agent avec fichier d'avancement : silence", avecAv === null);
   verifier("hook-restitution : point sans écriture dans le tour → non jugé", jugeable({ travail: false, dernierTexte: pt }).juge === false);
   verifier("hook-restitution : point après un affichage, rien d'écrit depuis → non jugé", jugeable({ travail: true, dernierTexte: pt, depuisDernierAffichage: { ecritures: 0, commandes: 9 } }).juge === false);
   verifier("hook-restitution : tour d'écriture clos sur un point → jugé", jugeable({ travail: true, ecritures: 2, dernierTexte: pt, depuisDernierAffichage: { ecritures: 2, commandes: 0 } }).juge === true);
-  verifier("hook-restitution : faux point sans écriture, porteur d'un verdict → jugé", jugeable({ travail: false, dernierTexte: "Suivi agents\nTout est PASS." }).juge === true);  rmSync(d, { recursive: true, force: true });
+  verifier("hook-restitution : faux point sans écriture, porteur d'un verdict → jugé", jugeable({ travail: false, dernierTexte: "Suivi agents\nTout est PASS." }).juge === true);
+  // Œil critique du 16/12/2026 : la ligne réduite (sans champs « faits » ni « restants ») est reconnue des deux juges. Témoins : la reconnaissance ne dépendait pas de ces champs, aucun rouge possible sur le code d'avant.
+  const reduit = "Suivi agents\n- explorateur lot 3 · actif (preuve de vie il y a 4 min) · sans avancement déclaré\n- banc · fini (fin il y a 3 min) · sans avancement déclaré";
+  const reduitF = join(d, "reduit.md");
+  writeFileSync(reduitF, reduit + "\n");
+  const rr = jouer(reduitF);
+  verifier("œil critique 16/12 — oracle-synthese : point de lignes réduites → exit 0 (S116)", rr.status === 0 && /S116/.test(rr.stdout), `code ${rr.status}`);
+  verifier("œil critique 16/12 — hook-restitution : point de lignes réduites sans écriture → non jugé", jugeable({ travail: false, dernierTexte: reduit }).juge === false);
+  verifier("œil critique 16/12 — hook-restitution : point de lignes réduites après un affichage, rien d'écrit depuis → non jugé", jugeable({ travail: true, dernierTexte: reduit, depuisDernierAffichage: { ecritures: 0, commandes: 9 } }).juge === false);
+  verifier("œil critique 16/12 — hook-restitution : tour d'écriture clos sur un point de lignes réduites → toujours jugé", jugeable({ travail: true, ecritures: 2, dernierTexte: reduit, depuisDernierAffichage: { ecritures: 2, commandes: 0 } }).juge === true);
+  rmSync(d, { recursive: true, force: true });
 }
 
 rmSync(racine, { recursive: true, force: true });
