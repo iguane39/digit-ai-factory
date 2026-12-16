@@ -18,7 +18,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 |---|---|---|---|
 | [`2026-08\`](2026-08/README.md) | dossier (42 fichiers) | — | Livrables de la famille `03-etudes\` du mois clos 2026-08, classés par `node scripts\ranger-dossiers.mjs` ; le mois en cours reste à la racine de la famille, où… |
 | [`2026-09\`](2026-09/README.md) | dossier (49 fichiers) | — | Livrables de la famille `03-etudes\` du mois clos 2026-09, classés par `node scripts\ranger-dossiers.mjs` ; le mois en cours reste à la racine de la famille, où… |
-| [`old\`](old/README.md) | dossier (3 fichiers) | — | Versions remplacées des livrables de `output/03-etudes/`, déplacées ici à la sortie de leur version suivante (règle 7 de `REGLES-PROJET.md`). Versionnées ; à li… |
+| [`old\`](old/README.md) | dossier (4 fichiers) | — | Versions remplacées des livrables de `output/03-etudes/`, déplacées ici à la sortie de leur version suivante (règle 7 de `REGLES-PROJET.md`). Versionnées ; à li… |
 | `20261001-etude-opportunite-rsi-et-ssl.md` | fichier | 30,0 Ko | Étude d'opportunité — auto-amélioration récursive (RSI) et apprentissage auto-supervisé (S |
 | `20261001-etude-opportunite-saut-opus-5-5.md` | fichier | 37,1 Ko | Étude d'opportunité — Le passage d'Opus 5 à Opus 5.5 : que changer dans la Factory et ses  |
 | `20261001-etude-opportunite-textes-affiches.md` | fichier | 18,2 Ko | Étude d'opportunité — grammaire d'écran des textes affichés en session — 20261001c |
@@ -69,7 +69,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Diagnostic Factory - Sauvegardes Drive des produits - 20261121c.md` | fichier | 12,7 Ko | Diagnostic d'exploitation — sauvegardes Drive des produits — 20261121c |
 | `Digit-AI - Diagnostic Factory - Sauvegardes Drive des produits - 20261121n.md` | fichier | 13,0 Ko | Diagnostic d'exploitation — sauvegardes Drive des produits — 20261121n |
 | `Digit-AI - Diagnostic Factory - Sessions concurrentes sur forge-digit-ai-fr - 20261114b.md` | fichier | 8,9 Ko | Diagnostic Factory — Sessions concurrentes sur forge-digit-ai-fr — 20261114b |
-| `Digit-AI - Étude - Acces des tiers du Trio au projet - 20261216a.md` | fichier | 20,9 Ko | Étude d'opportunité — accès de Codex et de Gemini au projet dans le Trio — 20261216a |
+| `Digit-AI - Étude - Acces des tiers du Trio au projet - 20261216b.md` | fichier | 21,3 Ko | Étude d'opportunité — accès de Codex et de Gemini au projet dans le Trio — 20261216b |
 | `Digit-AI - Étude - Amelioration continue des agents par leurs lecons - 20261114d.md` | fichier | 31,5 Ko | Étude d'opportunité — Amélioration continue des agents par leurs leçons — 20261114d |
 | `Digit-AI - Étude - Amelioration de la boucle de relecture L99 - 20261029f.md` | fichier | 7,7 Ko | Amélioration de la boucle de relecture L99 : ce que l'expérience du 29/10/2026 a mesuré |
 | `Digit-AI - Étude - Amelioration de la boucle de relecture L99 - 20261029f.md.experience.json` | fichier | 98,8 Ko | JSON |

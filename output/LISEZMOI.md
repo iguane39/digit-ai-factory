@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 813 livrable(s) courant(s), 10 archivé(s), 7 famille(s).
+**État** : 813 livrable(s) courant(s), 11 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -249,7 +249,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Diagnostic Factory - Sauvegardes Drive des produits - 20261121c.md | 20261121c | 12.7 Ko | `03-etudes/Digit-AI - Diagnostic Factory - Sauvegardes Drive des produits - 20261121c.md` |
 | Digit-AI - Diagnostic Factory - Sauvegardes Drive des produits - 20261121n.md | 20261121n | 13 Ko | `03-etudes/Digit-AI - Diagnostic Factory - Sauvegardes Drive des produits - 20261121n.md` |
 | Digit-AI - Diagnostic Factory - Sessions concurrentes sur forge-digit-ai-fr - 20261114b.md | 20261114b | 8.9 Ko | `03-etudes/Digit-AI - Diagnostic Factory - Sessions concurrentes sur forge-digit-ai-fr - 20261114b.md` |
-| Digit-AI - Étude - Acces des tiers du Trio au projet - 20261216a.md | 20261216a | 20.9 Ko | `03-etudes/Digit-AI - Étude - Acces des tiers du Trio au projet - 20261216a.md` |
+| Digit-AI - Étude - Acces des tiers du Trio au projet - 20261216b.md | 20261216b | 21.3 Ko | `03-etudes/Digit-AI - Étude - Acces des tiers du Trio au projet - 20261216b.md` |
 | Digit-AI - Étude - Amelioration continue des agents par leurs lecons - 20261114d.md | 20261114d | 31.5 Ko | `03-etudes/Digit-AI - Étude - Amelioration continue des agents par leurs lecons - 20261114d.md` |
 | Digit-AI - Étude - Amelioration de la boucle de relecture L99 - 20261029f.md | 20261029f | 7.7 Ko | `03-etudes/Digit-AI - Étude - Amelioration de la boucle de relecture L99 - 20261029f.md` |
 | Digit-AI - Étude - Amelioration de la boucle de relecture L99 - 20261029f.md.experience.json | — | 98.8 Ko | `03-etudes/Digit-AI - Étude - Amelioration de la boucle de relecture L99 - 20261029f.md.experience.json` |
@@ -359,6 +359,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Revue - Prompt textes du clip ingénierie logicielle passé au crible L99 - 20261110b.md | 20261110b | 25.7 Ko | `03-etudes/Digit-AI - Revue - Prompt textes du clip ingénierie logicielle passé au crible L99 - 20261110b.md` |
 | Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md | 20261102a | 20 Ko | `03-etudes/Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md` |
 | Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json | — | 9.2 Ko | `03-etudes/Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` |
+| Digit-AI - Étude - Acces des tiers du Trio au projet - 20261216a.md *(archivé)* | 20261216a | 20.9 Ko | `03-etudes/old/Digit-AI - Étude - Acces des tiers du Trio au projet - 20261216a.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109a.md *(archivé)* | 20261109a | 7.1 Ko | `03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109a.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130e.md *(archivé)* | 20261130e | 18.1 Ko | `03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130e.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md *(archivé)* | 20261214a | 12.9 Ko | `03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md` |
