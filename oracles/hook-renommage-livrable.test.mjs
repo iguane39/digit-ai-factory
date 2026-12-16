@@ -79,6 +79,11 @@ const ROUGES = [
   ["cd output; pushd ../src; popd; mv a.md b.md", "Bash", "a.md", CWD, "popd revient sous output/ (C-06)"],
   ["cd output; cd ../src; cd -; mv a.md b.md", "Bash", "a.md", CWD, "`cd -` revient sous output/ (C-06)"],
   ["cd src; pushd ../output; pushd ../docs; popd; mv a.md b.md", "Bash", "a.md", CWD, "deux pushd, un popd : on reste sous output/ (C-06)"],
+  // A-7 (16/12/2026) : `Push-Location`, `Pop-Location` et `Set-Location -` suivent la pile comme `pushd`, `popd` et `cd -`.
+  ["Push-Location output; mv a.md b.md", "PowerShell", "a.md", CWD, "Push-Location entre sous output/ (A-7)"],
+  ["Set-Location src; Push-Location ../output; Push-Location ../docs; Pop-Location; mv a.md b.md", "PowerShell", "a.md", CWD, "deux Push-Location, un Pop-Location : on reste sous output/ (A-7)"],
+  ["Set-Location output; Set-Location ../src; Set-Location -; mv a.md b.md", "PowerShell", "a.md", CWD, "`Set-Location -` revient sous output/ (A-7)"],
+  ["Set-Location output; Pop-Location; mv a.md b.md", "PowerShell", "a.md", CWD, "Pop-Location sans pile : on reste sous output/ (A-7)"],
 ];
 for (const [commande, outil, source, cwd, nom] of ROUGES) {
   check(`rouge (TF-2737) — ${nom} : refusé, la commande exacte du remplacement nomme la source`, () => {
@@ -115,6 +120,10 @@ const VERTS = [
   // C-06 : `popd` et `cd -` ramènent hors d'output/ ; le `mv` relatif qui suit ne vise plus un livrable.
   "pushd output; popd; mv a.md b.md", "pushd output && popd && mv a.md b.md", "cd output; cd -; mv a.md b.md", "cd output && cd - && mv a.md b.md",
   "pushd output/04-plans; pushd ..; popd; popd; mv a.md b.md", "popd; mv a.md b.md", "Get-ChildItem docs | %{ Write-Output $_.Name }",
+  // A-7 : `Push-Location`/`Pop-Location` et `Set-Location -` ramènent hors d'output/ ; un `Push-Location` vers un autre dossier en sort aussi.
+  "Push-Location output; Pop-Location; mv a.md b.md", "Push-Location output; Pop-Location; Move-Item a.md b.md", "Set-Location output; Set-Location -; mv a.md b.md",
+  "Set-Location output; Push-Location ../src; mv a.md b.md", "Push-Location; Set-Location output; Pop-Location; mv a.md b.md", "Pop-Location; mv a.md b.md",
+  "Push-Location output/04-plans; Push-Location ..; Pop-Location; Pop-Location; mv a.md b.md", "Push-Location -Path output; Pop-Location; mv a.md b.md",
 ];
 for (const commande of VERTS) check(`vert (TF-2737) — « ${commande.replace(/\n/g, "⏎").slice(0, 70)} » : laisse passer`, () => {
   const f = fautesRenommageLivrable(commande, CWD);

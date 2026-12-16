@@ -41,7 +41,7 @@ export const SCRIPT_RENOMMAGE = resolve(ICI, "..", "scripts", "renommer-livrable
 const base = (m) => String(m).split(/[\\/]/).pop().replace(/\.(?:exe|cmd|bat|ps1)$/i, "").toLowerCase();
 const versSlash = (p) => String(p || "").replace(/\\/g, "/");
 const PREFIXES = new Set(["sudo", "command", "builtin", "exec", "nohup", "time", "nice", "call", "&", "then", "else", "do", "if", "while", "until", "!", "{", "}"]);
-const CHANGE_DOSSIER = new Set(["cd", "chdir", "pushd", "set-location", "sl"]);
+const CHANGE_DOSSIER = new Set(["cd", "chdir", "pushd", "set-location", "sl", "push-location"]);
 const INTERPRETES = /^(?:node|nodejs|bun|deno|python|python3|py|pwsh|powershell)$/;
 
 /** Les étages d'une commande, chacun réduit à { cmd, args } (affectations et préfixes sautés), dans l'ordre d'exécution. */
@@ -203,14 +203,20 @@ export function fautesRenommageLivrable(commande, cwd = "", profondeur = 0) {
       continue;
     }
     // C-06 : `popd` dépile le dossier d'avant `pushd`, `cd -` revient au dossier précédent (`ancien`).
-    if (cmd === "popd") { if (!args.length && pile.length) { ancien = ici; ici = pile.pop(); } continue; }
+    // A-7 : `Pop-Location` et `Push-Location` (sans `-StackName`, une pile nommée n'est pas suivie) font de même ; `Push-Location` seul empile le dossier courant.
+    if (cmd === "popd" || cmd === "pop-location") {
+      const nommee = cmd === "pop-location" && args.some((a) => /^-stackname/i.test(a));
+      if ((cmd === "pop-location" ? !nommee : !args.length) && pile.length) { ancien = ici; ici = pile.pop(); }
+      continue;
+    }
     if (CHANGE_DOSSIER.has(cmd)) {
       const cible = args.find((a) => (a === "-" || !/^-/.test(a)) && !/^\/[A-Za-z]$/.test(a));
       if (cible === "-") { if (ancien !== null) [ici, ancien] = [ancien, ici]; }
       else if (cible) {
-        if (cmd === "pushd") pile.push(ici);
+        if (cmd === "pushd" || cmd === "push-location") pile.push(ici);
         if (!/[$%~]/.test(cible)) { ancien = ici; ici = resoudre(cible, ici) ?? ici; }
       }
+      else if (cmd === "push-location") pile.push(ici);
       continue;
     }
     if (cmd === "mv") { const x = analyserMv(args, false); verifier("`mv`", x.sources, x.destination); continue; }
