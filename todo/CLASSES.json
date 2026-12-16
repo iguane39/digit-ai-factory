@@ -4984,6 +4984,21 @@
    ],
    "regle": "gabarits/DEMANDE-TIERCE.md : filtre de bon sens en 4 tests avant chaque question ; chaque question porte constat, réponse attendue, proposition avec repli et mise en œuvre",
    "oracle": "gabarits/oracle-demande-tierce.mjs 1.2.0, règle T6, recette gabarits/oracle-demande-tierce.test.mjs (fixtures demande-tierce-question-sans-reponse-attendue.md et .html)"
+  },
+  {
+   "cle": "relecteur-tiers-aveugle-au-projet",
+   "famille": "skill-ou-oracle-non-invoque",
+   "libelle": "Le relecteur tiers du Trio ne voit que le dossier composé à la main : un fichier, un appelant ou une règle oubliés deviennent un faux défaut ou un angle mort. Essai du 16/12/2026 : avec le dépôt à portée, Codex et Gemini ont établi 5 faits vérifiés que le dossier choisi ne laissait pas voir.",
+   "creee_le": "2026-12-16",
+   "fondee_par": [
+    "TF-3253"
+   ],
+   "regle": "Étude output/03-etudes/Digit-AI - Étude - Acces des tiers du Trio au projet - 20261216a.md, verdict O2 : annexe projet figée au commit, filtrée, contrôlée par noms et secrets, selon le geste.",
+   "oracle": "à porter par la forge cible (digit-ai-forge-agents) à la clôture du sujet fondateur — trio.mjs, profil projet et recette-integration.mjs",
+   "voisines": [
+    "livrable-tiers-juge-sur-sa-presence",
+    "relecteur-tiers-sans-consigne-d-outil"
+   ]
   }
  ],
  "cliquet_porteur": {
