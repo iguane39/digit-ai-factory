@@ -75,7 +75,13 @@ verifier("commande longue annoncée et non échue", ags.commande?.etat === "comm
 verifier("silencieux de 5 à 15 min", ags.silencieux?.etat === "silencieux", ags.silencieux?.etat);
 verifier("fini noté par le harnais", ags.court?.etat === "fini", ags.court?.etat);
 verifier("faits et restants lus à l'avancement", ags.actif?.faits === "e1, e2" && ags.actif?.restants === "e3");
-verifier("sans avancement : « non déclaré par l'agent »", /non déclaré par l'agent/.test(redigerPoint(etatSuivi(s1.transcript, now), now)));
+// Œil critique du 16/12/2026 : l'ancien cas affirmait que l'agent sans avancement rendait « non déclaré par l'agent » deux fois par ligne ; la règle a changé à la demande du porteur
+// (ces champs vides n'apprenaient rien, 280 occurrences dans une session) : la ligne se réduit au nom et à l'état. Le cas devient celui de la nouvelle forme, son témoin suit.
+const pointS1 = redigerPoint(etatSuivi(s1.transcript, now), now);
+const ligneSilencieux = pointS1.split("\n").find((l) => /silencieux/.test(l) && /· silencieux \(/.test(l)) || "";
+verifier("œil critique 16/12 — sans avancement : la ligne se réduit au nom et à l'état, sans champ vide", /^- silencieux, general-purpose · silencieux \(preuve de vie il y a \d+ min\) · sans avancement déclaré$/.test(ligneSilencieux), ligneSilencieux);
+verifier("œil critique 16/12 — le point ne répète plus « non déclaré par l'agent » pour l'agent sans avancement", !/non déclaré par l'agent/.test(pointS1) && !/faits : non|restants : non/.test(ligneSilencieux), pointS1);
+verifier("œil critique 16/12 — témoin : l'agent avec avancement garde ses faits et ses restants", /^- actif, general-purpose · actif \(preuve de vie il y a \d+ min\) · faits : e1, e2 · restants : e3$/.test(pointS1.split("\n").find((l) => /^- actif,/.test(l)) || ""), pointS1);
 const cmdApres = Object.fromEntries(agentsDeSession(s1.transcript, T0 + 36 * M).map((a) => [a.nom.split(",")[0], a]));
 verifier("commande longue échue → plus « commande longue »", cmdApres.commande?.etat === "présumé arrêté", cmdApres.commande?.etat);
 
@@ -107,6 +113,22 @@ verifier("commande longue échue → plus « commande longue »", cmdApres.comma
   verifier("TF-3058 : au-delà de 90 min, la ligne dit la borne et le relais", /borne de 90 min dépassée/.test(long) && estPointDeSuivi(`Suivi agents\n${long}`), long);
   verifier("TF-3058 : sous 90 min, aucune mention de borne", !/borne/.test(ligneDe({ ...base, courseMin: 80 })));
   verifier("TF-3058 : un agent fini n'est pas relancé", !/borne/.test(ligneDe({ ...base, etat: "fini", finA: T0, courseMin: 200 }, T0 + M)));
+  // Œil critique du 16/12/2026 : une ligne sans avancement déclaré se réduit au nom et à l'état ; une ligne avec avancement garde ses champs.
+  const sans = { nom: "explorateur lot 3", etat: "actif", ageVieMin: 4, aAvancement: false, faits: null, restants: null, courseMin: 20 };
+  const ligneSans = ligneDe(sans);
+  verifier("œil critique 16/12 — sans avancement : nom, état et âge, « sans avancement déclaré », aucun champ vide", ligneSans === "- explorateur lot 3 · actif (preuve de vie il y a 4 min) · sans avancement déclaré", ligneSans);
+  verifier("œil critique 16/12 — la forme réduite reste un point de suivi (estPointDeSuivi)", estPointDeSuivi(`Suivi agents\n${ligneSans}`), ligneSans);
+  verifier("œil critique 16/12 — un fichier d'avancement qui ne déclare ni faits ni restants vaut sans avancement", ligneDe({ ...sans, aAvancement: true }) === "- explorateur lot 3 · actif (preuve de vie il y a 4 min) · sans avancement déclaré", ligneDe({ ...sans, aAvancement: true }));
+  verifier("œil critique 16/12 — témoin : avancement qui ne déclare qu'un champ, l'autre reste dit non déclaré", ligneDe({ ...sans, aAvancement: true, faits: "a" }) === "- explorateur lot 3 · actif (preuve de vie il y a 4 min) · faits : a · restants : non déclaré par l'agent");
+  verifier("œil critique 16/12 — témoin : avancement complet garde ses faits et ses restants", ligneDe({ ...sans, aAvancement: true, faits: "a", restants: "b" }) === "- explorateur lot 3 · actif (preuve de vie il y a 4 min) · faits : a · restants : b");
+  const fini = ligneDe({ ...sans, etat: "fini", finA: T0, courseMin: 30 }, T0 + 3 * M);
+  verifier("œil critique 16/12 — agent fini sans avancement : l'état « fini (fin il y a 3 min) » suffit", fini === "- explorateur lot 3 · fini (fin il y a 3 min) · sans avancement déclaré" && estPointDeSuivi(`Suivi agents\n${fini}`), fini);
+  const cmd = ligneDe({ ...sans, etat: "commande longue", fin: Date.parse("2026-11-12T20:40:00Z") });
+  verifier("œil critique 16/12 — commande longue sans avancement : la fin attendue reste dite", /^- explorateur lot 3 · commande longue \(fin attendue \d{2}:\d{2}, preuve de vie il y a 4 min\) · sans avancement déclaré$/.test(cmd), cmd);
+  const longSans = ligneDe({ ...sans, courseMin: BORNE_COURSE_MIN + 5 });
+  verifier("œil critique 16/12 — sans avancement, la borne de 90 min reste dite", /^- explorateur lot 3 · actif \(preuve de vie il y a 4 min\) · sans avancement déclaré · borne de 90 min dépassée/.test(longSans) && estPointDeSuivi(`Suivi agents\n${longSans}`), longSans);
+  const faux = "Suivi agents\n- explorateur lot 3 · sans avancement déclaré";
+  verifier("œil critique 16/12 — une ligne sans état ni âge n'est toujours pas une ligne d'agent mesurée (faux point refusé)", !estPointDeSuivi(faux));
 }
 
 // 3. Cadence : premier point à 15 min, puis 15 min après le dernier point couvrant ; agent court jamais montré.
@@ -321,6 +343,7 @@ appendFileSync(sc.transcript, JSON.stringify({ type: "user", timestamp: iso(T0 +
 verifier("en tour : message humain après le résumé → début de tour", enTour({ session_id: "sc2", transcript_path: sc.transcript, tool_name: "Bash" }, T0 + 78 * M) !== null);
 const sansAv = enTour({ session_id: "st3", transcript_path: st.transcript, tool_name: "Agent", tool_input: { prompt: "Fais X." } }, T0 + 1 * M);
 verifier("Agent sans fichier d'avancement signalé", /ne nomme aucun fichier d'avancement/.test(sansAv?.hookSpecificOutput?.additionalContext || ""));
+verifier("œil critique 16/12 — l'avertissement annonce la forme réduite, plus « non déclaré par l'agent »", /sans avancement déclaré/.test(sansAv?.hookSpecificOutput?.additionalContext || "") && !/non déclaré par l'agent/.test(sansAv?.hookSpecificOutput?.additionalContext || ""));
 const avecAv = enTour({ session_id: "st4", transcript_path: st.transcript, tool_name: "Agent", tool_input: { prompt: "Écris dans C:/t/campagne-x/avancement.jsonl" } }, T0 + 1 * M);
 verifier("Agent avec fichier d'avancement : silence", avecAv === null);
 
@@ -363,8 +386,7 @@ verifier("Agent avec fichier d'avancement : silence", avecAv === null);
   verifier("hook-restitution : point sans écriture dans le tour → non jugé", jugeable({ travail: false, dernierTexte: pt }).juge === false);
   verifier("hook-restitution : point après un affichage, rien d'écrit depuis → non jugé", jugeable({ travail: true, dernierTexte: pt, depuisDernierAffichage: { ecritures: 0, commandes: 9 } }).juge === false);
   verifier("hook-restitution : tour d'écriture clos sur un point → jugé", jugeable({ travail: true, ecritures: 2, dernierTexte: pt, depuisDernierAffichage: { ecritures: 2, commandes: 0 } }).juge === true);
-  verifier("hook-restitution : faux point sans écriture, porteur d'un verdict → jugé", jugeable({ travail: false, dernierTexte: "Suivi agents\nTout est PASS." }).juge === true);
-  rmSync(d, { recursive: true, force: true });
+  verifier("hook-restitution : faux point sans écriture, porteur d'un verdict → jugé", jugeable({ travail: false, dernierTexte: "Suivi agents\nTout est PASS." }).juge === true);  rmSync(d, { recursive: true, force: true });
 }
 
 rmSync(racine, { recursive: true, force: true });

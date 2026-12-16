@@ -11,7 +11,8 @@
  * DÉFINITIONS, partagées par le hook (`hook-suivi-agents.mjs`), le juge de fin de tour (`hook-restitution.mjs`,
  * `oracle-synthese.mjs`) et l'oracle de relevé (`oracle-suivi-agents.mjs`) :
  *   · un POINT DE SUIVI est un message de texte de l'assistant dont la première ligne non vide est exactement
- *     `Suivi agents`, suivie d'au moins une ligne d'agent (« - <nom> · <état> (… N min …) · faits : … · restants : … ») ;
+ *     `Suivi agents`, suivie d'au moins une ligne d'agent (« - <nom> · <état> (… N min …) · faits : … · restants : … », ou « … · sans avancement déclaré »
+ *     quand l'agent n'a déclaré ni faits ni restants, œil critique du 16/12/2026) ;
  *   · la PREUVE DE VIE d'un agent est la plus récente de deux écritures : la dernière entrée horodatée de son
  *     transcript, la dernière ligne de son fichier d'avancement ;
  *   · ÉTATS : « fini » (le harnais l'a noté : `finished` du `.meta.json`, ou notification de fin au transcript parent),
@@ -351,19 +352,31 @@ export function echeanceAgent(agent, points) {
 
 const hhmm = (t) => new Date(t).toTimeString().slice(0, 5);
 
-/** Ligne d'agent du point (contenu fixé par l'ÉTAPE 3.3 du prompt : nom, état et âge, faits, restants). */
+// ŒIL CRITIQUE DU 16/12/2026 — UNE LIGNE SANS AVANCEMENT DÉCLARÉ NE PORTE PAS DEUX CHAMPS VIDES.
+// LE FAIT : l'œil critique a relu les échanges du poste du 17/11 au 07/12/2026. Pour chaque agent sans fichier d'avancement, le point écrivait
+// « faits : non déclaré par l'agent · restants : non déclaré par l'agent » : 280 occurrences dans une seule session (184, 172 dans deux autres),
+// 126 champs dans 27 blocs, 79 points dans une session ; 2 relances « alors ? » du porteur suivent ces points. Ces lignes ne lui apprenaient rien.
+// LA RÈGLE : un agent dont le point n'a ni faits ni restants à montrer (aucun fichier d'avancement, ou un fichier dont la dernière ligne ne déclare ni
+// l'un ni l'autre) se réduit à son nom, son état et « sans avancement déclaré » ; l'âge et la borne de 90 min restent dits. Un agent qui déclare un
+// champ garde les deux : l'autre reste « non déclaré par l'agent », car c'est une information (il a écrit l'un et omis l'autre).
+// NON JUGÉ : que l'agent sans avancement soit vraiment sans avancement (le suivi ne lit que le fichier que sa consigne a nommé) ; la cadence des
+// points, inchangée : un point dont aucune ligne n'a changé est encore redemandé à l'échéance (la veille ne tient que par ses réveils, `hook-suivi-agents.mjs` :
+// ne pas réveiller à la borne de 19 min laisserait un agent devenu muet sans point ; arbitrage laissé au pilot).
+/** Ligne d'agent du point (contenu fixé par l'ÉTAPE 3.3 du prompt : nom, état et âge, faits, restants ; réduite au nom et à l'état sans avancement déclaré). */
 export function ligneDe(a, maintenant = Date.now()) {
   const age = Math.round(a.ageVieMin);
   let etat;
   if (a.etat === "fini") etat = `fini (fin il y a ${Math.max(0, Math.round((maintenant - a.finA) / MINUTE))} min)`;
   else if (a.etat === "commande longue") etat = `commande longue (fin attendue ${hhmm(a.fin)}, preuve de vie il y a ${age} min)`;
   else etat = `${a.etat} (preuve de vie il y a ${age} min)`;
-  const faits = a.aAvancement ? couper(a.faits ?? "non déclaré par l'agent") : "non déclaré par l'agent";
-  const restants = a.aAvancement ? couper(a.restants ?? "non déclaré par l'agent") : "non déclaré par l'agent";
+  const sansAvancement = !a.aAvancement || ((a.faits ?? null) === null && (a.restants ?? null) === null);
+  const champs = sansAvancement
+    ? "sans avancement déclaré"
+    : `faits : ${couper(a.faits ?? "non déclaré par l'agent")} · restants : ${couper(a.restants ?? "non déclaré par l'agent")}`;
   const borne = a.etat !== "fini" && a.courseMin > BORNE_COURSE_MIN
     ? ` · borne de ${BORNE_COURSE_MIN} min dépassée (${Math.round(a.courseMin)} min de course) : l'agent rend la main avec ses faits et ses restants, un agent neuf reprend (TF-3058)`
     : "";
-  return `- ${a.nom} · ${etat} · faits : ${faits} · restants : ${restants}${borne}`;
+  return `- ${a.nom} · ${etat} · ${champs}${borne}`;
 }
 
 /**

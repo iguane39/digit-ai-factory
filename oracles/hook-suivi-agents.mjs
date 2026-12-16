@@ -152,7 +152,7 @@ export function enTour(entree, maintenant = Date.now()) {
     const consigne = String(entree.tool_input.prompt || "");
     if (!nommeUnAvancement(consigne)) {
       sorties.push("[suivi-agents] La consigne de cet agent ne nomme aucun fichier d'avancement (`…avancement….jsonl`, section « Avancement des campagnes longues » de "
-        + "gabarits/AGENT-CAMPAGNE.md) : ses points de suivi diront « non déclaré par l'agent » pour ses tâches faites et restantes.");
+        + "gabarits/AGENT-CAMPAGNE.md) : ses points de suivi diront « sans avancement déclaré » (œil critique du 16/12/2026) au lieu de ses tâches faites et restantes.");
     }
   }
   if (transcript && existsSync(transcript)) {
