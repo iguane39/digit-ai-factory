@@ -458,6 +458,8 @@ Il refuse aussi, par exception, ce dont le refus protège un fait :
 
 Aucun contrôle de secret ni de sécurité n'était bloquant à ce hook : il n'y en a pas à garder. Toutes les autres règles de ce gabarit **avertissent** : elles se disent en une ligne sous la réponse, se journalisent et ne font rien réécrire. Sont devenues avertissantes le 26/10/2026 : S6 (actions classées), S48 (remontée à la factory), S80 (énumération en liste), S83 et S84 (qui devaient bloquer le 28/10/2026), et les contrôles GESTE, DÉTAIL et PROCÉDURE. Le contrôle CRITIQUE, lui, entre le 26/10/2026 avertissant et devient bloquant le 03/11/2026 : la date se lit à `BLOQUANTES_DATEES` du hook. Le niveau Moyen, en essai, garde son juge de forme (`references\NIVEAUX.md`).
 
+**Le lot dû d'un retour ne vise que les retours de la session destinés à une forge** (D-300 (b), 16/12/2026). Du 24/11 au 15/12/2026, une vingtaine de refus LOT (TF-2329) ont porté sur la forme : 4 visaient un retour écrit par une autre session, 5 ont forcé un lot que la Factory ne demandait pas. Le contrôle ne compte plus que les retours signés de la session du tour (ou non signés), et laisse sans lot celui que le produit garde : son champ `destinataire` du ledger ne nomme que le produit (« produit », « session », le nom du dossier du produit), `generalite` n'y change rien. Un retour sans `destinataire`, un destinataire qui mêle produit et forge, ou un retour non signé de session reste compté : le refus est gardé quand la destination ne se lit pas.
+
 ## Règles de forme transverses
 
 1. **Deux niveaux de puces au maximum.** Au troisième, on ne lit plus — on scanne.

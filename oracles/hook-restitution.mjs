@@ -30,7 +30,7 @@
  * réponse courte, question rendue à l'humain — sont écrites au §Portée du gabarit.
  */
 import { readFileSync, writeFileSync, mkdtempSync, appendFileSync, existsSync, mkdirSync, readdirSync, statSync, rmSync } from "node:fs";
-import { join, dirname, resolve } from "node:path";
+import { join, dirname, resolve, basename } from "node:path";
 import { tmpdir, homedir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -1323,6 +1323,34 @@ export const RAPPEL_LOT = "D-191 (a), TF-2329 : un retour part en lot dans le to
   + "et son sidecar `.tf.jsonl` (gabarit `gabarits/RETOURS-FORGES.md` du pilot), cite chaque seq (« Références ledger : forge/ledger.jsonl seq 12, 13 » ; hors run : « forge/hors-run.jsonl seq 2 ; »), "
   + "puis joue `node forge/retours/oracle-lot.mjs \"<lot>.md\" --remettre` : il contrôle le lot et ne le copie au sas du pilot qu'à exit 0. Cite ensuite le lot à la ligne « Remontée à la factory » de ta restitution.";
 
+// ---- D-300 (b), 16/12/2026 — LA RÈGLE LOT NE COMPTE QUE LES RETOURS DE LA SESSION DESTINÉS À UNE FORGE ------------------------------------------------
+//
+// LE FAIT (mesuré du 24/11 au 15/12/2026) : une vingtaine de refus LOT, tous de forme ; 4 visaient un retour écrit par une AUTRE session, 5 ont forcé un lot pour un retour
+// que le produit garde et qui ne demandait rien à la Factory. Décision du porteur, mot pour mot : « (b) Les retours de la session destinés à une forge — la règle ne compte que
+// les retours écrits par la session courante, et un retour gardé par le produit ne demande pas de lot. »
+//
+// LA RÈGLE. Un retour du tour est compté, donc sans lot refusé, sauf s'il est signé d'une AUTRE session (TF-2855, déjà en place dans `retoursDuTourSansLot`) ou GARDÉ PAR LE PRODUIT :
+// son champ `destinataire` du ledger ne nomme que le produit (« produit », « le produit », « au produit », « session », le nom du dossier du produit, ou « <nom> (produit) »),
+// quelle que soit la valeur de `generalite`. Le champ s'écrit au ledger par `ledger.py` ; 2564 retours sur 2601 le portent dans les ledgers du poste (mesuré le 16/12/2026).
+// Un `destinataire` qui mêle le produit et une forge (« produit / forge-ops », « produit, digit-ai-forge-design ») reste compté : le retour demande quelque chose à une forge.
+// `generalite` « oui » avec `destinataire` le produit se contredit : le refus est gardé, comme pour tout cas indécidable.
+//
+// CE QUI N'EST PAS JUGÉ, et reste refusé par prudence (la lecture la plus sûre pour un cas indécidable) : (1) un retour SANS `destinataire` (37 sur 2601) ; (2) un retour non signé de session
+// (écrit avant D-218 (b)), que la datation seule ne distingue pas de celui de la session ; (3) un `destinataire` qui n'est ni le produit ni lisible comme une forge (« harnais », un nom de skill) ;
+// (4) le champ `forge` de certains retours, que la lecture du ledger (`retoursSansLot`, hors de ce fichier) ne porte pas jusqu'ici ; (5) que la destination déclarée soit vraie.
+const DESTINATAIRE_PRODUIT = /^(?:(?:le|au|ce|du)\s+)?produit$|^session$/i;
+const DESTINATAIRE_FORGE = /forge|factory|pilot|digit-ai|quality-oracles|skill|harnais|oracle/i;
+export function retourGardeParLeProduit(r, produit = "") {
+  const d = typeof r?.destinataire === "string" ? r.destinataire.trim() : "";
+  if (!d) return false;   // sans destinataire : indécidable, le refus est gardé
+  if (/^(?:(?:le|au|ce|du)\s+)?produit(?![\p{L}])/iu.test(d) && /^\s*(?:oui|true|1)(?![\p{L}\d])/iu.test(String(r.generalite ?? ""))) return false;   // contradiction déclarée
+  const nomProduit = produit ? basename(produit).toLowerCase() : "";
+  const morceaux = d.replace(/\([^)]*\)/g, " ").split(/\s*(?:\/|,|;|\+|&|\bet\b|\bou\b)\s*/i).map((s) => s.trim()).filter(Boolean);
+  if (!morceaux.length) return false;
+  const annonceProduit = /\(\s*produit\s*\)/i.test(d);
+  return morceaux.every((m) => DESTINATAIRE_PRODUIT.test(m) || (nomProduit && m.toLowerCase() === nomProduit) || (annonceProduit && !DESTINATAIRE_FORGE.test(m)));
+}
+
 /**
  * Le contrôle. SANS_OBJET hors d'un produit, ou quand le début du tour ou le ledger sont illisibles ; PASS sans retour écrit dans le tour (ou tous cités par un lot) ;
  * FAIL — bloquant — sinon. `depuis` : horodatage du dernier message humain réel ; `tourEcrit` : le tour a écrit (`travail` de la transcription) ; `retourCommande` : la
@@ -1339,10 +1367,14 @@ export function controlerLotDansLeTour({ racine = "", depuis = null, retourComma
   const moi = session || sessionCourante().court;
   try { retours = retoursDuTourSansLot(produit, pilot, { depuis, session: moi }); } catch { retours = null; }
   if (retours === null) return { ...sans, motif: "début du tour ou ledger du produit illisible : aucun retour du tour relevé" };
-  if (!retours.length) return { applicable: true, verdict: "PASS", bloquant: false, ecarts: [], retours: [], via: null };
+  // D-300 (b) : un retour que le produit garde ne demande pas de lot ; il se compte au journal (`gardes`), il n'accuse pas le tour.
+  const gardes = retours.filter((r) => retourGardeParLeProduit(r, produit));
+  if (gardes.length) retours = retours.filter((r) => !gardes.includes(r));
+  const sGardes = gardes.map((r) => `${r.horsRun ? "hors-run " : ""}seq ${r.seq}`);
+  if (!retours.length) return { applicable: true, verdict: "PASS", bloquant: false, ecarts: [], retours: [], via: null, gardes: sGardes };
   const duRun = retours.filter((r) => !r.horsRun).map((r) => r.seq), horsRun = retours.filter((r) => r.horsRun).map((r) => r.seq);
   const quoi = [duRun.length ? `forge/ledger.jsonl seq ${duRun.join(", ")}` : "", horsRun.length ? `forge/hors-run.jsonl seq ${horsRun.join(", ")}` : ""].filter(Boolean).join(" ; ");
-  return { applicable: true, verdict: "FAIL", bloquant: true, produit, retours, via: retourCommande ? "transcription+ledger" : "ledger",
+  return { applicable: true, verdict: "FAIL", bloquant: true, produit, retours, gardes: sGardes, via: retourCommande ? "transcription+ledger" : "ledger",
     ecarts: [`le tour a écrit ${retours.length} retour${retours.length > 1 ? "s" : ""} (${quoi}) et aucun lot de forge/retours/ ne ${retours.length > 1 ? "les cite" : "le cite"} à la fin du tour`] };
 }
 
@@ -2912,7 +2944,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const lotC = controlerLotDansLeTour({ racine: RACINE_HOOK, depuis: depuisFrictions, retourCommande: Boolean(retourFrictions), tourEcrit: Boolean(travail), session: entree.session_id || null });
   const lotBloque = lotC.verdict === "FAIL" && lotC.bloquant;
   const lotMotif = lotBloque ? lotC.ecarts.map((e) => `LOT — ${e}. ${RAPPEL_LOT}`) : [];
-  const lotJournal = lotC.applicable ? { lot_dans_le_tour: { verdict: lotC.verdict, retours: lotC.retours.map((r) => `${r.horsRun ? "hors-run " : ""}seq ${r.seq}`), via: lotC.via } } : {};
+  const lotJournal = lotC.applicable ? { lot_dans_le_tour: { verdict: lotC.verdict, retours: lotC.retours.map((r) => `${r.horsRun ? "hors-run " : ""}seq ${r.seq}`), via: lotC.via,
+    ...((lotC.gardes || []).length ? { gardes_par_le_produit: lotC.gardes } : {}) } } : {};   // D-300 (b)
   // NIVEAU MOYEN — jugé AVANT le compte d'outils, qu'il remplace par le relevé d'effets.
   let escaladeMoyen = null;
   if (declareMoyen(dernierTexte)) {
