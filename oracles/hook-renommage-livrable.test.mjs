@@ -72,6 +72,13 @@ const ROUGES = [
   ["cmd /c move output\\a.md b.md", "PowerShell", "output\\a.md", CWD, "move sous cmd /c"],
   ["powershell -Command \"Move-Item output\\a.md b.md\"", "PowerShell", "output\\a.md", CWD, "Move-Item sous powershell -Command"],
   ["git add -A && git mv output/a.md output/b.md && git status", "Bash", "output/a.md", CWD, "git mv au milieu d'une chaîne"],
+  // C-01 (œil critique du 16/12/2026) : l'alias `%` de ForEach-Object, collé à son accolade, n'était pas reconnu comme étage de déplacement.
+  ["Get-ChildItem output\\04-plans | %{ Move-Item $_.FullName old }", "PowerShell", "output\\04-plans", CWD, "alias `%{` sans espace (C-01)"],
+  ["Get-ChildItem output\\04-plans | % { Move-Item $_.FullName old }", "PowerShell", "output\\04-plans", CWD, "alias `%` avec espace (témoin C-01, déjà refusé avant)"],
+  // C-06 : `popd` et `cd -` ramènent au dossier d'avant ; sans pile, un dossier atteint par `pushd` ou `cd` restait le dossier courant.
+  ["cd output; pushd ../src; popd; mv a.md b.md", "Bash", "a.md", CWD, "popd revient sous output/ (C-06)"],
+  ["cd output; cd ../src; cd -; mv a.md b.md", "Bash", "a.md", CWD, "`cd -` revient sous output/ (C-06)"],
+  ["cd src; pushd ../output; pushd ../docs; popd; mv a.md b.md", "Bash", "a.md", CWD, "deux pushd, un popd : on reste sous output/ (C-06)"],
 ];
 for (const [commande, outil, source, cwd, nom] of ROUGES) {
   check(`rouge (TF-2737) — ${nom} : refusé, la commande exacte du remplacement nomme la source`, () => {
@@ -105,6 +112,9 @@ const VERTS = [
   "mv output/README.md /tmp/", "mv output/LISEZMOI.md /tmp/", "mv output/04-plans/old output/04-plans/old2", "git mv output/2026-09 output/2026-10",
   "node -e \"console.log('output/a.md')\"", "python -c \"print('output/a.md')\"", "node -e \"require('fs').renameSync('tmp/a.md', 'tmp/b.md')\"",
   "mv output.md old/", "mv my-output/a.md old/", "mv outputs/a.md old/", "cd src && mv a.md b.md", "Get-Content output\\liste.txt",
+  // C-06 : `popd` et `cd -` ramènent hors d'output/ ; le `mv` relatif qui suit ne vise plus un livrable.
+  "pushd output; popd; mv a.md b.md", "pushd output && popd && mv a.md b.md", "cd output; cd -; mv a.md b.md", "cd output && cd - && mv a.md b.md",
+  "pushd output/04-plans; pushd ..; popd; popd; mv a.md b.md", "popd; mv a.md b.md", "Get-ChildItem docs | %{ Write-Output $_.Name }",
 ];
 for (const commande of VERTS) check(`vert (TF-2737) — « ${commande.replace(/\n/g, "⏎").slice(0, 70)} » : laisse passer`, () => {
   const f = fautesRenommageLivrable(commande, CWD);

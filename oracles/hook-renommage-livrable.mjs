@@ -177,6 +177,7 @@ export function fautesRenommageLivrable(commande, cwd = "", profondeur = 0) {
   if (!/mv|move|ren(?:ame)?\b|rni|\bmi\b|rename|Move|shutil|os\.rename/i.test(texte)) return fautes;
 
   let ici = cwd || "";
+  const pile = []; let ancien = null;   // la pile de `pushd`/`popd` et le dossier précédent de `cd -` (C-06)
   const verifier = (forme, sources, destination) => {
     for (const s of sources) {
       const rel = livrableSousOutput(s, ici);
@@ -187,7 +188,7 @@ export function fautesRenommageLivrable(commande, cwd = "", profondeur = 0) {
   const amontSousOutput = (amont) => amont.find((m) => { const r = resoudre(m, ici); return r && !/^-/.test(m) && relatifSousOutput(`${r}/`); }) ?? null;
   for (const { cmd, args, amont } of etagesDe(texte)) {
     const alimente = amont.length ? amontSousOutput(amont) : null;
-    if (alimente && /^(?:xargs|foreach-object|foreach|%)$/.test(cmd) && args.some((a) => MOVERS_PS.test(a))) {
+    if (alimente && /^(?:xargs|foreach-object|foreach|%)(?![\w-])/i.test(cmd) && args.some((a) => MOVERS_PS.test(a))) {
       fautes.push({ forme: `\`${args.find((a) => MOVERS_PS.test(a))}\` alimenté par un tuyau qui lit sous output/`, source: alimente, destination: null });
       continue;
     }
@@ -201,9 +202,15 @@ export function fautesRenommageLivrable(commande, cwd = "", profondeur = 0) {
       if (k >= 0) fautes.push(...fautesRenommageLivrable(args.slice(k + 1).join(" "), ici, profondeur + 1));
       continue;
     }
+    // C-06 : `popd` dépile le dossier d'avant `pushd`, `cd -` revient au dossier précédent (`ancien`).
+    if (cmd === "popd") { if (!args.length && pile.length) { ancien = ici; ici = pile.pop(); } continue; }
     if (CHANGE_DOSSIER.has(cmd)) {
-      const cible = args.find((a) => !/^-/.test(a) && !/^\/[A-Za-z]$/.test(a));
-      if (cible && !/[$%~]/.test(cible) && cible !== "-") ici = resoudre(cible, ici) ?? ici;
+      const cible = args.find((a) => (a === "-" || !/^-/.test(a)) && !/^\/[A-Za-z]$/.test(a));
+      if (cible === "-") { if (ancien !== null) [ici, ancien] = [ancien, ici]; }
+      else if (cible) {
+        if (cmd === "pushd") pile.push(ici);
+        if (!/[$%~]/.test(cible)) { ancien = ici; ici = resoudre(cible, ici) ?? ici; }
+      }
       continue;
     }
     if (cmd === "mv") { const x = analyserMv(args, false); verifier("`mv`", x.sources, x.destination); continue; }
