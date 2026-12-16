@@ -1182,6 +1182,8 @@ export function analyserTranscript(texte) {
     // TF-2887 — le tour RÉEL, depuis le dernier message humain réel (une notification de tâche, qui ouvre ici un segment, ne le coupe pas) : ses tâches d'arrière-plan
     // non revenues, et ses écritures hors lancement d'agent, pour le relais d'un agent qui tourne encore (`jugeable`).
     enAttenteTour: tachesEnAttente(entrees.slice(tourF.debut + 1)),
+    // D-291 (b) : les écritures du tour RÉEL, lancements d'agent compris — un tour dont la notification de tâche a ouvert un nouveau segment a pu écrire AVANT elle.
+    ecrituresTourBrut: ecrituresDuTour(entrees.slice(tourF.debut + 1)),
     ecrituresTourReel: ecrituresDuTour(entrees.slice(tourF.debut + 1)).filter((x) => !/^(?:Agent|Workflow) lancé(?![\p{L}\p{N}_])/u.test(x)),
     // TF-2193 — la session est non interactive (`claude -p`, SDK) : la transcription date alors chaque message humain de `entrypoint: "sdk-cli"` (mesuré le 06/11/2026 sur 146 entrées de ce poste ; une session interactive porte "cli" ou "claude-vscode").
     // TF-2280 — lancée depuis l'extension VS Code, la session `-p` hérite de CLAUDE_CODE_ENTRYPOINT=claude-vscode : on lit alors le `turnOrigin` des messages humains (voir sessionProgrammatique).
@@ -2608,6 +2610,27 @@ export const estBloquante = (regle, maintenant = new Date()) =>
   BLOQUANTES.has(regle) || (Boolean(BLOQUANTES_DATEES[regle]) && maintenant >= new Date(BLOQUANTES_DATEES[regle]));
 const avecEcheance = (f) => (BLOQUANTES_DATEES[f.regle] && !estBloquante(f.regle) ? `${f.regle} (bloquante dès le ${BLOQUANTES_DATEES[f.regle]})` : f.regle);
 
+// ---- D-291 (b), 16/12/2026 — UN TOUR QUI N'A RIEN ÉCRIT REÇOIT UN AVERTISSEMENT, PAS UN REFUS, SUR S1 ET S4 ------------------------
+//
+// LE FAIT (œil critique du 16/12/2026). Du 05/11 au 17/11/2026, 63 refus du hook de fin de tour sur 63 portaient sur la FORME, aucun sur le fond d'un
+// livrable (49 sur 49 du 29/10 au 05/11) ; 52 réponses refusées sont restées affichées à côté de leur réécriture, et le message de S4 ne nommait ni la
+// décision ni la ligne fautives. Recompté ici sur les transcriptions de 2 dossiers du poste : le refus le plus fréquent est S1 sur un message qui n'a
+// AUCUN des 7 blocs (réponse longue ou à verdict d'un tour de lecture), le suivant S1 sur le seul bloc 0 (aucune prose avant le premier titre).
+// LA RÈGLE, mot pour mot, réponse du porteur D-291 (b) : « un tour qui n'a écrit aucun fichier reçoit un avertissement au lieu d'un refus ; un tour qui
+// écrit reste refusé ». S1 (un bloc toujours présent absent) et S4 (une décision sans ses options) avertissent donc quand `analyserTranscript` rend
+// `travail` faux, c'est-à-dire quand `ecrituresDuTour` est vide (écriture par outil, par commande, commit, agent qui écrit : tout compte) ET que le tour RÉEL, celui du dernier
+// message humain, notifications de tâche traversées (`ecrituresTourBrut`), n'a rien écrit non plus : le segment qui suit une notification peut être vide d'écriture dans un tour qui
+// en a fait avant elle (recette, cas 83 bis, « tour qui a écrit un livrable »). Un tour déclaré
+// « Niveau : Moyen » avec effets (`escaladeMoyen`) a écrit : il reste refusé. Les autres règles bloquantes (S3, S82, S85, S94, AFFICHAGE, COMPLÉTUDE,
+// RÉSERVATION, CRITIQUE, FRICTIONS, LOT) ne changent pas. Le message de S1 et de S4 nomme le bloc, la décision et la ligne (oracle-synthese.mjs).
+// `--prejuger` joue la même règle quand il retrouve le tour au transcript ; SANS transcript, le tour est inconnu et il juge comme un tour qui ÉCRIT
+// (le choix le plus sûr : un brouillon préjugé refusé puis affiché avec un avertissement coûte moins qu'un brouillon préjugé accepté puis refusé), et sa sortie le dit.
+// NON JUGÉ : qu'une écriture faite par un programme lancé par une commande (`node x.mjs`) soit vue — la limite de `ecrituresDuTour` (TF-1947) vaut ici aussi.
+export const REGLES_AVERTISSANTES_SANS_ECRITURE = new Set(["S1", "S4"]);
+export const estBloquanteDuTour = (regle, { sansEcriture = false } = {}, maintenant = new Date()) =>
+  estBloquante(regle, maintenant) && !(sansEcriture && REGLES_AVERTISSANTES_SANS_ECRITURE.has(regle));
+const SUFFIXE_SANS_ECRITURE = " (ce tour n'a rien écrit : S1 et S4 avertissent au lieu de refuser, D-291 (b) ; rien n'est réécrit, le verdict est journalisé — corrige la forme à ta prochaine restitution)";
+
 // LE TEXTE QUI APPREND LA FORME — et il avait DIX VERSIONS DE RETARD (01/09/2026).
 //
 // LE FAIT, et il est mesurable au registre : cette chaîne a été écrite le 20/08 (v2.4.0) et n'a
@@ -2632,7 +2655,7 @@ const avecEcheance = (f) => (BLOQUANTES_DATEES[f.regle] && !estBloquante(f.regle
 // se mettent à jour ENSEMBLE ou la doctrine ne s'applique pas. Le même défaut vaut pour la ligne
 // des gates de `hook-ouverture.mjs`, corrigée le même jour et pour la même raison.
 
-const RAPPEL = "Réécris ta réponse finale au format gabarits\\RESTITUTION.md (v2.78.0), le compte rendu complet allégé (T2, TF-1947) et son verrou « livré » (T4, TF-1949). Le bloc 0, une synthèse d'ouverture en langage commanditaire (l'état, ce que ça change, ce qui est attendu du lecteur, sans identifiant, chemin ni sha), clos, quand le tour a écrit un livrable sous output/, par la ligne « Livré : [<nom lisible>](<chemin relatif depuis la racine du dépôt, espaces en %20>) », un lien par livrable (S87, avertissante : seule exception à l'interdit de chemin), et, quand une action manuelle_utilisateur du bloc 8 porte une adresse http(s) hors plateforme tierce, par la ligne « À ouvrir : [<nom>](<adresse>) » (S92, avertissante), puis les blocs numérotés de 1 à 9. Les blocs 0, 1, 3, 4, 5, 8 et 9 sont TOUJOURS présents ; un bloc toujours présent sans contenu se dit en une ligne (« Aucune décision ne vous revient. »). Les blocs 2, 6 et 7 ne viennent que s'ils ont un contenu. · 1 En-tête : quoi, sur quoi, date et heure relevées par `date` dans le tour, qui avec sa version ; l'intention de la demande et son test rétro. · 2 Verdict, s'il y en a un : un fait mesuré, un chiffre ou un compteur. · 3 Décisions : chaque D-N réservée avant l'affichage (au pilot `node scripts/reserver-decision.mjs --question \"<la question ?>\"`, chez un produit l'entrée question_humain du ledger), en bloc de citation « > **D-N — <la question ?>** », puis « > - **De quoi s'agit-il** : à quoi sert l'objet, puis son nom interne entre accents graves, plus de trois objets en liste (S88) », « > - **Le problème** : … », « > - **Pourquoi vous** : … », « > - **Recommandation : (a)** — <pourquoi>. Source consultée : [<nom lisible>](<chemin relatif du fichier>) » ; hors citation, le tableau « | Option | Ce qui se passe | Coût | Retour arrière | », une ligne par option (a), (b), (c) ; puis « > **Sans réponse** : … ». Une décision encore demandée se repose EN ENTIER à chaque restitution, point d'étape compris, avec sa source donnée en lien vers son fichier (« [<nom lisible>](<chemin>) ») ; le rappel d'une ligne ne sert qu'à une décision citée sans être demandée ; une décision en attente qui ne bloque rien n'arrête aucun traitement (D-86 b) ; si rien n'attend l'humain, le bloc le dit en une ligne. · 4 Traité : chaque puce avec sa preuve exécutée, et la ligne « Relecture d'intention : <sert | sert après N passe(s) | dérive | sans objet, motif> ». · 5 Non traité : chaque puce avec son motif. · 6 Écarts à la lettre, s'il y en a : « vous avez demandé → j'ai fait → pourquoi ». · 7 Risques, s'il y en a : énoncé, signal, parade. · 8 Prochaines actions en UN tableau : sélecteur A-N, action (ce qu'elle fait, une phrase en mots du lecteur, S91), identifiant TF-#### ou `neuve`, acteur (auto_ia | manuelle_dev | manuelle_utilisateur), motif de non-exécution ou raison d'impossibilité IA, chemin ou commande, coût de ne pas la faire. · 9 Traces : chemins relatifs vérifiables ; chez un produit, la ligne « Remontée à la factory : rien à remonter. » ou le lot remis ; après une correction du porteur ou le refus d'un hook avant outil dans le tour, « rien à remonter », « rien de neuf » et « reste au produit, parce que <motif> » supposent un retour consigné au ledger du produit (FRICTIONS, avertissante, TF-2141, TF-2156), et un motif « reste au produit » qui nomme un retour le dit déjà écrit (S48, TF-2137). · CE QUI BLOQUE, et rien d'autre : un bloc toujours présent absent (S1) ; une décision sans ses options (S4 : au moins deux options étiquetées, et au format B son tableau) ; chez un produit, une livraison, un produit complet ou une clôture déclarés sans les livrables des forges mobilisées à la dernière demande de la session (S85, le verrou « livré » : `forge/mobilisation.jsonl` contre `references/CARTE-FORGES.json` du pilot ; `node <pilot>/scripts/mobiliser.mjs --verifier` liste ce qui manque), ou sans cette trace à partir du 2026-11-02 (S86) ; un verdict sans fait mesuré (S3) ; un livrable déjà lié « Livré » puis réécrit en place, au lieu de prendre l'indice suivant (S94, TF-2191) ; une exhaustivité sans « Mesuré sur : <source de vérité>, relue à HH:MM, périmètre <n éléments> » (S82, COMPLÉTUDE) ; un écran qui ne reprend pas les blocs 3 et 8 de la synthèse déposée (AFFICHAGE) ; une D-N nouvelle non réservée, ou une décision titrée « Décision N » ou « Décision : » hors du sélecteur D-N (RÉSERVATION, TF-2891) ;un fichier servi (HTML, CSS, JS) écrit dans le tour sans verdict de la critique d'implémentation (`run-oracles-design`) daté après sa dernière écriture (CRITIQUE, TF-1913 : avertie jusqu'au 02/11/2026, refusée dès le 03/11/2026 ; tu la joues toi-même, tu ne la proposes jamais à l'humain). Toutes les autres règles du gabarit avertissent sous la réponse, sans réécriture. Un tour qui n'a rien écrit rend une réponse courte, sans restitution (references\\NIVEAUX.md). Préjuge avant d'afficher : `node oracles/hook-restitution.mjs --prejuger <fichier>` (chez un produit : `node forge/hooks/factory.mjs restitution --prejuger <fichier>`), jusqu'à l'exit 0 : il suppose aussi chaque avertissement corrigé, ou motivé à l'appel par `--motif <CODE>=\"<raison>\"` (TF-2171).";
+const RAPPEL = "Réécris ta réponse finale au format gabarits\\RESTITUTION.md (v2.78.0), le compte rendu complet allégé (T2, TF-1947) et son verrou « livré » (T4, TF-1949). Le bloc 0, une synthèse d'ouverture en langage commanditaire (l'état, ce que ça change, ce qui est attendu du lecteur, sans identifiant, chemin ni sha), clos, quand le tour a écrit un livrable sous output/, par la ligne « Livré : [<nom lisible>](<chemin relatif depuis la racine du dépôt, espaces en %20>) », un lien par livrable (S87, avertissante : seule exception à l'interdit de chemin), et, quand une action manuelle_utilisateur du bloc 8 porte une adresse http(s) hors plateforme tierce, par la ligne « À ouvrir : [<nom>](<adresse>) » (S92, avertissante), puis les blocs numérotés de 1 à 9. Les blocs 0, 1, 3, 4, 5, 8 et 9 sont TOUJOURS présents ; un bloc toujours présent sans contenu se dit en une ligne (« Aucune décision ne vous revient. »). Les blocs 2, 6 et 7 ne viennent que s'ils ont un contenu. · 1 En-tête : quoi, sur quoi, date et heure relevées par `date` dans le tour, qui avec sa version ; l'intention de la demande et son test rétro. · 2 Verdict, s'il y en a un : un fait mesuré, un chiffre ou un compteur. · 3 Décisions : chaque D-N réservée avant l'affichage (au pilot `node scripts/reserver-decision.mjs --question \"<la question ?>\"`, chez un produit l'entrée question_humain du ledger), en bloc de citation « > **D-N — <la question ?>** », puis « > - **De quoi s'agit-il** : à quoi sert l'objet, puis son nom interne entre accents graves, plus de trois objets en liste (S88) », « > - **Le problème** : … », « > - **Pourquoi vous** : … », « > - **Recommandation : (a)** — <pourquoi>. Source consultée : [<nom lisible>](<chemin relatif du fichier>) » ; hors citation, le tableau « | Option | Ce qui se passe | Coût | Retour arrière | », une ligne par option (a), (b), (c) ; puis « > **Sans réponse** : … ». Une décision encore demandée se repose EN ENTIER à chaque restitution, point d'étape compris, avec sa source donnée en lien vers son fichier (« [<nom lisible>](<chemin>) ») ; le rappel d'une ligne ne sert qu'à une décision citée sans être demandée ; une décision en attente qui ne bloque rien n'arrête aucun traitement (D-86 b) ; si rien n'attend l'humain, le bloc le dit en une ligne. · 4 Traité : chaque puce avec sa preuve exécutée, et la ligne « Relecture d'intention : <sert | sert après N passe(s) | dérive | sans objet, motif> ». · 5 Non traité : chaque puce avec son motif. · 6 Écarts à la lettre, s'il y en a : « vous avez demandé → j'ai fait → pourquoi ». · 7 Risques, s'il y en a : énoncé, signal, parade. · 8 Prochaines actions en UN tableau : sélecteur A-N, action (ce qu'elle fait, une phrase en mots du lecteur, S91), identifiant TF-#### ou `neuve`, acteur (auto_ia | manuelle_dev | manuelle_utilisateur), motif de non-exécution ou raison d'impossibilité IA, chemin ou commande, coût de ne pas la faire. · 9 Traces : chemins relatifs vérifiables ; chez un produit, la ligne « Remontée à la factory : rien à remonter. » ou le lot remis ; après une correction du porteur ou le refus d'un hook avant outil dans le tour, « rien à remonter », « rien de neuf » et « reste au produit, parce que <motif> » supposent un retour consigné au ledger du produit (FRICTIONS, avertissante, TF-2141, TF-2156), et un motif « reste au produit » qui nomme un retour le dit déjà écrit (S48, TF-2137). · CE QUI BLOQUE, et rien d'autre : un bloc toujours présent absent (S1) ; une décision sans ses options (S4 : au moins deux options étiquetées, et au format B son tableau) ; chez un produit, une livraison, un produit complet ou une clôture déclarés sans les livrables des forges mobilisées à la dernière demande de la session (S85, le verrou « livré » : `forge/mobilisation.jsonl` contre `references/CARTE-FORGES.json` du pilot ; `node <pilot>/scripts/mobiliser.mjs --verifier` liste ce qui manque), ou sans cette trace à partir du 2026-11-02 (S86) ; un verdict sans fait mesuré (S3) ; un livrable déjà lié « Livré » puis réécrit en place, au lieu de prendre l'indice suivant (S94, TF-2191) ; une exhaustivité sans « Mesuré sur : <source de vérité>, relue à HH:MM, périmètre <n éléments> » (S82, COMPLÉTUDE) ; un écran qui ne reprend pas les blocs 3 et 8 de la synthèse déposée (AFFICHAGE) ; une D-N nouvelle non réservée, ou une décision titrée « Décision N » ou « Décision : » hors du sélecteur D-N (RÉSERVATION, TF-2891) ;un fichier servi (HTML, CSS, JS) écrit dans le tour sans verdict de la critique d'implémentation (`run-oracles-design`) daté après sa dernière écriture (CRITIQUE, TF-1913 : avertie jusqu'au 02/11/2026, refusée dès le 03/11/2026 ; tu la joues toi-même, tu ne la proposes jamais à l'humain). Toutes les autres règles du gabarit avertissent sous la réponse, sans réécriture ; S1 et S4 avertissent aussi, au lieu de refuser, quand le tour n'a rien écrit (D-291 b, 16/12/2026). Un tour qui n'a rien écrit rend une réponse courte, sans restitution (references\\NIVEAUX.md). Préjuge avant d'afficher : `node oracles/hook-restitution.mjs --prejuger <fichier>` (chez un produit : `node forge/hooks/factory.mjs restitution --prejuger <fichier>`), jusqu'à l'exit 0 : il suppose aussi chaque avertissement corrigé, ou motivé à l'appel par `--motif <CODE>=\"<raison>\"` (TF-2171).";
 
 // 01/10/2026 — LE CONTRÔLE AVANT AFFICHAGE. Un hook `Stop` juge APRÈS l'affichage : tout refus
 // laisse la version rejetée à l'écran, et la réécriture s'affiche dessous — l'humain lit sa
@@ -2717,8 +2740,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes(
   // TF-3187 — les passages EC-14 en A_REJOUER d'oracle-ecriture de chaque document lié par la ligne « Livré : » : avertissement, jamais un refus.
   const concisionJ = livrablesP ? jugerConcisionDesLivrables({ livrables: livrablesP, synthese: syntheseDeposee, texte: brouillon, racine: RACINE_P }) : { applicable: false, verdict: "SANS_OBJET", ecarts: [], juges: [] };
   avertsOracle.push(...avertsDeConcision(concisionJ));
-  const bloquants = fails.filter((x) => estBloquante(x.regle));
-  const avertissements = [...fails.filter((x) => !estBloquante(x.regle)), ...avertsOracle];
+  // D-291 (b) : le tour se lit au transcript ; sans transcript il est inconnu et jugé comme un tour qui écrit (S1 et S4 refusent). Un brouillon « Niveau : Moyen » est jugé comme un tour qui écrit.
+  const sansEcritureP = Boolean(tourP) && !tourP.travail && !(tourP.ecrituresTourBrut || []).length && !declareMoyen(brouillon);
+  const bloquants = fails.filter((x) => estBloquanteDuTour(x.regle, { sansEcriture: sansEcritureP }));
+  const avertissements = [...fails.filter((x) => !estBloquanteDuTour(x.regle, { sansEcriture: sansEcritureP })), ...avertsOracle];
   // TF-1849 — la RÉSERVATION : chaque D-N nouvelle de ce brouillon est-elle inscrite au registre du produit ?
   const reservation = controlerReservation({ dernierTexte: brouillon, dernierHumain: dernierHumainP, textePrecedent: textePrecedentP, racine: RACINE_P, posesSession: tourP ? tourP.posesAvantBrouillon || [] : [] });
   const reservationBloque = reservation.verdict === "FAIL" && reservation.bloquant;
@@ -2816,6 +2841,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes(
     reservation: reservation.applicable ? { verdict: reservation.verdict, bloquant: reservation.bloquant, cible: reservation.cible || "produit", nouvelles: reservation.nouvelles, absentes: reservation.absentes || [], prises: reservation.prises || [], hors_selecteur: reservation.horsSelecteur || [] } : `sans objet : ${reservation.motif}`,
     completude: completude.applicable ? completude.verdict : "sans objet : le dernier message humain ne pose pas de question de complétude, ou la réponse ne s'ouvre pas sur un « oui » (ou transcript introuvable)",
     synthese_deposee: syntheseDeposee, affichage,
+    // D-291 (b) : ce que ce préjugement a su du tour, et la règle qu'il en a tirée pour S1 et S4.
+    tour_sans_ecriture: sansEcritureP ? "oui : le tour n'a rien écrit, S1 et S4 avertissent au lieu de refuser (D-291 (b))"
+      : tourP ? "non : le tour a écrit (ou le brouillon est « Niveau : Moyen »), S1 et S4 refusent"
+        : "inconnu : transcript introuvable (--transcript <chemin.jsonl>), jugé comme un tour qui écrit, S1 et S4 refusent",
     detail: detail.applicable ? detail.verdict : "sans objet : le dernier message humain ne demande le détail d'aucune décision connue (ou transcript introuvable)",
     horloge: relevesP ? `S84 jouée sur ${relevesP.tour.length} relevé(s) d'horloge du tour et ${relevesP.session.length} de la session`
       : "S84 non jouée : transcription introuvable (--transcript <chemin.jsonl>). Sur le brouillon seul, seule S69 juge l'heure (une heure future) ; "
@@ -2869,7 +2898,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const RACINE_HOOK = racineDuProjet(entree.cwd);
   const { travail, ecritures, commandes, dernierTexte, textes, fichiersMd, dernierHumain, textePrecedent,
     depuisDernierAffichage, effets, depuis, textesHumains, prejuge, enAttente, nonInteractif, releves, nombresTour, gainsLitteraux, evenementsJournalises, ecrituresDuTour: ecrit, critique: critiqueTour, livrables, remontee: remonteeTour,
-    frictions: frictionsTour, depuisFrictions, retourFrictions, decisionsOuvertes, posesSession, enAttenteTour, ecrituresTourReel, actionsAnterieures } = analyserTranscript(readFileSync(chemin, "utf8"));
+    frictions: frictionsTour, depuisFrictions, retourFrictions, decisionsOuvertes, posesSession, enAttenteTour, ecrituresTourReel, ecrituresTourBrut, actionsAnterieures } = analyserTranscript(readFileSync(chemin, "utf8"));
   // TF-2257 (06/11/2026) : `FORGE_HOOKS_JOURNAL` dérive le journal ailleurs que sous `.claude\` du dépôt — la recette du hook s'en sert pour que ses
   // sessions fictives (« test-66-borne-… ») n'entrent jamais au journal réel. Absente, le chemin est celui d'avant.
   const journal = process.env.FORGE_HOOKS_JOURNAL || join(ICI, "..", ".claude", "hooks-journal.jsonl");
@@ -2993,9 +3022,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const frictionsBloque = frictionsC.verdict === "FAIL" && frictionsC.bloquant;
   // TF-3001 (RT-105 de Produit-82) — la PORTÉE d'une règle posée par le porteur : « rien de neuf » à la ligne de remontée, sans lot ni retour consigné. Avertissante (lib-frictions.mjs).
   const porteeRegle = controlerPortee({ dernierHumain, texte: dernierTexte, racine: RACINE_HOOK, retourConsigne: retourFrictions || retourAuLedger(RACINE_HOOK, depuisFrictions) });
-  const bloquants = fails.filter((f) => estBloquante(f.regle));
+  // D-291 (b) : un tour qui n'a rien écrit (ni écriture, ni commande à effet, ni Moyen escaladé) voit S1 et S4 avertir au lieu de refuser ; voir `estBloquanteDuTour`.
+  const sansEcriture = !travail && !(ecrituresTourBrut || []).length && !escaladeMoyen;
+  const bloquants = fails.filter((f) => estBloquanteDuTour(f.regle, { sansEcriture }));
+  const adoucies = fails.filter((f) => estBloquante(f.regle) && !estBloquanteDuTour(f.regle, { sansEcriture }));
   // T2 (TF-1947, 26/10/2026) : GESTE, PROCÉDURE et DÉTAIL avertissent ; ce qui bloque encore est dit à `BLOQUANTES`.
-  const avertissements = [...fails.filter((f) => !estBloquante(f.regle)), ...avertsOracle,
+  const avertissements = [...fails.filter((f) => !estBloquanteDuTour(f.regle, { sansEcriture })), ...avertsOracle,
     ...geste.ecarts.map((e) => ({ regle: "GESTE", statut: "FAIL", message: `${e}. ${RAPPEL_GESTE}` })),
     ...procedure.ecarts.map((e) => ({ regle: "PROCÉDURE", statut: "FAIL", message: `${e} ${RAPPEL_PROCEDURE}` })),
     ...detail.ecarts.map((e) => ({ regle: "DÉTAIL", statut: "FAIL", message: `${e}. ${RAPPEL_DETAIL}` })),
@@ -3027,6 +3059,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         ? "PASS" : ((bloquants.length || ecartsAffichage.length || completude.verdict === "FAIL" || reservationBloque || critiqueBloque || frictionsBloque || lotBloque)
           ? "FAIL" : "AVERTISSEMENT"),
       regles: fails.map((f) => f.regle), bloquantes: [...bloquants.map((f) => f.regle), ...(lotBloque ? ["LOT"] : [])],
+      // D-291 (b) : le tour n'a rien écrit ; les règles qui auraient refusé un tour qui écrit et qui avertissent ici (S1, S4) sont nommées.
+      ...(sansEcriture ? { sans_ecriture: true, avertissantes_sans_ecriture: adoucies.map((f) => f.regle) } : {}),
       synthese_deposee: fichierSynthese || null, ecarts_affichage: ecartsAffichage,
       // TF-2348 : sans synthèse écrite par cette session dans ce tour, l'AFFICHAGE n'est pas joué, et le journal le dit (SANS_OBJET) au lieu de se taire.
       affichage: fichierSynthese ? (ecartsAffichage.length ? "FAIL" : "PASS") : "SANS_OBJET : aucune synthèse écrite par cette session dans ce tour, le message est jugé seul",
@@ -3069,8 +3103,17 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       + avertsOracle.map((f) => `${f.regle} — ${f.message}`).join(" · ") + suffixeAvertissements(avertsOracle) }));
     process.exit(0);
   }
+  const avertissementsSeuls = !bloquants.length && !ecartsAffichage.length && completude.verdict !== "FAIL" && !reservationBloque && !critiqueBloque && !frictionsBloque && !lotBloque;
+  // D-291 (b) : S1 ou S4 sur un tour sans écriture — dit sous la réponse avec son message précis, jamais réécrit.
+  if (avertissementsSeuls && adoucies.length) {
+    console.log(JSON.stringify({
+      systemMessage: `[restitution — R-44] avertissement${avertissements.length > 1 ? "s" : ""} non bloquant${avertissements.length > 1 ? "s" : ""} : `
+        + avertissements.map((f) => `${avecEcheance(f)} — ${f.message}`).join(" · ") + SUFFIXE_SANS_ECRITURE,
+    }));
+    process.exit(0);
+  }
   // Avertissements seuls : dits sous la réponse, jamais réécrits — pas de doublon à l'écran.
-  if (!bloquants.length && !ecartsAffichage.length && completude.verdict !== "FAIL" && !reservationBloque && !critiqueBloque && !frictionsBloque && !lotBloque) {
+  if (avertissementsSeuls) {
     console.log(JSON.stringify({
       systemMessage: `[restitution — R-44] avertissement${avertissements.length > 1 ? "s" : ""} non bloquant${avertissements.length > 1 ? "s" : ""} : ` +
         avertissements.map((f) => `${avecEcheance(f)} — ${f.message}`).join(" · ") +

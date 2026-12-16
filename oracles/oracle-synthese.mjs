@@ -326,6 +326,8 @@ const BLOCS = [
 // depuis le 13/10. Le bloc 0 se lit comme S9 le lit (`lireOuverture`).
 const BLOCS_TOUJOURS = [0, 2, 3, 4, 7];
 const BLOC_TRACES = new RegExp(`(^|\n)#{1,4}\\s*${NUM}traces?\\b`, "i");
+// D-291 (b), 16/12/2026 — le titre de chaque bloc toujours présent, tel que `gabarits\RESTITUTION.md` l'écrit, pour que S1 nomme le bloc absent par son numéro et son titre.
+const TITRES_BLOCS_TOUJOURS = { 0: "Synthèse d'ouverture", 1: "En-tête d'identification", 3: "Décisions attendues de l'humain", 4: "Traité — avec sa preuve", 5: "Non traité — avec son motif", 8: "Prochaines actions", 9: "Traces" };
 
 const MOTIFS_ABSENCE = /(aucun|rien|n[ée]ant|sans objet|non concern)/i;
 
@@ -1091,6 +1093,21 @@ function lireOuverture(texte) {
   return { ouverture, mots: compte(ouverture), brute, source };
 }
 
+// D-291 (b), 16/12/2026 — POURQUOI LE BLOC 0 EST LU ABSENT. Il l'est quand `lireOuverture` ne compte aucun mot : jamais parce qu'un autre bloc manque. Les causes se lisent dans
+// le texte, dans cet ordre : un titre d'ouverture sans prose ; aucun titre dans le message ; un guide en tête (le gabarit veut le bloc 0 TITRÉ après lui, sans titre il se confond avec
+// le guide) ; du texte avant le premier titre qui ne compte aucun mot (en-tête YAML, titre, ligne « Livré : ») ; aucune prose avant le premier titre. Chaque cause dit le remède.
+function causeOuvertureAbsente(texte) {
+  const remede = "écris un paragraphe d'ouverture de 20 mots au moins avant le bloc 1, ou sous le titre « ## 0. Synthèse d'ouverture »";
+  if (RE_TITRE_OUVERTURE.test(texte)) return `le titre d'ouverture est là mais sa prose est vide : ${remede}`;
+  const premier = /(^|\n)#{2,4}[ \t]+([^\n]*)/.exec(texte);
+  if (!premier) return `aucun titre « ## » dans le message : ${remede}`;
+  const titre = premier[2].trim().slice(0, 40);
+  if (/^guide\b/i.test(titre)) return "le message s'ouvre sur un guide, et le bloc 0 vient après lui, TITRÉ « ## 0. Synthèse d'ouverture » (gabarit, section Guide)";
+  const avant = texte.slice(0, premier.index);
+  if (avant.trim()) return `le texte avant le premier titre « ${titre} » ne compte aucun mot d'ouverture (en-tête YAML, titre ou ligne « Livré : » seuls) : ${remede}`;
+  return `aucune prose avant le premier titre « ${titre} » : ${remede}`;
+}
+
 // TF-2214 et TF-2191 — le dossier du PRODUIT qui porte le fichier jugé ou `--racine` (un `forge/retours/` en remontant, douze niveaux au plus, même voie que S48 et le verrou « livré ») ; null hors d'un produit.
 function produitDuJuge(cheminJuge) {
   const departs = [];
@@ -1133,13 +1150,21 @@ function juger(texte, cheminJuge = null) {
   // Les blocs 2, 6 et 7 ne viennent que s'ils ont un contenu, leur absence n'est plus un défaut. Jusqu'à la 2.49.0, S1 exigeait
   // les huit blocs 1 à 8, ignorait le 9, et laissait le 0 à S9 (avertissante). Le point d'étape (TF-1182) remplace le bloc 2 par
   // « ce qui reste à mesurer, et par quoi » : le bloc 2 étant facultatif, S1 n'a plus à reconnaître cet autre titre.
+  //
+  // D-291 (b), 16/12/2026 — LE MESSAGE DE S1 NOMME CHAQUE BLOC ABSENT PAR SON NUMÉRO ET SON TITRE DU GABARIT. Le fait : du 05/11 au 17/11/2026, 63 refus sur 63
+  // portaient sur la forme ; le message de S1 listait « 0. Synthèse d'ouverture · 1. En-tête… » en noms de code, et un extracteur qui coupait au premier point
+  // l'a lu, le 24/11, comme « absent(s) : 0. » sans aucun bloc (16 refus sur 17 de deux lots) : la liste existait, aucun refus n'était sans cause nommée.
+  // Désormais : « bloc 4 « Traité — avec sa preuve » absent », un par bloc, avec le titre attendu ; un message sans AUCUN des 7 blocs le dit (il n'a pas la forme
+  // d'une restitution alors que le tour la lui demande), et le bloc 0 absent dit POURQUOI (`causeOuvertureAbsente`). NON JUGÉ : si le contenu d'un bloc présent est bon.
   const absents = [
-    ...(lireOuverture(texte).mots ? [] : ["0. Synthèse d'ouverture"]),
-    ...BLOCS.filter(([re], i) => BLOCS_TOUJOURS.includes(i) && !re.test(texte)).map(([, nom]) => nom),
-    ...(BLOC_TRACES.test(texte) ? [] : ["9. Traces"]),
+    ...(lireOuverture(texte).mots ? [] : [{ n: 0, cause: causeOuvertureAbsente(texte) }]),
+    ...BLOCS.map(([re], i) => ({ re, i })).filter(({ re, i }) => BLOCS_TOUJOURS.includes(i) && !re.test(texte)).map(({ i }) => ({ n: i + 1 })),
+    ...(BLOC_TRACES.test(texte) ? [] : [{ n: 9 }]),
   ];
   absents.length
-    ? ko("S1", `bloc(s) toujours présent(s) absent(s) : ${absents.join(" · ")} — un bloc toujours présent et sans contenu se DIT en une ligne, il ne disparaît pas (loi n° 3) ; seuls les blocs 2, 6 et 7 s'omettent, quand ils n'ont rien à dire`)
+    ? ko("S1", `bloc(s) toujours présent(s) absent(s) : ${absents.length === 7 ? "aucun des 7 blocs n'est là, le message n'a pas la forme d'une restitution alors qu'il est jugé comme telle — " : ""}`
+      + `${absents.map(({ n, cause }) => `bloc ${n} « ${TITRES_BLOCS_TOUJOURS[n]} » absent (${cause || `titre attendu : « ## ${n}. ${TITRES_BLOCS_TOUJOURS[n]} »`})`).join(" · ")}`
+      + " — un bloc toujours présent et sans contenu se DIT en une ligne, il ne disparaît pas (loi n° 3) ; seuls les blocs 2, 6 et 7 s'omettent, quand ils n'ont rien à dire")
     : ok("S1", "les blocs toujours présents sont là (0, 1, 3, 4, 5, 8 et 9)");
 
   // S2 — horodatage : date ET heure
@@ -1247,12 +1272,35 @@ function juger(texte, cheminJuge = null) {
   // synthèses d'`output\04-plans\` depuis le 17/10/2026 : 90 décisions au format B, 0 sans tableau. Une décision en puces (forme
   // admise du corpus antérieur, TF-0568) reste jugée sur ses options étiquetées, comme avant.
   const tetesB = [...bDecisions.matchAll(/(^|\n)[ \t]*>\s*\*\*\s*D\s*-?\s*(\d{1,4})\b[^\n]*\?/g)];
-  const sansTableau = tetesB.filter((m, i) => {
+  // D-291 (b), 16/12/2026 — LE MESSAGE DE S4 NOMME LA DÉCISION, SA LIGNE ET CE QUI MANQUE. Le fait : du 05/11 au 17/11/2026, S4 refusait avec « D-N, D-M posée(s) sans tableau » ou
+  // « décision demandée sans choix fermé », sans dire laquelle ni où ; l'auteur relisait le bloc 3 entier. Désormais « D-7 « début de sa question » (ligne 41) : tableau d'options absent »,
+  // la ligne étant celle du MESSAGE jugé (le fichier que le hook écrit est le texte affiché), et, pour une décision en puces, « au moins deux options étiquetées (a), (b) : N trouvée(s) ».
+  // NON JUGÉ : les autres parties d'une décision (« Sans réponse », recommandation, colonnes) : S30 à S32 et S93 les jugent, avertissantes.
+  const debutBloc3 = (() => { const m = texte.match(BLOCS[2][0]); return m ? m.index + m[0].length : 0; })();
+  const ligneBloc3 = texte.slice(0, debutBloc3).split("\n").length;   // la ligne du titre du bloc 3 : la 1re ligne de `bDecisions` en est la fin
+  const ligneDeDecision = (indexDansBloc) => ligneBloc3 + bDecisions.slice(0, indexDansBloc).split("\n").length - 1;
+  const poseUneDecision = (l) => /\?/.test(l) || /\((?:a|b|c|d)\)/i.test(l) || /^\s*[-*]\s*\*\*\(?[a-d]\)?\*\*/i.test(l)
+    || new RegExp(`${RE_SELECTEUR_DECISION.source}\\**\\s*[—–:|]`, "u").test(l)
+    || /(?<![\p{L}\p{N}_])(?:à|a)\s+(?:trancher|d[ée]cider|choisir)(?![\p{L}\p{N}_])|(?<![\p{L}\p{N}_])(?:tranchez|d[ée]cidez|choisissez)(?![\p{L}\p{N}_])/iu.test(l)
+    || (RE_SELECTEUR_DECISION.test(l) && /\d{1,2}\s*[h:]\s*\d{2}|pos[ée]e|inchang/i.test(l));
+  const questionDe = (ligne) => {
+    const nue = String(ligne).replace(/^[\s>*+-]+/, "").replace(RE_SELECTEUR_DECISION, " ").replace(/\*\*/g, "").replace(/^[\s—–:|-]+/, "").replace(/\s+/g, " ").trim();
+    const fin = nue.indexOf("?");
+    return fin >= 0 && fin <= 120 ? nue.slice(0, fin + 1) : `${nue.slice(0, 80).trim()}…`;
+  };
+  const sansTableauM = tetesB.filter((m, i) => {
     const fin = i + 1 < tetesB.length ? tetesB[i + 1].index : bDecisions.length;
     return !/^\s*\|[^\n]*\(?[a-e]\)/m.test(bDecisions.slice(m.index, fin));
-  }).map((m) => `D-${m[2]}`);
+  });
+  const sansTableau = sansTableauM.map((m) => `D-${m[2]}`);
   if (sansTableau.length) {
-    ko("S4", `${sansTableau.join(", ")} posée(s) au format B sans son TABLEAU d'options — après la citation, le tableau `
+    const nomme = sansTableauM.map((m) => {
+      const i = tetesB.indexOf(m), fin = i + 1 < tetesB.length ? tetesB[i + 1].index : bDecisions.length;
+      const debut = m.index + m[1].length, partie = bDecisions.slice(debut, fin);
+      const tableauSansOption = /^\s*\|/m.test(partie);
+      return `D-${m[2]} « ${questionDe(partie.split("\n")[0])} » (ligne ${ligneDeDecision(debut)}) : ${tableauSansOption ? "un tableau est là mais aucune de ses lignes ne commence par une option (a), (b)" : "tableau d'options absent"}`;
+    });
+    ko("S4", `${nomme.join(" · ")} — décision(s) posée(s) au format B sans son TABLEAU d'options : après la citation, le tableau `
       + "« | Option | Ce qui se passe | Coût | Retour arrière | », une ligne par option (a), (b), (c) : une décision sans ses options "
       + "ne se tranche pas (T2, gabarit 2.50.0)");
   } else if (options >= 2) ok("S4", `décisions en choix fermé (${options} option(s) étiquetée(s))${annonceRappels}`);
@@ -1261,12 +1309,25 @@ function juger(texte, cheminJuge = null) {
       : "aucune décision en attente — déclaré explicitement");
   } else if (rappels.length && !autreContenu.length)
     ok("S4", `aucune décision nouvelle${annonceRappels} — rappelée(s), pas redemandée(s) (TF-1429)`);
-  else {
+  // D-291 (b), 16/12/2026 — S4 NE JUGE QU'UNE DÉCISION POSÉE. Le fait (œil critique, 01 au 07/12/2026) : S4 figurait dans 12 refus sur 12 d'un lot et 10 sur 10 d'un autre, dont un message
+  // d'attente du 01/12 à 20:34 qui ne pose aucune décision et une restitution qui écrit « Aucune décision nouvelle ne vous revient » le 02/12 à 12:51. La cause : le dernier recours de S4
+  // lisait toute ligne de contenu du bloc 3 (ou l'absence du bloc, ou son vide) comme une décision demandée sans options. Une décision est POSÉE par une question, une option étiquetée
+  // (a) à (d), un sélecteur D-N suivi d'un séparateur (« D-7 — », « D-7 : »), un verbe qui la demande (« à décider », « tranchez »), ou une tentative de rappel incomplète (sélecteur
+  // et heure de pose, « posée » ou « inchangée »). Sans l'un de ces signes, le bloc ne pose rien : S4 passe, ou n'a pas d'objet quand le bloc 3 est absent (S1 nomme alors le bloc manquant).
+  // La décision en puces sans options, la décision au format B sans tableau et le rappel incomplet restent refusés. NON JUGÉ : une décision posée en prose sans aucun de ces signes.
+  else if (!autreContenu.some(poseUneDecision)) {
+    if (bloc(texte, BLOCS[2][0]) === null) findings.push({ regle: "S4", statut: "SANS_OBJET", message: "bloc 3 absent : aucune décision posée à juger (S1 nomme le bloc manquant)" });
+    else ok("S4", `aucune décision posée dans le bloc 3 : ni question, ni option étiquetée, ni sélecteur D-N posé${annonceRappels}`);
+  } else {
     // Le remède se dit quand l'auteur a manifestement voulu RAPPELER : une ligne qui porte un
     // sélecteur et un repère de rappel (une heure, « posée », « inchangée ») sans le reste.
     const tentative = autreContenu.find((l) => RE_SELECTEUR_DECISION.test(l)
       && /\d{1,2}\s*[h:]\s*\d{2}|pos[ée]e|inchang/i.test(l) && !/\?/.test(l));
-    ko("S4", "décision demandée sans choix fermé — l'humain tranche entre des options, il ne rédige pas la solution"
+    // D-291 (b) : la décision fautive est la première ligne de contenu qui POSE une décision (`poseUneDecision`) ; sa ligne se compte dans le message jugé.
+    const fautive = lignesCorps.map((l, i) => ({ l, i })).find(({ l }) => autreContenu.includes(l) && poseUneDecision(l));
+    const sel = (RE_SELECTEUR_DECISION.exec(fautive.l) || [])[0];
+    const nomFautive = `${sel ? "D-" + sel.match(/\d{1,4}/)[0] : "décision sans sélecteur D-N"} « ${questionDe(fautive.l)} » (ligne ${ligneBloc3 + fautive.i + 1}) : manque au moins deux options étiquetées (a), (b) — ${options} trouvée(s)`;
+    ko("S4", `décision demandée sans choix fermé — l'humain tranche entre des options, il ne rédige pas la solution. ${nomFautive}`
       + (tentative
         ? `. Si cette décision est seulement CITÉE, sans être demandée (répondue, exécutée), elle se rappelle en une ligne, « D-N : <son sujet>, `
           + `posée le JJ/MM à HH:MM, inchangée », sans option ni question ; il manque ici : ${manqueAuRappel(tentative).join(", ")} `
@@ -8756,6 +8817,40 @@ Aucun écart : la demande a été suivie à la lettre.
   if (!/9\. Traces/.test(constatDe(rT2b, "S1").message || "")) casse.push("T2 : le constat S1 doit NOMMER le bloc 9 absent : " + String(constatDe(rT2b, "S1").message || "").slice(0, 160));
   if (!/0\. Synthèse d'ouverture/.test(constatDe(rT2c, "S1").message || "")) casse.push("T2 : le constat S1 doit NOMMER le bloc 0 absent : " + String(constatDe(rT2c, "S1").message || "").slice(0, 160));
   if (!/TABLEAU d'options/.test(constatDe(rT2e, "S4").message || "")) casse.push("T2 : le constat S4 doit NOMMER le tableau d'options : " + String(constatDe(rT2e, "S4").message || "").slice(0, 160));
+  // D-291 (b), 16/12/2026 — LES MESSAGES PRÉCIS DE S1 ET DE S4, ET S4 SANS DÉCISION POSÉE. Chaque cas a été vu ROUGE sur le code d'avant (le message disait « 4. Traité » en nom de code, « D-N posée(s) »
+  // sans question ni ligne, et S4 FAIL sur un bloc 3 qui ne pose rien) puis VERT. S1 : le bloc absent par son numéro et son titre du gabarit, la cause du bloc 0, et « aucun des 7 blocs ».
+  // S4 : la décision, le début de sa question, SA LIGNE dans le message jugé, ce qui manque ; et un bloc 3 qui ne pose aucune décision (absent, ou « Aucune décision nouvelle… » suivi d'une phrase) ne déclenche pas S4.
+  {
+    const nl291 = String.fromCharCode(10);
+    const m1 = String(constatDe(rT2d, "S1").message || ""), m0 = String(constatDe(rT2c, "S1").message || "");
+    if (!/bloc 4 « Traité — avec sa preuve » absent \(titre attendu : « ## 4\. Traité — avec sa preuve »\)/.test(m1) || /bloc (?:0|1|3|5|8|9) «/.test(m1))
+      casse.push("S1 (D-291 b) : le constat doit nommer le seul bloc 4 par son numéro et son titre du gabarit : " + m1.slice(0, 220));
+    if (!/bloc 0 « Synthèse d'ouverture » absent \(/.test(m0) || /bloc (?:1|3|4|5|8|9) «/.test(m0))
+      casse.push("S1 (D-291 b) : le constat doit nommer le seul bloc 0 et dire pourquoi : " + m0.slice(0, 220));
+    const rAucun = jouerPe("d291-aucun-bloc.md", "Le parc est à jour : chaque dépôt suit sa branche distante et rien ne diverge entre les postes.");
+    const mAucun = String(constatDe(rAucun, "S1").message || "");
+    if (constatDe(rAucun, "S1").statut !== "FAIL" || !/aucun des 7 blocs n'est là/.test(mAucun) || !/bloc 9 « Traces » absent/.test(mAucun) || !/bloc 3 « Décisions attendues de l'humain » absent/.test(mAucun))
+      casse.push("S1 (D-291 b) : un message sans aucun bloc doit le dire et nommer les 7 blocs : " + mAucun.slice(0, 260));
+    const rGuide = jouerPe("d291-guide-sans-bloc-0.md", "## Guide — ouvrir la page" + nl291 + nl291 + "1. Ouvrez la page." + nl291 + "   - Résultat attendu : la page s'ouvre." + nl291 + nl291 + verte.replace(/^[\s\S]*?(?=\n## 1\.)/, "Le parc est à jour et rien ne bloque la suite pour vous aujourd'hui : la mise en place est faite et vérifiée de bout en bout par la recette complète du pilot."));
+    if (!/bloc 0 « Synthèse d'ouverture » absent \(le message s'ouvre sur un guide[^)]*## 0\. Synthèse d'ouverture/.test(String(constatDe(rGuide, "S1").message || "")))
+      casse.push("S1 (D-291 b) : un bloc 0 non titré après un guide doit dire sa cause : " + String(constatDe(rGuide, "S1").message || constatDe(rGuide, "S1").statut).slice(0, 260));
+    const tete = sansTableauB.split(nl291), iTete = tete.findIndex((l) => /^\s*>\s*\*\*\s*D\s*-?\s*\d{1,4}\b[^\n]*\?/.test(l)) + 1;
+    const mB = String(constatDe(rT2e, "S4").message || "");
+    if (!iTete || !new RegExp(`D-\\d+ « [^»]+\\? » \\(ligne ${iTete}\\) : tableau d'options absent`).test(mB))
+      casse.push(`S4 (D-291 b) : une décision au format B sans tableau doit être nommée avec le début de sa question et sa ligne (${iTete}) : ` + mB.slice(0, 300));
+    const bloc3Avec = (corps) => verte.replace(/## 3\. Décisions attendues[\s\S]*?(?=## 4\.)/, "## 3. Décisions attendues" + nl291 + nl291 + corps + nl291 + nl291);
+    const rSansDecision = jouerPe("d291-s4-sans-decision.md", bloc3Avec("Aucune décision nouvelle ne vous revient." + nl291 + nl291 + "Les décisions D-5 et D-7 restent ouvertes depuis hier sans bloquer le reste."));
+    if (constatDe(rSansDecision, "S4").statut !== "PASS")
+      casse.push("S4 (D-291 b) : un bloc 3 qui dit « Aucune décision nouvelle » puis une phrase sans décision posée déclenche S4 : " + String(constatDe(rSansDecision, "S4").message || "").slice(0, 200));
+    const rSansBloc3 = jouerPe("d291-s4-sans-bloc-3.md", retirer(verte, 3));
+    if (constatDe(rSansBloc3, "S4").statut !== "SANS_OBJET" || constatDe(rSansBloc3, "S1").statut !== "FAIL")
+      casse.push("S4 (D-291 b) : un message sans bloc 3 doit laisser S1 refuser et S4 sans objet : " + String(constatDe(rSansBloc3, "S4").message || constatDe(rSansBloc3, "S4").statut).slice(0, 200));
+    const posee = bloc3Avec("Aucune décision nouvelle." + nl291 + nl291 + "- **D-7 —** Faut-il renommer le dépôt de la forge de tests maintenant ?");
+    const rPosee = jouerPe("d291-s4-posee-sans-options.md", posee);
+    const iPosee = posee.split(nl291).findIndex((l) => /^- \*\*D-7/.test(l)) + 1;
+    if (constatDe(rPosee, "S4").statut !== "FAIL" || !new RegExp(`D-7 « Faut-il renommer le dépôt de la forge de tests maintenant \\? » \\(ligne ${iPosee}\\) : manque au moins deux options étiquetées`).test(String(constatDe(rPosee, "S4").message || "")))
+      casse.push(`S4 (D-291 b) : une décision posée sans options doit rester refusée en nommant D-7, sa question et sa ligne ${iPosee} : ` + String(constatDe(rPosee, "S4").message || "").slice(0, 300));
+  }
   }
   // 29/10 — LA LIGNE « Livré : » DU BLOC 0 (TF-1973 et TF-2016, S87, gabarit 2.53.0), DANS SES SENS. Le bloc 0 se clôt par `Livré : [nom](chemin%20relatif)` : le nom
   // du fichier, sa date `20261029b` et sa cible lui sont propres, et S9 les accusait (chemin ou nom de fichier, sha). (a) La ligne du cas réel — un guide sous

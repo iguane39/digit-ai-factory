@@ -396,8 +396,8 @@
   "vu_le": "2026-11-22"
  },
  "oracle-synthese.mjs": {
-  "cas": 490,
-  "vu_le": "2026-12-07"
+  "cas": 495,
+  "vu_le": "2026-12-16"
  },
  "oracle-tableau-de-bord-pilotage.mjs": {
   "cas": 31,
@@ -536,7 +536,7 @@
   "vu_le": "2026-10-15"
  },
  "oracles/hook-restitution.test.mjs": {
-  "cas": 87,
+  "cas": 88,
   "vu_le": "2026-12-16"
  },
  "oracles/hook-sessions.test.mjs": {
