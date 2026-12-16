@@ -136,9 +136,11 @@ export function fautesEnvironnement(commande, profondeur = 0) {
       const enLigne = /^(?:node|nodejs|bun|deno)$/.test(cmd) ? /^(?:-e|--eval|-p|--print|eval)$/ : /^-c$/;
       if (args.some((a) => enLigne.test(a))) {
         const code = args.join(" ");
+        // C-03 : `-p` et `--print` impriment la valeur de l'expression, un puits implicite (`node -p process.env`).
+        const imprime = /^(?:node|nodejs|bun|deno)$/.test(cmd) && args.some((a) => /^(?:-p|--print)$/.test(a));
         const puits = /console\.(?:log|error|info|dir|warn)|process\.std(?:out|err)\.write|JSON\.stringify|util\.inspect|Object\.(?:entries|values)|\bprint\s*\(|pprint|json\.dumps/;
         const entier = /process\.env(?![\w.\[])|(?<![\w.])os\.environ(?![\w.\[])|os\.environ\.(?:items|values|copy)\s*\(|dict\s*\(\s*os\.environ\s*\)/;
-        if (entier.test(code) && puits.test(code)) fautes.push(`\`${cmd}\` avec un code en ligne qui imprime tout l'environnement`);
+        if (entier.test(code) && (imprime || puits.test(code))) fautes.push(`\`${cmd}\` avec un code en ligne qui imprime tout l'environnement`);
       }
     }
   }
@@ -166,7 +168,7 @@ export function fautesArretParMotif(commande, profondeur = 0) {
   if (/\bStop-Process\b[^|;\n]*\(\s*(?:Get-(?:Process|CimInstance|WmiObject)|gps|gcim)/i.test(hors)) fautes.push("`Stop-Process` dont la cible est une requête de processus");
   if (/\bkill\b[^|;\n]*(?:\$\(|`)\s*(?:pgrep|ps|pidof)\b/.test(hors)) fautes.push("`kill` dont la cible est la sortie de `pgrep` ou `ps`");
   if (/\|\s*xargs\s+(?:-\S+\s+)*kill\b/.test(hors)) fautes.push("`… | xargs kill` : la cible vient d'un filtre");
-  if (/\|\s*(?:ForEach-Object|ForEach|%)\b[^|]*\b(?:Stop-Process|spps|taskkill)\b/i.test(hors) && !/^\s*(?:Get-Content|gc|cat|echo|Write-Output|type)\b/i.test(hors))
+  if (/\|\s*(?:ForEach-Object|ForEach|%)(?![\w-])[^|]*\b(?:Stop-Process|spps|taskkill)\b/i.test(hors) && !/^\s*(?:Get-Content|gc|cat|echo|Write-Output|type)\b/i.test(hors))
     fautes.push("`Stop-Process` ou `taskkill` dans un `ForEach-Object` alimenté par un tuyau : la cible est celle d'un filtre, pas un PID noté");
   if (/\.Terminate\s*\(|Invoke-CimMethod[^|;\n]*Terminate|\bwmic\b[^|;\n]*\bprocess\b[^|;\n]*\b(?:delete|call\s+terminate)\b/i.test(hors)) fautes.push("arrêt par la méthode `Terminate` ou `wmic process … delete` sur une sélection");
 
@@ -194,7 +196,8 @@ export function fautesArretParMotif(commande, profondeur = 0) {
       continue;
     }
     // Stop-Process, spps, kill
-    const parNom = bas.some((a) => /^-(?:name|processname|n)$/.test(a));
+    // C-02 : `-Name:node` vaut `-Name node` ; le paramètre se compare sans son suffixe `:valeur`.
+    const parNom = bas.some((a) => /^-(?:name|processname|n)$/.test(a.replace(/:[\s\S]*$/, "")));
     if (parNom) { fautes.push(`\`${cmd} -Name\` arrête par nom de processus`); continue; }
     const libres = args.filter((a) => !a.startsWith("-"));
     const idDonne = bas.some((a) => /^-id$/.test(a));

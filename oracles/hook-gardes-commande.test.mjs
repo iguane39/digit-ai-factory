@@ -28,6 +28,9 @@ const ENV_ROUGES = [
   ["node -e \"console.log(process.env)\"", "node -e qui imprime process.env"], ["node -p \"JSON.stringify(process.env)\"", "node -p JSON.stringify(process.env)"],
   ["node -e \"for (const [k,v] of Object.entries(process.env)) console.log(k, v)\"", "node -e Object.entries(process.env)"], ["python -c \"import os; print(os.environ)\"", "python -c print(os.environ)"],
   ["python3 -c \"import os; print(dict(os.environ))\"", "python3 dict(os.environ)"],
+  // C-03 (œil critique du 16/12/2026) : `-p` et `--print` impriment la valeur de l'expression, puits implicite.
+  ["node -p process.env", "node -p process.env (puits implicite, C-03)"], ["node --print process.env", "node --print process.env (C-03)"], ["node -p \"process.env\"", "node -p \"process.env\" (C-03)"],
+  ["bun -p process.env", "bun -p process.env (C-03)"],
   ["printenv CLAUDE_CODE_MESSAGING_TOKEN", "printenv d'une variable de jeton"], ["echo $GITHUB_TOKEN", "echo $GITHUB_TOKEN"], ["echo \"clé : ${ANTHROPIC_API_KEY}\"", "echo ${ANTHROPIC_API_KEY}"],
   ["Write-Host $env:CLAUDE_CODE_MESSAGING_TOKEN", "Write-Host $env:…TOKEN"], ["Get-Item env:MA_PASSWORD", "Get-Item env:MA_PASSWORD"],
   ["bash -c 'env | grep TOKEN'", "env sous bash -c"], ["cmd /c set", "cmd /c set"], ["powershell -Command \"Get-ChildItem env:\"", "powershell -Command"], ["echo $(printenv)", "printenv dans $( )"],
@@ -43,6 +46,7 @@ for (const [commande, nom] of ENV_ROUGES) {
 const ENV_VERTS = [
   "printenv FORGE_ROOT", "printenv HOME PATH", "echo $FORGE_ROOT", "echo $env:FORGE_ROOT", "Write-Host $env:USERNAME", "env FORGE_ROOT=C:/dev node x.mjs", "env -i PATH=/usr/bin ls", "set -e", "set -euo pipefail", "export FORGE_ROOT=C:/dev",
   "declare -x FORGE_ROOT=C:/dev", "Get-ChildItem env:FORGE_ROOT", "(Get-Item env:FORGE_ROOT).Value", "gci .", "ls -la", "dir C:\\dev", "node -e \"console.log(process.env.FORGE_ROOT)\"", "node -e \"spawn('x', [], { env: { ...process.env, A: '1' } })\"",
+  "node -p \"process.env.FORGE_ROOT\"", "node -p 1+1", "node --print \"process.env['FORGE_ROOT']\"", "node -e \"process.env\"",   // témoins C-03 : une variable ordinaire, un calcul, une évaluation sans impression
   "python -c \"import os; print(os.environ['FORGE_ROOT'])\"", "python -c \"import os; print(os.environ.get('HOME'))\"", "echo $GIT_AUTHOR_NAME", "git log --format=%an", "cat README.md", "echo \"pas de jeton ici\"",
   `node ${SCRIPT_ENV}`, `node ${SCRIPT_ENV} --noms`, `node ${SCRIPT_ENV} --presente ANTHROPIC_API_KEY`, `node ${SCRIPT_ENV} --var FORGE_ROOT`,
 ];
@@ -58,6 +62,11 @@ const ARRET_ROUGES = [
   ["Stop-Process -Id (Get-Process node).Id", "Stop-Process -Id (Get-Process …)"], ["pkill -f self-test", "pkill -f"], ["killall node", "killall"], ["kill $(pgrep -f self-test)", "kill $(pgrep …)"], ["kill -9 $(ps aux | grep self-test | awk '{print $2}')", "kill $(ps … | grep …)"],
   ["pgrep -f self-test | xargs kill", "pgrep | xargs kill"], ["ps aux | grep node | awk '{print $2}' | xargs -r kill -9", "ps | grep | xargs kill"], ["bash -c 'pkill -f self-test'", "pkill sous bash -c"], ["cmd /c taskkill /IM node.exe /F", "taskkill sous cmd /c"],
   ["powershell -Command \"Stop-Process -Name node\"", "Stop-Process -Name sous powershell -Command"],
+  // C-01 (œil critique du 16/12/2026) : l'alias `%` de ForEach-Object n'était jamais suivi d'une frontière de mot, la forme `ForEach-Object` seule était refusée.
+  ["Get-Process node | % { Stop-Process -Id $_.Id }", "alias `%` de ForEach-Object (C-01)"], ["Get-Process node |% { Stop-Process -Id $_.Id }", "alias `%` collé au tuyau (C-01)"],
+  ["Get-Process node | %{ Stop-Process -Id $_.Id }", "alias `%{` sans espace (C-01)"], ["Get-Process node | ForEach { taskkill /PID $_.Id }", "alias ForEach + taskkill (déjà refusé avant C-01 : garde la forme de mot)"],
+  // C-02 : le paramètre à valeur collée `-Name:node` n'était pas reconnu comme `-Name node`.
+  ["Stop-Process -Name:node", "Stop-Process -Name:node (C-02)"], ["Stop-Process -ProcessName:node -Force", "Stop-Process -ProcessName:node (C-02)"], ["spps -Name:node", "spps -Name:node (C-02)"],
 ];
 for (const [commande, nom] of ARRET_ROUGES) {
   check(`rouge (TF-2689) — ${nom} : refusé`, () => {
@@ -70,6 +79,7 @@ for (const [commande, nom] of ARRET_ROUGES) {
 const ARRET_VERTS = [
   "taskkill /PID 6972 /T /F", "taskkill /F /PID 6972", "Stop-Process -Id 6972", "Stop-Process -Id 6972 -Force", "Stop-Process 6972", "Stop-Process -Id $pidNote", "spps -Id 6972", "kill 6972", "kill -9 6972", "kill -TERM $PID_NOTE", "kill %1",
   "Get-Content pid.txt | Stop-Process", "echo 6972 | kill", "Get-Process -Id 6972", "Get-Process node", "ps aux | grep node", "pgrep -f self-test", "tasklist /FI \"PID eq 6972\"", "git commit -m \"ne plus faire pkill -f ni taskkill /IM\"",
+  "Stop-Process -Id:6972", "Stop-Process -Id:6972 -Force", "Get-Content pid.txt | % { Stop-Process -Id $_ }", "Get-Process -Id 6972 | % { $_.Id }", "Get-ChildItem . | % { $_.Name }",   // témoins C-01 et C-02 : un PID, un PID lu, un `%` sans arrêt
   "echo \"killall est refusé\"", "grep -rn \"Stop-Process -Name\" oracles/", `node ${SCRIPT_PROCESSUS} arreter --pid 6972 --arbre`, `node ${SCRIPT_PROCESSUS} verifier --fichier-pid pid.json`,
 ];
 for (const commande of ARRET_VERTS) check(`vert (TF-2689) — « ${commande.slice(0, 70)} » : laisse passer`, () => { const f = fautesArretParMotif(commande); att(f.length === 0, `faux refus : ${f.join(" ; ")}`); });
