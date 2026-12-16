@@ -142,6 +142,8 @@ const TEMOINS = [
   ["référence de variable Windows", "set secret=%MON_SECRET%"],
   ["référence de gabarit", "api_key: {{ secrets.api_key }}"],
   ["substitution de commande", "password=$(cat /run/secrets/pwd_file)"],
+  ["expression régulière affectée à un nom de secret", "const RE_MOTCLE_SECRET = /mdp|motdepasse|secret|password/i;"],
+  ["chemin d'un fichier de secret", "password=/run/secrets/db_password"],
   ["appel de fonction", "password = getpass()"],
   ["appel de fonction avec module", "token = os.environ.get('TOKEN')"],
   ["lecture de l'environnement Node", "const secret = process.env.API_SECRET;"],

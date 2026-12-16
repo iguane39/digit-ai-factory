@@ -27,7 +27,9 @@
  *
  * CE QUI NE SORT PAS (les témoins de la recette). Une phrase qui parle du mot de passe sans `=` ni `:` (« le mot de passe se range dans le
  * coffre »), un nom de variable seul (`DB_PASSWORD`), une valeur déjà masquée (`***`, `********`, `***masqué***`, `<redacted>`,
- * `[REDACTED]`), une référence (`$DB_PASSWORD`, `${X}`, `%X%`, `{{ x }}`, `$(cat f)`, `process.env.X`, `this.x`), un appel de fonction
+ * `[REDACTED]`), une référence (`$DB_PASSWORD`, `${X}`, `%X%`, `{{ x }}`, `$(cat f)`, `process.env.X`, `this.x`), un chemin ou une expression
+ * régulière (`secret=/run/secrets/db`, `const RE_SECRET = /mdp|password/i;`, relevé le 16/12/2026 : 3 des 9 trouvailles d'un affichage de
+ * code du pilot), un appel de fonction
  * (`getpass()`), un nom de type ou de gabarit (`string`, `undefined`, `your-api-key`, `changeme`), une valeur de moins de 6 caractères
  * (8 pour un paramètre d'adresse), une adresse sans mot de passe ou au mot de passe de gabarit (`user:password@`).
  *
@@ -58,7 +60,7 @@ const PEM_FIN = /-----END [A-Z ]*PRIVATE KEY-----/;
 
 /** Les valeurs qui ne sont pas un secret : masque, référence, appel, type ou mot de gabarit. */
 const MASQUEE = /^(?:[*xX•.#_-]+|\*.*)$/;                                   // `***`, `xxxxxx`, `******masqué***`
-const REFERENCE = /^(?:[$%{[(<]|(?:process\.env|os\.environ|self|this|args|opts|options|config|settings|secrets|ctx|env|req|cfg|vars|params)[.[])/i;
+const REFERENCE = /^(?:[$%{[(</]|(?:process\.env|os\.environ|self|this|args|opts|options|config|settings|secrets|ctx|env|req|cfg|vars|params)[.[])/i;
 const APPEL = /^[A-Za-z_$][\w$.]*\(/;                                       // `getpass()`, `os.environ.get(`
 const MOT_DE_GABARIT = /^(?:string|number|boolean|bool|null|none|nil|undefined|true|false|required|optional|hidden|secret|password|passwd|pass|pwd|mdp|token|value|valeur|input|bearer|basic|changeme|change-?me|redacted|masque|masqué|todo|example|exemple|motdepasse|your[-_].*)$/i;
 
