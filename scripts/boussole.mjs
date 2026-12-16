@@ -35,6 +35,9 @@
  * session neuve, injectée par le hook du premier message (`servirPremierTour`, appelé par oracles/hook-lexique.mjs sur le marqueur
  * de oracles/lib-marqueurs-session.mjs) ; une astuce du référentiel catalogues/astuces.jsonl la suit. Toute écriture de la
  * progression prend le verrou `progression.json.lock` (`ecrireProgression`).
+ *
+ * D-296 (b), 16/12/2026 : cette ligne ne sort plus que si le score, le niveau ou le reste à faire a changé depuis la dernière servie sur ce poste
+ * (`signatureBoussole`, `boussole_servie` de la progression) ; l'astuce ne sort qu'avec elle.
  */
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, mkdirSync, openSync, writeSync, closeSync, renameSync, unlinkSync, linkSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
@@ -262,6 +265,10 @@ export function fusionner(a, b) {
   if (vues.size) r.astuces_vues = [...vues.values()].sort((x, y) => x.id.localeCompare(y.id));
   const etats = [a, b].filter((p) => p.astuces_etat === "off" || p.astuces_etat === "on").sort((x, y) => String(y.astuces_etat_le || "").localeCompare(String(x.astuces_etat_le || "")));
   if (etats[0]) { r.astuces_etat = etats[0].astuces_etat; r.astuces_etat_le = etats[0].astuces_etat_le; }
+  // D-296 (b), 16/12/2026 : le dernier état servi de la boussole (voir `signatureBoussole`) ; le plus récent des deux l'emporte. Il reste propre au poste :
+  // `calculer` ne le lit pas dans le dossier synchronisé et ne l'y écrit pas.
+  const servies = [a.boussole_servie, b.boussole_servie].filter((s) => s && typeof s === "object" && s.le).sort((x, y) => String(y.le).localeCompare(String(x.le)));
+  if (servies[0]) r.boussole_servie = servies[0];
   return r;
 }
 
@@ -511,7 +518,7 @@ export function calculer({ pilot = PILOT_PAR_DEFAUT, cwd = process.cwd(), racine
   let distante = vide(), canalEtat = null;
   if (canal) {
     const f = join(canal, FICHIER_CANAL);
-    if (existsSync(f)) { distante = lireProgression(f); canalEtat = "lu"; } else canalEtat = existsSync(canal) ? "vide" : "introuvable";
+    if (existsSync(f)) { distante = lireProgression(f); delete distante.boussole_servie; canalEtat = "lu"; } else canalEtat = existsSync(canal) ? "vide" : "introuvable";
   }
   const duPoste = { ...vide(), jalons: [...carte].map(([id, v]) => ({ id, le: v.le, preuve: v.preuve })) };
   const avant = new Set((locale.jalons || []).map((j) => j.id));
@@ -546,7 +553,7 @@ export function calculer({ pilot = PILOT_PAR_DEFAUT, cwd = process.cwd(), racine
     const r = ecrireProgression(dir, (relue) => { const f = fusionner(relue, p); f.niveau = p.niveau; f.note = noteSur100(f.jalons.length); return f; });
     ecrit = r.ecrit;
   }
-  if (ecrire && canal && existsSync(canal) && (change || canalEtat !== "lu" || canalEnRetard)) envoye = ecrireJson(join(canal, FICHIER_CANAL), p);
+  if (ecrire && canal && existsSync(canal) && (change || canalEtat !== "lu" || canalEnRetard)) { const { boussole_servie: _propreAuPoste, ...pCanal } = p; envoye = ecrireJson(join(canal, FICHIER_CANAL), pCanal); }
   const etat = etatProjet(cwd, pilot);
   const manquants = JALONS.filter((j) => !ids.has(j.id));
   return { pilot, projets: projets.length, progression: p, ids, niveau, prouve, statut, note: p.note, jalons_prouves: ids.size,
@@ -611,16 +618,32 @@ export function astucesEligibles(astuces, { niveau, ids = new Set(), vues = new 
 }
 
 /**
+ * D-296 (b), 16/12/2026 — LA BOUSSOLE NE SORT QUE SI ELLE A CHANGÉ.
+ * Le fait : du 24/11 au 15/12/2026, la même ligne « Boussole — niveau 5 · 97/100 · reste : un run de conseil » ouvre de 6 à 11 réponses par lot.
+ * La règle : au premier tour d'une session neuve, la boussole (et l'astuce, qui ne sort qu'avec elle : une astuce notée vue sans être montrée serait
+ * perdue) ne s'injecte que si le niveau, la note ou le reste à faire diffère du dernier servi sur CE poste (`boussole_servie` de la progression,
+ * écrit sous le verrou avec ce qui est servi, jamais envoyé au dossier synchronisé). Aucun dernier servi (poste neuf, progression d'avant la règle) :
+ * elle sort. Verrou non obtenu : elle sort, faute de pouvoir relire ni noter. La question du poste vierge (TF-2944) l'emporte : due, tout sort.
+ * Non jugé : le texte « Ce projet : … » et le statut (annoncé, autre poste) ne comptent pas ; la décision nomme le score, le niveau et le reste.
+ * Un dernier servi noté avant l'affichage vaut comme la vue de l'astuce : un arrêt du hook entre les deux le perd, perte acceptée.
+ */
+export const signatureBoussole = (e) => ({ niveau: e.niveau, note: e.note, reste: (e.manquants || []).map((j) => j.id) });
+export const memeBoussole = (x, y) => Boolean(x && y) && x.niveau === y.niveau && x.note === y.note
+  && Array.isArray(x.reste) && Array.isArray(y.reste) && x.reste.join() === y.reste.join();
+
+/**
  * Le premier tour d'une session neuve : la boussole calculée, puis l'astuce choisie SOUS LE VERROU, sur les vues relues — relire,
  * choisir, noter vue, écrire, puis rendre. Une seule prise du verrou : la progression calculée et l'astuce vue s'écrivent ensemble.
- * Verrou non obtenu : la boussole sort seule, avec le témoin « verrou occupé ». Rend { lignes, astuce, temoin, motif }.
+ * Verrou non obtenu : la boussole sort seule, avec le témoin « verrou occupé ». Boussole inchangée depuis la dernière servie (D-296 (b), `signatureBoussole`) :
+ * rien ne sort, ni ligne ni astuce. Rend { lignes, astuce, temoin, motif, inchangee? }.
  */
 export function servirPremierTour({ pilot = PILOT_PAR_DEFAUT, cwd = process.cwd(), racine = null, dir = dossierUtilisateur(), transcripts = dossierTranscripts(),
   aujourdhui = dateDuJour(), attenteMs = ATTENTE_VERROU_MS, env = process.env } = {}) {
   const e = calculer({ pilot, cwd, racine, dir, transcripts, ecrire: false });
   const lignes = ligneBoussole(e);
   const catalogue = lireAstuces(pilot);
-  let choix = null, coupees = false, poserQuestion = false;
+  let choix = null, coupees = false, poserQuestion = false, inchangee = false;
+  const signature = signatureBoussole(e);
   const r = ecrireProgression(dir, (relue) => {
     const f = fusionner(relue, e.progression);
     f.niveau = e.progression.niveau; f.note = noteSur100(f.jalons.length);
@@ -629,6 +652,11 @@ export function servirPremierTour({ pilot = PILOT_PAR_DEFAUT, cwd = process.cwd(
     // jamais au relevé d'ouverture. Relue sous le verrou : deux sessions neuves ensemble ne la servent pas deux fois.
     poserQuestion = Boolean(e.vierge) && !relue.question_posee_le;
     if (poserQuestion) f.question_posee_le = new Date().toISOString();
+    // D-296 (b) : le dernier servi se relit sous le verrou, sur la progression du poste (`relue`), jamais sur ce que le calcul sans verrou en a vu :
+    // de deux sessions neuves simultanées, la seconde le trouve écrit par la première. La question due fait tout sortir.
+    inchangee = !poserQuestion && memeBoussole(relue.boussole_servie, signature);
+    if (inchangee) return f;
+    f.boussole_servie = { ...signature, le: new Date().toISOString() };
     coupees = astucesCoupees(f);
     if (!coupees) {
       choix = astucesEligibles(catalogue, { niveau: e.niveau, ids: e.ids, vues: new Set((f.astuces_vues || []).map((v) => v.id)), aujourdhui, pilot, env })[0] || null;
@@ -637,6 +665,7 @@ export function servirPremierTour({ pilot = PILOT_PAR_DEFAUT, cwd = process.cwd(
     return f;
   }, { attenteMs });
   if (!r.ecrit) return { lignes, astuce: null, question: null, temoin: r.verrou === "obtenu" ? `progression non écrite (${r.erreur || "inconnu"})` : r.verrou, motif: "astuce et question non notées servies, donc non servies", etat: e };
+  if (inchangee) return { lignes: [], astuce: null, question: null, temoin: null, motif: "boussole inchangée depuis la dernière servie sur ce poste (D-296 (b))", inchangee: true, etat: e };
   const question = poserQuestion ? QUESTION_POSTE_VIERGE : null;
   if (coupees) return { lignes, astuce: null, question, temoin: null, motif: "astuces coupées (« plus d'astuces »)", etat: e };
   if (!choix) return { lignes, astuce: null, question, temoin: null, motif: "aucune astuce éligible", etat: e };
@@ -660,7 +689,7 @@ const enSlash = (p) => String(p).replace(/\\/g, "/");
  * LA RÈGLE, EN UNE FORMULE (mandat du 30/11/2026, partie A). Le relevé d'ouverture, la ligne du hook du premier message
  * (oracles/hook-lexique.mjs) et references/BOUSSOLE.md (section 1) la citent mot pour mot ; la recette le vérifie.
  */
-export const REGLE_BOUSSOLE = "La boussole s'affiche une fois par session neuve, au premier tour après un démarrage ou un /clear. "
+export const REGLE_BOUSSOLE = "La boussole s'affiche une fois par session neuve, au premier tour après un démarrage ou un /clear, et seulement si son score, son niveau ou son reste à faire ont changé depuis la dernière fois (D-296 (b)). "
   + "Seul le hook du premier message humain l'injecte ; la reprise, le compactage et les tours suivants ne la redisent pas.";
 /**
  * Ce que la boussole dit, selon le niveau (synthèse 20261122a, GO « A1 » du 22/11/2026). Le fait : au niveau 5 et à

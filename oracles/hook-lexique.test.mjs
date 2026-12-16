@@ -358,6 +358,68 @@ check("hook — « 48b » dans une session du pilot consigne la réponse de D-48
       if (/Avez-vous déjà|Poste vierge|--debutant/.test(sans)) throw new Error(`une question est citée sans qu'il y en ait : ${sans}`);
     });
   }
+  // D-296 (b), 16/12/2026. Le fait : du 24/11 au 15/12/2026, la même ligne « Boussole — niveau 5 · 97/100 · reste : un run de conseil » ouvre de 6 à 11 réponses
+  // par lot, et dans une session le texte d'aide du hook (commandes à jouer) est passé dans la réponse. (a) La consigne dit que le bloc entre filets ne porte que les
+  // lignes citées et que l'aide, qui reste dans le contexte, ne se recopie pas. (b) La boussole ne s'injecte que si son score, son niveau ou son reste a changé depuis
+  // la dernière servie sur ce poste ; l'astuce ne sort qu'avec elle. Non jugé : ce que le modèle fait de la consigne (seule la ligne injectée se juge ici).
+  {
+    const LEX = await import(pathToFileURL(HOOK).href);
+    check("D-296 (a) rouge — la consigne limite le bloc entre filets aux lignes citées et dit que les lignes d'aide ne se recopient pas, avec ou sans question", () => {
+      for (const [nom, servi] of [["avec astuce", { lignes: ["Boussole — vous : niveau 4 · 57/100."], astuce: { texte: "Dites « vite : » en tête de message." } }],
+        ["sans astuce", { lignes: ["Boussole — niveau 5 · 93/100."], astuce: null }],
+        ["avec question", { lignes: ["Boussole — vous : niveau 1 · 0/100."], astuce: null, question: "Avez-vous déjà utilisé la Factory ailleurs ? Répondez « non »." }]]) {
+        const t = LEX.contexteBoussole(servi, { cmd: "node b.mjs", regle: "La règle." });
+        const l = t.split("\n");
+        if (!/le bloc ne porte que les lignes citées/.test(l[0])) throw new Error(`${nom} : le bloc entre filets n'est pas limité aux lignes citées : ${l[0]}`);
+        const aide = l.filter((x) => /^\[BOUSSOLE — hook-lexique\]/.test(x)).slice(1);
+        if (!aide.length || aide.some((x) => !/ne (?:se )?recopie/.test(x))) throw new Error(`${nom} : une ligne d'aide ne dit pas qu'elle ne se recopie pas : ${aide.join(" | ")}`);
+        if (l.filter((x) => /^« /.test(x)).some((x) => /--astuces|--debutant/.test(x))) throw new Error(`${nom} : une commande est citée dans le bloc à recopier`);
+      }
+    });
+    // Le hook de bout en bout, sur un même poste (dossier de l'utilisateur) : aucune transcription du poste lue, pour que J-07 ne bouge pas entre deux appels.
+    const transcriptsVides = mkdtempSync(join(tmpdir(), "lexique-boussole-sans-transcriptions-"));
+    const envD = (U) => ({ ...envSans(), FORGE_UTILISATEUR_DIR: U, FORGE_TRANSCRIPTS_DIR: transcriptsVides });
+    const ouvrirSession = (U, id) => {
+      spawnSync(process.execPath, [SESSIONS], { encoding: "utf8", cwd: produitB, env: envD(U),
+        input: JSON.stringify({ hook_event_name: "SessionStart", session_id: id, source: "startup", cwd: produitB, transcript_path: join(U, `${id}.jsonl`) }) });
+      return spawnSync(process.execPath, [HOOK], { encoding: "utf8", cwd: produitB, env: envD(U),
+        input: JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: id, prompt: "Bonjour, où en est le parc ?", cwd: produitB }) });
+    };
+    const lireP = (U) => JSON.parse(readFileSync(join(U, "progression.json"), "utf8"));
+    const ecrireP = (U, p) => writeFileSync(join(U, "progression.json"), JSON.stringify(p, null, 2) + "\n", "utf8");
+    const servie = (r) => /« Boussole — /.test(r.stdout);
+    check("D-296 (b) rouge — deux sessions neuves de suite sur le même état : la boussole sort à la première, ni elle, ni l'astuce, ni la règle à la seconde", () => {
+      const U = nouveauDossier();
+      const r1 = ouvrirSession(U, "d2960000-0000-4000-8000-000000000001"), vues1 = (lireP(U).astuces_vues || []).length;
+      const r2 = ouvrirSession(U, "d2960000-0000-4000-8000-000000000002"), vues2 = (lireP(U).astuces_vues || []).length;
+      if (r1.status !== 0 || !servie(r1) || !ASTUCE_CITEE.test(r1.stdout)) throw new Error(`première session sans boussole ou sans astuce : ${r1.status} ${r1.stdout}`);
+      if (r2.status !== 0 || /Boussole —|Le saviez-vous|\[BOUSSOLE — hook-lexique\]/.test(r2.stdout)) throw new Error(`seconde session, état inchangé, mais la boussole sort : ${r2.status} ${r2.stdout}`);
+      if (vues2 !== vues1) throw new Error(`l'astuce a été notée vue sans être montrée : ${vues1} puis ${vues2}`);
+      if (marqueurs(U).filter((x) => x.startsWith("d2960000-0000-4000-8000-000000000002")).join() !== "d2960000-0000-4000-8000-000000000002.prise,d2960000-0000-4000-8000-000000000002.servie") throw new Error(`le marqueur de la seconde session n'est pas consommé : ${marqueurs(U).join()}`);
+    });
+    for (const [champ, change] of [["le score", (s) => ({ ...s, note: s.note + 1 })], ["le niveau", (s) => ({ ...s, niveau: s.niveau === 5 ? 4 : s.niveau + 1 })], ["le reste", (s) => ({ ...s, reste: [...s.reste, "J-99"] })]]) {
+      check(`D-296 (b) — ${champ} diffère du dernier servi : la boussole et l'astuce sortent de nouveau`, () => {
+        const U = nouveauDossier(), id = (n) => `d2960000-0000-4000-8000-00000000001${n}`;
+        ouvrirSession(U, id(1));
+        const p = lireP(U);
+        if (!p.boussole_servie) throw new Error("le dernier servi n'est pas écrit à la progression");
+        ecrireP(U, { ...p, boussole_servie: change(p.boussole_servie) });
+        const r = ouvrirSession(U, id(2));
+        if (!servie(r) || !ASTUCE_CITEE.test(r.stdout)) throw new Error(`${champ} a changé mais la boussole ou l'astuce manque : ${r.stdout}`);
+        const apres = lireP(U).boussole_servie;
+        if (JSON.stringify([apres.niveau, apres.note, apres.reste]) !== JSON.stringify([p.boussole_servie.niveau, p.boussole_servie.note, p.boussole_servie.reste])) throw new Error(`le dernier servi n'est pas remis à l'état courant : ${JSON.stringify(apres)}`);
+        const r3 = ouvrirSession(U, id(3));
+        if (servie(r3)) throw new Error(`une fois remis à jour, l'état inchangé ne doit plus sortir : ${r3.stdout}`);
+      });
+    }
+    check("D-296 (b) — une progression écrite avant la règle (sans dernier servi) : la boussole sort une fois, puis plus", () => {
+      const U = nouveauDossier();
+      ecrireP(U, { schema: "progression-utilisateur/1", jalons: [{ id: "J-01", le: "2026-11-01" }], astuces_vues: [] });
+      const r1 = ouvrirSession(U, "d2960000-0000-4000-8000-000000000021"), r2 = ouvrirSession(U, "d2960000-0000-4000-8000-000000000022");
+      if (!servie(r1)) throw new Error(`sans dernier servi, la boussole devait sortir : ${r1.stdout}`);
+      if (servie(r2)) throw new Error(`la seconde session, état inchangé, ne devait rien servir : ${r2.stdout}`);
+    });
+  }
   check("recette 3 — second message, reprise et compactage : ni boussole ni astuce", () => {
     const U = nouveauDossier(), id = "b3000000-0000-4000-8000-000000000001";
     demarrer(U, id, "startup");

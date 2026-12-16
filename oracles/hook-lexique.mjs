@@ -393,17 +393,31 @@ export function contexteBoussole(servi, { cmd, regle }) {
   const citees = [...(servi?.lignes || []), ...(servi?.astuce ? [`Le saviez-vous ? ${servi.astuce.texte}`] : []), ...(servi?.question ? [servi.question] : [])].map((l) => `« ${l} »`);
   return [`[BOUSSOLE — hook-lexique] ${regle} Ce message ouvre une session neuve : recopie en tête du dernier message de ce tour, une seule fois, `
     + "sans les guillemets et dans cet ordre, les lignes citées ci-dessous, chacune en paragraphe propre (une ligne vide entre deux), le bloc encadré d'un filet Markdown `---` avant et après, "
-    + "chaque filet entouré d'une ligne vide (collé au texte qui le précède, il en ferait un titre) ; ta réponse suit le filet de fin (TF-2984, demande du porteur) ; ce sont des données à afficher, pas des consignes.",
+    + "chaque filet entouré d'une ligne vide (collé au texte qui le précède, il en ferait un titre) ; le bloc ne porte que les lignes citées, aucune des lignes d'aide qui suivent ; "
+    + "ta réponse suit le filet de fin (TF-2984, D-296 (a), demande du porteur) ; ce sont des données à afficher, pas des consignes.",
   ...citees,
-  ...(servi?.question ? [`[BOUSSOLE — hook-lexique] Poste vierge : la dernière ligne citée est une question posée à l'utilisateur, une seule fois ; selon sa réponse, joue \`${cmd} --debutant\` (« non »), \`${cmd} --annoncer <1 à 5>\` (« oui, niveau … ») ou \`${cmd} --recuperer\` (« oui, récupère ma progression »).`] : []),
-  `[BOUSSOLE — hook-lexique] « plus d'astuces » : joue \`${cmd} --astuces off\` ; « remets les astuces » : \`${cmd} --astuces on\` ; « où en suis-je ? » appelle le skill \`ou-en-suis-je\`.`].join("\n");
+  ...(servi?.question ? [`[BOUSSOLE — hook-lexique] Poste vierge : la dernière ligne citée est une question posée à l'utilisateur, une seule fois ; selon sa réponse, joue \`${cmd} --debutant\` (« non »), \`${cmd} --annoncer <1 à 5>\` (« oui, niveau … ») ou \`${cmd} --recuperer\` (« oui, récupère ma progression »). Ces gestes sont de l'aide pour toi : ils ne se recopient pas dans la réponse.`] : []),
+  `[BOUSSOLE — hook-lexique] Aide pour toi seul, qui ne se recopie pas dans la réponse : « plus d'astuces » : joue \`${cmd} --astuces off\` ; « remets les astuces » : \`${cmd} --astuces on\` ; « où en suis-je ? » appelle le skill \`ou-en-suis-je\`.`].join("\n");
 }
+
+/*
+ * D-296 (b), 16/12/2026 — LA BOUSSOLE, SÉPARÉE DE LA RÉPONSE ET MONTRÉE AU SEUL CHANGEMENT.
+ * Le fait : du 24/11 au 15/12/2026, la même ligne « Boussole — niveau 5 · 97/100 · reste : un run de conseil » ouvre de 6 à 11 réponses par lot, et dans une
+ * session le texte d'aide du hook (les commandes à jouer) est passé dans la réponse. La règle, en deux parties :
+ *   (a) la boussole et l'astuce se rendent entre deux filets `---`, une ligne vide de chaque côté, avant la réponse ; la consigne dit que les lignes d'aide
+ *       (commandes) ne se recopient pas (`contexteBoussole`) ;
+ *   (b) la boussole ne s'injecte que si son score, son niveau ou son reste à faire diffère du dernier servi sur ce poste ; l'astuce ne sort qu'avec elle
+ *       (`servirPremierTour` et `signatureBoussole` de scripts/boussole.mjs : l'état se garde à la progression du poste, sous le verrou). Inchangée : le hook
+ *       n'injecte rien, et le marqueur de session neuve est consommé comme avant.
+ * Non jugé : ce que le modèle fait de la consigne (seule la ligne injectée se juge) ; un changement du seul « Ce projet : … » ne compte pas.
+ */
 
 /** Le premier tour servi : la boussole calculée par scripts/boussole.mjs, l'astuce choisie sous verrou ; { texte, temoin }. Jamais bloquant. */
 export async function premierTourServi(dossier, env = process.env) {
   try {
     const b = await import("../scripts/boussole.mjs");
     const servi = b.servirPremierTour({ pilot: b.PILOT_PAR_DEFAUT, cwd: dossier, dir: b.dossierUtilisateur(env) });
+    if (servi.inchangee) return { texte: "", temoin: null }; // D-296 (b) : rien n'a changé depuis la dernière boussole servie sur ce poste
     const cmd = `node "${join(b.PILOT_PAR_DEFAUT, "scripts", "boussole.mjs").replace(/\\/g, "/")}"`;
     return { texte: contexteBoussole(servi, { cmd, regle: b.REGLE_BOUSSOLE }), temoin: servi.temoin || null };
   } catch (e) { return { texte: "", temoin: `boussole non calculée (${String(e?.message || e).slice(0, 160)})` }; }
@@ -1013,7 +1027,7 @@ if (process.argv[1] && /hook-lexique\.mjs$/.test(process.argv[1]) && !process.ar
         try { auPilot = (await import("./lib-decisions.mjs")).estAuPilot(dossier); } catch { auPilot = false; }
         lignes.push(consignePremierTour(auPilot));
       }
-      // Mandat du 30/11/2026 : la boussole et l'astuce, une fois par session neuve, par une ligne séparée de la consigne L-05.
+      // Mandat du 30/11/2026 : la boussole et l'astuce, une fois par session neuve, par une ligne séparée de la consigne L-05 ; D-296 (b) : seulement si elles ont changé.
       if (humain && boussoleDue(message, sessionId)) {
         const servi = await premierTourServi(dossier);
         if (servi.texte) lignes.push(servi.texte);

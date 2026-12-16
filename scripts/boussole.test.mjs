@@ -302,13 +302,22 @@ ok(!eH2.ids.has("J-07") && Boolean(eH2.progression.historique_lu_le), "J-07, rou
   // Recettes 6, 9 : servir au premier tour, mémoire des vues, coupure.
   const posteA = join(base, "poste-astuces");
   const servir = (dir, plus = {}) => a("servirPremierTour", { pilot, cwd: neuf, racine, dir, aujourdhui: AUJ, ...plus });
+  // D-296 (b), 16/12/2026 : la boussole ne sort que si son score, son niveau ou son reste a changé depuis la dernière servie sur ce poste, et l'astuce
+  // ne sort qu'avec elle. Les recettes 6, 9 et 10 jouent PLUSIEURS premiers tours de suite sur un même état pour éprouver l'astuce ; chacune de leurs
+  // assertions est gardée telle quelle, et l'état change entre deux appels (le dernier servi est effacé), comme il changerait d'une session à l'autre.
+  const oublierServie = (dir) => {
+    if (!existsSync(join(dir, "progression.json"))) return;
+    const p = lireProgressionFichier(dir); delete p.boussole_servie;
+    writeFileSync(join(dir, "progression.json"), JSON.stringify(p, null, 2) + "\n", "utf8");
+  };
   essai("recette 6 — l'astuce servie est notée vue avant d'être rendue, et n'est pas resservie au premier tour suivant", () => {
-    const s1 = servir(posteA), s2 = servir(posteA);
+    const s1 = servir(posteA); oublierServie(posteA); const s2 = servir(posteA);
     const vues = (lireProgressionFichier(posteA).astuces_vues || []).map((v) => v.id);
     return s1.lignes?.length && s1.astuce?.id && s2.astuce?.id && s1.astuce.id !== s2.astuce.id && vues.includes(s1.astuce.id) && vues.includes(s2.astuce.id);
   });
   essai("recette 6 — rouge : rien d'éligible (toutes vues) : aucune astuce, la boussole sort seule", () => {
-    for (let i = 0; i < 12; i++) servir(posteA);
+    for (let i = 0; i < 12; i++) { oublierServie(posteA); servir(posteA); }
+    oublierServie(posteA);
     const s = servir(posteA);
     return s.astuce === null && s.lignes.length >= 1 && /^Boussole — /.test(s.lignes[0]);
   });
@@ -319,8 +328,64 @@ ok(!eH2.ids.has("J-07") && Boolean(eH2.progression.historique_lu_le), "J-07, rou
     const coupee = servir(posteC);
     const r2 = spawnSync(process.execPath, [join(ICI_TEST, "boussole.mjs"), "--astuces", "on", "--pilot", pilot, "--cwd", neuf, "--racine", racine],
       { encoding: "utf8", env: { ...process.env, FORGE_UTILISATEUR_DIR: posteC } });
+    oublierServie(posteC);
     const rallumee = servir(posteC);
     return r.status === 0 && r2.status === 0 && coupee.astuce === null && lireProgressionFichier(posteC).astuces_etat === "on" && rallumee.astuce?.id;
+  });
+
+  // D-296 (b), 16/12/2026. Le fait : du 24/11 au 15/12/2026, la même ligne « Boussole — niveau 5 · 97/100 · reste : un run de conseil » ouvre de 6 à 11
+  // réponses par lot. La règle : la boussole ne s'injecte que si le score, le niveau ou le reste à faire diffère du dernier servi sur ce poste ; l'astuce
+  // ne sort qu'avec elle (la notée vue sans être montrée serait perdue) ; la question du poste vierge n'est pas touchée ; verrou non obtenu : la boussole
+  // sort, par prudence. Non jugé : un changement du seul « Ce projet : … » (le projet ouvert) ne compte pas, la décision nomme score, niveau et reste.
+  const dossierServi = (nom) => { const d = join(base, `d296-${nom}`); mkdirSync(d, { recursive: true }); return d; };
+  essai("D-296 (b) rouge — le même état servi une seconde fois : ni ligne ni astuce, l'astuce n'est pas consommée, l'état est dit inchangé", () => {
+    const d = dossierServi("inchange");
+    const s1 = servir(d), vues1 = (lireProgressionFichier(d).astuces_vues || []).length;
+    const s2 = servir(d), vues2 = (lireProgressionFichier(d).astuces_vues || []).length;
+    return s1.lignes.length >= 1 && Boolean(s1.astuce?.id) && vues1 === 1 && s2.lignes.length === 0 && s2.astuce === null && s2.inchangee === true && vues2 === vues1;
+  });
+  essai("D-296 (b) — le score change (un jalon de plus) : la boussole et une astuce sortent de nouveau", () => {
+    const d = dossierServi("score");
+    servir(d); noter(d, "J-05", "recette");
+    const s = servir(d);
+    return s.lignes.length >= 1 && Boolean(s.astuce?.id) && s.inchangee !== true;
+  });
+  essai("D-296 (b) — le niveau change, la note non (niveau annoncé) : la boussole sort de nouveau", () => {
+    const d = dossierServi("niveau");
+    const s0 = servir(d); annoncer(d, 5);
+    const s = servir(d);
+    return s0.etat.niveau !== 5 && s.etat.niveau === 5 && s.etat.note === s0.etat.note && s.lignes.length >= 1 && s.inchangee !== true;
+  });
+  essai("D-296 (b) — le reste change à score et niveau égaux : signature différente ; un reste identique : signature identique", () => {
+    const sig = (m) => a("signatureBoussole", { niveau: 5, note: 90, manquants: m.map(J) });
+    return a("memeBoussole", sig(["J-07", "J-23"]), sig(["J-07", "J-23"])) === true && a("memeBoussole", sig(["J-07", "J-23"]), sig(["J-07", "J-26"])) === false
+      && a("memeBoussole", null, sig(["J-07"])) === false && a("memeBoussole", sig(["J-07"]), { ...sig(["J-07"]), note: 87 }) === false;
+  });
+  essai("D-296 (b) — la question du poste vierge n'est pas touchée : due, elle sort avec la boussole même quand le dernier servi est identique", () => {
+    const d = dossierServi("vierge");
+    const e0 = calculer({ pilot, cwd: vide, racine: vide, dir: d, ecrire: false });
+    writeFileSync(join(d, "progression.json"), JSON.stringify({ schema: "progression-utilisateur/1", jalons: [], boussole_servie: { ...a("signatureBoussole", e0), le: "2026-12-16T08:00:00.000Z" } }), "utf8");
+    const s = a("servirPremierTour", { pilot, cwd: vide, racine: vide, dir: d, aujourdhui: AUJ });
+    return e0.vierge === true && s.question === QUESTION_POSTE_VIERGE && s.lignes.length >= 1;
+  });
+  essai("D-296 (b) — verrou non obtenu, dernier servi identique : la boussole sort quand même, avec le témoin « verrou occupé »", () => {
+    const d = dossierServi("verrou");
+    servir(d);
+    writeFileSync(join(d, "progression.json.lock"), JSON.stringify({ pid: process.pid, jeton: "autre", depuis: new Date().toISOString() }), "utf8");
+    const s = servir(d, { attenteMs: 60 });
+    rmSync(join(d, "progression.json.lock"), { force: true });
+    return s.lignes.length >= 1 && s.temoin === "verrou occupé" && s.astuce === null;
+  });
+  essai("D-296 (b) — le dernier servi reste de CE poste : absent du fichier synchronisé, et celui d'un autre poste ne fait pas taire celui-ci", () => {
+    const dr = dossierServi("canal-drive"), d = dossierServi("canal"), d2 = dossierServi("canal-2");
+    declarerCanal(d, dr); declarerCanal(d2, dr);
+    servir(d);
+    calculer({ pilot, cwd: neuf, racine, dir: d });
+    const envoye = JSON.parse(readFileSync(join(dr, FICHIER_CANAL), "utf8"));
+    const e = calculer({ pilot, cwd: neuf, racine, dir: d2, ecrire: false });
+    writeFileSync(join(dr, FICHIER_CANAL), JSON.stringify({ ...envoye, boussole_servie: { ...a("signatureBoussole", e), le: "2026-12-16T08:00:00.000Z" } }), "utf8");
+    const s = servir(d2);
+    return !("boussole_servie" in envoye) && s.lignes.length >= 1 && s.inchangee !== true;
   });
 
   // Recette 10 : la mémoire des vues se lit, se fusionne et se tient sous écritures parallèles.
@@ -341,7 +406,7 @@ ok(!eH2.ids.has("J-07") && Boolean(eH2.progression.historique_lu_le), "J-07, rou
     const depart = Date.now() + 1500;
     const code = `import(${JSON.stringify(pathToFileURL(join(ICI_TEST, "boussole.mjs")).href)}).then((m) => { while (Date.now() < ${depart}); `
       + `const s = m.servirPremierTour({ pilot: ${JSON.stringify(pilot)}, cwd: ${JSON.stringify(neuf)}, racine: ${JSON.stringify(racine)}, dir: ${JSON.stringify(dir)}, aujourdhui: ${JSON.stringify(AUJ)} });`
-      + ` console.log(JSON.stringify({ id: s.astuce ? s.astuce.id : null, temoin: s.temoin || null })); })`;
+      + ` console.log(JSON.stringify({ id: s.astuce ? s.astuce.id : null, temoin: s.temoin || null, lignes: s.lignes.length })); })`;
     const sorties = []; let restants = n;
     for (let i = 0; i < n; i++) {
       const c = spawn(process.execPath, ["-e", code], { env: { ...process.env } });
@@ -356,6 +421,9 @@ ok(!eH2.ids.has("J-07") && Boolean(eH2.progression.historique_lu_le), "J-07, rou
     const servies = sorties.map((s) => s.id).filter(Boolean);
     ok(sorties.length === 2 && servies.length >= 1 && new Set(servies).size === servies.length && servies.every((id) => vues.includes(id)),
       `recette 10 — deux sessions qui servent en parallèle : aucune astuce servie deux fois, les vues gardées (${JSON.stringify(sorties)} ; vues ${JSON.stringify(vues)})`);
+    // D-296 (b), 16/12/2026 : deux premiers tours simultanés sur un même état, la boussole n'est servie qu'une fois (le dernier servi se relit sous le verrou).
+    ok(sorties.length === 2 && sorties.filter((s) => s.lignes > 0).length === 1,
+      `D-296 (b) rouge — deux sessions neuves simultanées sur un même état : la boussole n'est servie qu'une fois (${JSON.stringify(sorties)})`);
   }
 
   // Recette 15 : le verrou exclusif de la progression.
