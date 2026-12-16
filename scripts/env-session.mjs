@@ -14,8 +14,9 @@
  *   node scripts\env-session.mjs --presente NOM   « oui » ou « non », exit 0 ou 1 : la présence d'une variable, jamais sa valeur
  *   node scripts\env-session.mjs --filtre <motif> seules les variables dont le NOM contient le motif (insensible à la casse), valeurs masquées de même
  *
- * Ce qui est masqué : une variable dont le NOM évoque un secret (TOKEN, SECRET, PASSWORD, KEY, CREDENTIAL, AUTH, COOKIE, BEARER, SESSION_ACCESS…), ou dont la
- * VALEUR a la forme d'un jeton (préfixes `ghp_`, `github_pat_`, `sk-`, `xox…-`, `AKIA…`, `eyJ…`, ou 32 caractères et plus sans espace ni séparateur de chemin).
+ * Ce qui est masqué : une variable dont le NOM évoque un secret (TOKEN, SECRET, PASSWORD, KEY, CREDENTIAL, AUTH, COOKIE, BEARER, SESSION_ACCESS, DATABASE_URL, CONNECTION_STRING, DSN, SAS, `_PWD`…), ou dont la
+ * VALEUR a la forme d'un jeton (préfixes `ghp_`, `github_pat_`, `sk-`, `xox…-`, `AKIA…`, `eyJ…`, ou 32 caractères et plus sans espace ni séparateur de chemin), ou porte un
+ * secret (`://utilisateur:mdp@`, `AccountKey=`, `sig=`, `password=`, `pwd=`, C-04 du 16/12/2026).
  * Le masquage se trompe du côté sûr : une valeur longue d'apparence anodine peut être masquée à tort, jamais l'inverse. Jamais une valeur masquée sur la
  * sortie standard ni sur la sortie d'erreur. NON JUGÉ : une valeur secrète courte portée par une variable au nom banal (`X=abc123`).
  *   node scripts\env-session.mjs --executer NOM[,NOM…] [--depuis <fichier>] [--coque] -- <commande> [arguments…]
@@ -36,7 +37,9 @@ import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 
 export const MASQUE = "********";
-const NOM_SECRET = /TOKEN|SECRET|PASSW(?:OR)?D|PASSWD|API[_-]?KEY|ACCESS[_-]?KEY|PRIVATE[_-]?KEY|CREDENTIAL|AUTH(?!OR)|COOKIE|BEARER|SIGNATURE|SESSION_ACCESS|(?:^|_)PAT$|(?:^|_)KEY$|CERT_?KEY/i;
+const NOM_SECRET = /TOKEN|SECRET|PASSW(?:OR)?D|PASSWD|API[_-]?KEY|ACCESS[_-]?KEY|PRIVATE[_-]?KEY|CREDENTIAL|AUTH(?!OR)|COOKIE|BEARER|SIGNATURE|SESSION_ACCESS|(?:^|_)PAT$|(?:^|_)KEY$|CERT_?KEY|CONNECTION_?STRING|DATABASE_URL|(?:^|_)DSN(?:_|$)|(?:^|_)SAS(?:_|$)|_PWD(?:_|$)/i;
+// C-04 (œil critique du 16/12/2026) : une valeur qui PORTE un secret sous un nom banal — `://utilisateur:mdp@hôte`, `AccountKey=`, `sig=` (URL à signature d'accès), `password=`, `pwd=`.
+const VALEUR_SECRETE = /:\/\/[^\s\/:@]+:[^\s\/@]+@|AccountKey=|(?:^|[?&;\s])(?:sig|password|pwd)=/i;
 const VALEUR_JETON = /^(?:gh[pousr]_|github_pat_|sk-|sk_|xox[abprs]-|AKIA[0-9A-Z]{8}|eyJ[\w-]{8,}\.)/;
 const VALEUR_LONGUE_OPAQUE = /^[A-Za-z0-9+=_\-.~]{32,}$/;
 
@@ -45,7 +48,7 @@ export const nomSecret = (nom) => NOM_SECRET.test(String(nom));
 /** La VALEUR a-t-elle la forme d'un jeton ? (une valeur qui contient un séparateur de chemin n'en est pas une) */
 export const valeurJeton = (valeur) => { const v = String(valeur ?? ""); return VALEUR_JETON.test(v) || (VALEUR_LONGUE_OPAQUE.test(v) && !/[\\/:]/.test(v)); };
 /** Faut-il masquer la valeur de cette variable ? */
-export const aMasquer = (nom, valeur) => nomSecret(nom) || valeurJeton(valeur);
+export const aMasquer = (nom, valeur) => nomSecret(nom) || valeurJeton(valeur) || VALEUR_SECRETE.test(String(valeur ?? ""));
 /** La valeur à afficher : masquée ou telle quelle. Une valeur vide reste vide (savoir qu'une variable est vide n'est pas un secret). */
 export const valeurAffichable = (nom, valeur) => (valeur === "" || valeur === undefined ? "" : aMasquer(nom, valeur) ? MASQUE : valeur);
 

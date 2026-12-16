@@ -64,6 +64,22 @@ check("le jugement : nom évocateur, forme de jeton (préfixes, valeur opaque de
   const r = releve({ B: "2", A: "1", T_TOKEN: "x" }, { filtre: "t" });
   att(r.lignes.join("|") === `T_TOKEN=${MASQUE}` && r.total === 1, `filtre : ${r.lignes}`);
 });
+// C-04 (œil critique du 16/12/2026) : une chaîne de connexion, une URL de base ou une URL à signature d'accès s'affichaient en clair (nom ou valeur non reconnus).
+check("rouge C-04 — DATABASE_URL, *_CONNECTION_STRING, *_SAS_URL, DB_PWD, *_DSN sont des noms de secret ; une valeur `://utilisateur:mdp@`, `AccountKey=`, `sig=`, `password=` est masquée sous un nom banal", () => {
+  for (const n of ["DATABASE_URL", "AZURE_STORAGE_CONNECTION_STRING", "BLOB_SAS_URL", "DB_PWD", "SENTRY_DSN", "SAS_URL", "ConnectionStrings__Default_CONNECTION_STRING"]) att(nomSecret(n), `${n} n'est pas jugé secret`);
+  for (const [nom, valeur] of [["MA_BASE", "postgres://app:mdp-fictif-0005@db.exemple.invalide:5432/base"], ["STOCKAGE", "DefaultEndpointsProtocol=https;AccountName=fictif;AccountKey=cle-fictive-0006;EndpointSuffix=core.invalide"],
+    ["LIEN_BLOB", "https://fictif.invalide/c/f.csv?sv=2024&sig=signature-fictive-0007"], ["CHAINE", "Server=db.invalide;User=app;Password=mdp-fictif-0008;"], ["CHAINE_MIN", "server=db.invalide;password=mdp-fictif-0009"]]) {
+    att(aMasquer(nom, valeur) && valeurAffichable(nom, valeur) === MASQUE, `${nom} : « ${valeur.slice(0, 30)}… » n'est pas masquée`);
+  }
+  const rel = releve({ DATABASE_URL: "postgres://x", MA_BASE: "postgres://app:mdp-fictif-0005@db.exemple.invalide/base", LIEN_BLOB: "https://f.invalide/a?sig=zz" }).lignes.join("\n");
+  att(!/mdp-fictif|postgres:\/\/x|sig=zz/.test(rel), `une valeur est sortie : ${rel}`);
+});
+check("vert C-04 — PWD et OLDPWD (dossier courant), une URL sans identifiants, un chemin, SASS_LOADER, un nom en DSNS ne sont pas des secrets", () => {
+  for (const n of ["PWD", "OLDPWD", "SASS_PATH", "TRANSAS", "KEYBOARD_LAYOUT"]) att(!nomSecret(n), `${n} est jugé secret`);
+  for (const [nom, valeur] of [["API_URL", "https://exemple.invalide/api"], ["DEPOT", "https://github.com/iguane39/digit-ai-factory.git"], ["PWD", "C:\\dev\\digit-ai-factory"], ["MA_BASE_SANS_MDP", "postgres://db.exemple.invalide:5432/base"], ["COURRIEL", "nom@exemple.invalide"]]) {
+    att(!aMasquer(nom, valeur) && valeurAffichable(nom, valeur) === valeur, `${nom} est masquée à tort`);
+  }
+});
 check("rouge — usage faux : option inconnue, valeur manquante (exit 2), et `principal` n'écrit rien sur la sortie d'erreur en usage normal", () => {
   att(lancer(["--tout"]).code === 2 && lancer(["--var"]).code === 2 && lancer(["--presente"]).code === 2, "un usage faux est accepté");
   const sorties = []; principal(["--noms"], { A: "1" }, (t) => sorties.push(t), () => { throw new Error("écrit sur la sortie d'erreur"); });
