@@ -1355,7 +1355,36 @@ export function controlerLotDansLeTour({ racine = "", depuis = null, retourComma
 // `session` (TF-2045, 02/11/2026) : la session qui restitue, passée à S85 et S86 pour qu'elles jugent sa dernière ligne de
 // `forge/mobilisation.jsonl`, pas celle de l'autre session du produit ; absente, l'oracle lit CLAUDE_CODE_SESSION_ID.
 // `ecritures` (TF-2869, 25/11/2026) : les écritures du tour (`ecrituresDuTour`), passées à S36 pour qu'une page citée sans être écrite ne soit pas « livrée ».
-export function juger(texte, racine = process.cwd(), releves = null, nombres = null, session = null, ecritures = null) {
+// TF-3249 (16/12/2026) — UN JUGE MORT N'EST PAS UN VERDICT VIDE. Le 15/12 à 10:29, oracle-synthese a planté dans le banc du lanceur ;
+// le `catch` vide lisait sa sortie illisible comme un rapport sans constat, et le hook disait « avertissement non bloquant :
+// (structure conforme…) » sans liste : cinq refus sont restés masqués jusqu'au soir. Un juge qui sort autrement qu'en 0 ou 1, ou
+// sans rapport JSON portant `findings`, rend l'avertissement JUGE, qui nomme le code de sortie et la première erreur lue. Jamais
+// un refus : un juge en panne qui bloquerait chaque tour ferait contourner le hook. NON JUGÉ : la cause du plantage.
+export function lireRapportJuge(r) {
+  let rapport = null;
+  try { rapport = JSON.parse(r.stdout); } catch { /* illisible : jugé ci-dessous */ }
+  const lisible = rapport && typeof rapport === "object" && Array.isArray(rapport.findings);
+  const findings = lisible ? rapport.findings : [];
+  const fails = findings.filter((x) => x.statut === "FAIL");
+  const averts = findings.filter((x) => x.statut === "AVERT");
+  if (lisible && (r.status === 0 || r.status === 1)) return { code: r.status, fails, averts, indisponible: null };
+  const sortie = r.status === null || r.status === undefined ? `tué${r.signal ? ` par ${r.signal}` : ""}` : `exit ${r.status}`;
+  const lignes = String(r.stderr || (r.error && r.error.message) || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const erreur = lignes.find((l) => /\b\w*Error\b|ERR_/.test(l)) || lignes[0] || (lisible ? "rapport lisible mais code de sortie inattendu" : "aucune sortie d'erreur, rapport JSON absent");
+  const indisponible = { sortie, erreur: erreur.slice(0, 240) };
+  averts.push({ regle: "JUGE", statut: "AVERT",
+    message: `juge de restitution indisponible (oracle-synthese ${sortie}) : ${indisponible.erreur} — la forme de ce message n'a pas été jugée ; répare l'oracle (node oracles/oracle-synthese.mjs <fichier> le rejoue) avant de te fier à un verdict` });
+  return { code: r.status, fails, averts, indisponible };
+}
+
+// La fin du message d'avertissement : « structure conforme » est faux quand le juge n'a pas tourné (TF-3249).
+export function suffixeAvertissements(averts = []) {
+  return averts.some((x) => x.regle === "JUGE")
+    ? " (forme NON jugée : le juge de restitution n'a pas rendu de rapport ; rien n'est réécrit, l'incident est journalisé)"
+    : " (structure conforme : rien n'est réécrit, le verdict est journalisé)";
+}
+
+export function juger(texte, racine = process.cwd(), releves = null, nombres = null, session = null, ecritures = null, oracle = ORACLE) {
   const dir = mkdtempSync(join(tmpdir(), "restitution-"));
   const f = join(dir, "message.md");
   writeFileSync(f, texte, "utf8");
@@ -1363,11 +1392,8 @@ export function juger(texte, racine = process.cwd(), releves = null, nombres = n
   if (nombres) writeFileSync(fn, JSON.stringify(nombres), "utf8");
   const fe = join(dir, "ecritures.json");
   if (Array.isArray(ecritures)) writeFileSync(fe, JSON.stringify(ecritures), "utf8");
-  const r = spawnSync(process.execPath, [ORACLE, f, ...(racine ? ["--racine", racine] : []), ...(session ? ["--session", String(session)] : []), ...argsReleves(releves), ...(nombres ? ["--nombres-tour", fn] : []), ...(Array.isArray(ecritures) ? ["--ecritures-tour", fe] : [])], { encoding: "utf8" });
-  let rapport = {};
-  try { rapport = JSON.parse(r.stdout); } catch { /* jugé par le code */ }
-  return { code: r.status, fails: (rapport.findings || []).filter((x) => x.statut === "FAIL"),
-    averts: (rapport.findings || []).filter((x) => x.statut === "AVERT") };
+  const r = spawnSync(process.execPath, [oracle, f, ...(racine ? ["--racine", racine] : []), ...(session ? ["--session", String(session)] : []), ...argsReleves(releves), ...(nombres ? ["--nombres-tour", fn] : []), ...(Array.isArray(ecritures) ? ["--ecritures-tour", fe] : [])], { encoding: "utf8" });
+  return lireRapportJuge(r);
 }
 
 // ---- L'AFFICHÉ DIT CE QUE LE JUGÉ DISAIT (30/08/2026) ---------------------------------------
@@ -3040,7 +3066,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (passe) {
     // T4 (TF-1949) : un constat AVERT de l'oracle (S72 sous le verrou « livré ») se dit sous une réponse conforme, sans refus.
     if (avertsOracle.length) console.log(JSON.stringify({ systemMessage: `[restitution — R-44] avertissement${avertsOracle.length > 1 ? "s" : ""} non bloquant${avertsOracle.length > 1 ? "s" : ""} : `
-      + avertsOracle.map((f) => `${f.regle} — ${f.message}`).join(" · ") + " (structure conforme : rien n'est réécrit, le verdict est journalisé)" }));
+      + avertsOracle.map((f) => `${f.regle} — ${f.message}`).join(" · ") + suffixeAvertissements(avertsOracle) }));
     process.exit(0);
   }
   // Avertissements seuls : dits sous la réponse, jamais réécrits — pas de doublon à l'écran.
@@ -3048,7 +3074,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(JSON.stringify({
       systemMessage: `[restitution — R-44] avertissement${avertissements.length > 1 ? "s" : ""} non bloquant${avertissements.length > 1 ? "s" : ""} : ` +
         avertissements.map((f) => `${avecEcheance(f)} — ${f.message}`).join(" · ") +
-        " (structure conforme : rien n'est réécrit, le verdict est journalisé)",
+        suffixeAvertissements(avertissements),
     }));
     process.exit(0);
   }

@@ -46,6 +46,35 @@ let pass = 0;
 const echecs = [];
 const check = (nom, ok, detail = "") => { if (ok) pass++; else echecs.push(`${nom}${detail ? ` — ${detail}` : ""}`); };
 
+// TF-3250 (16/12/2026) — LE JUGE DE LA COPIE, joué en tête de chaque copie partielle du pilot. La liste des fichiers copiés est
+// tenue à la main : le 15/12, TF-3222 a ajouté à lib-mobilisation un import de scripts/lib-canal-stable.mjs, la copie s'est rompue
+// sans le dire, et 5 cas rouges ont été attribués pendant 9 heures à un défaut ancien. Ici, chaque import relatif STATIQUE de chaque
+// `oracles/hook-*.mjs` présent dans la copie, suivi de proche en proche, doit y exister ; sinon la recette s'arrête sur un message
+// qui nomme le module et son importeur. NON JUGÉ : les imports dynamiques (souvent gardés par un try) et les scripts lancés par spawn.
+const IMPORT_STATIQUE = /(?:\bfrom\s*|^\s*import\s+)["'](\.{1,2}\/[^"']+)["']/gm;
+function importsManquants(copie) {
+  const pile = readdirSync(join(copie, "oracles")).filter((f) => /^hook-.*\.mjs$/.test(f) && !/\.test\.mjs$/.test(f)).map((f) => join(copie, "oracles", f));
+  const vus = new Set(), manquants = [];
+  while (pile.length) {
+    const f = pile.pop();
+    if (vus.has(f)) continue;
+    vus.add(f);
+    for (const m of readFileSync(f, "utf8").matchAll(IMPORT_STATIQUE)) {
+      const cible = resolve(dirname(f), m[1]);
+      if (existsSync(cible)) pile.push(cible);
+      else if (!manquants.some((x) => x.cible === cible)) manquants.push({ cible, par: f });
+    }
+  }
+  const rel = (x) => x.slice(copie.length + 1).replace(/\\/g, "/");
+  return manquants.map((x) => ({ module: rel(x.cible), importe_par: rel(x.par) }));
+}
+function exigerCopieComplete(copie, nom) {
+  const manquants = importsManquants(copie);
+  check(`copie ${nom} : la copie partielle du pilot porte toute la fermeture statique de ses hooks (TF-3250)`, !manquants.length,
+    manquants.map((x) => `${x.module}, importé par ${x.importe_par}, manque : ajoute-le à la liste des fichiers copiés`).join(" ; "));
+  if (manquants.length) throw new Error(`copie ${nom} incomplète, recette arrêtée avant des cas rouges trompeurs : ${manquants.map((x) => x.module).join(", ")}`);
+}
+
 // Un produit jetable : lanceur copié tel que l'héritage le pose, texte des niveaux s'il le faut.
 function produit(nom, avecNiveaux) {
   const p = join(base, nom);
@@ -82,6 +111,16 @@ const resultat = { type: "user", message: { role: "user", content: [{ type: "too
 const texte = (t) => ({ type: "assistant", message: { role: "assistant", content: [{ type: "text", text: t }] } });
 
 try {
+  // 0 — le juge de la copie voit ce qui manque (TF-3250) : une copie dont le hook importe une bibliothèque qui importe un script absent.
+  {
+    const c0 = join(base, "copie-0");
+    mkdirSync(join(c0, "oracles"), { recursive: true });
+    writeFileSync(join(c0, "oracles", "hook-x.mjs"), "import { a } from \"./lib-x.mjs\";\nexport const b = a;\n", "utf8");
+    writeFileSync(join(c0, "oracles", "lib-x.mjs"), "import { c } from \"../scripts/lib-canal-stable.mjs\";\nexport const a = c;\n", "utf8");
+    const m0 = importsManquants(c0);
+    check("0 juge de la copie : un module absent est nommé avec son importeur",
+      m0.length === 1 && m0[0].module === "scripts/lib-canal-stable.mjs" && m0[0].importe_par === "oracles/lib-x.mjs", JSON.stringify(m0));
+  }
   // Le pilot résolu par le lanceur : FORGE_ROOT/digit-ai-factory, une copie des hooks et des juges
   // de CE dépôt. Pas de jonction : le hook ne joue son point d'entrée que si son chemin d'appel est
   // son chemin réel, et une jonction le rendrait muet (mesuré le 13/10, sortie vide, exit 0).
@@ -105,10 +144,13 @@ try {
     // TF-2737 : le hook du renommage d'un livrable lit la découpe de `hook-gardes-commande.mjs`, qui importe `scripts/env-session.mjs`, et nomme `scripts/renommer-livrable.mjs`.
     "scripts/env-session.mjs", "scripts/renommer-livrable.mjs",
     // TF-3222 : `oracles/lib-mobilisation.mjs` (importé par `oracle-synthese.mjs`, donc par le juge de restitution) résout la racine du poste par `scripts/lib-canal-stable.mjs`.
-    "scripts/lib-canal-stable.mjs"]) {
+    "scripts/lib-canal-stable.mjs",
+    // TF-3250 : le hook des coûts, copié avec oracles/, importe `scripts/relever-couts.mjs` ; le juge de la copie l'a nommé.
+    "scripts/relever-couts.mjs"]) {
     mkdirSync(join(copie, dirname(f)), { recursive: true });
     copyFileSync(join(PILOT, f), join(copie, f));
   }
+  exigerCopieComplete(copie, "du lanceur");
   // Mandat du 30/11/2026 (boussole au premier tour) : le hook `sessions` pose un marqueur sous le dossier de l'utilisateur à chaque SessionStart,
   // et la boussole y écrit la progression ; sous recette, jamais le vrai `~/.digit-ai`.
   const env = { ...process.env, FORGE_ROOT: racine, FORGE_UTILISATEUR_DIR: join(base, "utilisateur") };
@@ -437,6 +479,7 @@ try {
   for (const d of ["oracles", "references", "todo"]) mkdirSync(join(copie19, d), { recursive: true });
   copyFileSync(join(PILOT, "bootstrap.mjs"), join(copie19, "bootstrap.mjs"));
   for (const f of ["oracles/hook-lecons.mjs", "oracles/lib-racine-projet.mjs", "references/LECONS.json"]) copyFileSync(join(PILOT, f), join(copie19, f));
+  exigerCopieComplete(copie19, "19 (leçons)");
   const table19 = JSON.parse(readFileSync(join(PILOT, "references", "LECONS.json"), "utf8"));
   writeFileSync(join(copie19, "todo", "TODO.jsonl"), table19.lecons.map((l) => JSON.stringify({ ev: "creation", id: l.preuve.id })).join("\n") + "\n", "utf8");
   const P19 = produit("produit-lecons", false);
@@ -463,6 +506,7 @@ try {
   copyFileSync(join(PILOT, "bootstrap.mjs"), join(copie20, "bootstrap.mjs"));
   // TF-3128 : relever-couts et relever-contexte-sessions dédoublonnent l'usage par `oracles/lib-usage-transcription.mjs`.
   for (const f of ["oracles/hook-couts.mjs", "oracles/lib-racine-projet.mjs", "oracles/lib-usage-transcription.mjs", "scripts/relever-couts.mjs", "scripts/relever-contexte-sessions.mjs", "references/SUIVI-COUTS.json"]) copyFileSync(join(PILOT, f), join(copie20, f));
+  exigerCopieComplete(copie20, "20 (coûts)");
   const P20 = produit("produit-couts", false);
   const transcription20 = join(base, "transcriptions20", "S20.jsonl");
   mkdirSync(dirname(transcription20), { recursive: true });
@@ -490,6 +534,7 @@ try {
   for (const d of ["oracles"]) mkdirSync(join(copie21, d), { recursive: true });
   copyFileSync(join(PILOT, "bootstrap.mjs"), join(copie21, "bootstrap.mjs"));
   for (const f of ["oracles/hook-controles-produit.mjs", "oracles/lib-racine-projet.mjs"]) copyFileSync(join(PILOT, f), join(copie21, f));
+  exigerCopieComplete(copie21, "21 (contrôles produit)");
   const P21 = produit("produit-controles", false);
   writeFileSync(join(P21, "forge", "PROFIL.json"), JSON.stringify({ schema: "forge/profil@1", signaux: {}, controles_produit: [
     { nom: "hygiene-ouverture", commande: [process.execPath, "-e", "process.exit(0)"], quand: ["run_open", "run_close"] },

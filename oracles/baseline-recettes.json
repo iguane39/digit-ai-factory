@@ -47,8 +47,8 @@
   "vu_le": "2026-10-13"
  },
  "gabarits/hooks-factory.test.mjs": {
-  "cas": 69,
-  "vu_le": "2026-12-15"
+  "cas": 74,
+  "vu_le": "2026-12-16"
  },
  "gabarits/ledger.test.mjs": {
   "cas": 110,
@@ -536,8 +536,8 @@
   "vu_le": "2026-10-15"
  },
  "oracles/hook-restitution.test.mjs": {
-  "cas": 86,
-  "vu_le": "2026-11-30"
+  "cas": 87,
+  "vu_le": "2026-12-16"
  },
  "oracles/hook-sessions.test.mjs": {
   "cas": 32,
