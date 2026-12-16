@@ -1179,6 +1179,8 @@ export function analyserTranscript(texte) {
   const tourF = tourDesFrictions(entrees);
   return { travail: ecrit.length > 0, ecrituresDuTour: ecrit, ...m, dernierHumain, textePrecedent, depuis, textesHumains,
     frictions: releveFrictions(tourF.segment), depuisFrictions: tourF.depuis, retourFrictions: releveRemontee(tourF.segment).retourCommande,
+    // D-299 (b) — les messages du tour RÉEL, étapes comprises : le texte de chaque entrée de l'assistant depuis le dernier message humain réel (les sous-agents en sont absents).
+    messagesTour: messagesDeLAssistant(tourF.segment),
     // TF-2887 — le tour RÉEL, depuis le dernier message humain réel (une notification de tâche, qui ouvre ici un segment, ne le coupe pas) : ses tâches d'arrière-plan
     // non revenues, et ses écritures hors lancement d'agent, pour le relais d'un agent qui tourne encore (`jugeable`).
     enAttenteTour: tachesEnAttente(entrees.slice(tourF.debut + 1)),
@@ -1428,6 +1430,105 @@ export function juger(texte, racine = process.cwd(), releves = null, nombres = n
   if (Array.isArray(ecritures)) writeFileSync(fe, JSON.stringify(ecritures), "utf8");
   const r = spawnSync(process.execPath, [oracle, f, ...(racine ? ["--racine", racine] : []), ...(session ? ["--session", String(session)] : []), ...argsReleves(releves), ...(nombres ? ["--nombres-tour", fn] : []), ...(Array.isArray(ecritures) ? ["--ecritures-tour", fe] : [])], { encoding: "utf8" });
   return lireRapportJuge(r);
+}
+
+// ---- D-299 (b), 16/12/2026 — LES MESSAGES ANGLAIS DU TOUR SE COMPTENT, ÉTAPES COMPRISES, ET LE HOOK AVERTIT AVEC CE COMPTE -----------------------------
+//
+// LE FAIT (mesuré du 01 au 15/12/2026) : environ 500 messages en anglais, surtout des messages d'étape (« Let me… », « Now I'll… ») et plusieurs réponses finales, alors que le français est la
+// langue par défaut (règle 12 des consignes globales du porteur). Décision du porteur, mot pour mot : « (b) Le hook compte les messages anglais du tour, étapes comprises, et avertit avec ce compte. »
+//
+// LA RÈGLE, AVERTISSANTE (jamais un refus : un message déjà affiché ne se réécrit pas). Le tour est celui du dernier message humain réel ; un message est le texte d'une entrée de l'assistant.
+// Le code (blocs et fragments), les adresses, les chemins (tout mot qui porte une barre) et les citations (« … », “ … ”, « " … " ») sont retirés avant de juger. Une PHRASE d'au moins 6 mots est anglaise
+// quand ses mots outils anglais sont majoritaires sur les mots outils français et qu'elle en porte 2 au moins ; un message est anglais quand ses phrases anglaises (d'au moins 6 mots) couvrent plus de la
+// moitié des mots des phrases jugées. Un message fait de phrases courtes (« Let me look. Now I'll check. ») est jugé d'un bloc s'il compte 6 mots au moins. Le message dit « N messages du tour sur M »
+// et la règle ; il dit si la réponse finale en fait partie.
+//
+// NON JUGÉ (dit) : un message de moins de 6 mots ; une langue autre que l'anglais ; un mélange où le français et l'anglais se partagent à parts égales ; l'anglais d'un message cité sans guillemets ;
+// les sous-agents (absents de la transcription principale) ; `--prejuger` et `--pre-vol`, qui ne jugent pas les messages d'un tour mais le brouillon d'une réponse ; la qualité du français.
+const MOTS_ANGLAIS = new Set(("the is are was were be been to of and in for with that this these those it its i my we our you your from but not will would can could should have has had does did if then "
+  + "there here what which when where how also just into about than they their let now by at all any some more only out up them").split(" "));
+const CONTRACTIONS_ANGLAISES = /^(?:i'(?:ll|m|ve|d)|it's|that's|there's|here's|let's|don't|doesn't|didn't|can't|won't|isn't|aren't|wasn't|weren't|haven't|hasn't|couldn't|shouldn't|wouldn't|we'll|we're|we've|you'll|you're|you've|they're|they'll)$/;
+const MOTS_FRANCAIS = new Set(("le la les un une des de du et est sont que qui pour dans sur avec ce cette ces ne pas je il elle nous vous ils elles tu au aux se sa ses mais où ou par comme sans être avoir fait "
+  + "tout tous cela ça mon ma mes ton ta tes notre votre vos leur leurs lors si donc car aussi très déjà puis après avant entre chez vers sous en y son").split(" "));
+const ELISIONS_FRANCAISES = new Set(["l", "d", "j", "n", "qu", "c", "m", "t", "jusqu", "lorsqu", "puisqu"]);
+
+/** Le texte de chaque entrée de l'assistant d'un segment (les blocs `text` d'une entrée, joints), les entrées sans texte écartées. Pur. */
+export function messagesDeLAssistant(segment) {
+  const messages = [];
+  for (const e of segment || []) {
+    if (e.type !== "assistant") continue;
+    const t = contenuDe(e).filter((b) => b.type === "text" && typeof b.text === "string").map((b) => b.text).join("\n").trim();
+    if (t) messages.push(t);
+  }
+  return messages;
+}
+
+/** La prose d'un message : ni code, ni adresse ou chemin, ni citation. */
+function proseDe(texte) {
+  return String(texte ?? "")
+    .replace(/```[\s\S]*?(?:```|$)/g, " ").replace(/`[^`\n]*`/g, " ")
+    .replace(/\S*[\\/]\S*/g, " ")
+    .replace(/«[^»]*»/g, " ").replace(/“[^”]*”/g, " ").replace(/"[^"\n]*"/g, " ");
+}
+
+/** Les mots d'une phrase, les élisions françaises (« l'oracle ») comptées comme leurs deux parts, les contractions anglaises (« I'll ») gardées entières. */
+function motsDe(phrase) {
+  const sortie = [];
+  for (const brut of String(phrase).match(/[\p{L}]+(?:['’][\p{L}]+)?/gu) || []) {
+    const m = brut.toLowerCase().replace(/’/g, "'");
+    if (CONTRACTIONS_ANGLAISES.test(m)) { sortie.push({ m, entier: true }); continue; }
+    const [a, b] = m.split("'");
+    if (b === undefined) sortie.push({ m });
+    else { sortie.push({ m: a, elision: true }); sortie.push({ m: b }); }
+  }
+  return sortie;
+}
+
+function jugerPhrase(phrase) {
+  const mots = motsDe(phrase);
+  let en = 0, fr = 0;
+  for (const w of mots) {
+    if (w.entier || MOTS_ANGLAIS.has(w.m)) en++;
+    else if (MOTS_FRANCAIS.has(w.m) || (w.elision && ELISIONS_FRANCAISES.has(w.m))) fr++;
+  }
+  return { mots: mots.filter((w) => !w.elision).length, en, fr, anglaise: en >= 2 && en > fr };
+}
+
+/** Vrai quand le message est rédigé en anglais (règle de D-299 (b) ci-dessus). */
+export function estMessageAnglais(texte) {
+  const prose = proseDe(texte);
+  let unites = prose.split(/(?<=[.!?…])\s+|\n+/).map(jugerPhrase).filter((p) => p.mots >= 6);
+  if (!unites.length) { const tout = jugerPhrase(prose.replace(/\s+/g, " ")); if (tout.mots >= 6) unites = [tout]; }
+  if (!unites.length) return false;
+  const total = unites.reduce((s, p) => s + p.mots, 0);
+  const anglais = unites.filter((p) => p.anglaise).reduce((s, p) => s + p.mots, 0);
+  return anglais * 2 > total;
+}
+
+/** Le compte : `anglais` messages anglais sur `total` messages non vides. */
+export function compterMessagesAnglais(messages = []) {
+  const textes = (messages || []).filter((m) => typeof m === "string" && m.trim());
+  return { anglais: textes.filter(estMessageAnglais).length, total: textes.length };
+}
+
+export const RAPPEL_LANGUE = "français par défaut (règle 12 des consignes globales du porteur) : messages d'étape et réponse finale s'écrivent en français ; seuls le code, les chemins et les citations gardent leur langue.";
+
+/** L'avertissement LANGUE (D-299 (b)) : vide quand aucun message du tour n'est anglais ; `finale` est la réponse finale, dite si elle en fait partie. */
+export function avertsDeLangue(messages = [], finale = null) {
+  const { anglais, total } = compterMessagesAnglais(messages);
+  if (!anglais) return [];
+  const finaleAnglaise = typeof finale === "string" && finale.trim() ? estMessageAnglais(finale) : false;
+  return [{ regle: "LANGUE", statut: "AVERT",
+    message: `${anglais} message${anglais > 1 ? "s" : ""} du tour sur ${total}, étapes comprises, ${anglais > 1 ? "sont rédigés" : "est rédigé"} en anglais${finaleAnglaise ? ", dont la réponse finale" : ""} (D-299 (b)) ; ${RAPPEL_LANGUE}` }];
+}
+
+/** Les avertissements du tour que le hook dit sous la réponse quelle que soit sa forme (D-299 (b) : la langue des messages). */
+export const avertsDuTourHorsJuge = ({ messages = [], finale = "" } = {}) => [...avertsDeLangue(messages, finale)];
+
+/** Dit ces avertissements sous la réponse (sortie du hook, exit 0 ensuite à la charge de l'appelant) ; rien quand il n'y en a pas. */
+function direAvertsHorsJuge(averts) {
+  if (!averts.length) return;
+  console.log(JSON.stringify({ systemMessage: `[restitution — R-44] avertissement${averts.length > 1 ? "s" : ""} non bloquant${averts.length > 1 ? "s" : ""} : ${averts.map((f) => `${f.regle} — ${f.message}`).join(" · ")}` }));
 }
 
 // ---- L'AFFICHÉ DIT CE QUE LE JUGÉ DISAIT (30/08/2026) ---------------------------------------
@@ -2930,7 +3031,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const RACINE_HOOK = racineDuProjet(entree.cwd);
   const { travail, ecritures, commandes, dernierTexte, textes, fichiersMd, dernierHumain, textePrecedent,
     depuisDernierAffichage, effets, depuis, textesHumains, prejuge, enAttente, nonInteractif, releves, nombresTour, gainsLitteraux, evenementsJournalises, ecrituresDuTour: ecrit, critique: critiqueTour, livrables, remontee: remonteeTour,
-    frictions: frictionsTour, depuisFrictions, retourFrictions, decisionsOuvertes, posesSession, enAttenteTour, ecrituresTourReel, ecrituresTourBrut, actionsAnterieures } = analyserTranscript(readFileSync(chemin, "utf8"));
+    frictions: frictionsTour, depuisFrictions, retourFrictions, decisionsOuvertes, posesSession, enAttenteTour, ecrituresTourReel, ecrituresTourBrut, actionsAnterieures, messagesTour } = analyserTranscript(readFileSync(chemin, "utf8"));
+  // D-299 (b) : la langue des messages du tour, dite sous la réponse dans tous les chemins qui laissent finir le tour.
+  const avertsHorsJuge = avertsDuTourHorsJuge({ messages: messagesTour, finale: dernierTexte });
   // TF-2257 (06/11/2026) : `FORGE_HOOKS_JOURNAL` dérive le journal ailleurs que sous `.claude\` du dépôt — la recette du hook s'en sert pour que ses
   // sessions fictives (« test-66-borne-… ») n'entrent jamais au journal réel. Absente, le chemin est celui d'avant.
   const journal = process.env.FORGE_HOOKS_JOURNAL || join(ICI, "..", ".claude", "hooks-journal.jsonl");
@@ -2960,7 +3063,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       journaliser({ ts: new Date().toISOString(), hook: "restitution", session: entree.session_id, ecritures, commandes,
         portee: `niveau Moyen déclaré, aucun effet (${mots} mots)`, verdict: ecarts.length ? "FAIL" : "PASS", niveau: "Moyen",
         ecarts_moyen: ecarts, deja_refuse: !!entree.stop_hook_active });
-      if (!ecarts.length) process.exit(0);
+      if (!ecarts.length) { direAvertsHorsJuge(avertsHorsJuge); process.exit(0); }
       if (entree.stop_hook_active) { afficherReecritureEnDefaut(ecarts.map((e) => `MOYEN — ${e}`)); process.exit(0); }
       console.log(JSON.stringify({ decision: "block", reason: `[hook restitution — niveau Moyen] forme en défaut :\n`
         + ecarts.map((e) => `MOYEN — ${e}`).join("\n") + `\n\n${RAPPEL_MOYEN}` }));
@@ -2984,7 +3087,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!portee.juge) {
     // TF-1947 — la réponse courte n'est pas jugée sur sa forme ; une exhaustivité qu'elle affirme se mesure (COMPLÉTUDE, S82).
     const court = dernierTexte ? controlerReponseCourte({ dernierHumain, dernierTexte }) : { verdict: "SANS_OBJET", ecarts: [] };
-    if (court.verdict !== "FAIL" && !lotBloque) process.exit(0);
+    if (court.verdict !== "FAIL" && !lotBloque) { direAvertsHorsJuge(avertsHorsJuge); process.exit(0); }
     // TF-2329 — le lot dû d'un retour écrit dans le tour se refuse aussi sur un message non jugé (relais, réponse courte, tour sans texte final).
     journaliser({ ts: new Date().toISOString(), hook: "restitution", session: entree.session_id, ecritures, commandes,
       portee: `${portee.motif}${court.verdict === "FAIL" ? " — exhaustivité affirmée sans mesure" : ""}${lotBloque ? " — retour écrit dans le tour sans lot (TF-2329)" : ""}`, verdict: "FAIL", regles: [], bloquantes: lotBloque ? ["LOT"] : [],
@@ -3045,6 +3148,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // TF-3187 — les passages EC-14 en A_REJOUER d'oracle-ecriture de chaque document lié par la ligne « Livré : » : avertissement (dit sous la réponse, même conforme), jamais un refus.
   const concision = jugerConcisionDesLivrables({ livrables, synthese: fichierSynthese, texte: dernierTexte, racine: RACINE_HOOK });
   avertsOracle.push(...avertsDeConcision(concision));
+  // D-299 (b) : LANGUE (messages anglais du tour) rejoint les avertissements, jamais un refus.
+  avertsOracle.push(...avertsHorsJuge);
   // TF-2078 (RT-33) — la REMONTÉE : un skill de la Factory a servi, un livrable a été écrit à la main, aucun retour n'est consigné au ledger. Avertissante, jamais bloquante.
   const remontee = controlerRemontee({ releve: remonteeTour, racine: RACINE_HOOK, depuis, estFactory: (nom) => nomsSkillsFactory(RACINE_HOOK).has(nom) });
   // TF-2141 (D-172 (b), RT-43) — les FRICTIONS : chez un produit, une correction du porteur ou un refus de hook avant outil dans le tour, « rien à
@@ -3126,6 +3231,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         ...(frictionsC.applicable ? { verdict: frictionsC.verdict, bloquant: frictionsC.bloquant, retenues: frictionsC.retenues.map((x) => x.type), avertissantes: frictionsC.avertissantes.map((x) => x.type) } : {}) } } : {}),
       // D-131 (a), TF-2056 — la mesure de la période d'avertissement des gains : combien de gains écrits dans le tour, quels chiffres sans sortie à l'appui.
       ...(gainsEcrits.length ? { gains: { ecrits: gainsEcrits.length, chiffres_sans_releve: gainsSans.map((x) => x.chiffre) } } : {}),
+      // D-299 (b) — la mesure de la période d'avertissement : combien de messages anglais sur combien de messages du tour.
+      ...(avertsHorsJuge.length ? { langue: compterMessagesAnglais(messagesTour) } : {}),
       prejuge: !!prejuge,
       deja_refuse: !!entree.stop_hook_active,
     }) + "\n");
