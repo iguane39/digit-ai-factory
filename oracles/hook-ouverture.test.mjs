@@ -84,6 +84,13 @@ process.env.FORGE_HERITAGE_RELEVES = HERITAGE_JETABLE;
 // ici, une fois pour tout le fichier, vers un fichier jetable que le banc « D-219 (e) » ci-dessous lit pour prouver qu'elle est réécrite.
 const PAGE_INDICATEURS_JETABLE = join(TABLES, "indicateurs-agents.md");
 process.env.FORGE_PAGE_INDICATEURS_AGENTS = PAGE_INDICATEURS_JETABLE;
+// A-5 (TF-3251), 16/12/2026 — voir aussi le bloc au-dessus de l'appel du balayage de secrets dans `hook-ouverture.mjs`. LE FAIT, mesuré le 16/12/2026 : l'ouverture du pilot
+// jouée par ce banc, sur un parc jetable, durait 99 s, dont 60 s (le délai du hook) passés à tuer `scripts/indicateurs-agents.mjs`, qui relit les transcriptions réelles du poste
+// (plus de 300 s à découvert, 0,3 s sur un profil vide) ; la recette entière du pilot a été coupée à 120 minutes avec ce banc en cours depuis 1 765 s. Seule la section D-219 (e)
+// (« indicateurs des agents ») juge ce relevé, sur un profil synthétique et avec son propre délai (`FORGE_DELAI_INDICATEURS_AGENTS_S` posé appel par appel, qui prime sur cette
+// valeur par défaut) ; les autres sections ne le jugent pas, elles ne paient plus 60 s par ouverture. Un relevé coupé se dit « ILLISIBLE » dans l'ouverture, jamais un blocage.
+// NON JUGÉ : la lenteur de `indicateurs-agents.mjs` lui-même sur les transcriptions réelles (hors de cette recette, signalée au rapport de la campagne).
+if (!process.env.FORGE_DELAI_INDICATEURS_AGENTS_S) process.env.FORGE_DELAI_INDICATEURS_AGENTS_S = "3";
 
 const NL = String.fromCharCode(10);
 const EXEMPLE = [
@@ -173,7 +180,7 @@ writeFileSync(join(produitClos, "forge", "ledger.jsonl"), [
 const lancerOuverturePilot = () => { const f = facteurDeCharge();   // TF-2511 : délais de l'appel et du relevé de la flotte à l'échelle de la charge
   return execFileSync(process.execPath, [hook, "--sans-bootstrap", "--sans-readme"],
     { cwd: PILOT, encoding: "utf8", timeout: Math.round(120000 * f), env: { ...process.env, FORGE_SANS_OBSERVATION: "1", FORGE_ROOT: racineParcTest, FORGE_DELAI_RELEVE_FLOTTE_S: String(Math.round(60 * f)) } }); };
-const sortieOuverturePilot = voudrait(1521, 1214, 1301, 2151, 1635) ? lancerOuverturePilot() : "";   // relevé lu par ces cinq sections
+const sortieOuverturePilot = voudrait(1521, 1214, 1301, 2151, 1635, 3251) ?lancerOuverturePilot() : "";   // relevé lu par ces cinq sections
 
 check("TF-1521 — un déplacement EN ATTENTE est listé à l'ouverture, avec sa date et son motif", () => {
   if (!/Déplacements de version en attente/.test(sortieOuverturePilot))
@@ -194,6 +201,33 @@ check("TF-1214 — la boîte d'entrée dit le POSTE qui juge : un dépôt d'un a
     throw new Error("la section « Boîte d'entrée des retours » ne nomme pas le poste : " + (sortieOuverturePilot.split("Boîte d'entrée des retours")[1] || "(section absente)").slice(0, 300));
   if (!/AUTRE poste n'y est pas visible/.test(sortieOuverturePilot)) throw new Error("la limite (autre poste) n'est pas dite");
 });
+// A-5 (TF-3251), 16/12/2026 — le balayage de secrets de l'ouverture est BORNÉ et DIT ce qu'il n'a pas jugé. Témoin : sur le parc jetable de ce banc (aucun porteur), l'ouverture garde
+// son « aucun porteur » sans réserve. Rouge : un budget épuisé (FORGE_SECRETS_BUDGET_S=0) sur un parc fabriqué (un `.env` non ignoré dans un dépôt, un `.env` hors de tout dépôt)
+// fait dire « balayage BORNÉ », JAMAIS « aucun porteur », et le cas fondateur (hors dépôt) reste signalé. Avant la correction, la ligne « balayage BORNÉ » n'existait pas.
+if (veut(3251)) {
+  check("A-5 témoin — un balayage complet (parc jetable sans porteur) garde « aucun porteur de secret hors périmètre. » sans réserve et ne se dit pas borné", () => {
+    if (!/- aucun porteur de secret hors périmètre\.\r?\n/.test(sortieOuverturePilot)) throw new Error(((sortieOuverturePilot.split("## Secrets hors périmètre")[1] || "(section absente)").slice(0, 300)));
+    if (/balayage BORNÉ/.test(sortieOuverturePilot)) throw new Error("un balayage complet se dit borné");
+  });
+  const parcSecrets = mkdtempSync(join(tmpdir(), "hook-ouverture-secrets-parc-"));
+  const depotSecrets = join(parcSecrets, "produit-secrets");
+  mkdirSync(depotSecrets, { recursive: true });
+  execFileSync("git", ["-C", depotSecrets, "init", "-q"]);
+  writeFileSync(join(depotSecrets, ".env"), "CLE=valeur\n", "utf8");   // dans un dépôt qui ne l'ignore pas : à juger (git), donc non jugé à budget épuisé
+  writeFileSync(join(parcSecrets, ".env"), "CLE=valeur\n", "utf8");    // hors de tout dépôt : le cas fondateur, jugé sans git
+  const fBorne = facteurDeCharge();
+  const sortieBornee = execFileSync(process.execPath, [hook, "--sans-bootstrap", "--sans-readme"],
+    { cwd: PILOT, encoding: "utf8", timeout: Math.round(120000 * fBorne),
+      env: { ...process.env, FORGE_SANS_OBSERVATION: "1", FORGE_ROOT: parcSecrets, FORGE_SECRETS_BUDGET_S: "0", FORGE_DELAI_RELEVE_FLOTTE_S: String(Math.round(60 * fBorne)) } });
+  const sectionBornee = sortieBornee.split("## Secrets hors périmètre")[1] || "";
+  check("A-5 rouge — un balayage au budget épuisé dit « balayage BORNÉ : 1 porteur(s) … NON JUGÉ », jamais « aucun porteur »", () => {
+    if (!/- balayage BORNÉ : 1 porteur\(s\) situé\(s\) dans un dépôt NON JUGÉ\(S\), budget de 0 s épuisé/.test(sectionBornee)) throw new Error(sectionBornee.slice(0, 400) || "section absente");
+    if (/- aucun porteur de secret hors périmètre\.\r?\n/.test(sectionBornee)) throw new Error("« aucun porteur » est dit alors que le balayage est borné");
+  });
+  check("A-5 rouge — le cas fondateur n'est pas affaibli : le `.env` hors de tout dépôt reste signalé quand le budget est épuisé", () => {
+    if (!/- SP1 : 1 porteur\(s\) hors de tout dépôt/.test(sectionBornee)) throw new Error(sectionBornee.slice(0, 400) || "section absente");
+  });
+}
 // D-23 (a) du 18/10/2026 — l'ouverture du pilot affiche, dans « Flotte d'agents », les relectures d'intention de l'essai et dit
 // si le seuil d'arrêt (plus de 6 000 000 de jetons de relecture par jour, D-165 (c) du 04/11/2026 ; 4 000 000 par D-25 du 18/10/2026) est franchi. Transcriptions SYNTHÉTIQUES d'un profil
 // jetable : ni le vrai poste (USERPROFILE/HOME vidés), ni le vrai relevé.

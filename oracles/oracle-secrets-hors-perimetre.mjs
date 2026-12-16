@@ -102,6 +102,7 @@ export const NON_JUGE = [
   "la PUBLICATION est jugée sur les références distantes du DISQUE : aucun `fetch` n'est joué, donc un porteur publié APRÈS le dernier fetch est vu « non publié ». Un contrôle hors ligne ne peut pas tenir une promesse de fraîcheur, et un dépôt sans aucune référence distante rend `publication_non_verifiee` plutôt que « non publié » (N-16)",
   "ce qu'un porteur PUBLIÉ contient réellement : l'état dit que le contenu est déposé, pas qu'il porte un secret valide. Juger cela exigerait de l'ouvrir, ce que ce contrôle ne fait jamais — le contenu est donc dit NON JUGÉ : le vérifier sans l'afficher, puis rotation s'il porte un secret, qualification sinon (TF-1993)",
   "la JUSTESSE d'une qualification : ce contrôle vérifie que le blob publié est celui qui a été qualifié, jamais que le constat consigné est vrai ; une qualification fausse se corrige au canal confidentiel",
+  "les porteurs DANS un dépôt que le budget de durée (30 s, FORGE_SECRETS_BUDGET_S) a laissés à juger : ils sont comptés et nommés au constat SP3 (champ `balayage_incomplet`), ni acceptés ni accusés (A-5, TF-3251) ; le cas fondateur SP1 ne dépend pas de ce budget",
 ];
 
 /** Les qualifications consignées au canal confidentiel (TF-1993) ; absentes ou illisibles : aucune. */
@@ -224,15 +225,35 @@ function etatDansLeDepot(depot, chemin) {
   return { etat: "suivi", commits: commits.length };
 }
 
-export function juger(racineParc, qualifications = lireQualifications(racineParc)) {
+// A-5 (TF-3251), 16/12/2026 — LE BALAYAGE A UN BUDGET DE DURÉE, ET IL DIT CE QU'IL N'A PAS JUGÉ.
+// LE FAIT, mesuré le 16/12/2026 sur C:\dev (97 entrées au premier niveau) : le balayage rend en 9 s environ au repos (médiane de 3 passages : 8,8 s), dont l'essentiel en
+// appels à git (jusqu'à 6 par porteur situé dans un dépôt : check-ignore, ls-files, for-each-ref, log, branch -r, ls-tree). Au hook Stop il a été relevé du 17/11 au 16/12/2026 :
+// 670 exécutions, médiane 9,4 s, maximum 90 s (le délai du hook d'ouverture, qui le tue alors sans rendre de verdict), 162 minutes cumulées. Sous charge, un balayage sans borne
+// se paie donc en fin de tour, ou en « verdict ILLISIBLE » à l'ouverture : un constat que personne ne lit.
+// LA RÈGLE : passé le budget (30 s par défaut, `FORGE_SECRETS_BUDGET_S` en secondes, 0 admis), les porteurs DANS un dépôt qui restent à juger ne sont plus soumis à git : ils
+// se COMPTENT et se NOMMENT dans `nonJuges` (constat SP3 en avertissement à la sortie, champ `balayage_incomplet`), jamais rangés parmi les sains. Le cas FONDATEUR (SP1, un porteur
+// hors de tout dépôt) ne coûte aucun appel à git : il se juge TOUJOURS, budget épuisé ou non. La garde ne s'affaiblit donc pas ; elle dit jusqu'où elle a lu.
+// NON JUGÉ : le parcours des dossiers (lecture des noms, sans git) n'a pas de borne de durée ; un porteur non jugé le reste jusqu'au balayage suivant, aucune mémoire d'un passage à l'autre.
+const BUDGET_DEFAUT_S = 30;
+export function budgetParDefautMs() {
+  const brut = process.env.FORGE_SECRETS_BUDGET_S;
+  const v = brut === undefined || brut === "" ? NaN : Number(brut);
+  return (Number.isFinite(v) && v >= 0 ? v : BUDGET_DEFAUT_S) * 1000;
+}
+
+export function juger(racineParc, qualifications = lireQualifications(racineParc), options = {}) {
+  const budgetMs = options.budgetMs ?? budgetParDefautMs();
+  const debut = Date.now();
   const horsDepot = [];
   const dansDepotNonIgnore = [];
   const qualifies = [];
+  const nonJuges = [];
   let lus = 0;
   for (const p of porteurs(racineParc)) {
     lus += 1;
     const depot = depotDe(p);
     if (!depot) { horsDepot.push(p); continue; }
+    if (Date.now() - debut >= budgetMs) { nonJuges.push(p); continue; }
     if (!ignoreParSonDepot(depot, p)) {
       const x = { p, depot, ...etatDansLeDepot(depot, p) };
       const nom = relative(racineParc, p).replaceAll("\\", "/");
@@ -242,7 +263,7 @@ export function juger(racineParc, qualifications = lireQualifications(racineParc
       dansDepotNonIgnore.push(x);
     }
   }
-  return { lus, horsDepot, dansDepotNonIgnore, qualifies };
+  return { lus, horsDepot, dansDepotNonIgnore, qualifies, nonJuges, budget_ms: budgetMs };
 }
 
 // ---- recette : les DEUX SENS, sur une arborescence fabriquée --------------------------------
@@ -335,6 +356,23 @@ if (args.includes("--self-test")) {
     att("l'échelle est ORDONNÉE : publié est plus grave que suivi, lui-même plus grave que non ignoré",
       GRAVITE("publie") > GRAVITE("suivi") && GRAVITE("suivi") > GRAVITE("non_ignore"));
 
+    // A-5 (TF-3251, 16/12/2026) — LE BALAYAGE EST BORNÉ EN DURÉE ET DIT CE QU'IL N'A PAS JUGÉ. Cas rouge : un budget épuisé laisse les porteurs DANS un dépôt
+    // sans jugement (ils se comptent et se nomment), alors que le cas fondateur (hors de tout dépôt, sans appel à git) reste trouvé. Témoin : le budget par défaut juge tout.
+    const rBorne = juger(base, [], { budgetMs: 0 });
+    att("A-5 rouge — un budget épuisé laisse les 5 porteurs d'un dépôt NON JUGÉS, nommés, et ne les range pas parmi les sains",
+      Array.isArray(rBorne.nonJuges) && rBorne.nonJuges.length === 5 && rBorne.dansDepotNonIgnore.length === 0 && rBorne.qualifies.length === 0);
+    att("A-5 rouge — le budget épuisé n'affaiblit PAS le cas fondateur : le `.env` hors de tout dépôt est encore trouvé",
+      rBorne.horsDepot.length === 1 && basename(rBorne.horsDepot[0]) === ".env");
+    const rTemoin = juger(base);
+    att("A-5 témoin — au budget par défaut, aucun porteur n'est laissé non jugé et le `credentials.json` non ignoré est encore signalé",
+      (rTemoin.nonJuges || []).length === 0 && rTemoin.dansDepotNonIgnore.some((x) => basename(x.p) === "credentials.json"));
+    const cli = JSON.parse(execFileSync(process.execPath, [fileURLToPath(import.meta.url), base, "--json"],
+      { encoding: "utf8", env: { ...process.env, FORGE_SECRETS_BUDGET_S: "0" } }));
+    att("A-5 rouge — la sortie du balayage borné DIT qu'il est incomplet (champ, constat SP3 en avertissement, compte) et garde le FAIL SP1",
+      cli.balayage_incomplet === true && cli.non_balayes === 5
+        && cli.findings.some((f) => f.regle === "SP3" && f.statut === "AVERTISSEMENT" && /5 porteur\(s\)/.test(f.message))
+        && cli.findings.some((f) => f.regle === "SP1" && f.statut === "FAIL"));
+
     // Le second sens de SP1 : plus de porteur hors dépôt une fois le fichier retiré.
     retirer(join(base, ".env")); // TF-2597 : `rmSync` ne retire rien sous un chemin accentué (Node 25.2.1, Windows)
     att("SP1 — le constat DISPARAÎT quand le fichier est retiré (le contrôle n'est pas figé)",
@@ -357,7 +395,7 @@ if (lanceEnDirect) {
       non_juge: NON_JUGE }, null, 1));
     process.exit(2);
   }
-  const { lus, horsDepot, dansDepotNonIgnore, qualifies } = juger(racine);
+  const { lus, horsDepot, dansDepotNonIgnore, qualifies, nonJuges, budget_ms: budgetMs } = juger(racine);
   const rel = (p) => relative(racine, p).replaceAll("\\", "/");
 
   if (horsDepot.length) {
@@ -398,7 +436,15 @@ if (lanceEnDirect) {
       "renvoie, il ne le double pas — deux vérités sur le même objet en valent zéro");
   } else {
     ok("SP2", String(racine), "aucun porteur de secrets non ignoré par son dépôt" +
+      (nonJuges.length ? ` parmi les porteurs JUGÉS (${nonJuges.length} autre(s) restent non jugés, voir SP3)` : "") +
       (qualifies.length ? ` hors des ${qualifies.length} porteur(s) publiés qualifiés` : ""));
+  }
+  // A-5 (TF-3251, 16/12/2026) : ce que le budget a laissé à juger se DIT, avec un compte et des noms ; ce n'est ni un FAIL ni un PASS.
+  if (nonJuges.length) {
+    const nommes = nonJuges.slice(0, 20).map(rel).join(", ");
+    F.push({ regle: "SP3", statut: "AVERTISSEMENT", ou: String(racine),
+      message: `${nonJuges.length} porteur(s) de secrets DANS un dépôt NON JUGÉS : le budget de ${budgetMs / 1000} s du balayage (FORGE_SECRETS_BUDGET_S) est épuisé. ` +
+        `Ils ne sont ni acceptés ni accusés${nonJuges.length > 20 ? ` (20 nommés sur ${nonJuges.length})` : ""} : ${nommes}. Rejouer le contrôle à poste calme, ou avec un budget plus long, pour les juger` });
   }
   if (qualifies.length) {
     ok("SP2", String(racine), `${qualifies.length} porteur(s) publiés QUALIFIÉS sans secret au canal confidentiel, blob inchangé depuis : ` +
@@ -417,9 +463,10 @@ if (lanceEnDirect) {
     AUTONOME.test(relative(racine, chemin).replaceAll("\\", "/").split("/")[0]);
   const bloquants = [...horsDepot, ...dansDepotNonIgnore.map((x) => x.p)].filter(dansNotrePerimetre);
   const verdict = F.some((f) => f.statut === "FAIL") ? "FAIL" : "PASS";
-  console.log(JSON.stringify({ oracle: "oracle-secrets-hors-perimetre", version: "1.1.0",
+  console.log(JSON.stringify({ oracle: "oracle-secrets-hors-perimetre", version: "1.2.0",
     racine: String(racine), verdict,
     bloquant: bloquants.length > 0,
+    balayage_incomplet: nonJuges.length > 0, non_balayes: nonJuges.length, budget_s: budgetMs / 1000,
     portee_du_blocage: "exit 1 SEULEMENT si un constat porte sur le pilot ou une forge — ailleurs le remède appartient au produit ou à l'humain",
     findings: F, non_juge: NON_JUGE }, null, jsonOnly ? 0 : 1));
   process.exit(bloquants.length ? 1 : 0);

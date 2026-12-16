@@ -787,7 +787,7 @@ if (iPilot < 0) {
     let j = null;
     try { j = JSON.parse((r.stdout || "").slice((r.stdout || "").indexOf("{"))); } catch { /* dit ci-dessous */ }
     if (!j) lignes.push(`- verdict ILLISIBLE (exit ${r.status}) — ce n'est pas un constat sur les secrets : ${(r.stderr || "").trim().slice(0, 160)}`);
-    else if (j.verdict === "PASS") lignes.push("- aucun porteur de secret hors périmètre.");
+    else if (j.verdict === "PASS") lignes.push(j.balayage_incomplet ? "- aucun porteur de secret hors périmètre parmi ceux JUGÉS." : "- aucun porteur de secret hors périmètre.");
     else {
       for (const f of (j.findings || []).filter((x) => x.statut === "FAIL")) {
         const n = (String(f.message).match(/^\s*(\d+)/) || [])[1] || "?";
@@ -797,6 +797,11 @@ if (iPilot < 0) {
       // le 27/10, « 4 identifiants à changer » a été relayé à l'humain pour 4 porteurs qui n'en portaient aucun.
       lignes.push("- À TRAITER par la session : vérifier chaque porteur sans afficher de valeur (noms de variables, forme des valeurs) ; secret trouvé : rotation, geste humain dans la console du fournisseur ; aucun secret : qualification au canal confidentiel (qualifications/porteurs-secrets.json). Détail, chemins compris : node oracles/oracle-secrets-hors-perimetre.mjs");
     }
+    // A-5 (TF-3251, 16/12/2026) — LE BALAYAGE BORNÉ SE DIT. Passé son budget de durée (30 s, FORGE_SECRETS_BUDGET_S), l'oracle laisse non jugés les porteurs situés dans un dépôt et
+    // le déclare (`balayage_incomplet`, constat SP3) ; l'ouverture reprend ce compte, jamais un « aucun porteur » qui ne vaudrait que pour la part lue. Le cas fondateur (hors dépôt) est jugé dans tous les cas.
+    // Avant : sans borne, le balayage a été relevé jusqu'à 90 s (délai de cet appel, qui le tue sans verdict : « ILLISIBLE ») et 9,4 s en médiane au hook Stop ; mesure du 16/12/2026 : 8,8 s sur C:\dev.
+    // NON JUGÉ : le contenu des porteurs non jugés, et la raison de la lenteur d'un poste chargé.
+    if (j && j.balayage_incomplet) lignes.push(`- balayage BORNÉ : ${j.non_balayes} porteur(s) situé(s) dans un dépôt NON JUGÉ(S), budget de ${j.budget_s} s épuisé — ce n'est ni un constat sain ni un constat de défaut. Détail, chemins compris : node oracles/oracle-secrets-hors-perimetre.mjs`);
   }
   const rd = join(PILOT, "todo", "registre-dette.json");
   if (existsSync(rd)) {
