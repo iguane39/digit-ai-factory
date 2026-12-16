@@ -188,6 +188,10 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `digit-ai-marketing - RETOURS - 20261215a.tf.jsonl` | fichier | 1,7 Ko | 2 ligne(s) JSONL |
 | `digit-ai-marketing - RETOURS - 20261215b.md` | fichier | 2,6 Ko | Retours forges — digit-ai-marketing — 20261215b |
 | `digit-ai-marketing - RETOURS - 20261215b.tf.jsonl` | fichier | 857 o | 1 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261216a.md` | fichier | 3,8 Ko | Retours forges — digit-ai-marketing — 20261216a |
+| `digit-ai-marketing - RETOURS - 20261216a.tf.jsonl` | fichier | 1,6 Ko | 2 ligne(s) JSONL |
+| `digit-ai-marketing - RETOURS - 20261216b.md` | fichier | 3,6 Ko | Retours forges — digit-ai-marketing — 20261216b |
+| `digit-ai-marketing - RETOURS - 20261216b.tf.jsonl` | fichier | 930 o | 1 ligne(s) JSONL |
 | `factory-digit-ai-fr - RETOURS - 20261114a.md` | fichier | 2,9 Ko | Retours forges — factory-digit-ai-fr — 20261114a |
 | `factory-digit-ai-fr - RETOURS - 20261114a.tf.jsonl` | fichier | 1,5 Ko | 1 ligne(s) JSONL |
 | `factory-digit-ai-fr - RETOURS - 20261114b.md` | fichier | 3,4 Ko | Retours forges — factory-digit-ai-fr — 20261114b |
@@ -472,6 +476,8 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-12 - RETOURS - 20261214e.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
 | `Produit-12 - RETOURS - 20261215a.md` | fichier | 3,6 Ko | Retours forges — Produit-12 — 20261215a |
 | `Produit-12 - RETOURS - 20261215a.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
+| `Produit-12 - RETOURS - 20261216a.md` | fichier | 5,2 Ko | Retours forges — Produit-12 — 20261216a |
+| `Produit-12 - RETOURS - 20261216a.tf.jsonl` | fichier | 0 o | 0 ligne(s) JSONL |
 | `Produit-61 - RETOURS - 20261123a.md` | fichier | 4,6 Ko | Retours forges — Produit-61 — 20261123a |
 | `Produit-61 - RETOURS - 20261123a.tf.jsonl` | fichier | 1,2 Ko | 1 ligne(s) JSONL |
 | `Produit-64 - RETOURS - 20261020a.md` | fichier | 5,9 Ko | Lot de retours — Produit-64 → digit-ai-factory (garde R-62, `oracles/hook-identite-sortant |
@@ -1134,4 +1140,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-93 - RETOURS - 20261214a.md` | fichier | 5,3 Ko | Retours forges — Produit-92 — 20261214a |
 | `Produit-93 - RETOURS - 20261214a.tf.jsonl` | fichier | 1,3 Ko | 1 ligne(s) JSONL |
 
-_1115 fichier(s), 2 sous-dossier(s)_
+_1121 fichier(s), 2 sous-dossier(s)_
