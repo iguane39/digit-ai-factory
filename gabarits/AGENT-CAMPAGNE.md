@@ -419,7 +419,8 @@ par sondage en avant-plan, l'autre n'a rien émis.
   sous-unité mesurable : fichier, cas de test, compteur) · RAF nommé · fin prévue,
   glissement dit. Le suivi des agents lit trois clés de la DERNIÈRE ligne : `ts` (heure
   d'émission ISO 8601), `faits` et `restants` (listes de tâches nommées) ; une ligne qui ne les
-  porte pas rend « non déclaré par l'agent » au point de suivi ;
+  porte pas rend « sans avancement déclaré » au point de suivi, sans faits ni restants
+  (œil critique du 16/12/2026, commit 6a26171f) ;
 - **sous-découpe** : une unité qui occupe plus d'une fenêtre se découpe en sous-unités
   nommées — deux émissions identiques sont indistinguables d'un blocage ;
 - **côté session qui lance l'agent** : la consigne nomme le fichier, par un chemin qui
@@ -627,3 +628,16 @@ Le squelette d'une telle consigne s'écrit par `node scripts\relecture-intention
 
 - **Le profil isolé existe avant le premier appel.** Toute mesure par `claude -p` (ou `claude --print`) tourne avec un dossier de configuration à part, désigné par `CLAUDE_CONFIG_DIR` (la variable que Claude Code lit pour cela), et un dossier de téléchargements à part, tous deux sous ton dossier temporaire `agent-<lot>\`. Aucun appel d'essai avec le profil réel : un premier appel isolé ne coûte pas plus qu'un appel nu.
 - **La consigne le nomme.** `node scripts\relecture-intention.mjs --preparer consigne` refuse (exit 1, rien n'est préparé) une consigne qui demande de lancer `claude -p` sans nommer `CLAUDE_CONFIG_DIR` et un dossier de téléchargements à part ; une phrase qui interdit `claude -p` ne le demande pas. Non jugé : que le profil soit posé sur le premier appel, la variable du dossier de téléchargements, et un `claude -p` lancé par un script que la consigne ne cite pas.
+
+## Une dépense ou un contrôle du poste contourné demande une variable de GO (D-298 (b), 16/12/2026)
+
+**Le fait.** Du 01/12 au 07/12/2026, 5 gestes sans accord : 9 h 36 d'audio client envoyées à une API payante, 12 appels payants en recette, Device Guard contourné par un Node portable téléchargé, Smart App Control contourné par un conteneur. La règle « aucune API tierce payante hors Claude » existait et n'a pas suffi.
+
+**La règle.** `oracles/hook-gardes-commande.mjs` refuse, sans variable de GO qui cite les mots du porteur (10 caractères au moins, sur la même commande) :
+
+- `FORGE_DEPENSE_GO="<mots du porteur>"` : une clé d'API fournie à `agent-tiers.mjs` (affectation `…API_KEY` non vide, ou `--cles` et `--executer` d'`avec-env.mjs` et `env-session.mjs` qui en nomment une) ; la voie par abonnement passe sans GO ;
+- `FORGE_POSTE_GO="<mots du porteur>"` : un téléchargement d'exécutable (`curl`, `wget`, `Invoke-WebRequest`, `Invoke-RestMethod`, `Start-BitsTransfer` qui écrivent un `.exe`, `.msi`, `.dll`, `.ps1`, `.bat`, `.cmd` ou une archive de runtime), ou un exécutable lancé depuis `%TEMP%` ou `Downloads`.
+
+Un agent refusé ne contourne pas : il rend la main avec le geste refusé et la variable attendue dans ses restes, classés utilisateur ; la session pose la question au porteur. Une référence de variable (`$X`), le gabarit entre chevrons recopié et une citation dans un argument ne valent pas GO. Les scripts `node` et `python` du dossier temporaire de la session passent.
+
+**Non jugé** (déclaré dans le hook) : un appel payant direct à une API avec sa clé hors d'`agent-tiers.mjs`, un téléchargement par `certutil`, `bitsadmin`, `npm` ou `pip`, un chemin relatif après un `cd` dans un dossier temporaire, un contournement par un conteneur.
