@@ -147,6 +147,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Rapport - Banc du Plan Mode dans ce harnais - 20261121j.md` | fichier | 6,0 Ko | Banc du Plan Mode dans ce harnais — 20261121j |
 | `Digit-AI - Rapport - Essai borne de l audit de securite de Cloudflare - 20261102k.md` | fichier | 5,9 Ko | Essai borné de l'audit de sécurité de Cloudflare — 20261102k |
 | `Digit-AI - Revue - Challenge du Trio 1.13.1 par le Trio - 20261215b.md` | fichier | 24,2 Ko | Challenge du Trio 1.13.1 par le Trio — 20261215b |
+| `Digit-AI - Revue - Challenge du Trio 1.17.0 par le Trio - 20261217a.md` | fichier | 20,3 Ko | Challenge du Trio 1.17.0 par le Trio — 20261217a |
 | `Digit-AI - Revue - Challenge du Trio par le Trio - 20261215a.md` | fichier | 21,2 Ko | Challenge du Trio par le Trio — 20261215a |
 | `Digit-AI - Revue - Prompt actions code mort et sujets oeil critique passe au crible L99 - 20261029d.md` | fichier | 15,2 Ko | Analyse L99 — transformer en actions les sujets laissés de côté par l'œil critique (29/10/ |
 | `Digit-AI - Revue - Prompt aide aux nouveaux utilisateurs passe au crible L99 - 20261121m.md` | fichier | 26,1 Ko | Revue — prompt « aide aux nouveaux utilisateurs de la Factory » passé au crible L99, 21/11 |
@@ -181,4 +182,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md` | fichier | 20,0 Ko | Revue — prompt de tri des sujets TikTok et de skill, passé au crible L99 — 02/11/2026 |
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` | fichier | 9,2 Ko | JSON |
 
-_161 fichier(s), 3 sous-dossier(s)_
+_162 fichier(s), 3 sous-dossier(s)_
