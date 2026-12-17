@@ -8729,14 +8729,16 @@ Aucun écart : la demande a été suivie à la lettre.
     mkdirSync(join(parc176, "_ClientSeul", "produit", "forge", "retours"), { recursive: true });
     writeFileSync(join(parc176, "_ClientFictif", "CONVENTIONS-CLIENT.md"), "# Conventions du client fictif\n\n- 2026-12-01 : un livrable se range sous output.\n", "utf8");
     const constat176 = (r) => { try { return (JSON.parse(r.stdout).findings || []).find((f) => f.regle === "S176") || {}; } catch { return {}; } };
-    const jouer176 = (client, nom, ajout) => { const f = join(parc176, client, "produit", nom); writeFileSync(f, verte + ajout, "utf8"); return spawnSync(process.execPath, [moi, f], { encoding: "utf8", env: { ...process.env, FORGE_ROOT: parc176 } }); };
+    // FORGE_RACINE_POSTE prime sur FORGE_ROOT (racineDuPoste) : hérité de la porte de la version stable, il égarait le faux parc (17/12/2026).
+    const env176 = { ...process.env, FORGE_ROOT: parc176, FORGE_RACINE_POSTE: parc176 };
+    const jouer176 = (client, nom, ajout) => { const f = join(parc176, client, "produit", nom); writeFileSync(f, verte + ajout, "utf8"); return spawnSync(process.execPath, [moi, f], { encoding: "utf8", env: env176 }); };
     const FACTORY = "\n- Remontée à la factory : rien à remonter.\n";
     const a176 = jouer176("_ClientFictif", "s176-rien.md", FACTORY + "- Remontée au projet commun : rien à remonter.\n");
     const b176 = jouer176("_ClientFictif", "s176-fichier.md", FACTORY + "- Remontée au projet commun : fichier `forge\\retours\\Client - RETOURS - 20261201a.md` remis dans `_ClientFictif`.\n");
     const c176 = jouer176("_ClientFictif", "s176-flou.md", FACTORY + "- Remontée au projet commun : à voir.\n");
     const d176 = jouer176("_ClientFictif", "s176-absente.md", FACTORY);
     const e176 = jouer176("_ClientSeul", "s176-sans-commun.md", FACTORY);
-    const f176 = spawnSync(process.execPath, [moi, join(dir, "verte.md")], { encoding: "utf8", env: { ...process.env, FORGE_ROOT: parc176 } });
+    const f176 = spawnSync(process.execPath, [moi, join(dir, "verte.md")], { encoding: "utf8", env: env176 });
     for (const [r, statut, quoi] of [
       [a176, "PASS", "« Remontée au projet commun : rien à remonter » chez un produit à projet commun est accusée"],
       [b176, "PASS", "la ligne qui nomme le fichier remis est accusée"],

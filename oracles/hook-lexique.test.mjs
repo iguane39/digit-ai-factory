@@ -72,7 +72,8 @@ check("hook — « lance un audit complet du projet » chez un client qui publie
   writeFileSync(join(parc, "_ClientFictif", "commun", "CONVENTIONS-CLIENT.md"), "# Conventions\n\n- Audit : porte du kit obligatoire.\n", "utf8");
   writeFileSync(join(parc, "_ClientFictif", "commun", "kit", "verifier-rapport-audit.mjs"), "// porte fictive\n", "utf8");
   const lancer = (cwd) => spawnSync(process.execPath, [HOOK], { encoding: "utf8", input: JSON.stringify({ prompt: "lance un audit complet du projet", cwd }),
-    env: { ...process.env, FORGE_ROOT: parc, CLAUDE_PROJECT_DIR: cwd } });
+    // FORGE_RACINE_POSTE prime sur FORGE_ROOT (racineDuPoste) : hérité de la porte de la version stable, il égarait le parc jetable (17/12/2026).
+    env: { ...process.env, FORGE_ROOT: parc, FORGE_RACINE_POSTE: parc, CLAUDE_PROJECT_DIR: cwd } });
   const chez = lancer(join(parc, "_ClientFictif", "produit-a"));
   if (chez.status !== 0 || !/STANDARD D'AUDIT PUBLIÉ PAR LE CLIENT _ClientFictif/.test(chez.stdout) || !/verifier-rapport-audit\.mjs/.test(chez.stdout)) throw new Error(`standard absent : ${chez.stdout}`);
   const libre = lancer(join(parc, "produit-libre"));

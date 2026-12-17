@@ -457,7 +457,9 @@ try {
     writeFileSync(join(d, "forge", "PROFIL.json"), JSON.stringify({ signaux: { domaine_public: false, page_indexable: false, donnees_personnelles: false, agents: false, mise_en_production: false } }), "utf8");
     return d;
   };
-  const ENV_CLIENT = { FORGE_ROOT: T };
+  // FORGE_RACINE_POSTE prime sur FORGE_ROOT (racineDuPoste de lib-canal-stable.mjs) : la porte de la version stable le pose sur son candidat, et le parc
+  // jetable se perdait (17/12/2026, porte de stable-20261217a). Les 2 désignent ici le parc jetable.
+  const ENV_CLIENT = { FORGE_ROOT: T, FORGE_RACINE_POSTE: T };
   const ecrireAudit = (d, rel, contenu) => { const f = join(d, "forge", "audit", ...rel.split("/")); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, contenu, "utf8"); };
   check("rouge → vert — TF-2144 : forge-audit mobilisée chez un client qui publie sa porte → la sortie de cette porte manque tant qu'elle n'est pas CONFORME", () => {
     const d = clientFictif("produit-audit");
