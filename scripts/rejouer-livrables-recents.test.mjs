@@ -23,17 +23,17 @@ let pass = 0, fail = 0;
 const check = (nom, fn) => { try { fn(); console.log(`  [PASS] ${nom}`); pass++; } catch (e) { console.error(`  [FAIL] ${nom} — ${e.message}`); fail++; } };
 const att = (c, m) => { if (!c) throw new Error(m); };
 const MAINTENANT = Date.parse("2026-12-07T12:00:00Z");
-const jours = (n) => new Date(MAINTENANT - n * 86400000);
+const jours = (n, ref = MAINTENANT) => new Date(ref - n * 86400000);
 
 let n = 0;
 /** Un dépôt jetable : `livrables` = [{ rel, contenu, age (jours), verdict (du compagnon, ou null = aucun compagnon) }]. */
-const depot = (livrables) => {
+const depot = (livrables, ref = MAINTENANT) => {
   const racine = join(T, `d${++n}`);
   for (const l of livrables) {
     const f = join(racine, ...l.rel.split("/"));
     mkdirSync(dirname(f), { recursive: true });
     writeFileSync(f, l.contenu ?? "texte\n", "utf8");
-    utimesSync(f, jours(l.age ?? 1), jours(l.age ?? 1));
+    utimesSync(f, jours(l.age ?? 1, ref), jours(l.age ?? 1, ref));
     if (l.verdict) {
       const c = join(racine, ".oracles", ...l.rel.split("/").slice(0, -1), `${l.rel.split("/").pop()}.oracles.json`);
       mkdirSync(dirname(c), { recursive: true });
@@ -65,7 +65,7 @@ const jouerFactice = (copie) => {
 
 try {
   const A = "output/04-plans/Digit-AI - Plan - Alpha";
-  const parc = () => depot([
+  const parc = (ref = MAINTENANT) => depot([
     { rel: `${A} - 20261201a.md`, contenu: "vieille version ROUGE\n", age: 6, verdict: "PASS" },   // remplacée par la b : jamais rejouée
     { rel: `${A} - 20261205b.md`, contenu: "dernière version ROUGE\n", age: 2, verdict: "PASS" },   // PASS → FAIL attendu
     { rel: "output/04-plans/Digit-AI - Plan - Beta - 20261206a.md", contenu: "sain\n", age: 1, verdict: "PASS" },   // PASS → PASS
@@ -73,7 +73,7 @@ try {
     { rel: "output/03-etudes/Digit-AI - Étude - Delta - 20261206b.md", contenu: "ROUGE sans verdict antérieur PASS\n", age: 1, verdict: "FAIL" },   // déjà FAIL : pas un passage
     { rel: "output/03-etudes/Digit-AI - Étude - Epsilon - 20261206c.md", contenu: "ROUGE sans compagnon\n", age: 1, verdict: null },
     { rel: "output/README.md", contenu: "ROUGE index\n", age: 1, verdict: "PASS" },
-  ]);
+  ], ref);
 
   check("SÉLECTION — la dernière version de chaque livrable, des 7 derniers jours, au compagnon PASS ; le reste est écarté ET compté", () => {
     const { choisis, ecartes } = choisirLivrables(parc(), { jours: 7, maintenant: MAINTENANT });
@@ -154,7 +154,8 @@ try {
   });
 
   check("DE BOUT EN BOUT — au changement d'empreinte, l'ouverture lance le rejeu DÉTACHÉ sans l'attendre, et la trace liste le passage PASS→FAIL", () => {
-    const racine = parc();
+    // Le rejeu détaché juge la fenêtre de 7 jours sur l'horloge RÉELLE : les dates des livrables partent d'elle, non de MAINTENANT (fixe au 07/12/2026), sinon le cas pourrit en 7 jours (TF-3263).
+    const racine = parc(Date.now());
     const skills = join(T, "skills-e2e"), journal = join(T, "etat-e2e", "empreintes.json");
     mkdirSync(join(skills, "alpha"), { recursive: true });
     writeFileSync(join(skills, "alpha", "SKILL.md"), "# alpha v1\n", "utf8");
