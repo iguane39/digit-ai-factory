@@ -32,6 +32,10 @@ import { consommerMarqueur, dossierUtilisateur } from "./lib-marqueurs-session.m
 import { reglePoseeParLePorteur } from "./lib-frictions.mjs";
 
 /** Le lexique, dans l'ordre du noyau. Chaque règle : motif sur le message ENTIER, skill, glose. */
+// Ce qui suit « Trio de » ou « Trio d' » pour en faire un appel : un pronom facultatif (T19, revue 20261217a), puis un infinitif
+// en -er, -ir, -re ou -oir qui n'est pas un nom de la liste fermée (V22, revue 20261215b).
+const TRIO_INFINITIF = String.raw`(?:(?:me|te|se|nous|vous|le|la|les|lui|leur|en|y)\s+|[mtsl]['’])?(?!(?:enfer|acier|ordre|affaires?|hiver|cuir|plaisir|avenir|d[ée]sir|sorci[eè]re?|chevalier|cavalier|pilier|atelier|cahier|dossier|quartier|m[ée]tier|style|choc|t[êe]te|base|as|options?)\b)\p{L}+(?:er|ir|re|oir)\b`;
+
 export const LEXIQUE = [
   { skill: "prompt-analyzer-l99", motif: /^\s*(?:\/?l99\b|(?:am[ée]liore[rz]?|optimise[rz]?|analyse[rz]?|audite[rz]?)\s+(?:ce|le|mon|ton|ces|les|un|une|cette)?\s*prompts?\b)/iu, forme: "« Améliore le prompt… » / « l99 »" },
   // TF-1103 (14/09/2026) — « l99 » au milieu d'un message ne déclenche que comme MOT ISOLÉ, en
@@ -52,12 +56,17 @@ export const LEXIQUE = [
   // V22 (revue 20261215b) : « Trio de » suivi d'un infinitif est aussi un appel (« Demande au Trio de relire cette note ») ; la double
   // négation qui faisait de « Un Trio d'enfer » un appel est retirée, et les noms en -er, -ir, -re (« enfer », « acier », « ordre »)
   // forment une liste fermée d'exclusions. « Trio des », « Trio du » ne sont jamais des appels.
-  { skill: "delegue-a-codex-et-gemini", motif: /(?:^\s*\/?[Tt]rio|(?<![\p{L}\p{N}_\-./\\])(?:Trio|TRIO))(?![\p{L}\p{N}_\-/\\]|\.[\p{L}\p{N}])(?!\s+d(?:es|u)\b)(?!\s+d(?:e\s+|['’])(?!(?!(?:enfer|acier|ordre|affaires?|hiver|cuir|plaisir|avenir|d[ée]sir|sorci[eè]re?|chevalier|cavalier|pilier|atelier|cahier|dossier|quartier|m[ée]tier|style|choc|t[êe]te|base|as|options?)\b)[\p{L}]+(?:er|ir|re|oir)\b))(?!\s+(?:gagnante?s?|infernale?s?|commerciale?s?|vocale?s?|musicale?s?|amoureux|majeure?s?|mineure?s?)\b)/u, forme: "« le Trio » : Claude, Gemini et Codex ensemble", secondaire: true, horsCode: true },
+  // T19 (revue 20261217a) : « trio » en minuscule au milieu du message est un appel quand « de » + infinitif le suit (« Demande au trio
+  // de relire cette note ») ; un pronom peut s'intercaler avant l'infinitif (« de me relire », « de l'améliorer ») ; une négation qui
+  // précède le mot, à 3 mots au plus de « pas », « jamais », « plus » ou « point », écarte l'appel (« Ne demande pas au Trio de relire »).
+  { skill: "delegue-a-codex-et-gemini", motif: new RegExp(String.raw`(?<!\b[Nn](?:e\s+|['’])[\p{L}'’\-]+\s+(?:pas|jamais|plus|point)\s+(?:[\p{L}'’]+\s+){0,3})(?:^\s*\/?[Tt]rio|(?<![\p{L}\p{N}_\-./\\])(?:Trio|TRIO)|(?<![\p{L}\p{N}_\-./\\])trio(?=\s+d(?:e\s+|['’])${TRIO_INFINITIF}))(?![\p{L}\p{N}_\-\/\\]|\.[\p{L}\p{N}])(?!\s+d(?:es|u)\b)(?!\s+d(?:e\s+|['’])(?!${TRIO_INFINITIF}))(?!\s+(?:gagnante?s?|infernale?s?|commerciale?s?|vocale?s?|musicale?s?|amoureux|majeure?s?|mineure?s?)\b)`, "u"), forme: "« le Trio » : Claude, Gemini et Codex ensemble", secondaire: true, horsCode: true },
   // T10 (revue 20261215a, cause de TF-2907) : une demande qui nomme Codex ET Gemini (ou Antigravity) fait travailler le Trio, sauf quand
   // elle parle de leur API ou de leur SDK dans un produit (→ integre-openai-gemini).
   // V22 (revue 20261215b) : sans égard à la casse (« fais relire par codex et gemini ») ; seule l'API ou le SDK de Gemini, d'OpenAI, de
   // Codex ou de Google, ou une clé d'API, écarte l'appel : « la spec de notre API » relue par Codex et Gemini reste un appel au Trio.
-  { skill: "delegue-a-codex-et-gemini", motif: /^(?=[\s\S]*(?<![\p{L}\p{N}_\-./\\])Codex\b)(?=[\s\S]*(?<![\p{L}\p{N}_\-./\\])(?:Gemini|Antigravity)\b)(?![\s\S]*\b(?:API|APIs|SDK)\s+(?:de\s+|d['’])?(?:l['’])?(?:Gemini|OpenAI|Codex|Google)\b)(?![\s\S]*\bcl[ée]s?\s+d['’]API\b)/iu, forme: "Codex et Gemini nommés ensemble", secondaire: true, horsCode: true },
+  // T19 (revue 20261217a) : seule la clé d'API de Gemini, d'OpenAI, de Codex ou de Google l'écarte ; une procédure de rotation de clé
+  // d'API relue par Codex et Gemini reste un appel au Trio.
+  { skill: "delegue-a-codex-et-gemini", motif: /^(?=[\s\S]*(?<![\p{L}\p{N}_\-./\\])Codex\b)(?=[\s\S]*(?<![\p{L}\p{N}_\-./\\])(?:Gemini|Antigravity)\b)(?![\s\S]*\b(?:API|APIs|SDK)\s+(?:de\s+|d['’])?(?:l['’])?(?:Gemini|OpenAI|Codex|Google)\b)(?![\s\S]*\bcl[ée]s?\s+d['’]API\s+(?:de\s+|d['’])?(?:l['’])?(?:Gemini|OpenAI|Codex|Google)\b)/iu, forme: "Codex et Gemini nommés ensemble", secondaire: true, horsCode: true },
   // Consigne du porteur du 05/12/2026 : « Crée un skill TODO qui itère pour traiter tous les retours et les TODOs du projet ».
   // « TODO » ou « TODOs » EN TÊTE de message, hors fichier et chemin (« TODO.md », « todo/… », « TODO-FORGE ») ; ailleurs,
   // seulement la demande au présent « traite (tous) les retours et (les) TODOs », dans les deux ordres, ou « vide la boîte
@@ -677,6 +686,19 @@ if (ESTLE_POINT_D_ENTREE && process.argv.includes("--self-test")) {
     ["Fais relire la spec de notre API par Codex et Gemini", ["delegue-a-codex-et-gemini"]],
     ["Intègre l'API Gemini et l'API OpenAI dans Codex", []],
     ["Range la clé d'API de Gemini, pas besoin de Codex", []],
+    // T19 (revue 20261217a) : « trio » en minuscule + infinitif, pronom avant l'infinitif, négation, clé d'API d'un fournisseur seulement.
+    ["Demande au trio de relire cette note", ["delegue-a-codex-et-gemini"]],
+    ["Dis au trio d'améliorer ce document", ["delegue-a-codex-et-gemini"]],
+    ["Demande au Trio de me relire cette note", ["delegue-a-codex-et-gemini"]],
+    ["Demande au Trio de l'améliorer", ["delegue-a-codex-et-gemini"]],
+    ["Si tu ne trouves pas, demande au Trio de relire", ["delegue-a-codex-et-gemini"]],
+    ["Fais relire par Codex et Gemini la procédure de rotation de clé d'API", ["delegue-a-codex-et-gemini"]],
+    ["Ne demande pas au Trio de relire cette note", []],
+    ["N'utilise pas le Trio pour cette note", []],
+    ["Ne lance jamais le Trio sur un audio", []],
+    ["un trio de la semaine", []],
+    ["Le Trio de la semaine", []],
+    ["Range ta clé d'API Gemini, Codex n'en a pas besoin", []],
     // Consigne du porteur du 05/12/2026 : le skill todo traite en boucle les retours et le registre ; chaque vert a son rouge.
     ["TODO", ["todo"]],
     ["todos : vide la file avant ce soir", ["todo"]],
