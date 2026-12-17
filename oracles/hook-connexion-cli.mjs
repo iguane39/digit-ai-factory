@@ -904,10 +904,11 @@ function signatureRefus(texte) {
 }
 
 /** Un extrait d'erreur sûr : la ligne qui dit l'erreur, sans adresse web ni jeton ; aucune ligne qui parle de mot de passe ou de jeton. */
-function extraitErreur(texte) {
+export function extraitErreur(texte) {
   const lignes = String(texte || "").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !/^Exit code \d+$/.test(l));
   const l = lignes.find((x) => /AADSTS\d+|error|erreur|denied|refus|failed|échec|blocked|bloqu|impossible|unauthori|expired|expiré/i.test(x)) || lignes[0];
-  if (!l || /pass(?:word|wd)?\b|mot de passe|secret|token|jeton|credential|cookie|\bkey\b|\bclé\b|bearer/i.test(l)) return null;
+  // TF-3261 : `\bclé\b` ne matchait jamais (« é » n'est pas un caractère de mot pour \b) ; frontière Unicode à la place.
+  if (!l || /pass(?:word|wd)?\b|mot de passe|secret|token|jeton|credential|cookie|\bkey\b|(?<![\wà-ÿ])clé(?![\wà-ÿ])|bearer/i.test(l)) return null;
   return texteSur(l, 160);
 }
 

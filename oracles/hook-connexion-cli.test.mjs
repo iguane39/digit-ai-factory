@@ -30,7 +30,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CLI, MARQUEUR } from "./hook-connexion-cli.mjs";
+import { CLI, MARQUEUR, extraitErreur } from "./hook-connexion-cli.mjs";
 import * as HOOK_MODULE from "./hook-connexion-cli.mjs";   // TF-3239 : `memoiresVoisines` se lit par l'espace de noms, pour qu'un hook sans elle rende ROUGE un cas et non tout le fichier
 
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -786,6 +786,14 @@ check("TF-3224 doctrine — references/INTEGRATIONS-FOURNISSEURS.md nomme la mé
   const doc = lire("references", "INTEGRATIONS-FOURNISSEURS.md");
   const manques = ["TF-3224", "forge/connexions-cli.jsonl", ".claude/connexions-cli.jsonl", "FORGE_CONNEXION_REESSAI=1", "--consigner"].filter((m) => !doc.includes(m));
   if (manques.length) throw new Error(`absent de la doctrine : ${manques.join(", ")}`);
+});
+
+// TF-3261 : `\bclé\b` ne matchait jamais ; une ligne d'erreur qui parle d'une clé ne s'extrait pas, une ligne sans mot sensible s'extrait.
+check("rouge — TF-3261 : une ligne d'erreur qui nomme une « clé » n'est jamais extraite", () => {
+  if (extraitErreur("erreur : la clé du coffre est refusée") !== null) throw new Error("la ligne qui parle d'une clé a été extraite");
+});
+check("vert — TF-3261 : une ligne d'erreur sans mot sensible reste extraite", () => {
+  if (!extraitErreur("erreur : connexion refusée par le serveur")) throw new Error("la ligne sûre n'a pas été extraite");
 });
 
 console.log(`\nhook-connexion-cli : ${pass} PASS, ${fail} FAIL`);
