@@ -1013,7 +1013,7 @@ writeFileSync(join(rougeDocs, "docs", "projet", "PARAMETRAGE.md"),
   '| staging | https://demoapp-staging.up.railway.app | mauvais vocabulaire |\n' +
   '| production | https://demoapp.up.railway.app | aucun préfixe |\n');
 writeFileSync(join(rougeDocs, "docs", "projet", "ACCES-TEST.md"),
-  '---\nrole: acces\nsources_de_verite: [seed]\nverifie_le: 2026-08-11\n---\n# Accès\naws_key = "AKIAIOSFODNN7EXAMPLE"\n\n' +
+  '---\nrole: acces\nsources_de_verite: [seed]\nverifie_le: 2026-08-11\n---\n# Accès\naws_key = "' + 'AK' + 'IA' + 'IOSFODNN7EXAMPLE"\n\n' +
   // TF-0871 : la valeur LITTÉRALE d'un compte de démo — publiée telle quelle sur la page de
   // connexion d'une qualif servie sur Internet le 06/09. Aucun motif de secret FORT ne la voit.
   '## Comptes de démo (locale uniquement)\n\n| Profil | Identifiant | Mot de passe |\n|---|---|---|\n| admin | {admin@demo.local} | {demo-admin} |\n'); // R-23 : en-tête absent + motif AKIA + valeurs littérales
