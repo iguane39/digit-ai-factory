@@ -200,7 +200,7 @@ const SIDECAR_ORACLES = /[._]oracles[\w-]*\.jsonl?$/i;
 const JOURNAUX_USAGE = /^_routages-journal[\w-]*\.jsonl$/i;
 // Ce que le diff écarte, en une phrase — reprise TELLE QUELLE dans le verdict : une exclusion
 // muette est un mensonge par omission, l'oracle doit dire ce qu'il ne regarde pas.
-const LIBELLE_EXCLUS = "hors sidecars d'oracles (*.oracles*.json[l], convention TF-0065), journaux d'usage (_routages-journal*.jsonl, TF-0306) et artefacts d'atelier (__pycache__, .venv, node_modules, .pytest_cache, .bak) : gitignorés, régénérables, jamais exécutés";
+const LIBELLE_EXCLUS = "hors sidecars d'oracles (*.oracles*.json[l], convention TF-0065), journaux d'usage (_routages-journal*.jsonl, TF-0306) et artefacts d'atelier (__pycache__, .venv, node_modules, .pytest_cache, .bak, uv.lock en trop à côté d'un pyproject.toml versionné) : gitignorés, régénérables, jamais exécutés";
 // Deux conventions de chemin coexistent : forge-agents publie sous `.claude/skills/`,
 // conception et design sous `skills/`. Les deux sont lues — imposer l'une des deux serait un
 // autre chantier, et l'oracle n'a pas à trancher une convention pour pouvoir mesurer.
@@ -356,8 +356,16 @@ function analyserEcarts(src, dst) {
     if (!set_dst.has(f)) { manquants.push(f); continue; }
     if (!memeContenu(join(src, f), join(dst, f))) divergents.push(f);
   }
-  const orphelins = fs_dst.filter((f) => !set_src.has(f));
+  const orphelins = fs_dst.filter((f) => !set_src.has(f) && !verrouUvDAtelier(f, set_src));
   return { manquants, divergents, orphelins };
+}
+
+/** `uv run` écrit un `uv.lock` à côté du `pyproject.toml` d'un skill installé (digit-ai-schemas, 12/12/2026) : un artefact
+ *  d'atelier, régénérable, jamais exécuté. Il n'est écarté qu'EN TROP dans la copie et à côté d'un `pyproject.toml` versionné ;
+ *  un `uv.lock` versionné par la forge reste comparé (la fixture sca-verrou-green de quality-oracles en porte un). */
+function verrouUvDAtelier(f, set_src) {
+  if (!/(?:^|\/)uv\.lock$/.test(f)) return false;
+  return set_src.has(`${f.slice(0, -"uv.lock".length)}pyproject.toml`);
 }
 
 /** Écart RACONTÉ (TF-0289) : combien, de quelle nature, et lesquels.
@@ -1416,6 +1424,20 @@ function selfTest() {
             r.verdict === "PASS"]);
   cas.push(["K2    — un journal d'usage divergent n'est pas un écart (TF-0306)",
             r.verdict === "PASS" && NON_JUGE.some((l) => /_routages-journal/.test(l))]);
+
+  // 17/12/2026 : `uv run` écrit un `uv.lock` à côté d'un `pyproject.toml` versionné, dans la seule copie installée. Vert : ce
+  // verrou d'atelier n'est pas un orphelin. Rouge : un `uv.lock` en trop SANS `pyproject.toml` voisin reste un orphelin.
+  poser(join(src2, "sigma", "scripts", "pyproject.toml"), "[project]\nname = \"sigma\"\n");
+  poser(join(inst2, "sigma", "scripts", "pyproject.toml"), "[project]\nname = \"sigma\"\n");
+  poser(join(inst2, "sigma", "scripts", "uv.lock"), "version = 1\n");
+  r = juger(racine2, inst2);
+  cas.push(["K2    — un uv.lock écrit par `uv run` à côté d'un pyproject.toml versionné n'est pas un écart",
+            r.verdict === "PASS"]);
+  poser(join(inst2, "sigma", "uv.lock"), "version = 1\n");
+  r = juger(racine2, inst2);
+  cas.push(["K2    — un uv.lock en trop sans pyproject.toml voisin reste un orphelin (FAIL)",
+            Boolean(r.findings.find((f) => f.regle === "K2" && f.statut === "FAIL" && /uv\.lock/.test(f.message)))]);
+  rmSync(join(inst2, "sigma", "uv.lock"), { force: true });
 
   // Rouge : une VRAIE divergence de contenu reste détectée sous le bruit des sidecars.
   writeFileSync(join(inst2, "sigma", "SKILL.md"), "# sigma trafique dans la copie\n");
