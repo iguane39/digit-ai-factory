@@ -81,10 +81,21 @@ check("vert — aucun fichier servi : outillage .mjs, fixture, gabarit et brouil
 });
 // TF-2571 : le constat « le hook ne reconnaît ni *.template.html ni les pages sous fx/ » ne se reproduit pas (mesuré le 15/11/2026 : les deux formes sont des fichiers servis, la
 // remise sans critique est refusée). Un cas par forme le fige, pour qu'une exclusion future de ces formes soit une décision écrite et non un glissement du motif d'outillage.
+// TF-3216 (14/12/2026, aa02ac00) est cette décision écrite pour la première forme : un `*.template.html` est un gabarit à marqueurs rendu ailleurs, plus une page servie (cas
+// suivant). Il ne reste ici que les pages sous `fx/`.
 const FORMES_2571 = [
-  [`${PRODUIT}/demo/maquette.template.html`, "un gabarit de page `*.template.html` (la forme de forge-design/demo/maquette.template.html)"],
   [`${PRODUIT}/site/fx/page-a.html`, "une page sous un dossier `fx/`"],
 ];
+// TF-3216 : la décision qui remplace le cas `*.template.html` de TF-2571. Le gabarit brut n'est plus une page servie (sa critique échoue sur ce que le moteur injecte au rendu,
+// la palette sombre) : la remise passe sans critique. Un `.html` sous `templates/` qui n'est pas un `*.template.html` reste servi (rouge), pour que l'exclusion ne s'élargisse pas.
+check("vert — TF-3216 : un gabarit à marqueurs `*.template.html` (forme de forge-design/demo/maquette.template.html), écrit sans critique, n'est pas une page servie : la remise passe en silence", () => {
+  const r = jouer([...ecrit("Write", { file_path: `${PRODUIT}/demo/maquette.template.html`, content: "<html>{{marqueur}}</html>" }, 0)]);
+  if (r.code !== 0 || r.out.trim()) throw new Error(r.out.slice(0, 300));
+});
+check("rouge — TF-3216 : un `.html` sous un dossier `templates/` qui n'est pas un `*.template.html` reste servi : la remise sans critique est refusée et la page nommée", () => {
+  const r = jouer([...ecrit("Write", { file_path: `${PRODUIT}/backend/app/ui/templates/reorganisation.html`, content: "<html></html>" }, 0)]);
+  if (!refuse(r) || !r.sortie.reason.includes("reorganisation.html")) throw new Error(r.out.slice(0, 300));
+});
 for (const [page, nom] of FORMES_2571) {
   check(`rouge — TF-2571 : ${nom}, écrite sans critique, est un fichier servi : la remise est refusée et la page nommée`, () => {
     const r = jouer([...ecrit("Write", { file_path: page, content: "<html></html>" }, 0)]);
