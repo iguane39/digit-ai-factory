@@ -1,0 +1,48 @@
+{
+  "format": "pilot/skills-externes@1",
+  "_role": "TF-3258, TF-3259 — LES NOMS QU'UNE CITATION DE SKILL PEUT DÉSIGNER HORS DES FORGES, ET D'OÙ ILS VIENNENT. La règle K14 d'oracles/oracle-skills.mjs exige qu'un skill nommé dans un SKILL.md d'une forge existe dans une forge ; oracles/oracle-skills-formation.mjs exige qu'un skill cité par un livrable de formation existe dans la version stable. Certains noms existent légitimement ailleurs : les skills publiés par Anthropic, les plugins d'autres auteurs, les commandes et skills que Claude Code fournit lui-même. Cette liste change sans que le pilot y touche (Claude Code ajoute des commandes à chaque version) : c'est une DONNÉE datée et sourcée (loi transverse n° 4), jamais une liste écrite dans le code. Chaque entrée dit sa source et le jour où elle a été lue.",
+  "_ce_que_cette_table_n_est_pas": "un moyen de faire taire K14. Un skill de la Factory qui ne vit que dans un compte claude.ai ou sous ~/.claude/skills (le cas du 16/12/2026 : clarifie-une-idee, impeccable, write-a-skill et 7 autres) n'entre jamais ici : il entre dans une forge. N'y figurent que des noms qu'un autre éditeur publie, et ce que Claude Code fournit à toute installation.",
+  "_lecture_par_oracle_skills_formation": "les skills et commandes intégrés à Claude Code sont présents chez tout apprenant qui utilise Claude Code (sa version n'est pas jugée) ; les skills d'Anthropic et les plugins ne le sont pas d'office (installation à part, `/plugin install document-skills@anthropic-agent-skills` pour les quatre skills de documents) : absents de la stable, ils restent un échec dans un livrable de formation.",
+  "revise_le": "2026-12-16",
+  "regime_k14": {
+    "valeur": "avertissement",
+    "_regle": "« avertissement » : une citation non résolue rend un constat AVERT et le verdict d'oracle-skills reste PASS ; « bloquant » : elle rend FAIL, ce qui fait échouer l'oracle à chaque ouverture de poste (bootstrap --pull) et la recette du parc réel (I4). Passer de l'un à l'autre est une édition de cette table, jamais du code (même régime que references/COMPETENCES.json, D-229 (c)).",
+    "decision": "en attente du porteur. La décision du 16/12/2026 (« A12 & A13 ») fixe K14 bloquante si les citations non résolues du parc réel se réduisent aux 10 skills en cours d'intégration. La mesure du 16/12/2026 en rend d'autres (TF-3258, rapport de l'agent) : la règle entre donc en avertissement, régime d'entrée d'une règle neuve (précédent D-70 (b)), et passer à « bloquant » reste la décision du porteur."
+  },
+  "skills_externes": [
+    { "nom": "academy-guide", "nature": "skill publié par Anthropic", "source": "https://github.com/anthropics/skills/tree/main/skills", "lu_le": "2026-12-16" },
+    { "nom": "algorithmic-art", "nature": "skill publié par Anthropic", "source": "https://github.com/anthropics/skills/tree/main/skills", "lu_le": "2026-12-16" },
+    { "nom": "brand-guidelines", "nature": "skill publié par Anthropic", "source": "https://github.com/anthropics/skills/tree/main/skills", "lu_le": "2026-12-16" },
+    { "nom": "canvas-design", "nature": "skill publié par Anthropic", "source": "https://github.com/anthropics/skills/tree/main/skills", "lu_le": "2026-12-16" },
+    { "nom": "claude-api", "nature": "skill publié par Anthropic (aussi intégré à Claude Code)", "source": "https://github.com/anthropics/skills/tree/main/skills", "lu_le": "2026-12-16" },
+    { "nom": "discernment-nudge", "nature": "skill publié par Anthropic", "source": "https://github.com/anthropics/skills/tree/main/skills", "lu_le": "2026-12-16" },
+    { "nom": "doc-coauthoring", "nature": "skill publié par Anthropic", "source": "https://github.com/anthropics/skills/tree/main/skills", "lu_le": "2026-12-16" },
+    { "nom": "docx", "nature": "skill de documents publié par Anthropic", "source": "https://github.com/anthropics/skills/tree/main/skills", "lu_le": "2026-12-16" },
+    { "nom": "frontend-design", "nature": "skill publié par Anthropic", "source": "https://github.com/anthropics/skills/tree/main/skills", "lu_le": "2026-12-16" },
+    { "nom": "internal-comms", "nature": "skill publié par Anthropic", "source": "https://github.com/anthropics/skills/tree/main/skills", "lu_le": "2026-12-16" },
+    { "nom": "mcp-builder", "nature": "skill publié par Anthropic", "source": "https://github.com/anthropics/skills/tree/main/skills", "lu_le": "2026-12-16" },
+    { "nom": "pdf", "nature": "skill de documents publié par Anthropic", "source": "https://github.com/anthropics/skills/tree/main/skills", "lu_le": "2026-12-16" },
+    { "nom": "pptx", "nature": "skill de documents publié par Anthropic", "source": "https://github.com/anthropics/skills/tree/main/skills", "lu_le": "2026-12-16" },
+    { "nom": "skill-creator", "nature": "skill publié par Anthropic", "source": "https://github.com/anthropics/skills/tree/main/skills", "lu_le": "2026-12-16" },
+    { "nom": "slack-gif-creator", "nature": "skill publié par Anthropic", "source": "https://github.com/anthropics/skills/tree/main/skills", "lu_le": "2026-12-16" },
+    { "nom": "theme-factory", "nature": "skill publié par Anthropic", "source": "https://github.com/anthropics/skills/tree/main/skills", "lu_le": "2026-12-16" },
+    { "nom": "web-artifacts-builder", "nature": "skill publié par Anthropic", "source": "https://github.com/anthropics/skills/tree/main/skills", "lu_le": "2026-12-16" },
+    { "nom": "webapp-testing", "nature": "skill publié par Anthropic", "source": "https://github.com/anthropics/skills/tree/main/skills", "lu_le": "2026-12-16" },
+    { "nom": "xlsx", "nature": "skill de documents publié par Anthropic", "source": "https://github.com/anthropics/skills/tree/main/skills", "lu_le": "2026-12-16" }
+  ],
+  "plugins_externes": [
+    { "nom": "superpowers", "nature": "plugin de Claude Code publié par obra (`/plugin install superpowers@claude-plugins-official`)", "source": "https://github.com/obra/superpowers", "lu_le": "2026-12-16" }
+  ],
+  "_pas_des_skills": "noms qu'une FORME de citation attrape alors qu'ils ne désignent aucun skill — une valeur écrite après une flèche, par exemple. Chaque entrée dit son motif et l'endroit où elle a été vue ; un nom sans preuve n'y entre pas. Un nom de moins de 3 caractères n'a pas besoin d'y figurer : la détection ne le retient jamais (« → `ok` »).",
+  "pas_des_skills": [
+    { "nom": "refuse", "motif": "valeur de verdict du juge des fiches d'experts (`ok` ou `refuse`), écrite après une flèche", "vu_dans": "digit-ai-forge-agents/.claude/skills/write-an-expert/SKILL.md:42", "lu_le": "2026-12-16" }
+  ],
+  "integres_claude_code": {
+    "source": "https://code.claude.com/docs/en/commands",
+    "lu_le": "2026-12-16",
+    "methode": "lignes « | `/nom` » de la table « All commands » de la page de référence ; une ligne marquée « [Skill] » est un skill intégré, les autres sont des commandes (workflows compris) ; les alias sont relevés dans la colonne de description (« Alias: `/…` »).",
+    "skills": ["artifact-capabilities", "artifact-diagramming", "batch", "claude-api", "claude-approvals", "claude-in-chrome", "code-review", "dataviz", "debug", "design", "design-sync", "doctor", "eval-builder", "fewer-permission-prompts", "loop", "motion", "run", "run-skill-generator", "ship", "simplify", "slides", "steward", "update-config", "verify", "whiteboard", "workflow-authoring"],
+    "commandes": ["access", "add-dir", "advisor", "agents", "artifacts", "auto-mode-setup", "autocompact", "autofix-pr", "background", "branch", "btw", "buddy", "bug", "cd", "changelog", "chrome", "clear", "color", "compact", "config", "context", "copy", "cost", "deep-research", "design", "design-login", "desktop", "diff", "effort", "exit", "export", "fast", "feedback", "focus", "fork", "goal", "heapdump", "help", "hooks", "ide", "import", "init", "insights", "install-github-app", "install-slack-app", "keybindings", "list-agents", "login", "logout", "mcp", "memory", "mobile", "model", "output-style", "passes", "permissions", "plan", "plugin", "plugin-authoring", "powerup", "pr-comments", "privacy-settings", "radio", "rate-limit-options", "recap", "reload-plugins", "reload-skills", "remote-control", "remote-env", "rename", "restart", "resume", "review", "rewind", "sandbox", "schedule", "scroll-speed", "security-review", "setup-bedrock", "setup-vertex", "ship:review", "skill-doctor", "skills", "stats", "status", "statusline", "stickers", "stop", "subtask", "tags", "tasks", "team-onboarding", "teleport", "terminal-setup", "theme", "tui", "ultraplan", "ultrareview", "upgrade", "usage", "usage-credits", "vim", "voice", "web-setup", "workflows"],
+    "alias": ["allowed-tools", "android", "app", "bg", "checkpoint", "checkup", "continue", "ios", "new", "proactive", "quit", "rc", "release-notes", "reset", "review", "routines", "settings", "share", "ship:steward", "undo", "update"]
+  }
+}

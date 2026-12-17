@@ -375,8 +375,8 @@
   "vu_le": "2026-11-16"
  },
  "oracle-skills.mjs": {
-  "cas": 101,
-  "vu_le": "2026-11-15"
+  "cas": 118,
+  "vu_le": "2026-12-17"
  },
  "oracle-skills.mjs (parc réel)": {
   "non_lu": true,
@@ -622,6 +622,10 @@
  "oracles/lib-sens-rouge.test.mjs": {
   "cas": 23,
   "vu_le": "2026-10-13"
+ },
+ "oracles/lib-skills-cites.test.mjs": {
+  "cas": 25,
+  "vu_le": "2026-12-17"
  },
  "oracles/lib-usage-transcription.test.mjs": {
   "cas": 10,

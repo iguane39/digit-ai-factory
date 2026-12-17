@@ -42,6 +42,19 @@
  *   K10 OÙ cet oracle a-t-il regardé — déclaré, JAMAIS en échec : la racine de configuration
  *       mesurée ET la variable qui l'a décidée, en PASS comme en FAIL, plus ce qui manque à
  *       cette racine (`skills\`, `CLAUDE.md` de niveau poste) avec le geste qui répare.
+ *   K14 tout skill NOMMÉ dans un SKILL.md d'une forge existe dans une forge, ou se résout hors
+ *       d'elles par une table de DONNÉE datée et sourcée (`oracles\skills-externes.json` : skills
+ *       d'Anthropic, plugins, commandes et skills intégrés à Claude Code). Constat AVERT ou FAIL
+ *       selon le régime que la table déclare (`regime_k14`), jamais selon le code.
+ *
+ * K14 (TF-3258, 16/12/2026). Dix skills cités par des skills de la Factory (clarifie-une-idee,
+ * impeccable, write-a-skill, regarde-une-video…) ne vivaient que dans le compte claude.ai du
+ * porteur : sur son poste ils paraissaient présents, et un apprenant a vu l'exercice G17 échouer.
+ * K1 à K13 comparent ce qui est VERSIONNÉ à ce qui est INSTALLÉ ; aucune règle ne demandait si ce
+ * qu'un skill NOMME existe quelque part. La détection d'une citation (par sa forme, jamais par un
+ * mot en accents graves) vit dans `lib-skills-cites.mjs`, partagée avec `oracle-skills-formation`.
+ * Mesure du 16/12/2026 sur le parc d'avant l'intégration (forge-agents d948af2) : 23 citations non
+ * résolues, dont 6 des 10 skills ; les 4 autres n'y étaient nommés par aucun SKILL.md.
  *
  * K6 (TF-0290). Le gate C7 `qo-gate-write.mjs` — celui qui bloque l'écriture de TOUT livrable,
  * cinq blocages réels dans la seule journée du 15/08 — ne vivait qu'en copie installée : aucune
@@ -153,6 +166,8 @@ import { postesParDefaut } from "./oracle-amorcage-poste.mjs";
 import { retirer } from "./hook-ecriture.mjs"; // TF-2597 : `fs.rmSync` ne retire rien, sans erreur, sous un chemin accentué (Node 25.2.1, Windows)
 // TF-0965 — la table des dépôts consommateurs (DONNÉE datée) et le geste avant/après.
 import { encadrer, ecrireTrace, evenementNonRejoue, evenementsDePropagation, executerRejeuHebdomadaire, jouer as jouerConsommateur, lireTable, rougesOuverts, traceRouges } from "./consommateurs-skills.mjs";
+// TF-3258 — la détection des skills CITÉS et la table des noms légitimement externes (K14).
+import { artefactsDuParc, indexExternes, jugerCitations, lireTableExternes, parNom as citationsParNom, skillsDuParc, tableExternesParDefaut, textesDesSkills } from "./lib-skills-cites.mjs";
 
 // TF-1878 : l'environnement d'un appel git SANS les variables GIT_* héritées (GIT_DIR, GIT_WORK_TREE,
 // GIT_INDEX_FILE… posées par un hameçon git ou par une session). Lu à CHAQUE appel, pas à l'import :
@@ -225,6 +240,10 @@ const NON_JUGE = [
   "ce que la propagation casse AILLEURS que dans une vérification native : un consommateur dont la suite ne couvre pas la règle neuve passera au vert des deux côtés. Le rejeu prouve une NON-RÉGRESSION mesurée, jamais une absence d'effet",
   "un consommateur rejoué et INDÉTERMINÉ (délai dépassé, lancement impossible) : déclaré tel quel, jamais compté pour un vert — une suite qui n'a pas fini n'a rien prouvé",
   "la TRACE des rouges neufs (TF-2048) ne se remplit que sur une propagation qui rejoue les consommateurs : `bootstrap.mjs --pull` passe `--sans-consommateurs` à chaque ouverture, et n'y laisse qu'un événement « non-rejoue » ; un consommateur cassé par une propagation d'ouverture n'est vu qu'au prochain `--appliquer` mesuré, `--rejouer-consommateurs` ou rejeu hebdomadaire (D-135 (a) : `--rejouer-tous-consommateurs`, lancé en arrière-plan par l'ouverture du pilot au plus une fois par 7 jours — un rouge y est donc vu avec 7 jours de retard au plus, et un rejeu coupé ou un dépôt INDÉTERMINÉ n'a rien jugé)",
+  "K14 ne reconnaît un skill cité que par sa FORME (flèche, mot « skill », commande /nom) : un nom écrit en prose ou seul en accents graves n'est pas lu (TF-3258). Mesure du 16/12/2026 sur le parc d'avant l'intégration des 10 skills : karpathy-coding-discipline et challenge-un-prompt n'y étaient nommés que de cette façon, academic-pptx et explique ne l'étaient pas du tout — K14 n'aurait vu que 6 des 10",
+  "K14 ne retient pas un mot simple (sans tiret) écrit après une flèche nue ou en commande `/mot` quand il ne se résout pas : c'est de la prose ou un chemin (17 cas sur le parc du 16/12/2026, tous de cette nature) ; ces mots sont comptés au relevé, jamais jugés. Un skill d'un seul mot cité SEULEMENT de cette façon et absent n'est donc pas vu",
+  "K14 ne lit que les SKILL.md des forges, pas les `references\\` ni les scripts d'un skill ; un chemin qui suppose un skill voisin installé (`python ../../write-a-skill/scripts/…`) n'est pas une forme de citation",
+  "K14 ne dit pas qu'un nom de la table des externes est INSTALLÉ : elle dit qu'il existe ailleurs que dans les forges. Sa présence chez un apprenant se juge contre la version stable, par `oracle-skills-formation.mjs`",
 ];
 
 function racineForges() {
@@ -858,11 +877,57 @@ function relevePreambule(par_nom, findings) {
   });
 }
 
+/* ---- K14 · un skill NOMMÉ dans un SKILL.md d'une forge existe dans une forge (TF-3258, 16/12/2026) ----
+ *
+ * Les SKILL.md jugés sont ceux de `par_nom` (les sources que K1 à K3 lisent), un nom se résout contre ces
+ * mêmes sources, puis contre la table de donnée (`oracles\skills-externes.json`) et les artefacts du parc
+ * (forges, oracles, scripts : `lib-skills-cites.mjs`). Un nom non résolu rend UN constat, qui liste tous
+ * les endroits où il est cité. Le régime (AVERT ou FAIL) est une donnée de la table, jamais du code : la
+ * même gouvernance que `references\COMPETENCES.json` (D-229 (c)). Une table illisible est un FAIL : sans
+ * elle, un skill d'Anthropic et un skill absent ne se distinguent plus.
+ */
+function jugerCitationsDeSkills(racine, par_nom, findings, cheminTable) {
+  // La table se nomme par son chemin dans le pilot quand elle y vit (`oracles\skills-externes.json`), sinon en entier.
+  const dansLePilot = relative(join(ICI, ".."), cheminTable);
+  const tableDite = dansLePilot && !dansLePilot.startsWith("..") && !/^[A-Za-z]:|^[\\/]/.test(dansLePilot) ? dansLePilot : cheminTable;
+  const { table, erreurs } = lireTableExternes(cheminTable);
+  if (erreurs.length) {
+    findings.push({
+      regle: "K14", statut: "FAIL", ou: tableDite,
+      message: `table des noms externes illisible ou mal formée — ${erreurs.join(" ; ")} — K14 ne distingue plus un skill publié ailleurs d'un skill absent : corriger la table (donnée datée et sourcée, loi n° 4, TF-3258)`,
+    });
+    return;
+  }
+  const bloquant = table.regime_k14.valeur === "bloquant";
+  const contexte = { skills: par_nom, externes: indexExternes(table), artefacts: artefactsDuParc(racine, par_nom) };
+  const textes = textesDesSkills(racine, par_nom);
+  const r = jugerCitations(textes, contexte);
+  for (const [nom, cits] of citationsParNom(r.nonResolues)) {
+    const formes = [...new Set(cits.map((c) => c.forme))].join(", ");
+    findings.push({
+      regle: "K14", statut: bloquant ? "FAIL" : "AVERT", ou: nom,
+      message: `« ${nom} » est cité par ${cits.map((c) => `${c.ou}:${c.ligne}`).join(", ")} (forme ${formes} : « ${cits[0].extrait} ») et n'existe dans aucune forge, `
+        + `ni dans la table ${tableDite} — un poste qui installe la Factory ne l'a pas (le cas du 16/12/2026 : clarifie-une-idee, absent chez un apprenant). `
+        + "Remède : intégrer le skill dans une forge ; s'il est publié ailleurs, le déclarer dans la table avec sa source et sa date de lecture ; sinon corriger la citation"
+        + (bloquant ? "" : ". AVERTISSEMENT, non bloquant : la table déclare le régime « avertissement » (regime_k14) ; passer à « bloquant » est une décision du porteur"),
+    });
+  }
+  const compte = (o) => Object.entries(o).map(([k, n]) => `${k} ${n}`).join(", ") || "aucune";
+  findings.push({
+    regle: "K14", statut: "PASS", ou: `${textes.length} SKILL.md`,
+    message: `${r.citations.length} citation(s) de skill reconnue(s) dans ${textes.length} SKILL.md (formes : ${compte(r.parForme)}) — `
+      + `résolution : ${compte(r.parCategorie)} ; ${r.ecartees.length} écartée(s) par la table (pas des skills) ; `
+      + `${r.ignorees.length} mot(s) simple(s) d'une forme faible ignoré(s), non résolus (prose ou chemin, jamais jugés). `
+      + `Régime de la table : ${table.regime_k14.valeur} (table révisée le ${table.revise_le || "?"}).`,
+  });
+}
+
 function juger(racine, installes, appliquer = false, purger = false,
                installesHooks = join(dirname(installes), "hooks"),
                settingsInstalle = join(dirname(installes), "settings.json"),
                config = racineConfigInstallee(),
-               env = process.env) {
+               env = process.env,
+               tableExternes = tableExternesParDefaut(env)) {
   const findings = [];
   const par_nom = sources(racine);
   if (par_nom.size === 0) {
@@ -1046,6 +1111,9 @@ function juger(racine, installes, appliquer = false, purger = false,
         : "aucun profil de poste résolu — rien à énumérer",
     });
   }
+
+  // K14 (TF-3258) · un skill NOMMÉ dans un SKILL.md d'une forge existe dans une forge ou se résout par la table.
+  jugerCitationsDeSkills(racine, par_nom, findings, tableExternes);
 
   findings.sort((a, b) => a.regle.localeCompare(b.regle) || (a.statut === "FAIL" ? -1 : 1));
 
@@ -1812,6 +1880,127 @@ function selfTest() {
   const kSeul = rSeul.findings.find((f) => f.regle === "K13");
   cas.push(["K13   — un profil ABSENT (ni répertoire ni lien) est nommé « absent », pas confondu avec un lien",
             Boolean(kSeul) && kSeul.message.includes(`${seul}-b : absent`)]);
+
+  // ---- K14 (TF-3258, 16/12/2026) · un skill NOMMÉ dans un SKILL.md d'une forge existe dans une forge ----
+  // Le cas réel : forge-design renvoyait à `impeccable` (« Règles de design → `impeccable` »), forge-conception à
+  // `clarifie-une-idee` (« (→ clarifie-une-idee) »), et aucun des deux n'était versionné. D'un cas à l'autre ne
+  // changent que le texte du SKILL.md qui cite et la table lue ; le décor reste le même, chaque paire se compare.
+  const base14 = mkdtempSync(join(tmpdir(), "skills-k14-"));
+  const racine14 = join(base14, "forges");
+  const inst14 = join(base14, ".claude", "skills");
+  const src14 = join(racine14, "digit-ai-forge-agents", ".claude", "skills");
+  const table14 = (nom, regime, pasDesSkills = []) => {
+    const f = join(base14, `${nom}.json`);
+    writeFileSync(f, JSON.stringify({
+      format: "pilot/skills-externes@1", revise_le: "2026-12-16", regime_k14: { valeur: regime },
+      skills_externes: [{ nom: "pdf", nature: "skill publié par Anthropic", source: "https://github.com/anthropics/skills/tree/main/skills", lu_le: "2026-12-16" }],
+      plugins_externes: [{ nom: "superpowers", nature: "plugin de Claude Code", source: "https://github.com/obra/superpowers", lu_le: "2026-12-16" }],
+      pas_des_skills: pasDesSkills,
+      integres_claude_code: { source: "https://code.claude.com/docs/en/commands", lu_le: "2026-12-16", skills: ["code-review"], commandes: ["model"], alias: [] },
+    }));
+    return f;
+  };
+  const BLOQUANTE = table14("table-bloquante", "bloquant");
+  const AVERTISSANTE = table14("table-avertissante", "avertissement");
+  const poserSkill = (racineSrc, nom, corps) => {
+    const texte = `---\nname: ${nom}\ndescription: skill de recette\n---\n${corps}\n`;
+    poser(join(racineSrc, nom, "SKILL.md"), texte);
+    poser(join(inst14, nom, "SKILL.md"), texte);
+  };
+  const citer = (corps) => poserSkill(src14, "citeur", corps);
+  poserSkill(src14, "voisin-present", "# voisin présent");
+  const config14 = join(base14, ".claude");
+  const j14 = (table) => juger(racine14, inst14, false, false, join(config14, "hooks"), join(config14, "settings.json"),
+    racineConfigInstallee({ CLAUDE_CONFIG_DIR: config14 }), { CLAUDE_CONFIG_DIR: config14 }, table);
+  const k14 = (r, statut) => r.findings.filter((f) => f.regle === "K14" && f.statut === statut);
+  const k14Nom = (r, statut, nom) => k14(r, statut).some((f) => f.ou === nom);
+
+  citer("Ne pas déclencher pour un voisin (→ voisin-present).");
+  let r14 = j14(BLOQUANTE);
+  cas.push(["K14 vert — un skill cité qui existe dans une forge : aucun constat, le relevé le compte",
+            r14.verdict === "PASS" && !k14(r14, "FAIL").length && !k14(r14, "AVERT").length
+            && k14(r14, "PASS").some((f) => /1 citation\(s\)/.test(f.message) && /forge 1/.test(f.message))]);
+
+  citer("Clarifier une idée floue (→ clarifie-une-idee).");
+  r14 = j14(BLOQUANTE);
+  const k14r = k14(r14, "FAIL").find((f) => f.ou === "clarifie-une-idee");
+  cas.push(["K14 rouge — un skill cité absent de toute forge, régime bloquant : FAIL, verdict FAIL",
+            r14.verdict === "FAIL" && Boolean(k14r)]);
+  cas.push(["K14 rouge — le constat nomme le SKILL.md qui cite, sa ligne et le remède",
+            Boolean(k14r) && /citeur\/SKILL\.md:5/.test(k14r.message) && /intégrer le skill dans une forge/.test(k14r.message)]);
+  r14 = j14(AVERTISSANTE);
+  cas.push(["K14 rouge — la même citation, régime avertissement : constat AVERT, le verdict reste PASS (non bloquant)",
+            r14.verdict === "PASS" && k14Nom(r14, "AVERT", "clarifie-une-idee") && !k14(r14, "FAIL").length
+            && k14(r14, "AVERT").some((f) => /AVERTISSEMENT, non bloquant/.test(f.message))]);
+  // Le remède que le constat recommande, joué (TF-1013) : le skill intégré dans une forge, la citation se résout.
+  poserSkill(join(racine14, "digit-ai-forge-conception", "skills"), "clarifie-une-idee", "# clarifie une idée");
+  r14 = j14(BLOQUANTE);
+  cas.push(["K14   — le remède joué : le skill intégré dans une forge, la même citation se résout et le verdict repasse au vert",
+            r14.verdict === "PASS" && !k14(r14, "FAIL").length]);
+  retirer(join(racine14, "digit-ai-forge-conception"));
+  retirer(join(inst14, "clarifie-une-idee"));
+
+  citer("Le cadrage se fait avec `clarifie-une-idee`, nommé en prose.");
+  r14 = j14(BLOQUANTE);
+  cas.push(["K14   — la FORME fait la citation : un nom seul en accents graves n'est pas lu (consigne du porteur)",
+            r14.verdict === "PASS" && !k14(r14, "FAIL").length]);
+
+  citer("Règles de design → `impeccable`.\nLe skill `write-a-skill` crée les skills.\nTaper `/regarde-une-video` pour lire une vidéo.");
+  r14 = j14(BLOQUANTE);
+  cas.push(["K14 rouge — les trois formes sont reconnues : flèche en accents graves, mot « skill », commande /nom",
+            ["impeccable", "write-a-skill", "regarde-une-video"].every((n) => k14Nom(r14, "FAIL", n))]);
+
+  citer("Les skills `voisin-present`\net `fiches-absent` héritent du socle.");
+  r14 = j14(BLOQUANTE);
+  cas.push(["K14 rouge — une liste ouverte par « skills », coupée en fin de ligne : chaque nom est jugé, seul l'absent est relevé",
+            k14Nom(r14, "FAIL", "fiches-absent") && !k14Nom(r14, "FAIL", "voisin-present")]);
+
+  citer("Le skill `pdf` remplit, le skill `code-review` relit, `/model` règle le modèle (→ superpowers:brainstorming).");
+  r14 = j14(BLOQUANTE);
+  cas.push(["K14   — skill d'Anthropic, skill et commande intégrés à Claude Code, skill d'un plugin : résolus par la table, aucun constat",
+            r14.verdict === "PASS" && !k14(r14, "FAIL").length]);
+
+  poser(join(racine14, "digit-ai-forge-audit", "README.md"), "# forge d'audit\n");
+  poser(join(racine14, "digit-ai-forge-design", "oracles", "oracle-slop.mjs"), "// oracle\n");
+  citer("Mener l'audit (→ forge-audit) ; détection déterministe → `oracle-slop`.");
+  r14 = j14(BLOQUANTE);
+  cas.push(["K14   — une forge ou un oracle du parc cité après une flèche n'est pas un skill absent",
+            r14.verdict === "PASS" && !k14(r14, "FAIL").length]);
+  retirer(join(racine14, "digit-ai-forge-design", "oracles", "oracle-slop.mjs"));
+  r14 = j14(BLOQUANTE);
+  cas.push(["K14 rouge — le même oracle retiré du parc : la citation n'est plus résolue",
+            k14Nom(r14, "FAIL", "oracle-slop")]);
+
+  citer("Un jeton requis absent → refus, exit 2.");
+  r14 = j14(BLOQUANTE);
+  cas.push(["K14   — un mot simple après une flèche nue est de la prose : ignoré, compté au relevé, jamais jugé",
+            r14.verdict === "PASS" && !k14(r14, "FAIL").length
+            && k14(r14, "PASS").some((f) => /1 mot\(s\) simple\(s\)/.test(f.message))]);
+
+  citer("Verdict du juge : MATERIEL → `ok` ; NON_MATERIEL →\n  `refuse` conservé.");
+  r14 = j14(BLOQUANTE);
+  cas.push(["K14 rouge — une valeur après une flèche coupée en fin de ligne est lue comme une citation tant que la table ne l'écarte pas",
+            k14Nom(r14, "FAIL", "refuse") && !k14Nom(r14, "FAIL", "ok")]);
+  r14 = j14(table14("table-ecart", "bloquant", [{ nom: "refuse", motif: "valeur de verdict", vu_dans: "citeur/SKILL.md:6", lu_le: "2026-12-16" }]));
+  cas.push(["K14   — la table déclare « refuse » pas un skill (motif, endroit, date) : écarté, compté au relevé",
+            r14.verdict === "PASS" && !k14(r14, "FAIL").length && k14(r14, "PASS").some((f) => /1 écartée\(s\)/.test(f.message))]);
+
+  const tableCassee = join(base14, "table-cassee.json");
+  writeFileSync(tableCassee, "{ pas du json");
+  r14 = j14(tableCassee);
+  cas.push(["K14 rouge — table des noms externes illisible : FAIL, sans elle un skill externe et un skill absent se confondent",
+            r14.verdict === "FAIL" && k14(r14, "FAIL").some((f) => /illisible/.test(f.message))]);
+  const tableSansSource = table14("table-sans-source", "bloquant");
+  const t = JSON.parse(readFileSync(tableSansSource, "utf8"));
+  delete t.skills_externes[0].source;
+  writeFileSync(tableSansSource, JSON.stringify(t));
+  r14 = j14(tableSansSource);
+  cas.push(["K14 rouge — une entrée de la table sans source : refusée (une donnée volatile est datée ET sourcée, loi n° 4)",
+            k14(r14, "FAIL").some((f) => /source absente/.test(f.message))]);
+
+  cas.push(["K14   — la détection énumère les mêmes skills que K1 à K3 (lib-skills-cites d'accord avec sources())",
+            JSON.stringify([...skillsDuParc(racine14).keys()].sort()) === JSON.stringify([...sources(racine14).keys()].sort())
+            && JSON.stringify([...skillsDuParc(racine).keys()].sort()) === JSON.stringify([...sources(racine).keys()].sort())]);
 
   // ---- TF-1133 · CRITÈRE « PARC ABSENT » : aucune installation à comparer ------------------------
   // Vert : racine PAR DÉFAUT inexistante, rien d'imposé — un runner hébergé ; l'oracle se déclare
