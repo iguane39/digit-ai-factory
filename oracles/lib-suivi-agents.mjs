@@ -12,7 +12,8 @@
  * `oracle-synthese.mjs`) et l'oracle de relevé (`oracle-suivi-agents.mjs`) :
  *   · un POINT DE SUIVI est un message de texte de l'assistant dont la première ligne non vide est exactement
  *     `Suivi agents`, suivie d'au moins une ligne d'agent (« - <nom> · <état> (… N min …) · faits : … · restants : … », ou « … · sans avancement déclaré »
- *     quand l'agent n'a déclaré ni faits ni restants, œil critique du 16/12/2026) ;
+ *     quand l'agent n'a déclaré ni faits ni restants, œil critique du 16/12/2026) ; ou sa forme RÉDUITE, une seule ligne `Suivi agents · inchangé depuis HH:MM`
+ *     (A-6, 16/12/2026 : rien n'a changé depuis le dernier point entier) ;
  *   · la PREUVE DE VIE d'un agent est la plus récente de deux écritures : la dernière entrée horodatée de son
  *     transcript, la dernière ligne de son fichier d'avancement ;
  *   · ÉTATS : « fini » (le harnais l'a noté : `finished` du `.meta.json`, ou notification de fin au transcript parent),
@@ -40,6 +41,8 @@ export const ETATS = ["actif", "silencieux", "commande longue", "présumé arrê
 export const MARQUEUR_DEMANDE = "[suivi-agents] Un point de suivi est dû";
 
 const LIGNE_AGENT = new RegExp(`^-\\s+\\S.*\\s·\\s(?:${ETATS.join("|")})(?![A-Za-zÀ-ÿ])[^\\n]*?\\d+\\s?min`);
+// A-6 (16/12/2026) : le point réduit d'une ligne, rendu quand rien n'a changé depuis le dernier point entier (voir `ligneInchange`).
+const LIGNE_INCHANGE = /^Suivi agents · inchangé depuis \d{2}:\d{2}$/;
 const POSE_UN_GESTE = /(?<![A-Za-zÀ-ÿ])[DA]\s*-\s*\d{1,4}(?![0-9])\**\s*(?:[—–:|]|-\s|\(\s*[a-e]\s*\))/m;
 
 /** Lignes d'agent mesurées d'un texte (une ligne d'agent porte un état et un âge en minutes). */
@@ -49,12 +52,14 @@ export function lignesAgent(texte) {
 
 /**
  * Vrai si le texte EST un point de suivi : première ligne non vide exactement `Suivi agents`, au moins une ligne d'agent
- * mesurée, aucun titre Markdown, aucune décision D-N ni action A-N posée, 60 lignes au plus. Un texte qui porte le motif
- * sans ligne d'agent mesurée (le « faux point ») n'en est pas un.
+ * mesurée, aucun titre Markdown, aucune décision D-N ni action A-N posée, 60 lignes au plus ; ou sa forme réduite (A-6), une seule
+ * ligne `Suivi agents · inchangé depuis HH:MM`. Un texte qui porte le motif sans ligne d'agent mesurée (le « faux point ») n'en est pas un.
  */
 export function estPointDeSuivi(texte) {
   const lignes = String(texte || "").split(/\r?\n/);
   const pleines = lignes.filter((l) => l.trim());
+  // A-6 : le point réduit tient sur UNE ligne, sans ligne d'agent ; avec une autre ligne, ce n'est plus lui.
+  if (pleines.length === 1 && LIGNE_INCHANGE.test(pleines[0].trim())) return true;
   if (!pleines.length || pleines[0].trim() !== "Suivi agents") return false;
   if (pleines.length > 60) return false;
   if (pleines.some((l) => /^#{1,6}\s/.test(l.trim()))) return false;
@@ -360,8 +365,9 @@ const hhmm = (t) => new Date(t).toTimeString().slice(0, 5);
 // l'un ni l'autre) se réduit à son nom, son état et « sans avancement déclaré » ; l'âge et la borne de 90 min restent dits. Un agent qui déclare un
 // champ garde les deux : l'autre reste « non déclaré par l'agent », car c'est une information (il a écrit l'un et omis l'autre).
 // NON JUGÉ : que l'agent sans avancement soit vraiment sans avancement (le suivi ne lit que le fichier que sa consigne a nommé) ; la cadence des
-// points, inchangée : un point dont aucune ligne n'a changé est encore redemandé à l'échéance (la veille ne tient que par ses réveils, `hook-suivi-agents.mjs` :
-// ne pas réveiller à la borne de 19 min laisserait un agent devenu muet sans point ; arbitrage laissé au pilot).
+// points : un point dont aucune ligne n'a changé n'est plus redemandé en entier, voir « A-6 » plus bas.
+const sansAvancementDe = (a) => !a.aAvancement || ((a.faits ?? null) === null && (a.restants ?? null) === null);
+const borneDepassee = (a) => a.etat !== "fini" && a.courseMin > BORNE_COURSE_MIN;
 /** Ligne d'agent du point (contenu fixé par l'ÉTAPE 3.3 du prompt : nom, état et âge, faits, restants ; réduite au nom et à l'état sans avancement déclaré). */
 export function ligneDe(a, maintenant = Date.now()) {
   const age = Math.round(a.ageVieMin);
@@ -369,15 +375,44 @@ export function ligneDe(a, maintenant = Date.now()) {
   if (a.etat === "fini") etat = `fini (fin il y a ${Math.max(0, Math.round((maintenant - a.finA) / MINUTE))} min)`;
   else if (a.etat === "commande longue") etat = `commande longue (fin attendue ${hhmm(a.fin)}, preuve de vie il y a ${age} min)`;
   else etat = `${a.etat} (preuve de vie il y a ${age} min)`;
-  const sansAvancement = !a.aAvancement || ((a.faits ?? null) === null && (a.restants ?? null) === null);
-  const champs = sansAvancement
+  const champs = sansAvancementDe(a)
     ? "sans avancement déclaré"
     : `faits : ${couper(a.faits ?? "non déclaré par l'agent")} · restants : ${couper(a.restants ?? "non déclaré par l'agent")}`;
-  const borne = a.etat !== "fini" && a.courseMin > BORNE_COURSE_MIN
+  const borne = borneDepassee(a)
     ? ` · borne de ${BORNE_COURSE_MIN} min dépassée (${Math.round(a.courseMin)} min de course) : l'agent rend la main avec ses faits et ses restants, un agent neuf reprend (TF-3058)`
     : "";
   return `- ${a.nom} · ${etat} · ${champs}${borne}`;
 }
+
+// A-6 (16/12/2026, réponse « A6, A7, A8 » du porteur ; action « trancher la cadence du point de suivi inchangé ») — UN POINT IDENTIQUE AU PRÉCÉDENT NE SE REDEMANDE PAS EN ENTIER.
+// LE FAIT : l'œil critique du 16/12/2026 a relevé le même point « Suivi agents » réécrit 31 fois dans une session et 79 fois dans une autre, sans fait nouveau ; 2 relances « alors ? » du porteur
+// les suivent. La campagne du matin (6a26171f, e128a55e) a réduit les lignes sans avancement et laissé la cadence, parce que la veille ne se réarme que par ses réveils : un point non émis à
+// l'échéance casserait la chaîne (`veiller`, hook-suivi-agents.mjs).
+// LA RÈGLE : à l'échéance, si les lignes à montrer n'ont rien de neuf sur celles du dernier point demandé (mêmes agents, mêmes états, mêmes faits et restants, même fin de commande, même
+// dépassement de la borne de 90 min ; l'âge de la preuve de vie, les minutes de course sous la borne et l'horodatage ne comptent pas), la session n'écrit qu'UNE ligne, « Suivi agents ·
+// inchangé depuis HH:MM » (HH:MM : l'heure du dernier point entier). La veille sort toujours en code 2 à la même échéance : la chaîne tient. Dès qu'une ligne change (agent fini, présumé
+// arrêté, commande longue qui démarre ou finit, borne franchie, faits ou restants neufs), le point entier est demandé comme avant. Un agent qui sort des lignes (fini déjà montré, présumé arrêté
+// déjà signalé) n'est pas un fait neuf : seule une ligne NEUVE ou MODIFIÉE rend le point.
+// LE RÉVEIL MUET N'EST PAS DONNÉ PAR LA PLATEFORME (lu, non mesuré sous harnais) : le champ `asyncRewake` est décrit par le harnais 2.1.348 comme « hook qui tourne en arrière-plan et réveille
+// le modèle sur le code de sortie 2 » ; le hook Stop qui porte la veille ne se relance qu'à la fin d'un tour du modèle (`hook-suivi-agents.mjs`, en-tête) ; sorti en 0, il ne laisse aucune veille,
+// et son délai est de 1 200 s (`.claude/settings.json`). Réarmer sans tour demanderait un processus détaché que le hook lancerait lui-même : rien ici ne prouve que le harnais l'épargne à la
+// sortie du hook, ni que les gardes des tâches de fond (AGENT-CAMPAGNE.md, « bornée et sans fenêtre ») le suivraient. Forme livrée : le point d'une ligne, sur la même échéance.
+// NON JUGÉ : que la session écrive vraiment la ligne demandée (elle reste un tour du modèle, de coût moindre) ; le point d'une session avec ligne « session principale » (`etat.session`, hook en tour),
+// dont les tâches sont celles du modèle que le hook ne connaît pas : il n'est jamais réduit ; la mémoire du point précédent, gardée au fichier d'état et à son double, perdue elle redonne le point entier.
+/** Empreinte de ce que la ligne d'un agent MONTRE (sans l'âge de la preuve de vie ni les minutes de course) : deux lignes d'empreinte égale se lisent à l'identique. */
+export function empreinteLigne(a) {
+  const champs = sansAvancementDe(a) ? "sans avancement" : `${couper(a.faits ?? "non déclaré par l'agent")}§${couper(a.restants ?? "non déclaré par l'agent")}`;
+  return [a.id ?? a.nom, a.etat, a.etat === "commande longue" ? hhmm(a.fin) : "", champs, borneDepassee(a) ? "borne" : ""].join("|");
+}
+/** Les empreintes des lignes d'agent d'un point (hors ligne « session principale », jamais comparée). */
+export function empreintesDuPoint(etat) { return etat.montres.map(empreinteLigne); }
+/** Vrai si `courant` n'a aucune ligne neuve ou modifiée sur `precedent` (liste vide, ou mémoire absente : faux, le point entier est dû). */
+export function estInchange(precedent, courant) {
+  if (!Array.isArray(precedent) || !Array.isArray(courant) || !courant.length) return false;
+  return courant.every((x) => precedent.includes(x));
+}
+/** Le point réduit : une ligne, l'heure étant celle du dernier point entier. */
+export function ligneInchange(depuis) { return `Suivi agents · inchangé depuis ${hhmm(depuis)}`; }
 
 /**
  * L'état de suivi d'une session à `maintenant` : agents en course, agents à montrer, échéance du prochain point.
@@ -428,6 +463,16 @@ export function redigerPoint(etat, maintenant = Date.now()) {
   }
   for (const a of etat.montres) lignes.push(ligneDe(a, maintenant));
   return lignes.length > 1 ? lignes.join("\n") : null;
+}
+
+/** A-6 : consigne du point réduit (même marqueur que la consigne entière : la demande se date de même au transcript, TF-2958). */
+export function consigneInchange(depuis) {
+  return [
+    `${MARQUEUR_DEMANDE} : un agent de cette session tourne depuis plus de 15 minutes, et rien n'a changé depuis le dernier point entier (mêmes agents, mêmes états, mêmes faits et restants).`,
+    `Écris maintenant, seule sur son message, la ligne suivante telle quelle, sans rien ajouter, puis termine ton tour : la veille se réarme seule à la fin du tour.`,
+    "",
+    ligneInchange(depuis),
+  ].join("\n");
 }
 
 /** Consigne qui accompagne le point dans le contexte de la session. */

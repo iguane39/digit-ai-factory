@@ -17,6 +17,7 @@
  *     l'échéance du prochain point (15 min après le lancement, puis après le dernier point), puis sort en code 2 avec le
  *     point rédigé. Une veille plus récente de la même session remplace la précédente (génération au fichier d'état).
  *     Sans agent en course, sort en 0, muette. Deux réveils d'une même session sont espacés de 4 min au moins.
+ *     A-6 (16/12/2026) : si aucune ligne n'est neuve sur le dernier point demandé, le réveil (toujours en code 2, la chaîne tient) ne demande qu'une ligne, « Suivi agents · inchangé depuis HH:MM ».
  *     Deux bornes de TF-2733 (22/11/2026, constat du 14/11) : un agent PRÉSUMÉ ARRÊTÉ n'a qu'un point (couvert par un point émis après qu'il l'est devenu, il sort du
  *     suivi tant qu'il ne reprend pas vie) ; en session NON INTERACTIVE (`claude -p`, `sessionNonInteractive` de lib-suivi-agents) la veille ne rend qu'UN réveil, la suivante se tait.
  *   · défaut (hook PostToolUse, synchrone) : pendant un tour, si un agent ou le tour lui-même a passé l'échéance, met le
@@ -35,7 +36,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync } from "
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { etatSuivi, redigerPoint, consignePoint, nommeUnAvancement, sessionNonInteractive, dossierAgents, MINUTE } from "./lib-suivi-agents.mjs";
+import { etatSuivi, redigerPoint, consignePoint, consigneInchange, ligneInchange, empreintesDuPoint, estInchange, nommeUnAvancement, sessionNonInteractive, dossierAgents, MINUTE } from "./lib-suivi-agents.mjs";
 
 const POLL_MS = Number(process.env.FORGE_SUIVI_POLL_MS || 15000);
 const ECART_REVEILS_MS = 4 * MINUTE;
@@ -105,7 +106,28 @@ function lireStdin() {
 
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Mode veille : rend { code, texte } — code 2 avec le point quand il est dû, 0 sinon. */
+// A-6 (16/12/2026, réponse « A6, A7, A8 » du porteur) — UN POINT DONT LES LIGNES SONT IDENTIQUES AU DERNIER POINT DEMANDÉ N'EST PLUS REDEMANDÉ EN ENTIER.
+// LE FAIT : l'œil critique du 16/12/2026 a relevé le même point « Suivi agents » réécrit 31 fois dans une session et 79 fois dans une autre, sans fait nouveau, et 2 relances « alors ? » du porteur
+// derrière ces points. La cadence n'avait pas bougé le matin même (6a26171f, e128a55e) : à l'échéance, la veille ne sort en code 2 que pour rendre le point, et un point non rendu casse la chaîne
+// (sortie en 0, aucune veille avant la fin du tour suivant, un agent devenu « présumé arrêté » ensuite n'est plus signalé).
+// LA RÈGLE : à l'échéance, la veille sort TOUJOURS en code 2 (la chaîne tient) ; si aucune ligne à montrer n'est neuve ou modifiée sur celles du dernier point demandé (empreintes de
+// `lib-suivi-agents.mjs`, sans l'âge de la preuve de vie), elle ne demande qu'UNE ligne, « Suivi agents · inchangé depuis HH:MM », l'heure étant celle du dernier point entier. Une ligne neuve ou
+// modifiée (agent fini, présumé arrêté, commande longue qui démarre ou finit, borne de 90 min franchie, faits ou restants neufs) rend le point entier, comme avant. Le premier point, ou un état
+// perdu, rend toujours le point entier : la mémoire du dernier point (`point_signature`, `point_depuis`) vit au fichier d'état et à son double (TF-2958).
+// POURQUOI UNE LIGNE ET NON LE SILENCE : le réveil muet n'est pas donné par la plateforme. Le harnais décrit `asyncRewake` comme un hook en arrière-plan qui « réveille le modèle sur le code de sortie 2 » ;
+// sorti en 0 il ne laisse aucune veille, relancée seulement par le hook Stop à la fin d'un tour, et son délai est de 1 200 s (`.claude/settings.json`). Se réarmer sans tour exigerait que le hook lance un
+// processus détaché : lu, non mesuré, et hors des gardes des tâches de fond du contrat (AGENT-CAMPAGNE.md) — non livré, à mesurer.
+// NON JUGÉ : que la session écrive la ligne demandée ; le hook en tour (`enTour`), dont le point porte la ligne « session principale » aux tâches du modèle, reste entier ; une session `claude -p`, une seule veille.
+/** Ce que le point à demander a de neuf sur le dernier point demandé : { reduire, depuis (ms), maj (état à écrire) }. `reduire: false` pour le hook en tour (point toujours entier). */
+export function jugerPoint(e, etat, t, { reduire = true } = {}) {
+  const courant = empreintesDuPoint(etat);
+  const depuisPrec = e.point_depuis ? Date.parse(e.point_depuis) : NaN;
+  const memeLignes = estInchange(e.point_signature, courant) && !Number.isNaN(depuisPrec);
+  const depuis = memeLignes ? depuisPrec : t;
+  return { reduire: reduire && memeLignes, depuis, maj: { point_signature: memeLignes ? e.point_signature : courant, point_depuis: new Date(depuis).toISOString() } };
+}
+
+/** Mode veille : rend { code, texte } — code 2 avec le point quand il est dû (une ligne « inchangé » quand rien n'a changé, A-6), 0 sinon. */
 export async function veiller(entree, { maintenant = () => Date.now(), dormirMs = dormir } = {}) {
   const session = entree.session_id || "inconnue";
   const transcript = entree.transcript_path;
@@ -129,7 +151,9 @@ export async function veiller(entree, { maintenant = () => Date.now(), dormirMs 
     if ((du && t - dernierReveil >= ECART_REVEILS_MS) || borne) {
       const point = redigerPoint(etat, t);
       if (point) {
-        ecrireEtat(session, { dernier_reveil: new Date(t).toISOString(), points_demandes: ajouterDemande(etatFichier.points_demandes, t) }, transcript);
+        const j = jugerPoint(etatFichier, etat, t);
+        ecrireEtat(session, { dernier_reveil: new Date(t).toISOString(), points_demandes: ajouterDemande(etatFichier.points_demandes, t), ...j.maj }, transcript);
+        if (j.reduire) return { code: 2, texte: consigneInchange(j.depuis), point: ligneInchange(j.depuis), inchange: true };
         return { code: 2, texte: consignePoint(point), point };
       }
       if (borne) return { code: 0, motif: "borne atteinte sans agent à montrer" };
@@ -165,7 +189,9 @@ export function enTour(entree, maintenant = Date.now()) {
       if (etat.echeance !== null && maintenant >= etat.echeance && maintenant - dernierRappel >= ECART_RAPPELS_MS) {
         const point = redigerPoint(etat, maintenant);
         if (point) {
-          ecrireEtat(session, { dernier_rappel: new Date(maintenant).toISOString(), points_demandes: ajouterDemande(e.points_demandes, maintenant) }, transcript);
+          // A-6 : le point en tour reste entier (ligne « session principale »), mais il tient la mémoire du dernier point comme la veille.
+          const j = jugerPoint(e, etat, maintenant, { reduire: false });
+          ecrireEtat(session, { dernier_rappel: new Date(maintenant).toISOString(), points_demandes: ajouterDemande(e.points_demandes, maintenant), ...j.maj }, transcript);
           sorties.push(consignePoint(point, { enTour: true }));
         }
       }

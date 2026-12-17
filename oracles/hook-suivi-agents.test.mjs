@@ -319,6 +319,130 @@ const { sessionNonInteractive } = await import("./lib-suivi-agents.mjs");
   verifier("TF-2733 vert — session interactive : la veille se réarme comme avant (second réveil, code 2)", i2.code === 2, `${i2.code} ${i2.motif}`);
 }
 
+// 4 quater. A-6 (16/12/2026, réponse « A6, A7, A8 » du porteur) : un point dont les lignes sont identiques au dernier point émis n'est plus redemandé en entier. Le réveil muet
+// (une veille qui se réarme sans rendre la main au modèle) n'existe pas dans le hook : le champ `asyncRewake` « réveille le modèle sur le code de sortie 2 » et rien d'autre ne relance
+// la veille que la fin du tour suivant ; la forme livrée est donc un point d'UNE ligne, « Suivi agents · inchangé depuis HH:MM », à la même échéance (la chaîne tient), et le point
+// entier dès qu'une ligne change. ROUGES sur le code d'avant : identique, chaîne gardée, trois heures « depuis », ligne réduite reconnue, état perdu ; les cas de changement et le
+// premier point sont des témoins (déjà verts avant : le point entier était toujours demandé).
+{
+  const lib = await import("./lib-suivi-agents.mjs");
+  const hhmmT = (t) => new Date(t).toTimeString().slice(0, 5);
+  const veille = async (s, id, debut) => {
+    let h = debut;
+    const r = await veiller({ session_id: id, transcript_path: s.transcript }, { maintenant: () => h, dormirMs: async () => { h += M / 2; } });
+    return { r, h };
+  };
+  // La date de modification du fichier suit l'heure simulée de la ligne : la preuve de vie lit aussi cette date (lireAvancement), et une date réelle de 2026-12 rendrait l'agent actif à jamais.
+  const avancer = (s, idAgent, h, champs = { faits: ["a"], restants: ["b"] }) => {
+    const f = join(s.dir, `avancement-${idAgent}.jsonl`);
+    appendFileSync(f, JSON.stringify({ ts: iso(h - 30000), ...champs }) + "\n");
+    utimesSync(f, (h - 30000) / 1000, (h - 30000) / 1000);
+  };
+
+  // Identique : trois points d'un agent actif dont rien ne change (seul l'âge de la preuve de vie bouge).
+  const sA = session("s-a6-identique");
+  agent(sA, "a6id001", { lance: T0, derniere: T0 + 1 * M, av: [{ ts: iso(T0 + 14 * M), faits: ["a"], restants: ["b"] }] });
+  avancer(sA, "a6id001", T0 + 16 * M);
+  const a1 = await veille(sA, "a6-identique", T0 + 16 * M);
+  verifier("A-6 témoin — le PREMIER point est toujours demandé en entier (faits et restants)", a1.r.code === 2 && /faits : a · restants : b/.test(a1.r.texte || "") && !a1.r.inchange, JSON.stringify(a1.r));
+  avancer(sA, "a6id001", T0 + 31.5 * M);
+  const a2 = await veille(sA, "a6-identique", T0 + 31.5 * M);
+  verifier("A-6 rouge → vert — un point identique au précédent (seul l'âge change) n'est plus redemandé en entier : une ligne « Suivi agents · inchangé depuis HH:MM »",
+    a2.r.code === 2 && a2.r.point === `Suivi agents · inchangé depuis ${hhmmT(T0 + 16 * M)}` && !/faits :/.test(a2.r.texte || ""), JSON.stringify(a2.r));
+  verifier("A-6 — la demande réduite garde le marqueur du hook (elle date toujours la demande, TF-2958) et dit de ne rien ajouter",
+    String(a2.r.texte || "").startsWith(lib.MARQUEUR_DEMANDE) && /Suivi agents · inchangé depuis/.test(a2.r.texte || ""), a2.r.texte);
+  avancer(sA, "a6id001", T0 + 47 * M);
+  const a3 = await veille(sA, "a6-identique", T0 + 47 * M);
+  verifier("A-6 rouge → vert — le troisième point identique dit toujours « depuis » l'heure du dernier point ENTIER, pas celle du point réduit",
+    a3.r.code === 2 && a3.r.point === `Suivi agents · inchangé depuis ${hhmmT(T0 + 16 * M)}`, JSON.stringify(a3.r));
+  verifier("A-6 rouge → vert — la ligne réduite est un point de suivi pour les juges de fin de tour et le relevé (estPointDeSuivi)",
+    lib.estPointDeSuivi(a2.r.point || ""), a2.r.point);
+
+  // Chaîne gardée : après un point réduit, l'agent qui se tait est signalé « présumé arrêté » à l'échéance suivante, en point entier.
+  const sB = session("s-a6-chaine");
+  agent(sB, "a6ch001", { lance: T0, derniere: T0 + 1 * M, av: [{ ts: iso(T0 + 14 * M), faits: ["a"], restants: ["b"] }], description: "chaîne" });
+  avancer(sB, "a6ch001", T0 + 16 * M);
+  const b1 = await veille(sB, "a6-chaine", T0 + 16 * M);
+  avancer(sB, "a6ch001", T0 + 31.5 * M);
+  const b2 = await veille(sB, "a6-chaine", T0 + 31.5 * M);
+  const b3 = await veille(sB, "a6-chaine", T0 + 47.6 * M); // plus aucune écriture de l'agent depuis 31 min : présumé arrêté, point dû à 46,5 min
+  verifier("A-6 rouge → vert — la chaîne tient : point entier, puis réveil réduit à l'échéance, puis l'agent devenu présumé arrêté est signalé en point entier",
+    b1.r.code === 2 && b2.r.code === 2 && /^Suivi agents · inchangé depuis/.test(b2.r.point || "") && b3.r.code === 2 && /présumé arrêté/.test(b3.r.texte || "") && /faits : a/.test(b3.r.texte || "") && !b3.r.inchange,
+    JSON.stringify([b1.r.code, b2.r.point, b3.r.code, String(b3.r.texte).slice(0, 160)]));
+
+  // Une ligne change : le point entier est redemandé. Un agent X reste actif et inchangé, l'autre cas modifie UNE ligne entre les deux points.
+  const cas = [
+    ["les faits de l'agent changent", (s) => avancer(s, "a6x0001", T0 + 31.5 * M, { faits: ["a", "c"], restants: ["b"] }), /faits : a, c/],
+    ["les restants de l'agent changent", (s) => avancer(s, "a6x0001", T0 + 31.5 * M, { faits: ["a"], restants: ["b", "d"] }), /restants : b, d/],
+    ["une commande longue démarre", (s) => avancer(s, "a6x0001", T0 + 31.5 * M, { commande: "recette", fin_attendue: iso(T0 + 50 * M), faits: ["a"], restants: ["b"] }), /commande longue \(fin attendue/],
+    ["un agent finit", (s) => { agent(s, "a6y0001", { lance: T0, derniere: T0 + 20 * M, fini: true, description: "finisseur", av: [{ ts: iso(T0 + 20 * M), faits: ["tout"], restants: [] }] }); avancer(s, "a6x0001", T0 + 31.5 * M); }, /finisseur.* · fini \(fin il y a/],
+  ];
+  for (const [nom, change, attendu] of cas) {
+    const id = `a6-chg-${cas.findIndex((c) => c[0] === nom)}`;
+    const sC = session(`s-${id}`);
+    agent(sC, "a6x0001", { lance: T0, derniere: T0 + 1 * M, av: [{ ts: iso(T0 + 14 * M), faits: ["a"], restants: ["b"] }], description: "témoin" });
+    agent(sC, "a6y0001", { lance: T0, derniere: T0 + 1 * M, av: [{ ts: iso(T0 + 14 * M), faits: ["tout"], restants: [] }], description: "finisseur" });
+    avancer(sC, "a6y0001", T0 + 16 * M, { faits: ["tout"], restants: [] });
+    avancer(sC, "a6x0001", T0 + 16 * M);
+    const c1 = await veille(sC, id, T0 + 16 * M);
+    change(sC);
+    avancer(sC, "a6y0001", T0 + 31.5 * M, { faits: ["tout"], restants: [] });
+    const c2 = await veille(sC, id, T0 + 31.5 * M);
+    verifier(`A-6 témoin — ${nom} : le point entier est redemandé`, c1.r.code === 2 && c2.r.code === 2 && !c2.r.inchange && attendu.test(c2.r.texte || "") && /faits :/.test(c2.r.texte || ""), JSON.stringify([c1.r.code, c2.r.code, String(c2.r.texte).slice(0, 200)]));
+  }
+  // La borne de 90 min : le point qui la franchit est entier, le suivant (rien d'autre ne change) est réduit.
+  const sD = session("s-a6-borne");
+  agent(sD, "a6bo001", { lance: T0, derniere: T0 + 1 * M, av: [{ ts: iso(T0 + 14 * M), faits: ["a"], restants: ["b"] }], description: "borne" });
+  avancer(sD, "a6bo001", T0 + 80 * M);
+  const d1 = await veille(sD, "a6-borne", T0 + 80 * M);
+  avancer(sD, "a6bo001", T0 + 96 * M);
+  const d2 = await veille(sD, "a6-borne", T0 + 96 * M);
+  avancer(sD, "a6bo001", T0 + 111.5 * M);
+  const d3 = await veille(sD, "a6-borne", T0 + 111.5 * M);
+  verifier("A-6 — la borne de 90 min franchie change la ligne : point entier ; au point suivant la ligne est la même : une ligne",
+    d1.r.code === 2 && !/borne de 90/.test(d1.r.texte || "") && d2.r.code === 2 && /borne de 90 min dépassée/.test(d2.r.texte || "") && !d2.r.inchange && d3.r.code === 2 && /^Suivi agents · inchangé depuis/.test(d3.r.point || ""),
+    JSON.stringify([d1.r.inchange, String(d2.r.texte).slice(-120), d3.r.point]));
+
+  // Mémoire perdue : la signature du dernier point est dans le fichier d'état ; sans elle, jamais un « inchangé » sur une mémoire absente.
+  const sE = session("s-a6-perte");
+  agent(sE, "a6pe001", { lance: T0, derniere: T0 + 1 * M, av: [{ ts: iso(T0 + 14 * M), faits: ["a"], restants: ["b"] }] });
+  avancer(sE, "a6pe001", T0 + 16 * M);
+  await veille(sE, "a6-perte", T0 + 16 * M);
+  rmSync(join(process.env.FORGE_SUIVI_ETAT, "a6-perte.json"), { force: true });
+  rmSync(join(sE.sub, ".suivi-agents-a6-perte.json"), { force: true });
+  avancer(sE, "a6pe001", T0 + 31.5 * M);
+  const e2 = await veille(sE, "a6-perte", T0 + 31.5 * M);
+  verifier("A-6 témoin — état et double perdus : la signature du point précédent est inconnue, le point est demandé en entier", e2.r.code === 2 && !e2.r.inchange && /faits : a/.test(e2.r.texte || ""), JSON.stringify(e2.r));
+
+  // En tour (PostToolUse) : la ligne « session principale » porte les tâches du modèle, que le hook ne connaît pas ; elle n'est jamais jugée inchangée.
+  const sF = session("s-a6-entour", { humainA: T0 });
+  agent(sF, "a6en001", { lance: T0, derniere: T0 + 1 * M, av: [{ ts: iso(T0 + 14 * M), faits: ["a"], restants: ["b"] }] });
+  avancer(sF, "a6en001", T0 + 16 * M);
+  await veille(sF, "a6-entour", T0 + 16 * M);
+  avancer(sF, "a6en001", T0 + 32 * M);
+  const f = enTour({ session_id: "a6-entour", transcript_path: sF.transcript, tool_name: "Bash" }, T0 + 32 * M);
+  verifier("A-6 témoin — en tour, agents inchangés mais ligne « session principale » : le point entier reste demandé (non jugé : les tâches du modèle)",
+    /Suivi agents\n- session principale/.test(f?.hookSpecificOutput?.additionalContext || "") && /faits : a · restants : b/.test(f?.hookSpecificOutput?.additionalContext || ""), JSON.stringify(f));
+
+  // Unités : la signature ignore l'âge, voit tout le reste ; la ligne réduite est étroite.
+  const base = { id: "u1", nom: "lot", etat: "actif", ageVieMin: 1, aAvancement: true, faits: "a", restants: "b", courseMin: 40 };
+  const sig = (a) => (typeof lib.empreinteLigne === "function" ? lib.empreinteLigne(a) : null);
+  verifier("A-6 — signature d'une ligne : l'âge de la preuve de vie et les minutes de course sous la borne n'y comptent pas",
+    sig(base) !== null && sig(base) === sig({ ...base, ageVieMin: 4, courseMin: 55 }), `${sig(base)} / ${sig({ ...base, ageVieMin: 4, courseMin: 55 })}`);
+  verifier("A-6 — signature d'une ligne : l'état, les faits, les restants, la borne de 90 min et la fin d'une commande la changent",
+    sig(base) !== null && [{ etat: "silencieux" }, { faits: "z" }, { restants: "z" }, { courseMin: 91 }, { etat: "commande longue", fin: T0 }, { etat: "fini", finA: T0 }].every((m) => sig({ ...base, ...m }) !== sig(base)));
+  verifier("A-6 — signature d'une ligne : sans avancement, les faits et restants (non montrés) n'y comptent pas",
+    sig({ ...base, aAvancement: false, faits: null, restants: null }) !== null && sig({ ...base, aAvancement: false, faits: null, restants: null }) === sig({ ...base, aAvancement: true, faits: null, restants: null }));
+  const estI = lib.estInchange;
+  verifier("A-6 — inchangé : mêmes lignes ou lignes en moins oui ; une ligne neuve ou modifiée non ; mémoire absente ou liste vide non",
+    typeof estI === "function" && estI(["x", "y"], ["x", "y"]) === true && estI(["x", "y"], ["x"]) === true && estI(["x"], ["x", "z"]) === false && estI(["x"], ["z"]) === false
+    && estI(null, ["x"]) === false && estI(undefined, ["x"]) === false && estI(["x"], []) === false && estI(["x"], null) === false);
+  const ok1 = "Suivi agents · inchangé depuis 16:20";
+  verifier("A-6 rouge → vert — forme réduite : reconnue seule sur sa ligne, refusée avec une autre ligne, sans heure, avec un titre ou après une phrase",
+    lib.estPointDeSuivi(ok1) && lib.estPointDeSuivi(`${ok1}\n`) && !lib.estPointDeSuivi(`${ok1}\nTout va bien.`) && !lib.estPointDeSuivi("Suivi agents · inchangé") && !lib.estPointDeSuivi("Suivi agents · inchangé depuis hier")
+    && !lib.estPointDeSuivi(`## ${ok1}`) && !lib.estPointDeSuivi(`Bonjour\n${ok1}`) && !lib.estPointDeSuivi("Suivi agents · inchangé depuis 16:20 · D-12 — arrêter ?"));
+}
+
 // 5. En tour (PostToolUse) : rappel au point dû, silence avant ; consigne d'agent sans avancement signalée.
 const st = session("s-tour", { humainA: T0 });
 const avant = enTour({ session_id: "st1", transcript_path: st.transcript, tool_name: "Bash" }, T0 + 10 * M);
