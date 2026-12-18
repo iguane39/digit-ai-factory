@@ -477,6 +477,61 @@ for (const [outil, c, nom] of [
 }
 
 // ---------------------------------------------------------------------------------------------------
+// TF-3266 (18/12/2026) — un document Markdown qui se déclare secret par son NOM est gardé comme un .env ; un Markdown ordinaire se lit
+// ---------------------------------------------------------------------------------------------------
+const ROUGES_SECRETS_OUTILS = [
+  ["Read", { file_path: "C:\\dev\\produit\\docs\\SECRETS-ROTATION.md" }, "Read de SECRETS-ROTATION.md"],
+  ["Read", { file_path: "docs/remediation.secrets.md" }, "Read de remediation.secrets.md"],
+  ["Read", { file_path: "docs/rotation-secrets.md" }, "Read de rotation-secrets.md"],
+  ["Read", { file_path: "SECRETS.md" }, "Read de SECRETS.md"],
+  ["Grep", { pattern: "mot", path: "C:\\dev\\produit\\docs\\SECRETS-ROTATION.md" }, "Grep dont le path est le document de secrets"],
+  ["Grep", { pattern: "mot", glob: "**/SECRETS*.md" }, "Grep au filtre **/SECRETS*.md"],
+  ["Grep", { pattern: "mot", glob: "**/*secrets*.md" }, "Grep au filtre **/*secrets*.md"],
+];
+for (const [outil, entree, nom] of ROUGES_SECRETS_OUTILS) {
+  check(`rouge TF-3266 — ${nom} : refusé, le refus nomme la voie env-masque.mjs et la marque`, () => {
+    const r = jouer(outil, entree);
+    if (r.code !== 2 || !/LECTURE DE \.env REFUSÉE \(D-106 \(b\)\)/.test(r.err) || !/env-masque\.mjs/.test(r.err) || !/SECRETS\*\.md/.test(r.err)) throw new Error(`exit ${r.code} : ${r.err.slice(0, 160)}`);
+  });
+}
+for (const [outil, c, nom] of [
+  ["Bash", "cat docs/SECRETS-ROTATION.md", "cat"], ["Bash", "grep -n motdepasse docs/SECRETS-ROTATION.md", "grep"], ["Bash", "head -20 ./docs/remediation.secrets.md", "head"],
+  ["Bash", "sed -n 1,30p docs/rotation-secrets.md", "sed"], ["Bash", "rg valeur SECRETS.md", "rg"], ["Bash", "git show HEAD:docs/SECRETS-ROTATION.md", "git show"],
+  ["PowerShell", "Get-Content .\\docs\\SECRETS-ROTATION.md", "Get-Content"], ["PowerShell", "Select-String -Path docs/SECRETS-ROTATION.md -Pattern valeur", "Select-String"],
+  ["Bash", `node -e "console.log(require('fs').readFileSync('docs/SECRETS-ROTATION.md','utf8'))"`, "node -e qui l'ouvre"],
+]) {
+  check(`rouge TF-3266 — ${nom} du document de secrets (${outil}) : refusé`, () => {
+    const r = cmd(outil, c);
+    if (r.code !== 2 || !/LECTURE DE \.env REFUSÉE/.test(r.err)) throw new Error(`« ${c} » : exit ${r.code} : ${r.err.slice(0, 160)}`);
+  });
+}
+for (const [outil, entree, nom] of [
+  ["Read", { file_path: "docs/README.md" }, "Read d'un Markdown ordinaire"],
+  ["Read", { file_path: "references/FICHIERS-ENV.md" }, "Read de la doctrine des fichiers d'environnement"],
+  ["Read", { file_path: "docs/SECRETS-ROTATION.md.example" }, "Read d'un modèle de document de secrets"],
+  ["Read", { file_path: "docs/insecrets.md" }, "Read d'un nom qui contient secrets sans séparateur"],
+  ["Read", { file_path: "docs/secrets-guide.txt" }, "Read d'un fichier secrets non Markdown"],
+  ["Grep", { pattern: "mot", glob: "**/*.md" }, "Grep au filtre **/*.md"],
+]) {
+  check(`vert TF-3266 — ${nom} : laisse passer`, () => {
+    const r = jouer(outil, entree);
+    if (r.code !== 0) throw new Error(`exit ${r.code} : ${r.err.slice(0, 160)}`);
+  });
+}
+for (const [outil, c, nom] of [
+  ["Bash", "cat docs/README.md", "cat d'un Markdown ordinaire"],
+  ["Bash", "git check-ignore docs/SECRETS-ROTATION.md", "git check-ignore du document de secrets"],
+  ["Bash", "ls -la docs/SECRETS-ROTATION.md", "ls du document de secrets"],
+  ["Bash", `node "${join(dirname(fileURLToPath(import.meta.url)), "..", "scripts", "env-masque.mjs")}" docs/SECRETS-ROTATION.md`, "le remède : env-masque.mjs sur le document de secrets"],
+  ["Bash", `node "${join(dirname(fileURLToPath(import.meta.url)), "..", "scripts", "env-masque.mjs")}" docs/SECRETS-ROTATION.md --cles`, "le remède : env-masque.mjs --cles"],
+]) {
+  check(`vert TF-3266 — ${nom} (${outil}) : laisse passer`, () => {
+    const r = cmd(outil, c);
+    if (r.code !== 0) throw new Error(`« ${c} » : exit ${r.code} : ${r.err.slice(0, 160)}`);
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------
 // TF-2861 (05/12/2026) — la voie qui passe une clé à un processus sans l'afficher est citée par le refus, et le remède passe
 // ---------------------------------------------------------------------------------------------------
 const AVEC_ENV = join(dirname(fileURLToPath(import.meta.url)), "..", "scripts", "avec-env.mjs");

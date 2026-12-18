@@ -36,6 +36,9 @@
  *   · TF-2990 — la fiche d'accès locale `ACCES-*.local.md` (mots de passe en clair) est gardée comme un `.env` ;
  *   · TF-2861 — le refus cite `scripts\avec-env.mjs`, qui PASSE une clé à un processus sans l'afficher.
  *
+ * 18/12/2026 (TF-3266) — un document Markdown qui se déclare secret par son NOM (`SECRETS*.md`, `*-secrets.md`, `*.secrets.md`, voir NOM_SECRETS)
+ * est gardé comme un `.env` ; `scripts\env-masque.mjs <fichier>` en rend la structure et masque les valeurs de ses tableaux et de ses blocs de code.
+ *
  * 05/12/2026 (campagne du lot p5) :
  *   · TF-3076 — `find <copie> -name ".env*" | xargs ls|wc|rm|stat…` (la vérification que le contrat d'agent prescrit, TF-2619) passe :
  *     `xargs` ne vaut lecteur que si la commande qu'il lance n'est pas de `XARGS_SANS_CONTENU` ; `xargs cat`, `xargs sh -c` restent refusés.
@@ -110,6 +113,16 @@ const NOM_CONFIG_DANS_TEXTE = /(?<![\w.\-])(?:local\.settings[\w.\-*?]*\.json|ap
  */
 const NOM_ACCES = /^acc[eè]s[\w\-*?]*\.local\.md(?:\.(?:example|sample|template))?$/i;
 const NOM_ACCES_DANS_TEXTE = /(?<![\w.\-])acc[eè]s[\w\-*?]*\.local\.md(?:\.(?:example|sample|template))?(?![\w\-])/gi;
+/**
+ * Le DOCUMENT MARKDOWN QUI SE DÉCLARE SECRET (TF-3266, R-58 du 18/12/2026) : la marque est le NOM, comme pour `.env` et `ACCES-*.local.md`,
+ * parce que le hook décide sur des noms, jamais sur un contenu. Un nom qui porte le mot `secrets` entre séparateurs (`-`, `_`, `.`) ou en
+ * bord de nom : `SECRETS.md`, `SECRETS-ROTATION.md`, `rotation-secrets.md`, `remediation.secrets.md`. Le 17/12/2026, chez un produit, un
+ * document de rotation (valeurs avant et après) s'est lu sans garde ; les valeurs sont entrées dans la transcription. Un nom qui contient
+ * « secrets » sans séparateur (`insecrets.md`) ou avec une espace ne se juge pas ; un modèle (`.example`, `.sample`, `.template`) reste exempt.
+ * Le front matter `secrets: true` n'est PAS une marque : le lire exigerait d'ouvrir le fichier avant l'outil.
+ */
+const NOM_SECRETS = /^(?:[\w\-.*?]*[\-._*?])?secrets(?:[\-._*?][\w\-.*?]*)?\.md(?:\.(?:example|sample|template))?$/i;
+const NOM_SECRETS_DANS_TEXTE = /(?<![\w.\-])(?:[\w\-.*?]*[\-._*?])?secrets(?:[\-._*?][\w\-.*?]*)?\.md(?:\.(?:example|sample|template))?(?![\w\-])/gi;
 
 /**
  * Le nom `.env` que désigne un mot de commande, ou null. Rend { nom, exempt }. Un mot peut porter une
@@ -123,7 +136,7 @@ export function nomEnv(mot) {
     if (/^\\\./.test(m)) continue;                                  // `\.env` : échappement d'expression régulière
     m = m.replace(/^[A-Za-z0-9_.\-\/^~@]+:(?![\\/])/, "");         // `HEAD:.env` (mais pas `C:\…`)
     const base = m.split(/[\\/]/).pop();
-    if (NOM_ENV.test(base) || NOM_CONFIG.test(base) || NOM_ACCES.test(base)) return { nom: base, exempt: NOM_MODELE.test(base) };
+    if (NOM_ENV.test(base) || NOM_CONFIG.test(base) || NOM_ACCES.test(base) || NOM_SECRETS.test(base)) return { nom: base, exempt: NOM_MODELE.test(base) };
   }
   return null;
 }
@@ -136,6 +149,7 @@ function nomsDansTexte(texte) {
   for (const m of String(texte || "").matchAll(NOM_ENV_DANS_TEXTE)) if (!NOM_MODELE.test(m[0])) trouves.push(m[0]);
   for (const m of String(texte || "").matchAll(NOM_CONFIG_DANS_TEXTE)) if (!NOM_MODELE.test(m[0])) trouves.push(m[0]);
   for (const m of String(texte || "").matchAll(NOM_ACCES_DANS_TEXTE)) if (!NOM_MODELE.test(m[0])) trouves.push(m[0]);
+  for (const m of String(texte || "").matchAll(NOM_SECRETS_DANS_TEXTE)) if (!NOM_MODELE.test(m[0])) trouves.push(m[0]);
   return trouves;
 }
 
@@ -431,7 +445,7 @@ export function fautesCommande(commande, profondeur = 0) {
   }
   // Un `.env`, un fichier de configuration à secrets (TF-2971), la fiche d'accès locale (TF-2990) ou un compose (TF-2996)
   // doit apparaître quelque part ; sinon rien à juger (chemin rapide).
-  if (!/\.env|local\.settings|appsettings|\.config\b|\.publishsettings|\bcompose\b|acc[eè]s[\w\-]*\.local\.md/i.test(texte)) return fautes;
+  if (!/\.env|local\.settings|appsettings|\.config\b|\.publishsettings|\bcompose\b|acc[eè]s[\w\-]*\.local\.md|secrets/i.test(texte)) return fautes;
 
   // Les sous-commandes `$( … )` et les accents graves, y compris dans des guillemets doubles. Entre apostrophes, c'est du
   // texte littéral que Bash n'exécute pas (TF-2844 : `ledger.py retour --resume '… `cat .env` …'`).
@@ -589,6 +603,8 @@ export function juger(entree) {
       + "sont gardés de même (TF-2971) : le même script masque leurs valeurs JSON et XML. "
       + "La fiche d'accès locale d'un produit (`ACCES-*.local.md`, TF-2990) l'est aussi : le même script en rend les comptes et les rôles, "
       + "les mots de passe masqués. "
+      + "Un document Markdown qui se déclare secret par son nom (`SECRETS*.md`, `*-secrets.md`, `*.secrets.md`, TF-3266) l'est aussi : le même script rend sa structure, "
+      + "les valeurs de ses tableaux, de ses blocs de code et de ses couples clé-valeur masquées ; pour qu'un document de valeurs soit gardé, nomme-le ainsi. "
       + (compose ? "Pour un compose : `docker compose config --quiet` valide sans rien afficher, `docker compose config --no-interpolate` rend le fichier tel qu'écrit (TF-2996). " : "")
       + `Pour PASSER une clé à un processus sans l'afficher (banc, corpus d'évaluation, essai réel, TF-2861) : \`node ${SCRIPT_AVEC_ENV} <fichier> [--cles A,B] -- <commande>\` `
       + "met la valeur dans l'environnement du processus, et masque dans sa sortie toute valeur qu'il rendrait ; pour un compte d'une fiche d'accès locale, "

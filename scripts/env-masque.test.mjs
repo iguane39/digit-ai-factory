@@ -220,6 +220,68 @@ try {
       if (r.code !== 1 || !/usage/.test(r.err) || r.out !== "") throw new Error(`${args.join(" ")} : exit ${r.code} ${r.err}`);
     }
   });
+
+  // TF-3266 (18/12/2026) : un document Markdown de secrets (valeurs avant et après rotation) — cellules de tableau, lignes de blocs de code,
+  // couples clé-valeur, codes en ligne. Les fausses valeurs sont ASSEMBLÉES à l'exécution (aucun jeton en clair dans le fichier) et ne portent
+  // aucun préfixe de clé connu.
+  const frag = (...p) => p.join("");
+  const MD = {
+    avant: frag("Av", "-", "7Kq", "!x", "Zp2"), apres: frag("Ap", "#", "9Lm", "$w", "Rt4"), sql: frag("Sq1", "_", "Lp", "%", "8vN3"),
+    cle: frag("kJ3h", "G7fD", "s9Qw", "E2rT", "y6U1", "iO8p"), env: frag("Val", "Env", "-", "4412", "x"), cmd: frag("Cm", "d@", "5Rt", "q9"),
+    json: frag("Js", "on", "-", "7788", "zz"), prose: frag("Pr", "os", "e&", "3Kd", "9"), code: frag("Cod", "e1", "!", "Q7", "wx"),
+    conn: frag("Cn", "9", "$", "xy", "Z12"), pas: frag("pas", "-", "de", "-", "secret"),
+  };
+  const fMd = join(dossier, "SECRETS-ROTATION.md");
+  writeFileSync(fMd, [
+    "# Procédure de rotation (fictive)", "", "La rotation remplace les valeurs de la colonne « avant » par celles de la colonne « après ».", "",
+    "| Compte | Avant rotation | Après rotation | Rôle |", "|---|---|---|---|",
+    `| powerbi | \`${MD.avant}\` | \`${MD.apres}\` | lecteur |`, `| sql-qualification | ${MD.sql} | (non renseignée : SQL_QUAL) | écriture |`, "| vide |  |  | lecteur |", "",
+    "| Nom | Valeur | Commentaire |", "|---|---|---|", `| clé de stockage | ${MD.cle} | à retirer |`, `| url | https://exemple.invalide/api | publique |`,
+    `| branche | main | sans secret |`, "",
+    "Étapes :", "", "```bash", "# poser les valeurs avant la rotation", `export DB_PASSWORD=${MD.env}`, `API_TOKEN: ${MD.json}`,
+    `az keyvault secret set --name sql --value ${MD.cmd}`, "node scripts/rotation.mjs --verbose", `PORT=8080`, "```", "",
+    "```json", "{", `  "motDePasse": "${MD.json}",`, `  "mode": "test"`, "}", "```", "",
+    `- mot de passe : ${MD.prose}`, `- Référence : \`$\{DB_PASSWORD\}\` et \`${MD.code}\`, commande \`node scripts/env-masque.mjs <fichier>\`.`,
+    `- Jeton = ${MD.pas}`, `Connexion : Server=sql01;Database=app;Password=${MD.conn};`, "", "Fin du document.", "",
+  ].join("\r\n"), "utf8");
+  const rMd = jouer(fMd);
+  check("rouge — TF-3266 aucune valeur d'un document Markdown de secrets ne sort (tableaux, blocs de code, couples clé-valeur, code en ligne, prose clé : valeur), ni sur la sortie d'erreur", () => {
+    if (rMd.code !== 0) throw new Error(`exit ${rMd.code} : ${rMd.err}`);
+    for (const [n, v] of Object.entries(MD)) if (n !== "pas" && (rMd.out + rMd.err).includes(v)) throw new Error(`fuite de la valeur « ${n} » :\n${rMd.out}`);
+    if ((rMd.out + rMd.err).includes(MD.pas)) throw new Error(`fuite de la valeur d'un couple « Jeton = » en prose :\n${rMd.out}`);
+  });
+  check("rouge — TF-3266 aucune valeur ne sort non plus avec --cles", () => {
+    const r = jouer(fMd, "--cles");
+    for (const v of Object.values(MD)) if ((r.out + r.err).includes(v)) throw new Error(`fuite avec --cles :\n${r.out}`);
+  });
+  check("vert — TF-3266 la structure du document se lit : titres, prose, en-têtes, comptes, rôles, adresses, clés, références et commandes sans secret", () => {
+    const l = rMd.out.split("\n");
+    for (const attendu of ["# Procédure de rotation (fictive)", "| Compte | Avant rotation | Après rotation | Rôle |", "| powerbi | ******** | ******** | lecteur |",
+      "| sql-qualification | ******** | (non renseignée : SQL_QUAL) | écriture |", "| vide |  |  | lecteur |", "| url | https://exemple.invalide/api | publique |",
+      "| branche | main | sans secret |", "| clé de stockage | ******** | à retirer |", "```bash", "export DB_PASSWORD=********", "API_TOKEN: ********",
+      "node scripts/rotation.mjs --verbose", "PORT=********", `  "motDePasse": "********",`, "- mot de passe : ********", "- Jeton = ********", "Connexion : Server=sql01;Database=app;Password=********;", "Fin du document."]) {
+      if (!l.includes(attendu)) throw new Error(`ligne absente « ${attendu} » :\n${rMd.out}`);
+    }
+    if (!rMd.out.includes("`${DB_PASSWORD}`") || !rMd.out.includes("`node scripts/env-masque.mjs <fichier>`")) throw new Error(`référence ou commande sans secret masquée :\n${rMd.out}`);
+  });
+  check("vert — TF-3266 --cles d'un document Markdown : les seules clés des couples clé-valeur", () => {
+    const r = jouer(fMd, "--cles");
+    if (r.code !== 0 || r.out !== "DB_PASSWORD\nAPI_TOKEN\nPORT\nmotDePasse\nmode\nmot de passe\nJeton\n") throw new Error(`exit ${r.code} : ${JSON.stringify(r.out)}`);
+  });
+  check("vert — TF-3266 un Markdown ordinaire passé au script reste lisible : prose, tableau, bloc de code sans secret", () => {
+    const f = join(dossier, "NOTES.md");
+    const brut = ["# Notes", "", "Un paragraphe ordinaire sur la recette.", "", "| Fichier | Rôle |", "|---|---|", "| scripts/env-masque.mjs | masque |", "",
+      "```bash", "node oracles/self-tests.mjs --seulement env-masque", "git status --short", "```", ""].join("\n");
+    writeFileSync(f, brut, "utf8");
+    const r = jouer(f);
+    if (r.code !== 0 || r.out !== brut) throw new Error(`exit ${r.code} : ${r.out}`);
+  });
+  check("rouge — TF-3266 le remède passe : la valeur d'une cellule de tableau dont l'en-tête dit « mot de passe » ou « clé » est masquée même quand elle n'a pas la forme d'un secret", () => {
+    const f = join(dossier, "SECRETS-COURT.md");
+    writeFileSync(f, "| Compte | Mot de passe | Clé |\n|---|---|---|\n| u | simple | autre |\n", "utf8");
+    const r = jouer(f);
+    if (r.out.includes("simple") || r.out.includes("autre") || !r.out.includes("| u | ******** | ******** |")) throw new Error(r.out);
+  });
 } finally { rmSync(dossier, { recursive: true, force: true }); }
 
 console.log(`\nenv-masque : ${pass} PASS, ${fail} FAIL`);

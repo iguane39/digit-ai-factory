@@ -23,6 +23,8 @@
  * Un fichier `.json`, `.config` ou `.publishsettings` se masque selon son format (TF-2971) : voir masquerJson et
  * masquerXml plus bas. Une fiche d'accès locale (`ACCES-*.local.md`, TF-2990) rend ses comptes et ses rôles, et masque les colonnes
  * de mot de passe, secret, clé, jeton et mécanisme (masquerFiche) ; avec `--cles`, la liste des seuls identifiants.
+ * Tout autre fichier `.md` se masque comme un document de secrets (TF-3266, masquerMarkdown) : la structure se lit, les cellules de tableau, les
+ * lignes de blocs de code et les couples clé-valeur qui ont la forme d'une valeur rendent `********` ; avec `--cles`, les seules clés des couples.
  *
  * Jamais une valeur sur la sortie standard ni sur la sortie d'erreur : les messages d'erreur ne citent que le
  * chemin donné. Exit 0 rendu · 1 usage ou fichier illisible.
@@ -69,7 +71,8 @@ export function masquer(contenu, { cles = false } = {}) {
  */
 export const genreDe = (chemin) => /\.json(?:\.(?:example|sample|template))?$/i.test(chemin) ? "json"
   : /\.(?:config|publishsettings)(?:\.(?:example|sample|template))?$/i.test(chemin) ? "xml"
-  : /(?:^|[\\/])acc[eè]s[\w\-]*\.local\.md(?:\.(?:example|sample|template))?$/i.test(chemin) ? "fiche" : "env";
+  : /(?:^|[\\/])acc[eè]s[\w\-]*\.local\.md(?:\.(?:example|sample|template))?$/i.test(chemin) ? "fiche"
+  : /\.md(?:\.(?:example|sample|template))?$/i.test(chemin) ? "markdown" : "env";
 
 /**
  * La fiche d'accès LOCALE d'un produit (`docs/projet/ACCES-TEST.local.md`, écrite par `generer-acces-local.mjs`, TF-2605) :
@@ -126,6 +129,116 @@ export function masquerFiche(contenu, { cles = false } = {}) {
   return sortie.join("\n") + (sortie.length ? "\n" : "");
 }
 
+/**
+ * Un DOCUMENT MARKDOWN de secrets (TF-3266, R-58 du 18/12/2026) : notes de rotation, de remédiation, fiche de valeurs. Le 17/12/2026, chez un
+ * produit, la lecture d'un tel document (254 lignes, valeurs avant et après rotation) n'a été arrêtée par aucun garde, et le masquage écrit
+ * à la main par la session (jetons de 16 caractères et plus mêlant chiffres, majuscules et minuscules) a laissé passer des mots de passe à
+ * signes, une valeur coupée par un signe et deux valeurs neuves. Se lit ici SANS valeur : la structure (titres, prose, en-têtes, commandes
+ * sans secret) reste lisible, et ce qui a la forme d'une valeur devient `********`. Jugé :
+ *   · une cellule de tableau : toute cellule d'une colonne dont l'en-tête dit mot de passe, secret, clé, jeton ou mécanisme (COLONNE_SECRETE) ;
+ *     sinon la cellule qui a la forme d'un secret (voir `ressembleASecret`) ou d'un couple `CLE=valeur` ;
+ *   · une ligne de bloc de code (clôturé par ``` ou ~~~, ou indenté de 4 espaces) : le couple `CLE=valeur`, `CLE: valeur` ou `"cle": "valeur"`,
+ *     dont toute valeur est masquée, sinon chaque mot qui a la forme d'un secret (`--value Abc!123`) ;
+ *   · en prose : un couple dont la clé dit un secret (« - mot de passe : … », « Jeton = … »), un `Password=valeur` ou `token=valeur` au milieu
+ *     d'une phrase ou d'une chaîne de connexion, et le contenu d'un code en ligne.
+ * NON JUGÉ (dit) : une valeur nue au milieu d'une phrase, sans clé qui la nomme ni code en ligne ; une valeur que la forme ne trahit pas
+ * (court, un seul mot de lettres) hors d'une colonne ou d'une clé de secret. Le masque se trompe du côté sûr : un identifiant long mêlant
+ * lettres et chiffres dans un tableau ou un bloc de code est masqué à tort, jamais une valeur montrée.
+ */
+const REFERENCE = /^(?:\$\{?[A-Za-z_]\w*\}?|%[A-Za-z_]\w*%|<[^<>]*>|\{\{[^{}]*\}\}|\*+|x{3,}|\.{3})$/i;
+const URL_A_IDENTIFIANTS = /^\w[\w+.\-]*:\/\/[^\/\s:@]+:[^\/\s@]+@/;
+/** Le mot dépouillé de ses guillemets, apostrophes et accents graves de bord et d'une virgule ou d'un point-virgule final. */
+const noyauDe = (mot) => String(mot).replace(/^[`"']+/, "").replace(/[`"']+[,;]?$|[,;]$/, "");
+/**
+ * Ce mot (sans espace) a-t-il la forme d'une valeur secrète ? Pur. Oui quand : URL à identifiants ; au moins 8 caractères avec un signe
+ * `!@#$%^&*+=?~|` ; au moins 8 caractères mêlant lettres et chiffres hors chemin ; au moins 20 caractères base64 ou hexa mêlant
+ * minuscules, majuscules et chiffres. Non pour une référence (`$VAR`, `${VAR}`, `%VAR%`, `<VAR>`, `{{VAR}}`, `********`).
+ */
+export function ressembleASecret(mot) {
+  const t = noyauDe(mot);
+  if (URL_A_IDENTIFIANTS.test(t)) return true;
+  if (t.length < 8 || REFERENCE.test(t)) return false;
+  if (/[!@#$%^&*+=?~|]/.test(t) && /[A-Za-z0-9]/.test(t)) return true;
+  if (!/[\\/]/.test(t) && /[A-Za-z]/.test(t) && /\d/.test(t)) return true;
+  return t.length >= 20 && /^[A-Za-z0-9+\/=_\-]+$/.test(t) && /[a-z]/.test(t) && /[A-Z]/.test(t) && /\d/.test(t);
+}
+
+const MASQUE = "********";
+/** `CLE=valeur`, `CLE: valeur`, `export CLE=valeur`, `"cle": "valeur",` : le préfixe, la clé, le séparateur avec ses espaces, la valeur. */
+const COUPLE = /^(\s*(?:export\s+|set\s+|\$env:)?)("[^"]+"|'[^']+'|[A-Za-z_][\w.\-]+)(\s*[=:]\s*)(?!\/\/)(.*)$/;
+
+/** Une valeur remplacée par le masque, ses guillemets de bord et sa virgule finale gardés. */
+function valeurMasquee(valeur) {
+  const m = /^(["'`]?).*?\1([,;]?)\s*$/.exec(valeur.trim());
+  return m && m[1] ? `${m[1]}${MASQUE}${m[1]}${m[2]}` : `${MASQUE}${m ? m[2] : ""}`;
+}
+
+/** Un segment de code ou de cellule : le couple clé-valeur d'abord, sinon chaque mot qui a la forme d'un secret. Rend { texte, cle }. */
+function masquerSegment(segment) {
+  const c = COUPLE.exec(segment);
+  if (c && c[4].trim() !== "") return { texte: `${c[1]}${c[2]}${c[3]}${valeurMasquee(c[4])}`, cle: c[2].replace(/^["']|["']$/g, "") };
+  if (c) return { texte: segment, cle: c[2].replace(/^["']|["']$/g, "") };
+  return { texte: segment.replace(/\S+/g, (mot) => (ressembleASecret(mot) ? MASQUE : mot)), cle: null };
+}
+
+/** La prose : un couple dont la clé dit un secret ; les codes en ligne se jugent comme un segment. Rend { texte, cle }. */
+function masquerProse(ligne) {
+  let cle = null;
+  const dehors = ligne.replace(/`[^`\n]*`/g, (s) => "\u0000".repeat(s.length));
+  const i = dehors.search(/[:=]/);
+  let texte = ligne;
+  if (i > 0 && !dehors.slice(i + 1).startsWith("//")) {
+    const nom = ligne.slice(0, i).replace(/^\s*(?:[-*+]|\d+[.)]|#+)?\s*/, "").replace(/\*\*|__/g, "").trim();
+    const apres = /^(\s*(?:\*\*|__)?\s*)(.*)$/.exec(ligne.slice(i + 1));
+    if (nom && nom.length <= 60 && COLONNE_SECRETE.test(nom) && apres[2].trim() !== "") {
+      cle = nom;
+      texte = `${ligne.slice(0, i + 1)}${/^\s/.test(ligne.slice(i + 1)) ? " " : ""}${MASQUE}`;
+    }
+  }
+  if (cle === null) {
+    texte = texte.replace(/`([^`\n]*)`/g, (_, code) => `\`${masquerSegment(code).texte}\``);
+    // Un couple dont la clé dit un secret, au milieu d'une phrase ou d'une chaîne de connexion (`…;Password=valeur;…`, `token=valeur`).
+    texte = texte.replace(/([\w.\-]*(?:pass|pwd|secret|key|token|jeton)[\w.\-]*\s*[=:]\s*)([^\s;,`]+)/gi, (tout, avant, valeur) => (REFERENCE.test(noyauDe(valeur)) ? tout : `${avant}${MASQUE}`));
+  }
+  return { texte, cle };
+}
+
+export function masquerMarkdown(contenu, { cles = false } = {}) {
+  const lignes = String(contenu).replace(/^﻿/, "").split(/\r?\n/);
+  if (lignes.length && lignes[lignes.length - 1] === "") lignes.pop();
+  const sortie = [], noms = [];
+  const note = (r) => { if (r.cle !== null) noms.push(r.cle); return r.texte; };
+  let cloture = null, entetes = null, enTete = lignes[0]?.trim() === "---";
+  lignes.forEach((l, k) => {
+    if (enTete) { sortie.push(k === 0 ? l : note(masquerProse(l))); if (k > 0 && l.trim() === "---") enTete = false; return; }
+    const ouvre = /^\s*(`{3,}|~{3,})/.exec(l);
+    if (cloture !== null) {
+      if (ouvre && ouvre[1][0] === cloture[0] && ouvre[1].length >= cloture.length && l.trim() === ouvre[1]) cloture = null;
+      sortie.push(cloture === null ? l : note(masquerSegment(l)));
+      return;
+    }
+    if (ouvre) { cloture = ouvre[1]; entetes = null; sortie.push(l); return; }
+    if (l.trim().startsWith("|")) {
+      const c = cellulesDe(l);
+      if (entetes === null) { entetes = c; sortie.push(l); return; }
+      if (c.every((x) => /^:?-+:?$/.test(x))) { sortie.push(l); return; }
+      const neuves = c.map((x, i) => {
+        if (x === "" || /^\(non renseign/i.test(x)) return x === "" && entetes[i] && COLONNE_SECRETE.test(entetes[i]) ? "<vide>" : x;
+        const seul = !/\s/.test(x);
+        if (entetes[i] && COLONNE_SECRETE.test(entetes[i]) && !REFERENCE.test(noyauDe(x))) return MASQUE;
+        const r = masquerSegment(x);
+        note(r);
+        return seul && r.cle === null && r.texte !== x ? MASQUE : r.texte;   // un seul mot masqué : la cellule entière, accents graves compris
+      });
+      sortie.push(`| ${neuves.join(" | ")} |`);
+      return;
+    }
+    entetes = null;
+    sortie.push(/^(?: {4}|\t)\S/.test(l) ? note(masquerSegment(l)) : note(masquerProse(l)));
+  });
+  return cles ? noms.join("\n") + (noms.length ? "\n" : "") : sortie.join("\n") + (sortie.length ? "\n" : "");
+}
+
 export function masquerJson(contenu, { cles = false } = {}) {
   let donnee;
   try { donnee = JSON.parse(String(contenu).replace(/^﻿/, "")); } catch { return "<JSON illisible : rien n'est rendu>\n"; }
@@ -159,11 +272,11 @@ export function masquerXml(contenu, { cles = false } = {}) {
   return t.endsWith("\n") ? t : t + "\n";
 }
 
-/** Le rendu masqué d'un contenu selon son genre (env, json, xml, fiche) ; avec `cles`, la liste des seules clés. */
+/** Le rendu masqué d'un contenu selon son genre (env, json, xml, fiche, markdown) ; avec `cles`, la liste des seules clés. */
 export function rendre(chemin, contenu, { cles = false } = {}) {
   const genre = genreDe(chemin);
   return genre === "json" ? masquerJson(contenu, { cles }) : genre === "xml" ? masquerXml(contenu, { cles })
-    : genre === "fiche" ? masquerFiche(contenu, { cles }) : masquer(contenu, { cles });
+    : genre === "fiche" ? masquerFiche(contenu, { cles }) : genre === "markdown" ? masquerMarkdown(contenu, { cles }) : masquer(contenu, { cles });
 }
 
 /**

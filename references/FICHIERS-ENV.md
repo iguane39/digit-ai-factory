@@ -19,6 +19,7 @@ Source : `oracles\hook-fichiers-env.mjs` (exit 2, motif sur stderr). Il décide 
 | `Bash`, `PowerShell` | `cat`, `type`, `Get-Content` (`gc`), `head`, `tail`, `less`, `more`, `grep` et famille (`rg`, `findstr`), `sed`, `awk`, `Select-String` (`sls`), et `tac`, `nl`, `xxd`, `od`, `strings`, `base64`, `sort`, `cut`, `diff`… sur un `.env` ; une redirection d'entrée `< .env` ; une copie vers la sortie standard (`cp .env /dev/stdout`, `copy .env CON`, `dd if=.env`) ; `git show`, `git diff`, `git blame`, `git cat-file`, `git log -p` sur un `.env` ; `find … -exec cat` ; un `.env` passé par tuyau à un lecteur ; un code en ligne qui le nomme (`node -e`, `python -c`, `[IO.File]::ReadAllText`) ; les mêmes sous `bash -c`, `powershell -Command`, `cmd /c`, `$( … )` |
 | `Bash`, `PowerShell` (compose, TF-2996) | `docker compose config` (aussi `docker-compose`, `convert`) sans `--quiet`, `--no-interpolate` ni liste de noms (`--services`, `--volumes`, `--profiles`, `--images`, `--hash`) : la commande rend le compose résolu, valeurs des `.env` et des `env_file` comprises (mesuré le 05/12/2026 avec Docker Compose v5.1.3) |
 | `Read`, `Grep`, `Bash`, `PowerShell` (fiche d'accès, TF-2990) | la fiche d'accès locale d'un produit, `ACCES-*.local.md` (écrite par `generer-acces-local.mjs`, mots de passe en clair), comme un `.env` ; le modèle `.local.md.example` et la fiche versionnée `ACCES-TEST.md` passent |
+| `Read`, `Grep`, `Bash`, `PowerShell` (document de secrets, TF-3266) | un document Markdown qui se déclare secret par son NOM : `SECRETS.md`, `SECRETS-ROTATION.md`, `rotation-secrets.md`, `remediation.secrets.md` (le mot `secrets`, entre séparateurs `-`, `_`, `.` ou en bord de nom, casse indifférente), comme un `.env` ; les modèles `.example`, `.sample` et `.template` passent |
 
 ## Ce qu'il laisse passer
 
@@ -71,6 +72,20 @@ passées. Recettes : `scripts\env-session.test.mjs` (valeur reçue, jamais affic
 rôles et les adresses, et masque les colonnes de mot de passe, secret, clé, jeton et mécanisme ; `--cles` ne rend que les
 identifiants. Pour se connecter avec un compte sans voir son mot de passe : `node scripts\avec-env.mjs --fiche-acces <fiche> --compte <identifiant> -- <commande>`
 pose `ACCES_IDENTIFIANT`, `ACCES_MOT_DE_PASSE` et chaque autre colonne (`ACCES_ROLE`…) dans l'environnement de la commande.
+
+**Un document Markdown de secrets (TF-3266, 18/12/2026).** Le 17/12/2026, chez un produit, la lecture d'un document de rotation (Markdown,
+254 lignes, valeurs avant et après) n'a été arrêtée par aucun garde ; le masquage écrit à la main par la session (jetons de 16 caractères et plus)
+a laissé passer des mots de passe à signes, une valeur coupée par un signe et deux valeurs neuves. `node scripts\env-masque.mjs <document>.md`
+rend la structure (titres, prose, en-têtes, commandes sans secret) et masque : toute cellule d'une colonne dont l'en-tête dit mot de passe, secret,
+clé, jeton ou mécanisme ; toute autre cellule qui a la forme d'un secret ou d'un couple `CLE=valeur` ; chaque ligne de bloc de code (clôturé ou
+indenté de 4 espaces), couple clé-valeur masqué quelle que soit la valeur, sinon chaque mot de forme secrète ; en prose, un couple dont la clé dit un
+secret (« - mot de passe : … »), un `Password=valeur`, `token=valeur` ou `secret: valeur` au milieu d'une phrase ou d'une chaîne de connexion, et le contenu d'un code en ligne. Forme secrète : 8 caractères et plus avec un signe `!@#$%^&*+=?~|`, ou lettres et
+chiffres mêlés hors chemin, ou 20 caractères base64 et plus mêlant minuscules, majuscules et chiffres, ou un URL à identifiants ; les références
+(`$VAR`, `${VAR}`, `<VAR>`, `{{VAR}}`) ne sont pas masquées. Le masque se trompe du côté sûr : un identifiant long mêlant lettres et chiffres est masqué à tort.
+`--cles` ne rend que les clés des couples. **La marque est le nom** (le hook décide sur des noms) : un document de valeurs se nomme `SECRETS-<sujet>.md`
+ou `<sujet>.secrets.md` pour être gardé ; le front matter `secrets: true` n'est pas lu, il exigerait d'ouvrir le fichier avant l'outil. Non jugé : une
+valeur nue au milieu d'une phrase sans clé qui la nomme ; un document de valeurs au nom ordinaire (le script le masque quand on le lui donne, le hook ne
+l'arrête pas) ; un nom avec espace. Recettes : `scripts\env-masque.test.mjs`, `oracles\hook-fichiers-env.test.mjs`.
 
 **Un compose (TF-2996, 05/12/2026).** `docker compose config --quiet` valide sans rien afficher ; `docker compose config --no-interpolate`
 rend le fichier tel qu'écrit (`${CLE}` reste `${CLE}`, un `env_file` reste son chemin).
