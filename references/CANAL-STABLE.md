@@ -16,7 +16,7 @@ Une version est un même tag `stable-AAAAMMJJx` posé sur le pilot et sur les 13
 release GitHub du pilot qui liste les 14 commits. Elle ne contient que l'état publié (`origin/main`) de chaque dépôt : le travail non
 enregistré d'une session n'y entre jamais.
 
-Sur un poste, la version vit dans `<racine>\_stable\<version>\`, un clone au tag par dépôt. Les deux dépôts de données vivantes, le
+Sur un poste, la version vit dans `<racine>\_stable\<version>\`, un clone au tag par dépôt. Les 2 dépôts de données vivantes, le
 canal confidentiel `_confidentiel` et la file `digit-ai-queue`, y sont reliés par une jonction vers le dossier du poste : une table de
 pseudonymes ne se fige pas avec une version.
 
@@ -55,12 +55,13 @@ Les tags partent dépôt par dépôt, sortie dans un fichier, vérifiés par `gi
 
 Une version arrive complète ou pas du tout. Chaque dépôt se clone dans un dossier de construction, chaque preuve de `lib-parc` est
 vérifiée, puis le dossier prend sa place et le pointeur s'écrit d'un seul geste (fichier voisin puis renommage). Un tag manquant
-sur un seul dépôt laisse le pointeur où il était. Un verrou (`_stable\.maj.verrou`, repris après 20 minutes) empêche deux sessions
+sur un seul dépôt laisse le pointeur où il était. Un verrou (`_stable\.maj.verrou`, repris après 20 minutes) empêche 2 sessions
 de construire en même temps. Chaque geste s'inscrit dans `_stable\journal.jsonl`.
 
-La version précédente reste sur disque pour `--revenir`. Aucune version n'est supprimée par les scripts : une version pèse environ
-590 Mo (mesuré le 01/12/2026, dont 486 Mo pour le pilot), et `--mettre-a-jour` nomme les versions plus anciennes à retirer à la main
-(R-29).
+La version précédente reste sur disque pour `--revenir`. Une version pèse environ 590 Mo (mesuré le 01/12/2026, dont 486 Mo pour
+le pilot). Depuis la décision D-285 (a) du 14/12/2026, `--mettre-a-jour` garde la version courante et la précédente, et retire toute
+version plus ancienne sans suivre les jonctions vers les données vivantes ; `--purger` fait ce retrait seul. Le 18/12/2026, la
+bascule sur `stable-20261218a` a ainsi retiré `stable-20261203a`.
 
 ## Sous le canal stable
 
