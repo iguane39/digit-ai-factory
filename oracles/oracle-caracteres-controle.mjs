@@ -325,6 +325,12 @@ if (EST_POINT_ENTREE && process.argv.includes("--self-test")) {
       const nonSuivi = jouer("b.mjs");
       if (nonSuivi.status !== 1) casse.push(`--fichiers : un fichier non suivi n'est pas jugé en entier : exit ${nonSuivi.status}`);
       if (jouer("absent.mjs").status !== 2) casse.push("--fichiers : un fichier absent doit rendre exit 2 (illisible), pas un vert");
+      // TF-3278 : un fichier donné en argument positionnel est lu comme la RACINE à balayer ; il plantait (TypeError, `reading 'length'`).
+      // Il rend désormais un message d'usage qui nomme `--fichiers`, exit 2 ; le remède prescrit (le même fichier derrière `--fichiers`) est joué ci-dessus.
+      const nu = spawnSync(process.execPath, [fileURLToPath(import.meta.url), join(dossier, "a.mjs")], { encoding: "utf8", cwd: dossier });
+      const dit = `${nu.stdout}${nu.stderr}`;
+      if (nu.status !== 2) casse.push(`fichier en argument positionnel : exit 2 attendu, obtenu ${nu.status} — ${dit.slice(0, 200)}`);
+      if (!dit.includes("--fichiers") || /TypeError/.test(dit)) casse.push(`fichier en argument positionnel : le message d'usage doit nommer --fichiers, sans TypeError — ${dit.slice(0, 200)}`);
       // TF-3112 : un chemin ABSOLU hors de la racine se juge en lecture seule (avant : ILLISIBLE, « hors de la racine »).
       const ailleurs = mkdtempSync(join(tmpdir(), "caracteres-controle-hors-"));
       try {
@@ -345,7 +351,7 @@ if (EST_POINT_ENTREE && process.argv.includes("--self-test")) {
     } finally { rmSync(dossier, { recursive: true, force: true }); }
   }
   console.log(casse.length ? "SELF-TEST FAIL : " + casse.join(" · ")
-    : "Self-test caractères de contrôle : 26/26 PASS (CC1, 6 : verte muette ; rouge localisée à la colonne avec sa cause ; TAB/LF/CR épargnés ; zones déclarées reconnues et bornées · CC2, 15 : le U+FEFF de env-masque.mjs et la classe d'accents littérale rouges ; échappements, texte décomposé, marque d'ordre des octets, Markdown et ligne ancienne verts ; --fichiers de bout en bout, remède joué · hors racine, 5 : chemin absolu propre vert, sale rouge, ligne ancienne du dépôt du fichier verte, absent exit 2, fichier intact)");
+    : "Self-test caractères de contrôle : 28/28 PASS (CC1, 6 : verte muette ; rouge localisée à la colonne avec sa cause ; TAB/LF/CR épargnés ; zones déclarées reconnues et bornées · CC2, 15 : le U+FEFF de env-masque.mjs et la classe d'accents littérale rouges ; échappements, texte décomposé, marque d'ordre des octets, Markdown et ligne ancienne verts ; --fichiers de bout en bout, remède joué · hors racine, 5 : chemin absolu propre vert, sale rouge, ligne ancienne du dépôt du fichier verte, absent exit 2, fichier intact · usage, 2 : un fichier en argument positionnel rend exit 2 et un message qui nomme --fichiers, sans TypeError)");
   process.exit(casse.length ? 1 : 0);
 }
 
@@ -358,13 +364,18 @@ if (EST_POINT_ENTREE && (process.argv.includes("--aide") || process.argv.include
     "  --fichiers accepte un chemin ABSOLU hors de la racine du pilot (fichier d'un produit, d'un dépôt de skills) : jugé en LECTURE SEULE,",
     "  sous son chemin absolu, sans zone déclarée ; CC2 se compare à la révision du dépôt git qui porte le fichier (toutes les lignes sont nouvelles s'il n'en a pas).",
     "  --self-test   le banc à double sens · --aide   ce texte",
-    "Exit : 0 = propre · 1 = au moins un caractère fautif · 2 = illisible (fichier absent ou aucun fichier donné).",
+    "Exit : 0 = propre · 1 = au moins un caractère fautif · 2 = illisible ou mal appelé (fichier absent, aucun fichier donné, ou un fichier en argument positionnel : il se donne derrière --fichiers).",
   ].join("\n"));
   process.exit(0);
 }
 
 if (EST_POINT_ENTREE) {
 const racine = resolve(process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : join(ICI, ".."));
+// TF-3278 : l'argument positionnel est la RACINE à balayer ; un fichier y plantait (TypeError). Un fichier se donne derrière `--fichiers`.
+if (existsSync(racine) && statSync(racine).isFile()) {
+  console.error(`Usage : « ${process.argv[2]} » est un fichier, et l'argument positionnel désigne la racine du dépôt à balayer.\nPour juger un fichier : node oracles\\oracle-caracteres-controle.mjs --fichiers ${process.argv[2]}\n(--aide pour le détail)`);
+  process.exit(2);
+}
 const iFichiers = process.argv.indexOf("--fichiers");
 if (iFichiers >= 0) {
   // TF-2826 : la vérification avant commit. Les fichiers suivent `--fichiers` jusqu'à l'option suivante ; `--depuis <révision>` change la révision de comparaison (HEAD).
