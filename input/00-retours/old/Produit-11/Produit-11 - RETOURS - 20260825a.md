@@ -33,7 +33,7 @@ réclame l'existant se fait renvoyer).
   mécanisme O, coût nul, statut « quasi-loi déjà ». Elle couvre exactement ce sujet, **et le
   fichier lui a échappé** : voir RT-32, dont c'est tout l'objet.
 - **La classe « chemin relatif résolu contre un cwd inattendu » est connue du corpus** — retours
-  `digit-desk.fr` RV-1 et `forge-digit-ai-fr` RO-1 du 15/08, tous deux corrigés par un
+  `Produit-93.fr` RV-1 et `forge-digit-ai-fr` RO-1 du 15/08, tous deux corrigés par un
   `path.resolve()` en tête d'oracle. Ces correctifs portent sur les **outils de la forge** qui
   reçoivent un chemin en argument. Aucun ne porte sur un **agent qui écrit un fichier** : c'est
   la différence, et c'est ce que RT-33 demande.

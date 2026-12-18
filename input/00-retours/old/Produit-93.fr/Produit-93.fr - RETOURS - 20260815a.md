@@ -1,6 +1,6 @@
-# Retours de run — digit-desk.fr, 15/08/2026
+# Retours de run — Produit-93.fr, 15/08/2026
 
-Run produit complet `20260815-digit-desk-fr` (conception → design → development → tests →
+Run produit complet `20260815-Produit-93-fr` (conception → design → development → tests →
 MEP staging). Forges mobilisées : conception `ffb9607`, design `0cb55ab`, development
 `4f88db6`, tests `13000f0`, agents `b0931bb`, ops `13aa2fc`, websec `be2ce28`, pilot
 `8d9970c`. Tous les constats ci-dessous ont été **payés pendant le run** (ledger seq 18-21,

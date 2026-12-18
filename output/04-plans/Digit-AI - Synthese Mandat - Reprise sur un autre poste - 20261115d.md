@@ -27,7 +27,7 @@ Factory : mémoire publiée au canal confidentiel (c8aab12..7456a0a, garde du ca
 Aucune décision nouvelle ne vous revient ; les sauvegardes des projets sont proposées au bloc 8.
 
 Bloquants de ce tour, chacun avec ce qui le lève :
-- devplace.pro, Produit-68, BdL et digit-desk.fr portent du travail jamais publié, dont 3 sans dépôt distant : la sauvegarde se fait dans chaque projet, qui est autonome ; votre « A1 » ci-dessous la lance, projet par projet.
+- devplace.pro, Produit-68, BdL et Produit-93.fr portent du travail jamais publié, dont 3 sans dépôt distant : la sauvegarde se fait dans chaque projet, qui est autonome ; votre « A1 » ci-dessous la lance, projet par projet.
 - 2 dossiers de pièces de banc du canal confidentiel, sur la lecture d'usage et sur les restitutions, n'y sont pas enregistrés et ne sont pas de mon fait : votre « A2 » ci-dessous les enregistre, après lecture de leur contenu.
 
 ## 4. Traité
@@ -40,7 +40,7 @@ Bloquants de ce tour, chacun avec ce qui le lève :
 | Projet | Ce qui ne vit que sur ce poste | Risque | Ce qui le sauvegarde |
 |---|---|---|---|
 | devplace.pro | 36 commits non poussés (du 20/04, audit et refonte), 5 branches locales, 2 remisages, 21 fichiers modifiés dans `packages` | élevé | publier `main` et les branches après relecture, puis enregistrer ou remiser les modifications |
-| digit-desk.fr | 12 commits, aucun dépôt distant, alors que le produit est en production | élevé | créer un dépôt distant privé et y publier |
+| Produit-93.fr | 12 commits, aucun dépôt distant, alors que le produit est en production | élevé | créer un dépôt distant privé et y publier |
 | BdL | 25 commits, aucun dépôt distant | élevé | créer un dépôt distant privé et y publier |
 | Produit-68 | 5 commits, aucun dépôt distant, 25 fichiers modifiés, 156 non suivis (`forge`, `output`) | élevé | créer un dépôt distant privé, enregistrer `forge`, publier |
 | `_wt-apb-styqr` (copie de travail d'Produit-02.com) | 1 commit du 21/10 (réservation du sauna par QR-code), 664 fichiers modifiés sous `site` | moyen | publier la branche `fix/livrets-styqr-162` ; vérifier si les 664 fichiers sont un rendu régénérable |
@@ -77,7 +77,7 @@ Le tableau dit qui agit et ce qui se passe si rien n'est fait.
 
 | A-N | Action | Statut | Acteur | Nature | Déclencheur | Si rien n'est fait |
 |---|---|---|---|---|---|---|
-| A-1 | Sauvegarder les 4 projets à risque élevé (devplace.pro, digit-desk.fr, BdL, Produit-68), un run par projet, dépôts distants privés créés pour les 3 qui n'en ont pas | neuve | auto_ia | garde_fou : run de produit à demander | votre « A1 » | 36, 12, 25 et 5 commits et le travail en cours de ces projets perdus avec le poste |
+| A-1 | Sauvegarder les 4 projets à risque élevé (devplace.pro, Produit-93.fr, BdL, Produit-68), un run par projet, dépôts distants privés créés pour les 3 qui n'en ont pas | neuve | auto_ia | garde_fou : run de produit à demander | votre « A1 » | 36, 12, 25 et 5 commits et le travail en cours de ces projets perdus avec le poste |
 | A-2 | Enregistrer et publier les 2 dossiers non enregistrés du canal confidentiel, après lecture de leur contenu | neuve | auto_ia | garde_fou : travail d'une autre session | votre « A2 » | ces pièces de banc restent sur ce seul poste |
 | A-3 | Mettre à jour les skills installés forge-agents et ameliore-le-design | neuve | auto_ia | gate_gouvernance : accord humain exigé par la règle de propagation | votre « propage » | les sessions du poste exécutent les anciennes versions |
 | A-4 | Supprimer les 2 dépôts jetables d'un agent avec `Remove-Item -Recurse -Force C:\tmp-pb` | neuve | manuelle_utilisateur | irreversible : la protection du poste réserve à l'humain la suppression d'un dossier de la racine du disque (refusée à la session sous PowerShell et à l'agent sous Bash) | votre geste | 741 fichiers inutiles restent sur le disque |

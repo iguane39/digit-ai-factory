@@ -26,7 +26,7 @@ recontrôlé depuis).
 
 Preuve rejouée : self-test → **VERT, 21 oracles / 73 règles** (fiche : 13/56 — la forge a
 grandi). Périmée : « working tree vide » — 3 dossiers `baseline/` NON SUIVIS
-(digit-desk-accueil, digit-desk-accueil-produit, landing) alors que la baseline est un
+(Produit-93-accueil, Produit-93-accueil-produit, landing) alors que la baseline est un
 artefact VERSIONNÉ par contrat (TF-0102, `maquette-bailleur` l'est) : ces verrous de
 régression visuelle ne survivent pas à un clone. → candidature `revue-20260819-design`.
 D-D3 (producteur d'images local) et le mode aval de critique-le-design restent en l'état.
