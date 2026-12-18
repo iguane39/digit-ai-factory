@@ -379,3 +379,4 @@
 {"type":"reponse","n":299,"lettres":["b"],"date":"2026-12-16","ts":"2026-12-16T11:13:23.732Z","session":"99e58715","session_source":"heritee_possible","origine":"hook-lexique"}
 {"type":"reponse","n":300,"lettres":["b"],"date":"2026-12-16","ts":"2026-12-16T11:13:23.740Z","session":"99e58715","session_source":"heritee_possible","origine":"hook-lexique"}
 {"type":"decision","n":302,"question":"Re-scelle-t-on la note « Nettoyage du dossier dev » du 14/12/2026 (indice b) sur son contenu enregistré, pour que la version stable de la Factory puisse partir ?","date":"2026-12-17","ts":"2026-12-17T16:17:26.230Z","session":"a16c0226","session_source":"session_start","origine":"reservation"}
+{"type":"reponse","n":302,"lettres":["a"],"date":"2026-12-18","ts":"2026-12-18T08:06:48.548Z","session":"a16c0226","session_source":"heritee_possible","origine":"hook-lexique"}
