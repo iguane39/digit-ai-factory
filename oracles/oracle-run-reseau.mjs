@@ -92,11 +92,11 @@ function corpsSansFrontmatter(texte) {
   return texte.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "");
 }
 
-/** Frontmatter à plat : `cle: valeur`, une par ligne. Aucune structure imbriquée n'est attendue. */
+/** Frontmatter à plat : `cle: valeur`, une par ligne. Aucune structure imbriquée n'est attendue. Le tiret est admis dans une clé (`publication-origine`, TF-3274). */
 function frontmatter(texte) {
   const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(texte);
   const sortie = {};
-  if (m) for (const l of m[1].split(/\r?\n/)) { const k = /^([A-Za-z_]+)\s*:\s*(.*)$/.exec(l); if (k) sortie[k[1]] = k[2].trim(); }
+  if (m) for (const l of m[1].split(/\r?\n/)) { const k = /^([A-Za-z_][A-Za-z_-]*)\s*:\s*(.*)$/.exec(l); if (k) sortie[k[1]] = k[2].trim(); }
   return sortie;
 }
 
@@ -576,6 +576,36 @@ if (arg === "--self-test") {
       if (enEchec(f).length) casse.push(`mot entier : « incroyablement » accusé comme « incroyable » — ${enEchec(f).join(", ")} : ${(f.find((x) => x.regle === "RR8") || {}).message}`);
     }
 
+    // 24 bis — la republication avec avis (TF-3274) : son contrat exige la pièce `publication-origine`, clé À TIRET du
+    // frontmatter. `frontmatter()` ne lisait que [A-Za-z_]+ : la pièce n'était jamais lue, et toute republication rendait
+    // « pièce non déclarée » (2 sur 2 en 2 semaines, lot digit-ai-marketing 20261217a, RA-251). Une fixture verte (la pièce
+    // déclarée et présente) et deux rouges (pièce non déclarée ; déclarée mais absente du dossier).
+    {
+      const republication = (nom, entete, avecOrigine) => {
+        const d = join(base, nom);
+        semaine(d, { rouge: false });
+        if (avecOrigine) writeFileSync(join(d, "origine-2026-09-24.md"), "Publication d'origine de la semaine précédente, collée par le gérant le 2026-09-24.\n");
+        writeFileSync(join(d, "publication-republication.md"), `---\nreseau: linkedin\nmodele: republication-avec-avis\n${entete}genere: true\n---\n` +
+          "Cette étude de la semaine passée mérite d'être relue par ceux qui décident d'un chantier.\n\n" +
+          "Nous la republions parce qu'elle répond à une question que nos lecteurs nous posent souvent : comment savoir si une idée vaut d'être construite avant d'y consacrer un budget. " +
+          "Notre avis tient en une phrase, et il n'a pas changé depuis la première publication.\n\n" + MENTION + "\n\n" +
+          "Quelle question posez-vous avant de lancer un chantier ?\n\n#méthode #décision\n");
+        writeFileSync(join(d, "accord.json"), JSON.stringify({ accord: true, date: "2026-09-22", par: "émetteur fictif", lot: ["publication-avis.md", "publication-instagram.md", "publication-linkedin.md", "publication-republication.md"], fictif: true }));
+        return juger(d);
+      };
+      const verte = republication("republication-verte", "publication-origine: origine-2026-09-24.md\n", true);
+      cas++;
+      if (enEchec(verte).length) casse.push(`republication avec sa pièce \`publication-origine\` : attendu PASS, obtenu ${enEchec(verte).join(", ")} — ${(verte.find((x) => x.regle === "RR2") || {}).message}`);
+      const sansPiece = republication("republication-sans-piece", "", false);
+      cas++;
+      const m1 = (sansPiece.find((x) => x.regle === "RR2") || {}).message || "";
+      if (enEchec(sansPiece).join() !== "RR2" || !m1.includes("pièce « publication-origine » non déclarée")) casse.push(`republication sans pièce déclarée : attendu RR2 seule nommant « non déclarée », obtenu ${enEchec(sansPiece).join(", ") || "PASS"} — ${m1}`);
+      const pieceAbsente = republication("republication-piece-absente", "publication-origine: origine-2026-09-24.md\n", false);
+      cas++;
+      const m2 = (pieceAbsente.find((x) => x.regle === "RR2") || {}).message || "";
+      if (enEchec(pieceAbsente).join() !== "RR2" || !m2.includes("origine-2026-09-24.md) mais absente ou vide")) casse.push(`republication, pièce déclarée mais absente : attendu RR2 seule nommant « absente ou vide », obtenu ${enEchec(pieceAbsente).join(", ") || "PASS"} — ${m2}`);
+    }
+
     // 25 et 26 — le GABARIT du pilot et son lecteur ne divergent pas : brut, il est refusé pour ses
     // trous (marqueurs, date à écrire) et pour eux seuls ; instancié, il est lu sans une erreur.
     {
@@ -711,7 +741,7 @@ if (arg === "--self-test") {
   } finally { rmSync(base, { recursive: true, force: true }); }
   if (en_attente.length) console.log(`EN ATTENTE (non comptés, non verts) : ${en_attente.join(" | ")}`);
   console.log(JSON.stringify({ outil: "oracle-run-reseau --self-test", verdict: casse.length ? "FAIL" : "PASS", cas, regles: 9, casse, en_attente }, null, 1));
-  console.log(`Self-test run-reseau : ${casse.length ? "FAIL" : `${cas}/${cas} PASS`} (semaine verte à 3 publications PASS ; semaine rouge FAIL sur RR1 à RR8 ; 19 altérations à une règle ; contrats absents ; voix sans règle mécanisable mais motivée PASS ; mot entier PASS ; gabarit brut refusé et instancié lu ; remède RR8 joué ; forme élidée « j'attends » vue sous « je » et « j' », imposée comme écartée ; RR9 : échéance ajoutée entre deux tours sans tour avant son heure, remèdes joués ; RR4 cite le responsable éditorial qui tient lieu de mention)`);
+  console.log(`Self-test run-reseau : ${casse.length ? "FAIL" : `${cas}/${cas} PASS`} (semaine verte à 3 publications PASS ; semaine rouge FAIL sur RR1 à RR8 ; 19 altérations à une règle ; contrats absents ; voix sans règle mécanisable mais motivée PASS ; mot entier PASS ; gabarit brut refusé et instancié lu ; remède RR8 joué ; forme élidée « j'attends » vue sous « je » et « j' », imposée comme écartée ; RR9 : échéance ajoutée entre deux tours sans tour avant son heure, remèdes joués ; RR4 cite le responsable éditorial qui tient lieu de mention ; republication avec sa pièce publication-origine (clé à tiret) PASS, pièce non déclarée ou absente RR2)`);
   process.exit(casse.length ? 1 : 0);
 }
 if (!arg || !existsSync(arg)) { console.log(JSON.stringify({ oracle: "oracle-run-reseau", verdict: "SKIP", motif: "dossier de semaine absent" })); process.exit(2); }
