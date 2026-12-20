@@ -1,7 +1,7 @@
 # Expertise SEO — données de recherche multilingues
 
-Référentiel de capitalisation (loi n° 4 : daté, sourcé, éditable) — **version 1.0.0,
-01/09/2026**. Origine : le chantier « données de recherche » du produit pionnier
+Référentiel de capitalisation (loi n° 4 : daté, sourcé, éditable) — **version 1.0.1,
+20/12/2026** (1.0.0 du 01/09/2026 ; D-308 (b) du 20/12/2026 : la section 8 part de la capture de l'usage, plus de la cascade). Origine : le chantier « données de recherche » du produit pionnier
 (candidature TF-0741, décisions D-1 à D-3 du 01/09/2026, session pilot du même jour) et ses
 deux études (`output\03-etudes\2026-09\20260901-etude-opportunite-dataforseo.md`, remplacée par
 `output\03-etudes\2026-09\20260901-etude-opportunite-donnees-de-recherche.md`, dite « l'étude v2 »).
@@ -116,8 +116,8 @@ produit, relu à chaque campagne.
 
 ## 8. Réutilisation pour un prochain produit
 
-Dans l'ordre, en descendant la cascade de la loi n° 7 (`references\INTENTION.md`) :
-l'intention du commanditaire citée et validée → l'entonnoir (visible · cliqué · converti)
+Dans l'ordre, en partant de la capture de l'usage de la loi n° 7 (`references\INTENTION.md` 3.0.0, section 1) :
+l'usage du commanditaire et son critère de succès, cités dans ses mots et validés → l'entonnoir (visible · cliqué · converti)
 décliné sur SES marches → les familles F1-F6 confrontées à ses décisions à prendre → une
 étude datée pour les prix du jour (jamais recopiés d'ici) → l'escalier budgétaire avec ses
 critères → l'exécution chez le produit (§7). Le suivi de conversion se pose comme exigence

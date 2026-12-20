@@ -1,5 +1,7 @@
 # Run de version (produit existant) — détail opérationnel
 
+Mis à jour le 20/12/2026 (D-308 (b) : la capture de l'usage remplace le niveau ISTO déclaré par le brief delta).
+
 Référence chargée à la demande depuis le noyau `CLAUDE.md` (TF-0053).
 
 Le cycle post-production n'est pas improvisé : c'est un **run de version** (retour RS-6 du
@@ -39,9 +41,11 @@ provenance, R-26 —, ARCHITECTURE relevée de l'arborescence et des flux observ
 2 vues régénérées), reconstruire `.env.example` depuis le code (R-13) AVANT que R-22 ne juge
 la parité, puis dérouler l'oracle. Consigné au ledger comme `rattrapage_import`.
 
-Le brief delta déclare le **plus haut niveau ISTO** qu'il touche (I, S, T ou O) : c'est lui qui
-dit quelle part de l'aval se rejoue (`references\INTENTION.md`, section « Quand la cascade
-change »). Une intention touchée se revalide avant toute exigence.
+Le brief delta dit **quelle pièce de la capture de l'usage il révise** (l'usage, le critère de succès, la forme du livrable,
+les questions à rejouer ; `references\INTENTION.md` 3.0.0, section 5) : une décision qui ajoute, retire ou réoriente une
+capacité nomme la pièce qu'elle sert, et sans elle la capture est réputée périmée. Une pièce révisée se revalide avant toute
+exigence ; l'étape rejouée suit ce que la révision touche, sans déclaration de niveau (D-308 (b) du 20/12/2026 : la
+déclinaison d'ISTO par phase est retirée).
 
 Le brief delta porte aussi sa section **Délégation aux agents**, dans la forme de `PROMPT-PRODUIT.md` : ce que l'orchestrateur
 garde, l'agent nommé de chaque activité de chaque étape rejouée (ou « session seule » avec son motif), et la condition des
@@ -52,8 +56,8 @@ session seule, sans une seule invocation au ledger (TF-2547, 14/11/2026).
 Étapes rejouées **en delta** :
 - **conception** : exigences nouvelles/modifiées dans `EXIGENCES.json` (ids retirés via
   `identifiants_retires`, jamais réaffectés), oracles rejoués sur le référentiel entier ; la
-  cascade du produit mise à jour en place (éléments retirés marqués, entrée d'historique portant
-  le niveau touché) et `oracles\oracle-cascade-isto.mjs` rejoué en entier ;
+  cascade du produit (annexe d'ISTO 3.0) mise à jour en place (éléments retirés marqués, entrée
+  d'historique portant la pièce de la capture touchée) et `oracles\oracle-cascade-isto.mjs` rejoué en entier, en avertissement ;
 - **design** : seuls les écrans touchés, oracles sur les artefacts modifiés ;
 - **development** : delta sous les mêmes gates (ruff, pytest, traçabilité des exigences du
   delta) ;

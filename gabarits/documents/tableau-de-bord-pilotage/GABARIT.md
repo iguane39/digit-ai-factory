@@ -1,6 +1,6 @@
 # Gabarit — Tableau de bord de pilotage
 
-**Famille** `gd-tableau-de-bord-pilotage` · **Version du gabarit** 1.0.0 · **Écrite le** 18/10/2026
+**Famille** `gd-tableau-de-bord-pilotage` · **Version du gabarit** 1.1.0 · **Écrite le** 18/10/2026 · **Révisée le** 20/12/2026 (D-308 (b) : la structure par la cascade ISTO n'est plus exigée)
 
 > **Formats** HTML (page autoportante, calculée dans le navigateur)
 > **Règles engagées** D1 D3 D4 D6 D7 D8 D9 D10 D11 (`gabarits\documents\README.md`)
@@ -39,10 +39,12 @@ Le référentiel de restitution de forge-design décrit un « dashboard de suivi
 déclare pas, et son rapprochement reste une question ouverte (voir « Les manques déclarés de la
 version 1.0.0 »).
 
-## Structure — la cascade ISTO
+## Structure — l'usage du lecteur d'abord, la descente ensuite
 
-La page se construit par la cascade de la loi transverse n° 7 (`references\INTENTION.md`) : un
-chapitre par étage, dans l'ordre de la descente, chacun déclaré par `data-isto` sur sa `section.chap`.
+La page ouvre sur l'usage de son lecteur (`references\INTENTION.md` 3.0.0, section 1) : qui agit avec elle, pour décider quoi,
+cité dans ses mots. La descente de la cascade de la loi transverse n° 7 reste la structure conseillée, en annexe d'ISTO : un chapitre
+par étage, dans l'ordre, chacun déclaré par `data-isto` sur sa `section.chap`. Depuis D-308 (b) du 20/12/2026, le contrôle TB2 avertit
+d'un étage absent ou déplacé, il ne bloque plus.
 
 | Étage | `data-isto` | Porte | Ne porte pas |
 |---|---|---|---|
@@ -52,12 +54,14 @@ chapitre par étage, dans l'ordre de la descente, chacun déclaré par `data-ist
 | Opération | `operation` | Les actions, chacune avec son objectif à échéance et sa formule | Une action sans objectif |
 | Annexes | `annexe` | Sources, définitions des indicateurs, ce qui n'est pas mesuré | Un chiffre de période |
 
-Les quatre étages sont dus, dans cet ordre ; plusieurs chapitres tactiques se suivent ; les annexes
+Les quatre étages sont attendus, dans cet ordre ; plusieurs chapitres tactiques se suivent ; les annexes
 ferment la page. Chaque chapitre ouvre comme le veut le socle : ce qu'il apprend (`.ch-apprend`), ce
 qu'il contient (`.contenu`), ses termes (`.termes`) et, avant un tableau, un exemple de lecture.
 
-*Le test rétro se lit sur la page* : chaque action du chapitre Opération nomme la tactique qu'elle
-sert, chaque tactique sert la stratégie, et la stratégie répond à l'intention citée.
+*Le test du lecteur se joue sur la page* : un relecteur qui n'a pas écrit la page, muni des seuls mots du demandeur, doit pouvoir
+décider avec elle ce que l'usage cité annonce, et dire ce qui lui manque pour agir (`references\INTENTION.md` 3.0.0, section 4).
+Le lien de chaque action à la tactique qu'elle sert, de chaque tactique à la stratégie, et de la stratégie à l'usage cité, aide ce
+lecteur : il se lit sur la page, sans qu'aucun contrôle ne le juge.
 
 ## Les commandes globales
 

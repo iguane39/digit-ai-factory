@@ -260,12 +260,12 @@ if (veut(23)) {
     if (!/## Œil critique/.test(sortieTenu)) throw new Error("section « Œil critique » absente");
     if (/## Flotte d'agents|## Surveillance des récidives/.test(sortieTenu)) throw new Error("une section remplacée par « Œil critique » est encore affichée");
     if (!/poste [^\n]+ : (aucune exécution|dernière analyse jusqu'au)/.test(sortieTenu)) throw new Error("le repère du poste n'est pas dit");
-    if (!/relectures d'intention \(essai du 2026-10-18 au 2026-11-01, prolongé en service par D-73 \(b\), revue le 2026-11-08.*2 relecture\(s\), 2 800 460 jetons.*seuil de 6 000 000 jetons par jour tenu/.test(sortieTenu))
+    if (!/relectures d'intention \(essai du 2026-10-18 au 2026-11-01, plafond conservé par D-308 \(b\), revue le 2027-01-19.*2 relecture\(s\), 2 800 460 jetons.*seuil de 6 000 000 jetons par jour tenu/.test(sortieTenu))
       throw new Error((sortieTenu.match(/relectures d'intention[^\n]*/) || ["ligne absente"])[0]);
     if (/FRANCHI/.test(sortieTenu)) throw new Error("seuil dit franchi à 2 800 460 jetons");
   });
-  check("D-23 rouge — plus de 6 000 000 de jetons de relecture en un jour (5 relectures, 7 001 150) : l'ouverture dit FRANCHI et demande l'arrêt", () => {
-    if (!/5 relecture\(s\), 7 001 150 jetons.*\*\*FRANCHI : arrêter l'essai et demander à l'humain\*\*/.test(sortieFranchi))
+  check("D-23 rouge — plus de 6 000 000 de jetons de relecture en un jour (5 relectures, 7 001 150) : l'ouverture dit FRANCHI et demande l'arrêt des relectures", () => {
+    if (!/5 relecture\(s\), 7 001 150 jetons.*\*\*FRANCHI : arrêter les relectures et demander à l'humain\*\*/.test(sortieFranchi))
       throw new Error((sortieFranchi.match(/relectures d'intention[^\n]*/) || ["ligne absente"])[0]);
   });
   // TF-2511 rouge → vert — un relevé de la flotte qui dépasse son délai reste ROUGE : le délai posé à 1 ms, plus court que n'importe quel relevé, tue le relevé ; le hook le dit ILLISIBLE
