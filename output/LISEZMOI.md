@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 816 livrable(s) courant(s), 11 archivé(s), 7 famille(s).
+**État** : 819 livrable(s) courant(s), 11 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -322,10 +322,12 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121o.md | 20261121o | 4.9 Ko | `03-etudes/Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121o.md` |
 | Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121q.md | 20261121q | 5.2 Ko | `03-etudes/Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121q.md` |
 | Digit-AI - Note - Second essai Harness2 sur digit-ai-page-html - 20261206a.md | 20261206a | 6.2 Ko | `03-etudes/Digit-AI - Note - Second essai Harness2 sur digit-ai-page-html - 20261206a.md` |
+| Digit-AI - Proposition - ISTO 3.0 projet de referentiel - 20261220b.md | 20261220b | 7.4 Ko | `03-etudes/Digit-AI - Proposition - ISTO 3.0 projet de referentiel - 20261220b.md` |
 | Digit-AI - Proposition - Lots du parcours d accueil - 20261121i.md | 20261121i | 8.1 Ko | `03-etudes/Digit-AI - Proposition - Lots du parcours d accueil - 20261121i.md` |
 | Digit-AI - Proposition - Lots du parcours d accueil - 20261121l.md | 20261121l | 6.4 Ko | `03-etudes/Digit-AI - Proposition - Lots du parcours d accueil - 20261121l.md` |
 | Digit-AI - Rapport - Banc du Plan Mode dans ce harnais - 20261121j.md | 20261121j | 6 Ko | `03-etudes/Digit-AI - Rapport - Banc du Plan Mode dans ce harnais - 20261121j.md` |
 | Digit-AI - Rapport - Essai borne de l audit de securite de Cloudflare - 20261102k.md | 20261102k | 5.9 Ko | `03-etudes/Digit-AI - Rapport - Essai borne de l audit de securite de Cloudflare - 20261102k.md` |
+| Digit-AI - Revue - Challenge de la methode ISTO par le Trio - 20261220a.md | 20261220a | 16.7 Ko | `03-etudes/Digit-AI - Revue - Challenge de la methode ISTO par le Trio - 20261220a.md` |
 | Digit-AI - Revue - Challenge du Trio 1.13.1 par le Trio - 20261215b.md | 20261215b | 24.2 Ko | `03-etudes/Digit-AI - Revue - Challenge du Trio 1.13.1 par le Trio - 20261215b.md` |
 | Digit-AI - Revue - Challenge du Trio 1.17.0 par le Trio - 20261217a.md | 20261217a | 20.3 Ko | `03-etudes/Digit-AI - Revue - Challenge du Trio 1.17.0 par le Trio - 20261217a.md` |
 | Digit-AI - Revue - Challenge du Trio par le Trio - 20261215a.md | 20261215a | 21.2 Ko | `03-etudes/Digit-AI - Revue - Challenge du Trio par le Trio - 20261215a.md` |
@@ -611,6 +613,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Conseil - Audit complet route vers forge-tests - 20261015b.md | 20261015b | 8.4 Ko | `04-plans/Digit-AI - Synthese Conseil - Audit complet route vers forge-tests - 20261015b.md` |
 | Digit-AI - Synthese Conseil - Bases de donnees de dev et qualification - 20261029c.md | 20261029c | 6.5 Ko | `04-plans/Digit-AI - Synthese Conseil - Bases de donnees de dev et qualification - 20261029c.md` |
 | Digit-AI - Synthese Conseil - Boucle L99 jusqu a un score etudiee - 20261016f.md | 20261016f | 7.1 Ko | `04-plans/Digit-AI - Synthese Conseil - Boucle L99 jusqu a un score etudiee - 20261016f.md` |
+| Digit-AI - Synthese Conseil - Challenge de la methode ISTO par le Trio - 20261220a.md | 20261220a | 13.7 Ko | `04-plans/Digit-AI - Synthese Conseil - Challenge de la methode ISTO par le Trio - 20261220a.md` |
 | Digit-AI - Synthese Conseil - Competences Cloudflare GitHub Supabase - 20261028a.md | 20261028a | 6.8 Ko | `04-plans/Digit-AI - Synthese Conseil - Competences Cloudflare GitHub Supabase - 20261028a.md` |
 | Digit-AI - Synthese Conseil - Competences OpenAI et Gemini - 20261103n.md | 20261103n | 10.3 Ko | `04-plans/Digit-AI - Synthese Conseil - Competences OpenAI et Gemini - 20261103n.md` |
 | Digit-AI - Synthese Conseil - D-173 appliquee au prompt de suivi des couts - 20261105c.md | 20261105c | 4.2 Ko | `04-plans/Digit-AI - Synthese Conseil - D-173 appliquee au prompt de suivi des couts - 20261105c.md` |

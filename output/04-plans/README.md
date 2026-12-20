@@ -45,6 +45,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Conseil - Audit complet route vers forge-tests - 20261015b.md` | fichier | 8,4 Ko | Synthèse Conseil — pourquoi « audit complet » part encore vers forge-tests, et comment le  |
 | `Digit-AI - Synthese Conseil - Bases de donnees de dev et qualification - 20261029c.md` | fichier | 6,5 Ko | Synthèse Conseil — bases de développement et de qualification dans les forges, prompt 2026 |
 | `Digit-AI - Synthese Conseil - Boucle L99 jusqu a un score etudiee - 20261016f.md` | fichier | 7,1 Ko | Synthèse Conseil — faire tourner L99 en boucle jusqu'à un score, étude d'opportunité (16/1 |
+| `Digit-AI - Synthese Conseil - Challenge de la methode ISTO par le Trio - 20261220a.md` | fichier | 13,7 Ko | Synthèse Conseil — challenge de la méthode ISTO par le Trio (20/12/2026) |
 | `Digit-AI - Synthese Conseil - Competences Cloudflare GitHub Supabase - 20261028a.md` | fichier | 6,8 Ko | Synthèse Conseil — compétences Cloudflare, GitHub et Supabase identifiées, 17 propositions |
 | `Digit-AI - Synthese Conseil - Competences OpenAI et Gemini - 20261103n.md` | fichier | 10,3 Ko | Synthèse Conseil — compétences OpenAI et Gemini dans la Factory : oui, 3 à construire, 1 d |
 | `Digit-AI - Synthese Conseil - D-173 appliquee au prompt de suivi des couts - 20261105c.md` | fichier | 4,2 Ko | Synthèse Conseil — décision D-173 (b) appliquée au prompt de suivi des temps et des coûts  |
@@ -297,4 +298,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` | fichier | 4,4 Ko | Synthèse Mandat — trois chantiers fusionnés sur quatre : écrits à un tiers rejoués au lieu |
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 
-_276 fichier(s), 4 sous-dossier(s)_
+_277 fichier(s), 4 sous-dossier(s)_

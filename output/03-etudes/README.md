@@ -142,10 +142,12 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121o.md` | fichier | 4,9 Ko | Relais de Claude, Codex et Antigravity |
 | `Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121q.md` | fichier | 5,2 Ko | Relais de Claude, Codex et Antigravity |
 | `Digit-AI - Note - Second essai Harness2 sur digit-ai-page-html - 20261206a.md` | fichier | 6,2 Ko | Note — second essai Harness² sur `digit-ai-page-html` — 20261206a |
+| `Digit-AI - Proposition - ISTO 3.0 projet de referentiel - 20261220b.md` | fichier | 7,4 Ko | ISTO 3.0 — projet de référentiel — 20261220b |
 | `Digit-AI - Proposition - Lots du parcours d accueil - 20261121i.md` | fichier | 8,1 Ko | Démarche ROI — Parcours d'accueil des nouveaux utilisateurs, version intégrée — 20261121i |
 | `Digit-AI - Proposition - Lots du parcours d accueil - 20261121l.md` | fichier | 6,4 Ko | Démarche ROI — Parcours d'accueil des nouveaux utilisateurs — 20261121e |
 | `Digit-AI - Rapport - Banc du Plan Mode dans ce harnais - 20261121j.md` | fichier | 6,0 Ko | Banc du Plan Mode dans ce harnais — 20261121j |
 | `Digit-AI - Rapport - Essai borne de l audit de securite de Cloudflare - 20261102k.md` | fichier | 5,9 Ko | Essai borné de l'audit de sécurité de Cloudflare — 20261102k |
+| `Digit-AI - Revue - Challenge de la methode ISTO par le Trio - 20261220a.md` | fichier | 16,7 Ko | Challenge de la méthode ISTO par le Trio — 20261220a |
 | `Digit-AI - Revue - Challenge du Trio 1.13.1 par le Trio - 20261215b.md` | fichier | 24,2 Ko | Challenge du Trio 1.13.1 par le Trio — 20261215b |
 | `Digit-AI - Revue - Challenge du Trio 1.17.0 par le Trio - 20261217a.md` | fichier | 20,3 Ko | Challenge du Trio 1.17.0 par le Trio — 20261217a |
 | `Digit-AI - Revue - Challenge du Trio par le Trio - 20261215a.md` | fichier | 21,2 Ko | Challenge du Trio par le Trio — 20261215a |
@@ -183,4 +185,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md` | fichier | 20,0 Ko | Revue — prompt de tri des sujets TikTok et de skill, passé au crible L99 — 02/11/2026 |
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` | fichier | 9,2 Ko | JSON |
 
-_163 fichier(s), 3 sous-dossier(s)_
+_165 fichier(s), 3 sous-dossier(s)_

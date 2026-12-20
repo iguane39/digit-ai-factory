@@ -31,7 +31,7 @@ Relevé le 14/12/2026 entre 09:50 et 10:10, en lecture seule : `ls -A`, `du -sh`
 
 **Les 13 traces sans contenu, à supprimer :**
 
-- 4 dossiers vides : `AutoResponse`, `FitRetail`, `_h`, `_verif-2186` (ce dernier ne contient qu'un dossier `.claude\skills` vide) ;
+- 4 dossiers vides : `Produit-89`, `FitRetail`, `_h`, `_verif-2186` (ce dernier ne contient qu'un dossier `.claude\skills` vide) ;
 - 5 journaux de commande du 14/10/2026 : `commit.log`, `commit2.log`, `commit3.log`, `push.log`, `push2.log` ;
 - `null`, 16 Ko : une page de connexion écrite par une redirection `> /dev/null` jouée sous Windows le 07/12/2026. Elle porte un jeton anti-rejeu de formulaire, sans valeur hors de sa page ;
 - `os.json` : la sortie d'un oracle-synthese du 13/10/2026, écrite là par erreur ;
