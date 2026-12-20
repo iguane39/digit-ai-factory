@@ -1,5 +1,7 @@
 # Règles projet — DÉCIDÉES le 2026-08-06
 
+*Dernière révision de R-60 : 2026-12-20 (ISTO 3.0.0, D-308 (b)) — la cascade ISTO d'un produit devient une annexe non bloquante. Les révisions des autres règles sont datées dans leur section.*
+
 **Les 17 règles sont adoptées** (décision humaine du 06/08). Arbitrages des conflits :
 C1 = `old\` (minuscule — graphie D-15) autorisé pour les livrables et **VERSIONNÉ**
 (amendement humain du 13/08, TF-0150 : le rangement fait partie de l'histoire que git
@@ -1776,27 +1778,38 @@ demande, et devra être fait pour les autres futurs produits ». Le format commu
 juge existent depuis ISTO 2.0.0 (`references\INTENTION.md`) ; le texte disait qu'il se joue « avant
 la clôture », et rien ne le jouait là.
 
+**R-60, révisée le 20/12/2026 (ISTO 3.0.0, D-308 (b)) : non bloquante.** La version du 14/10/2026 faisait de
+la cascade une porte de clôture. ISTO 3.0.0 (`references\INTENTION.md`) la range en annexe de la conception d'un
+produit, non bloquante tant que son usage n'est pas mesuré. Le texte ci-dessous est celui en vigueur ; ce
+qui a changé : les points 1 et 2 disent « avertit » là où ils disaient « bloque », le point 3 ajoute le
+rattachement multiple, le point 5 retire la ratification tracée (I2), retirée avec les 20 règles de l'oracle.
+
 **R-60.**
-1. **Un produit qui a un référentiel d'exigences tient sa cascade** dans
+1. **Un produit qui a un référentiel d'exigences écrit sa cascade** dans
    `forge\etapes\conception\cascade\CASCADE.json`, au format `pilot/cascade-isto@1` (gabarit
-   `gabarits\CASCADE-ISTO.json`), écrite à l'étape de conception de son run d'ouverture et mise à
-   jour à chaque run de version.
-2. **Avant `run_close`, la source passe `oracles\oracle-cascade-isto.mjs`** avec le référentiel
-   d'exigences : une règle bloquante en échec bloque la clôture, comme R-20.
+   `gabarits\CASCADE-ISTO.json`), à l'étape de conception de son run d'ouverture, et la met à
+   jour à chaque run de version. Une cascade absente est signalée, elle ne bloque rien.
+2. **Avant `run_close`, la source est rejouée par `oracles\oracle-cascade-isto.mjs`** avec le référentiel
+   d'exigences. Il ne juge que l'orphelin (une exigence ou une opération rattachée à aucune tactique) et la
+   promesse non tenue (une tactique ou une stratégie qu'aucune opération ne réalise), en **avertissement** : la
+   clôture n'est jamais refusée. Une exigence peut servir plusieurs tactiques.
 3. **Sa vue lisible se génère** par la famille `gd-cascade-produit`
-   (`gabarits\documents\cascade-produit\generateur\generer-vue-cascade.mjs`), jamais à la main.
+   (`gabarits\documents\cascade-produit\generateur\generer-vue-cascade.mjs`), jamais à la main ; sa partie
+   « Orphelins et promesses non tenues » est lue de l'oracle.
 4. **L'antériorité est déclarée, jamais rattrapée en silence.** Un produit dont le premier
    `run_open` précède le 2026-10-14, jour où le format commun a été publié, n'est pas accusé : sa
    cascade absente, ou écrite à son propre format, est nommée au `non_juge` et s'écrit au prochain
    run de version. Mesuré le 14/10/2026 sur les 7 produits du poste qui ont un référentiel
    d'exigences : 1 cascade au format du produit et 6 absentes, tous antérieurs, 0 accusé.
 5. **Ce que R-60 ne juge pas** : que l'intention citée soit la vraie, qu'une tactique serve
-   réellement sa stratégie. Seule la ratification humaine le tranche, et l'oracle exige qu'elle soit
-   tracée (I2).
+   réellement sa stratégie, que la cascade soit bien formée (indicateurs, justifications, historique,
+   validation tracée : retirés). Aucun contrôle ne le juge : seul le test du lecteur (`references\INTENTION.md`,
+   section 4) dit si le livrable sert.
 
-Contrôle exécutable : la règle R-60 d'`oracles\oracle-conformite-projet.mjs`, rejoué avant
-`run_close` (`references\ETAPES-RUN.md`, étape 1), recette `oracles\self-test.mjs` à double sens
-(8 cas, dont le remède joué).
+Contrôle exécutable : la règle R-60 d'`oracles\oracle-conformite-projet.mjs`, rejouée avant
+`run_close` (`references\ETAPES-RUN.md`, étape 1) ; elle rend PASS avec un message « AVERTISSEMENT, non
+bloquant » et ne rend plus jamais FAIL. Recette `oracles\self-test.mjs` à double sens (10 cas, dont le remède
+joué et la preuve que R-60 ne bloque pas).
 
 ## AP. R-61 — « livré » a une définition opposable : toutes les exigences de la fiche, seuls les secrets restant à saisir (TF-1708, TF-1709, TF-1711 — 15/10/2026)
 
