@@ -1785,7 +1785,7 @@ qui a changé : les points 1 et 2 disent « avertit » là où ils disaient « b
 rattachement multiple, le point 5 retire la ratification tracée (I2), retirée avec les 20 règles de l'oracle.
 
 **R-60.**
-1. **Un produit qui a un référentiel d'exigences écrit sa cascade** dans
+1. **Un produit qui a un référentiel d'exigences tient sa cascade** dans
    `forge\etapes\conception\cascade\CASCADE.json`, au format `pilot/cascade-isto@1` (gabarit
    `gabarits\CASCADE-ISTO.json`), à l'étape de conception de son run d'ouverture, et la met à
    jour à chaque run de version. Une cascade absente est signalée, elle ne bloque rien.
