@@ -1,10 +1,12 @@
 {
-  "cible": "c:\\dev\\digit-ai-factory\\gabarits\\ETUDE-OPPORTUNITE.md",
-  "date_iso": "2026-09-01T19:11:45.300Z",
-  "registre_version": "2.13.0",
+  "cible": "C:\\dev\\digit-ai-factory\\gabarits\\ETUDE-OPPORTUNITE.md",
+  "date_iso": "2026-12-20T15:17:50.084Z",
+  "registre_version": "2.84.0",
   "profil": "digit-ai",
   "niveau": "note",
   "verdict": "PASS",
+  "perimetre": "disque",
+  "perimetre_motif": null,
   "resume": {
     "pass": 3,
     "fail": 0,
@@ -38,40 +40,40 @@
       "domaine": "Sécurité / secrets",
       "file": "gabarits\\ETUDE-OPPORTUNITE.md",
       "verdict": "PASS",
-      "detail": "aucun secret détecté"
+      "detail": "1 constat(s) · aucun secret détecté"
     },
     {
       "domaine": "Calculs / chiffres",
       "file": "gabarits\\ETUDE-OPPORTUNITE.md",
       "verdict": "SKIP",
-      "detail": ""
+      "detail": "tables sans ligne de total de contrôle, aucun effectif annoncé ancré"
     },
     {
       "domaine": "Traçabilité des affirmations chiffrées",
       "file": "gabarits\\ETUDE-OPPORTUNITE.md",
       "verdict": "SKIP",
-      "detail": ""
+      "detail": "aucune affirmation chiffrée hors table détectée"
     },
     {
       "domaine": "Nommage / convention de livraison",
       "file": "gabarits\\ETUDE-OPPORTUNITE.md",
       "verdict": "SKIP",
-      "detail": ""
+      "detail": "nom ne se réclamant pas de la convention"
     },
     {
       "domaine": "Cohérence inter-documents",
       "file": "gabarits\\ETUDE-OPPORTUNITE.md",
       "verdict": "SKIP",
-      "detail": ""
+      "detail": "rien de jugeable : aucune grandeur commune concordante entre fichiers, et aucun contrôle de fond vérifié"
     }
   ],
   "actions_couverture": [],
   "empreinte": {
     "format": "forge-ops/empreinte@1",
     "release": "gabarits\\ETUDE-OPPORTUNITE.md",
-    "ts": "2026-09-01T19:11:45.299Z",
+    "ts": "2026-12-20T15:17:50.083Z",
     "fichiers": {
-      "gabarits\\ETUDE-OPPORTUNITE.md": "abb249e51cbe07eacf33d6ddce59e93ad9683b98e31cb266baed15cfd210747f"
+      "gabarits\\ETUDE-OPPORTUNITE.md": "582e92c55a64164e91709fe2c29914bfcd2dec6e0f97f77536793bd0e39838fd"
     }
   },
   "empreinte_motif": null,
