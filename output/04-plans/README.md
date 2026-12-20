@@ -18,7 +18,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 |---|---|---|---|
 | [`2026-08\`](2026-08/README.md) | dossier (39 fichiers) | — | Livrables de la famille `04-plans\` du mois clos 2026-08, classés par `node scripts\ranger-dossiers.mjs` ; le mois en cours reste à la racine de la famille, où … |
 | [`2026-09\`](2026-09/README.md) | dossier (176 fichiers) | — | Livrables de la famille `04-plans\` du mois clos 2026-09, classés par `node scripts\ranger-dossiers.mjs` ; le mois en cours reste à la racine de la famille, où … |
-| [`old\`](old/README.md) | dossier (2 fichiers) | — | Versions remplacées des plans et prompts de `output\04-plans\`, gardées pour trace (règle 7 des règles du projet). Une session y déplace par `git mv` l'ancienne… |
+| [`old\`](old/README.md) | dossier (3 fichiers) | — | Versions remplacées des plans et prompts de `output\04-plans\`, gardées pour trace (règle 7 des règles du projet). Une session y déplace par `git mv` l'ancienne… |
 | [`plateforme-pentest-gate-a-20261102\`](plateforme-pentest-gate-a-20261102/README.md) | dossier (10 fichiers) | — | Dossier de conception Gate A (option O3, décision humaine D-146 a du 02/11/2026) de la plateforme de pentest autorisé automatisé étudiée dans `output/03-etudes/… |
 | `Digit-AI - Dossier - Mise a jour des competences - 20261121l.md` | fichier | 72,4 Ko | Plan de mise à jour des compétences de la Factory, rattrapage des produits compris |
 | `Digit-AI - Fiche - Produit plateforme de pentest autorise a construire pour Client-A - 20261103a.md` | fichier | 14,6 Ko | Digit-AI — Fiche produit : plateforme de pentest autorisé automatisé, à construire pour Cl |
@@ -114,7 +114,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Campagne D-55 socle des pages - 20261003b.md` | fichier | 11,7 Ko | Synthèse Mandat — votre décision D-55 (a) est exécutée : les 8 améliorations des pages de  |
 | `Digit-AI - Synthese Mandat - Campagne du matin reprise et close - 20261013h.md` | fichier | 9,6 Ko | Synthèse Mandat — campagne du matin reprise et close, 2 restes avancés (13/10/2026) |
 | `Digit-AI - Synthese Mandat - Campagne du registre, 50 sujets clos - 20261012c.md` | fichier | 12,5 Ko | Synthèse Mandat — campagne du 12/10 sur 86 sujets du registre : 50 clos, 35 en cours avec  |
-| `Digit-AI - Synthese Mandat - Campagne ISTO 3.0 - 20261220c.md` | fichier | 10,5 Ko | Synthèse Mandat — campagne ISTO 3.0 (20/12/2026) |
+| `Digit-AI - Synthese Mandat - Campagne ISTO 3.0 - 20261220d.md` | fichier | 8,1 Ko | Synthèse Mandat — campagne ISTO 3.0, recette et publication (20/12/2026) |
 | `Digit-AI - Synthese Mandat - Campagne sur les 38 candidats - 20261029h.md` | fichier | 6,8 Ko | Synthèse Mandat — campagne sur les 38 candidats du registre (29/10/2026) |
 | `Digit-AI - Synthese Mandat - Campagne TODOs et retours - 20261014a.md` | fichier | 9,9 Ko | Synthèse Mandat — tous les retours et sujets décidés traités, forges et pilot publiés, pro |
 | `Digit-AI - Synthese Mandat - Campagne TODOs et retours - 20261015a.md` | fichier | 11,8 Ko | Synthèse Mandat — retours du 14/10 traités, deux vagues de corrections publiées, produits  |

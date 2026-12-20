@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 823 livrable(s) courant(s), 11 archivé(s), 7 famille(s).
+**État** : 823 livrable(s) courant(s), 12 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -684,7 +684,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Campagne D-55 socle des pages - 20261003b.md | 20261003b | 11.7 Ko | `04-plans/Digit-AI - Synthese Mandat - Campagne D-55 socle des pages - 20261003b.md` |
 | Digit-AI - Synthese Mandat - Campagne du matin reprise et close - 20261013h.md | 20261013h | 9.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Campagne du matin reprise et close - 20261013h.md` |
 | Digit-AI - Synthese Mandat - Campagne du registre, 50 sujets clos - 20261012c.md | 20261012c | 12.5 Ko | `04-plans/Digit-AI - Synthese Mandat - Campagne du registre, 50 sujets clos - 20261012c.md` |
-| Digit-AI - Synthese Mandat - Campagne ISTO 3.0 - 20261220c.md | 20261220c | 10.5 Ko | `04-plans/Digit-AI - Synthese Mandat - Campagne ISTO 3.0 - 20261220c.md` |
+| Digit-AI - Synthese Mandat - Campagne ISTO 3.0 - 20261220d.md | 20261220d | 8.1 Ko | `04-plans/Digit-AI - Synthese Mandat - Campagne ISTO 3.0 - 20261220d.md` |
 | Digit-AI - Synthese Mandat - Campagne sur les 38 candidats - 20261029h.md | 20261029h | 6.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Campagne sur les 38 candidats - 20261029h.md` |
 | Digit-AI - Synthese Mandat - Campagne TODOs et retours - 20261014a.md | 20261014a | 9.9 Ko | `04-plans/Digit-AI - Synthese Mandat - Campagne TODOs et retours - 20261014a.md` |
 | Digit-AI - Synthese Mandat - Campagne TODOs et retours - 20261015a.md | 20261015a | 11.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Campagne TODOs et retours - 20261015a.md` |
@@ -871,6 +871,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md | 20261115b | 7.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` |
 | Digit-AI - Prompt - Competences Supabase dans les forges - 20261016a.md *(archivé)* | 20261016a | 4.5 Ko | `04-plans/old/Digit-AI - Prompt - Competences Supabase dans les forges - 20261016a.md` |
 | Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102e.md *(archivé)* | 20261102e | 18.4 Ko | `04-plans/old/Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102e.md` |
+| Digit-AI - Synthese Mandat - Campagne ISTO 3.0 - 20261220c.md *(archivé)* | 20261220c | 10.5 Ko | `04-plans/old/Digit-AI - Synthese Mandat - Campagne ISTO 3.0 - 20261220c.md` |
 | 00-audit-environnement.md | — | 20.2 Ko | `04-plans/plateforme-pentest-gate-a-20261102/00-audit-environnement.md` |
 | 01-architecture.md | — | 49.6 Ko | `04-plans/plateforme-pentest-gate-a-20261102/01-architecture.md` |
 | 02-threat-model.md | — | 31.9 Ko | `04-plans/plateforme-pentest-gate-a-20261102/02-threat-model.md` |
