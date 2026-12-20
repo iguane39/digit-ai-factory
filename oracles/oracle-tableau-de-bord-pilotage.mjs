@@ -10,13 +10,15 @@
  * gabarit, en 5 versions et 2 042 lignes de génération. La famille porte la forme de la refonte, et
  * cet oracle la juge, sur les marqueurs que le squelette pose.
  *
- * CE QU'IL JUGE, SUR LE FICHIER (règles TB, bloquantes sauf TB8) :
+ * CE QU'IL JUGE, SUR LE FICHIER (règles TB, bloquantes sauf TB2 et TB8) :
  *   TB0 · la page se déclare (`data-tableau-de-bord="pilotage"`) ; sans déclaration ni couple de
  *         gabarit, elle n'est pas de la famille et l'oracle rend SANS_OBJET ;
  *   TB1 · les commandes globales existent : période (préréglage, de, à), comparaison, objet (dès que
  *         les données déclarent deux objets), réinitialisation, et le bandeau qui les dit ;
- *   TB2 · la cascade ISTO structure la page : chaque chapitre porte `data-isto` dans le vocabulaire
- *         fermé, les quatre niveaux sont présents, dans l'ordre, les annexes après ;
+ *   TB2 · AVERTISSEMENT (ISTO 3.0, D-308 (b) du 20/12/2026 ; remplace le TB2 d'avant, qui exigeait en FAIL que
+ *         les quatre étages de la cascade ISTO structurent la page : la cascade n'est plus qu'une annexe de conception,
+ *         non bloquante) : la page a des chapitres, et ceux qui portent `data-isto` le font dans le vocabulaire fermé,
+ *         les quatre niveaux présents, dans l'ordre, les annexes après. Un écart avertit, il ne bloque plus ;
  *   TB3 · chaque tableau dit s'il découpe un total : `data-partition="oui"` porte une ligne de total
  *         et une colonne de part, `data-partition="non"` porte son motif écrit ;
  *   TB4 · un entonnoir est dessiné, déclaré dans les données, d'au moins trois étapes ;
@@ -50,7 +52,7 @@ import { fileURLToPath } from "node:url";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const PILOT = join(ICI, "..");
-const VERSION = "1.0.0";
+const VERSION = "1.1.0"; // 1.1.0 (20/12/2026, D-308 (b)) : TB2 passe de FAIL à AVERTISSEMENT, la cascade ISTO n'étant plus bloquante
 const SCHEMA = "pilot/tableau-de-bord-pilotage@1";
 const FAMILLE = join(PILOT, "gabarits", "documents", "tableau-de-bord-pilotage");
 const AIDE = join(ICI, "tableau-de-bord-pilotage-interactions.py");
@@ -131,9 +133,12 @@ export function jugerStatique(source, ou = "page") {
       " — le refus du 17/10/2026 portait d'abord sur l'absence de filtre de période et de choix de l'objet");
   } else ok("TB1", `commandes globales présentes (${dues.join(", ")}) et bandeau de lecture`);
 
-  // TB2 — la cascade ISTO
+  // TB2 — la cascade ISTO, en avertissement depuis ISTO 3.0 (D-308 (b) du 20/12/2026). Elle remplace le TB2 qui exigeait en FAIL
+  // les quatre étages : la cascade n'est plus qu'une annexe de conception (references/INTENTION.md 3.0.0), et ce qui sert le lecteur
+  // de la page, l'usage qu'il en fait, se juge par le test du lecteur, qu'aucun contrôle de forme ne remplace. Seule l'absence de
+  // chapitre reste un FAIL : sans chapitre, la page n'a aucun endroit où ouvrir sur l'usage de son lecteur.
   const chapitres = balises(html, "section").filter((b) => (b.attrs.class || "").split(/\s+/).includes("chap"));
-  if (!chapitres.length) ko("TB2", "aucun chapitre (`section.chap`) : la cascade ISTO n'a rien à structurer");
+  if (!chapitres.length) ko("TB2", "aucun chapitre (`section.chap`) : la page n'a aucun endroit où ouvrir sur l'usage de son lecteur");
   else {
     const sans = chapitres.filter((c) => !NIVEAUX.includes(c.attrs["data-isto"]));
     const niveaux = chapitres.map((c) => c.attrs["data-isto"]).filter((n) => NIVEAUX.includes(n));
@@ -143,8 +148,8 @@ export function jugerStatique(source, ou = "page") {
     const ecarts = [sans.length && `${sans.length} chapitre(s) sans \`data-isto\` du vocabulaire fermé (${NIVEAUX.join(", ")}) : ${sans.map((c) => c.attrs.id || "?").join(", ")}`,
       absents.length && `niveau(x) absent(s) : ${absents.join(", ")}`,
       desordre > 0 && `ordre rompu : « ${niveaux[desordre]} » après « ${niveaux[desordre - 1]} » (la descente va de l'intention à l'opération, les annexes ferment)`].filter(Boolean);
-    if (ecarts.length) ko("TB2", ecarts.join(" ; ") + " — references\\INTENTION.md (ISTO)");
-    else ok("TB2", `${chapitres.length} chapitre(s), les quatre niveaux ISTO présents et dans l'ordre`);
+    if (ecarts.length) averti("TB2", ecarts.join(" ; ") + " — references\\INTENTION.md 3.0.0 : la cascade est une aide de lecture, non une exigence");
+    else ok("TB2", `${chapitres.length} chapitre(s), les quatre niveaux de la cascade présents et dans l'ordre`);
   }
 
   // TB3 — total et part, ou motif déclaré
@@ -356,8 +361,6 @@ if (args[0] === "--self-test") {
     ["TB0", "rouge : le couple du gabarit sans la déclaration doit échouer", muter(verte, 'data-tableau-de-bord="pilotage"', "")],
     ["TB1", "rouge : sans commande de comparaison, TB1 doit échouer", muter(verte, 'data-commande="comparaison"', 'data-commande-retiree="comparaison"')],
     ["TB1", "rouge : sans choix de l'objet, TB1 doit échouer", muter(verte, 'data-commande="objet"', "")],
-    ["TB2", "rouge : sans étage Opération, TB2 doit échouer", muter(verte, 'data-isto="operation"', 'data-isto="tactique"')],
-    ["TB2", "rouge : une stratégie après une tactique, TB2 doit échouer", muter(verte, 'id="strategie" data-isto="strategie"', 'id="strategie" data-isto="annexe"')],
     ["TB3", "rouge : une partition sans ligne de total, TB3 doit échouer", muter(verte, '<tfoot><tr><td colspan="5">Total calculé au chargement.</td></tr></tfoot>', "")],
     ["TB3", "rouge : une exception sans motif, TB3 doit échouer", muter(verte, `data-partition-motif="les étapes d'un entonnoir s'emboîtent : chacune est comprise dans la précédente, elles ne s'additionnent pas"`, 'data-partition-motif=""')],
     ["TB3", "rouge : un tableau qui ne dit pas s'il découpe un total, TB3 doit échouer", muter(verte, 'data-tdb-tableau="objets" data-tdb-serie="reservations" data-partition="oui"', 'data-tdb-tableau="objets" data-tdb-serie="reservations"')],
@@ -379,6 +382,15 @@ if (args[0] === "--self-test") {
   const f8 = jugerStatique(sansLecture, "mutation");
   attendre("rouge averti : un graphique sans bloc de lecture rend AVERTISSEMENT TB8", f8.some((x) => x.regle === "TB8" && x.statut === "AVERTISSEMENT"));
   attendre("TB8 ne bloque pas : la même page n'a aucun FAIL", !f8.some((x) => x.statut === "FAIL"), JSON.stringify(f8.filter((x) => x.statut === "FAIL")).slice(0, 200));
+
+  // TB2, ses deux sens (ISTO 3.0, D-308 (b)) : un étage de la cascade retiré, ou une stratégie après une tactique, AVERTIT et ne fait jamais
+  // échouer ; ce que le TB2 d'avant refusait en FAIL (ces deux mêmes mutations) est devenu un avertissement.
+  for (const [nom, page] of [["sans étage Opération", muter(verte, 'data-isto="operation"', 'data-isto="tactique"')],
+    ["une stratégie après une tactique", muter(verte, 'id="strategie" data-isto="strategie"', 'id="strategie" data-isto="annexe"')]]) {
+    const f2 = jugerStatique(page, "mutation");
+    attendre(`rouge averti : ${nom} rend AVERTISSEMENT TB2`, f2.some((x) => x.regle === "TB2" && x.statut === "AVERTISSEMENT"), JSON.stringify(regles(f2).TB2));
+    attendre(`TB2 ne bloque pas : ${nom}, la même page n'a aucun FAIL`, !f2.some((x) => x.statut === "FAIL"), JSON.stringify(f2.filter((x) => x.statut === "FAIL")).slice(0, 200));
+  }
 
   // TBI — les règles d'interactions, dans Chromium : la verte, puis cinq rouges qui doivent échouer.
   const python = PYTHON();
@@ -409,8 +421,8 @@ if (args[0] === "--self-test") {
 
   console.log(casse.length
     ? "SELF-TEST FAIL : " + casse.join(" · ")
-    : `Self-test tableau-de-bord-pilotage : ${cas}/${cas} PASS (double sens : l'instance de la famille est la verte, et passe TB0 à TB9 ; chaque règle TB a son rouge, une mutation d'une seule propriété de l'instance qui doit échouer pour sa raison ; ` +
-      "TB8 dans ses deux sens, un bloc de lecture retiré avertit et ne bloque jamais ; une page hors famille rend SANS_OBJET ; l'instance se déclare fictive, et ni elle ni le squelette ne portent de pseudonyme de produit hors copies scellées du socle ; son moteur est la copie exacte de celui du squelette ; " +
+    : `Self-test tableau-de-bord-pilotage : ${cas}/${cas} PASS (double sens : l'instance de la famille est la verte, et passe TB0 à TB9 ; chaque règle TB bloquante a son rouge, une mutation d'une seule propriété de l'instance qui doit échouer pour sa raison ; ` +
+      "TB2 et TB8 dans leurs deux sens, un étage de cascade ou un bloc de lecture retiré avertit et ne bloque jamais ; une page hors famille rend SANS_OBJET ; l'instance se déclare fictive, et ni elle ni le squelette ne portent de pseudonyme de produit hors copies scellées du socle ; son moteur est la copie exacte de celui du squelette ; " +
       "dans Chromium, l'instance passe TBI1 à TBI6 et six rouges échouent : somme amputée du dernier mois, total faux d'une unité, entonnoir non emboîté, objet qui ne masque rien, objectif au taux doublé, erreur JavaScript)");
   process.exit(casse.length ? 1 : 0);
 }
