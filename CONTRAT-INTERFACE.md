@@ -1,6 +1,6 @@
 # Contrat d'interface — pilot ↔ forges
 
-Version 1.0.0 — 2026-08-04
+Version 1.1.0 — 2026-12-20 (D-308 (b) du 20/12/2026 : le test du lecteur remplace la relecture de chaque consigne d'agent) ; 1.0.0 du 2026-08-04.
 
 Ce document définit le format standard par lequel le pilot invoque chaque forge et récupère
 ses résultats. Les forges ne le respectent pas encore nativement : **les écarts sont listés en §5
@@ -410,14 +410,16 @@ chaque règle de ce tableau dépendait de la consigne écrite au moment de l'app
 `oracles\hook-flotte.mjs` (PreToolUse, avertit). Référentiel daté : clé `flotte` de
 `references\MODELES-EN-SERVICE.json`.
 
-**Avant chaque agent, la consigne est relue** (décision humaine D-23 (a) du 18/10/2026, essai du 2026-10-18 au
-2026-11-01, `references\RELECTURE-INTENTION.md`). Avant de lancer un agent, quel qu'il soit, sauf la relecture d'intention
-elle-même, le pilot prépare la relecture de sa consigne (`node scripts\relecture-intention.mjs --preparer consigne --fichier <consigne.md>`) et
-la passe à un `verificateur` dont la description commence par « Relecture d'intention » : il compare la consigne à la demande
-humaine du tour, citée mot pour mot depuis la transcription. Un écart majeur est corrigé dans la consigne ou posé à l'humain
-avant le lancement ; ce n'est qu'une alerte, jamais un blocage. Depuis la boucle de correction (D-26 (a) du 18/10/2026), un écart majeur de nature `hors_demande` se corrige (la consigne avant le lancement, le travail en fin de tour, par le pilot ou par un agent `campagne` qui reçoit l'écart pour consigne) puis se relit, 2 passes au plus, alors qu'un écart de nature `choix_humain`, ou qui résiste, est posé à l'humain (`node scripts\relecture-intention.mjs --boucle <identifiant>`). Le relevé de flotte compte ces relectures et leurs jetons par
-jour, et dit si le seuil d'arrêt de l'essai est franchi. *Le fait* : la dérive TF-0176, « pour chaque liste » devenu
-« dès 8 lignes », est née dans une consigne.
+**La consigne d'un agent ne se relit plus avant chaque lancement** (ISTO 3.0, D-308 (b) du 20/12/2026, qui remplace
+la décision D-23 (a) du 18/10/2026 et son essai du 2026-10-18 au 2026-11-01). Le remplaçant est le test du lecteur, joué
+avant remise sur les travaux à enjeu seulement : un relecteur qui n'a pas écrit le livrable reçoit les seuls mots du demandeur
+et le livrable (`references\INTENTION.md`, section 4 ; `node scripts\relecture-intention.mjs --preparer lecteur --demande <f> --livrable <f>`).
+Les contrôles propres à une consigne d'agent vivent dans les hooks de lancement (`oracles\hook-flotte.mjs`), plus dans le script de
+relecture. La boucle de correction à 2 passes (D-26 (a) du 18/10/2026) sort avec la relecture de chaque consigne : un écart
+que le test du lecteur relève se corrige avant remise, ou se pose à l'humain quand il touche un choix. Le relevé de flotte
+compte encore les relectures et leurs jetons par jour, et le plafond de dépense reste : il ne se relève pas avant le bilan du
+19/01/2027 (section 6 d'ISTO 3.0). *Le fait qui avait fondé la relecture*, historique : la dérive TF-0176, « pour chaque liste »
+devenu « dès 8 lignes », est née dans une consigne ; la règle des écarts à la lettre de `gabarits\AGENT-CAMPAGNE.md` la couvre.
 
 **Le modèle se désigne par son NOM DE FAMILLE, jamais par un identifiant** (décisions humaines
 D-1 (a) et D-2 (a) du 25/09/2026). `opus`, `sonnet`, `haiku` et `fable` suivent la dernière
