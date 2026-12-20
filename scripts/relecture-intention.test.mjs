@@ -13,6 +13,10 @@
  *   FICHE (D-219 (e) du 15/11/2026, TF-2563) : au point « reception », `--agent` inscrit l'identifiant à la relecture et son verdict sur la
  *           fiche d'exécution de l'agent, sans la réécrire ; la même relecture consignée deux fois ne note rien de plus ; `--agent` hors du
  *           point reception ou mal formé rend 2 sans rien écrire ; un agent sans fiche laisse la relecture consignée, et la sortie le dit.
+ * TEST DU LECTEUR (D-308 (b) du 20/12/2026, ISTO 3.0.0, section 4) : `--preparer lecteur` rend la consigne d'un relecteur à l'aveugle (les seuls mots du demandeur, cités mot pour mot, et le livrable ;
+ *           l'usage, les questions à rejouer, ce qui manque ; 3 vérifications de plus pour une étude) et ne lit aucune transcription ; `--consigner --point lecteur --resultat` inscrit « réussi », « réussi après N
+ *           correction(s) » ou « échec » au registre, format existant gardé ; `--releve` compte le test à part. RETRAITS jugés : les règles de cas (contenu visible, livrable corrigé, 2 options, capacité nouvelle),
+ *           `--preparer consigne` et ses contrôles, le recalage des sources, l'obligation de la boucle de 2 passes (les lignes anciennes du registre restent lues).
  * Joué par `oracles\self-tests.mjs` (I2).
  */
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, utimesSync } from "node:fs";
@@ -20,7 +24,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { executer, STRICTE, FORME_JSON, FORME_JSON_V1, CONSIGNE_V2, AJOUT_CONTENU_VISIBLE, AJOUT_REGLES, AJOUT_NATURE, AJOUT_RECOMMANDATION, AJOUT_LIVRABLE_CORRIGE, livrableCorrigeAbsent, AJOUT_SUITE_FORMATION, suiteOuPropositionIncomplete,consigneRelecteur, rubriquesDeConsigne, indicesDatesNonReserves, mesureClaudePSansProfil, MAX_PASSES, TYPES, texteHumain, lireVerdict, etatChaine, releverRegistre, numerosDeDecision, problemesReferentiel, verifierSources, reglesDesTypes, relusALaReception, sectionsDeConclusion, jugerForme, ecrituresParCommande } from "./relecture-intention.mjs";
+import { executer, STRICTE, FORME_JSON, FORME_JSON_V1, CONSIGNE_V2, AJOUT_REGLES, AJOUT_NATURE, AJOUT_RECOMMANDATION, consigneRelecteur, rubriquesDeConsigne, depotDeConsigne, POINTS, RETIRES, MAX_PASSES, TYPES, texteHumain, lireVerdict, etatChaine, releverRegistre, numerosDeDecision, problemesReferentiel, verifierSources, reglesDesTypes, relusALaReception, sectionsDeConclusion, jugerForme, ecrituresParCommande, lireResultatLecteur, lireQuestions, reconnaitreEtude, lireDemande } from "./relecture-intention.mjs";
 import { SCHEMA } from "../oracles/lib-fiches-agents.mjs";
 import { SCHEMA_VERDICT } from "./noter-fiche.mjs";
 
@@ -85,8 +89,6 @@ const lignes = [
 const TRANSCRIPT = join(T, "session.jsonl");
 writeFileSync(TRANSCRIPT, lignes.join("\n") + "\n");
 const CTX = { cwd: PROJET, maison: MAISON };
-// TF-2663 : `--preparer consigne` refuse une consigne sans les quatre rubriques du contrat ; les cas qui testent AUTRE CHOSE (alerte de règle, décisions, secrets…) déclarent l'exemption.
-const MOTIF_HORS_RUBRIQUES = "recette : la consigne de ce cas n'est pas une délégation d'agent d'écriture";
 const SORTIE = join(T, "sortie");
 const REG = join(T, "registre.jsonl");
 
@@ -164,37 +166,42 @@ try {
     if (!fin.sortie.includes(join(SORTIE, "demande.txt")) || !fin.sortie.includes(join(SORTIE, "livrables.md"))) throw new Error("chemins des deux fichiers absents");
     if (!/Lecture seule : tu lis EXACTEMENT deux fichiers/.test(fin.sortie)) throw new Error("lecture seule non dite");
   });
-  check("vert — le référentiel recopie la consigne stricte, la forme JSON, les dates de l'essai et le seuil", () => {
+  check("vert — le référentiel (2.0.0, D-308 (b)) décrit le test du lecteur, l'outil et le registre, renvoie à INTENTION.md section 4 et dit ce qui est retiré", () => {
     const ref = readFileSync(join(RACINE, "references", "RELECTURE-INTENTION.md"), "utf8");
-    for (const m of [STRICTE, FORME_JSON, FORME_JSON_V1, AJOUT_CONTENU_VISIBLE, AJOUT_REGLES, AJOUT_NATURE, AJOUT_RECOMMANDATION, "2026-10-18", "2026-11-01", "2026-11-08", "6 000 000 de jetons", "`verificateur`", "alerte"])
-      if (!ref.includes(m)) throw new Error(`référentiel sans « ${m.slice(0, 60)} »`);
+    for (const m of ["version 2.0.0", "20/12/2026", "D-308 (b)", "references\\INTENTION.md", "section 4", "--preparer lecteur", "--demande", "--livrable", "--questions", "--consigner", "--point lecteur", "--resultat",
+      "réussi après N correction(s)", "todo\\relectures-intention.jsonl", "`resultat`", "`corrections`", "Ce qui est retiré", "`--preparer consigne`", "--actualiser", "--boucle", "règles de cas", "oracles\\hook-flotte.mjs", "--gabarit-consigne", "le Trio", "`relecteur`"])
+      if (!ref.includes(m)) throw new Error(`référentiel sans « ${m} »`);
+    if (ref.split(/\r?\n/).length > 90) throw new Error(`référentiel de ${ref.split(/\r?\n/).length} lignes : il doit rester court`);
   });
-  check("vert — --preparer consigne : la consigne de délégation est le livrable, la demande reste celle de la transcription", () => {
+  // ==== D-308 (b) du 20/12/2026 (ISTO 3.0.0) : les retraits. `--preparer consigne`, le recalage des sources et la boucle de 2 passes n'existent plus ; l'ancien appel reçoit le motif ====
+  check("rouge (D-308 (b)) — `--preparer consigne` est retiré : 2, le motif nomme le hook de lancement, `--gabarit-consigne` et `--preparer lecteur` ; rien n'est écrit", () => {
     const c = join(T, "consigne-agent.md"); writeFileSync(c, "Corrige les listes dès 8 lignes.\n");
-    const d = join(T, "sortie-consigne");
-    const r = executer(["--preparer", "consigne", "--sans-rubriques", MOTIF_HORS_RUBRIQUES, "--fichier", c, "--transcript", TRANSCRIPT, "--sortie", d], {}, new Date(), CTX);
-    egal(r.code, 0, "exit");
-    if (!readFileSync(join(d, "livrables.md"), "utf8").includes("Corrige les listes dès 8 lignes.")) throw new Error("consigne absente de livrables.md");
-    if (!readFileSync(join(d, "demande.txt"), "utf8").includes(`2. « ${H2} »`)) throw new Error("demande absente");
-    if (!/Le LIVRABLE est la consigne que l'on s'apprête à passer à un agent/.test(r.sortie)) throw new Error("la consigne du relecteur ne dit pas que le livrable est une consigne");
+    const d = join(T, "sortie-consigne-retiree");
+    const r = executer(["--preparer", "consigne", "--fichier", c, "--transcript", TRANSCRIPT, "--sortie", d], {}, new Date(), CTX);
+    egal(r.code, 2, "exit");
+    for (const m of [/retiré/, /hook-flotte/, /--gabarit-consigne/, /--preparer lecteur/]) if (!m.test(r.sortie)) throw new Error(`le motif ne dit pas ${m} : ${r.sortie}`);
+    egal(existsSync(d), false, "dossier de sortie créé par un refus");
   });
-  check("TF-1972 rouge — une consigne qui nomme une règle sans son texte déclenche l'alerte, écrite en tête de la sortie", () => {
-    const c = join(T, "consigne-regle.md"); writeFileSync(c, "Applique la règle XYZ0202-R05 au plan de cartes, et la règle R-38 aussi.\n");
-    const r = executer(["--preparer", "consigne", "--sans-rubriques", MOTIF_HORS_RUBRIQUES, "--fichier", c, "--transcript", TRANSCRIPT, "--sortie", join(T, "s-regle")], {}, new Date(), CTX);
-    egal(r.code, 0, "l'alerte ne bloque pas");
-    if (!/^ALERTE \(D-116 \(b\), TF-1972\) : cette consigne nomme 2 règle\(s\)/.test(r.sortie) || !/XYZ0202-R05 \(l\.1\)/.test(r.sortie)) throw new Error(`sortie : ${r.sortie.slice(0, 200)}`);
+  check("rouge (D-308 (b)) — les options retirées (--actualiser, --racine, --boucle, --passe, --suite-de, --sans-rubriques, --repartition) rendent 2 avec leur motif, rien n'est écrit ; le script ne porte plus le code des règles de cas ni des contrôles de consigne", () => {
+    const reg = join(T, "registre-retraits.jsonl");
+    egal(Object.keys(RETIRES).sort().join(), "--actualiser,--boucle,--passe,--racine,--repartition,--sans-rubriques,--suite-de", "la liste des retraits");
+    for (const opt of Object.keys(RETIRES)) {
+      const r = executer([opt, "x", "--registre", reg], {}, new Date(), CTX);
+      egal(r.code, 2, `exit pour ${opt}`);
+      if (!/option retirée par D-308 \(b\)/.test(r.sortie) || !r.sortie.includes(opt)) throw new Error(`${opt} : ${r.sortie}`);
+    }
+    egal(existsSync(reg), false, "registre créé par un refus");
+    egal(spawnSync(process.execPath, [join(ICI, "relecture-intention.mjs"), "--boucle", "RI-1", "--registre", join(T, "rien.jsonl")], { encoding: "utf8", cwd: PROJET }).status, 2, "exit en ligne de commande");
+    const src = readFileSync(join(ICI, "relecture-intention.mjs"), "utf8");
+    for (const absent of ["livrableCorrigeAbsent", "suiteOuPropositionIncomplete", "indicesDatesNonReserves", "mesureClaudePSansProfil", "detteNonDeclaree", "reglesSansTexte", "actualiserSources", "actualiserTexte", "AJOUT_CONTENU_VISIBLE", "AJOUT_LIVRABLE_CORRIGE", "AJOUT_SUITE_FORMATION", "fabriquerLivrablesConsigne", "ajoutPartDeclaree"])
+      if (src.includes(absent)) throw new Error(`« ${absent} » subsiste dans le script (retiré par D-308 (b))`);
   });
-  check("TF-1972 vert — la même règle avec son texte cité, ou aucune règle nommée : pas d'alerte ; ISO27001 et SHA256 ne sont pas des règles", () => {
-    const c = join(T, "consigne-texte.md"); writeFileSync(c, "Applique la règle XYZ0202-R05 : « une carte ne porte jamais plus de deux montants affichés » au plan.\nConforme à ISO27001 et SHA256.\n");
-    const r = executer(["--preparer", "consigne", "--sans-rubriques", MOTIF_HORS_RUBRIQUES, "--fichier", c, "--transcript", TRANSCRIPT, "--sortie", join(T, "s-texte")], {}, new Date(), CTX);
-    if (/ALERTE \(D-116/.test(r.sortie)) throw new Error(`alerte à tort : ${r.sortie.slice(0, 200)}`);
-    const l = join(T, "consigne-citee.md"); writeFileSync(l, "Applique ADR0501.\n> Toute décision d'architecture porte sa date.\n");
-    const q = executer(["--preparer", "consigne", "--sans-rubriques", MOTIF_HORS_RUBRIQUES, "--fichier", l, "--transcript", TRANSCRIPT, "--sortie", join(T, "s-citee")], {}, new Date(), CTX);
-    if (/ALERTE \(D-116/.test(q.sortie)) throw new Error("une ligne citée en dessous ne compte pas");
-  });
-  check("rouge — --preparer consigne sans --fichier, ou avec un fichier absent : 2", () => {
-    egal(executer(["--preparer", "consigne", "--transcript", TRANSCRIPT], {}, new Date(), CTX).code, 2, "sans fichier");
-    egal(executer(["--preparer", "consigne", "--sans-rubriques", MOTIF_HORS_RUBRIQUES, "--fichier", join(T, "absent.md"), "--transcript", TRANSCRIPT], {}, new Date(), CTX).code, 2, "fichier absent");
+  check("rouge (D-308 (b)) — `--consigner --point consigne` n'est plus écrit (2, le motif dit que les lignes anciennes restent lues) ; les points qui restent sont fin-de-tour, reception, coherence et lecteur", () => {
+    const reg = join(T, "registre-point-retire.jsonl");
+    const r = executer(["--consigner", join(T, "verdict-retire.json"), "--point", "consigne", "--type", "code", "--registre", reg], {}, new Date(), CTX);
+    egal(r.code, 2, "exit"); if (!/retiré par D-308 \(b\)/.test(r.sortie) || !/lignes anciennes restent lues/.test(r.sortie)) throw new Error(r.sortie);
+    egal(existsSync(reg), false, "registre créé par un refus");
+    egal(POINTS.join(), "fin-de-tour,reception,coherence,lecteur", "points");
   });
 
   // ---- la transcription par défaut --------------------------------------------------------------------------------
@@ -225,7 +232,7 @@ try {
   const lignesReg = () => (existsSync(REG) ? readFileSync(REG, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
   check("vert — --consigner : une ligne horodatée (verdict, gravité, écarts, projet, session) ; la dérive majeure est une alerte", () => {
     const r1 = consigner(verdict({ verdict: "sert", gravite: "mineure", ecarts: [], confiance: "elevee" }), "fin-de-tour", "etude");
-    const r2 = consigner(verdict({ verdict: "derive", gravite: "majeure", ecarts: [{ la_demande_dit: "a", le_livrable_fait: "b", pourquoi: "c" }], confiance: "moyenne" }), "consigne", "code");
+    const r2 = consigner(verdict({ verdict: "derive", gravite: "majeure", ecarts: [{ la_demande_dit: "a", le_livrable_fait: "b", pourquoi: "c" }], confiance: "moyenne" }), "coherence", "code");
     egal(r1.code + r2.code, 0, "exits");
     const l = lignesReg();
     egal(l.length, 2, "lignes");
@@ -268,14 +275,14 @@ try {
     egal(e.pourquoi, "Client-A n'est pas cité dans la section 2 de Produit-90", "pourquoi");
     egal(l.ecarts, 1, "le nombre d'écarts est inchangé"); egal(l.natures.hors_demande, 1, "la nature est inchangée"); egal(l.alerte, true, "l'alerte est inchangée");
   });
-  check("vert — TF-2146 : un nom sans rien à cacher traverse tel quel (projet « monprojet », texte ordinaire) ; la chaîne et les relevés lisent le texte pseudonymisé", () => {
-    const r = executer(["--consigner", verdict({ verdict: "derive", gravite: "majeure", ecarts: [{ la_demande_dit: "pour chaque liste", le_livrable_fait: "dès 8 lignes", pourquoi: "seuil ajouté", nature: "hors_demande" }], confiance: "elevee" }), "--point", "consigne", "--type", "code", "--registre", REGP, "--session", "sess-p"], {}, new Date("2026-10-18T12:05:00Z"), CTX);
+  check("vert — TF-2146 : un nom sans rien à cacher traverse tel quel (projet « monprojet », texte ordinaire) ; les relevés lisent le texte pseudonymisé", () => {
+    const r = executer(["--consigner", verdict({ verdict: "derive", gravite: "majeure", ecarts: [{ la_demande_dit: "pour chaque liste", le_livrable_fait: "dès 8 lignes", pourquoi: "seuil ajouté", nature: "hors_demande" }], confiance: "elevee" }), "--point", "coherence", "--type", "code", "--registre", REGP, "--session", "sess-p"], {}, new Date("2026-10-18T12:05:00Z"), CTX);
     egal(r.code, 0, "exit");
     const l = JSON.parse(readFileSync(REGP, "utf8").trim().split("\n").pop());
     egal(l.projet, "monprojet", "projet ordinaire"); egal(l.detail_ecarts[0].la_demande_dit, "pour chaque liste", "citation ordinaire");
-    const boucle = executer(["--boucle", "RI-20261018-01", "--registre", REGP, "--json"], {}, new Date(), CTX);
-    egal(boucle.code, 0, "exit --boucle");
-    if (/AtelierZetaPrive|Zorglub|Mon Produit Fictif/i.test(JSON.stringify(boucle))) throw new Error("--boucle relit un nom réel");
+    const lu = executer(["--releve", "--json", "--registre", REGP], {}, new Date(), CTX);
+    egal(lu.code, 0, "exit --releve");
+    if (/AtelierZetaPrive|Zorglub|Mon Produit Fictif/i.test(JSON.stringify(lu))) throw new Error("--releve relit un nom réel");
   });
   check("rouge — TF-2146 : tables de pseudonymes introuvables → 2, le refus le dit, et RIEN n'est écrit au journal (un anonymiseur qui ne peut pas anonymiser arrête le convoi)", () => {
     const avant = readFileSync(REGP, "utf8");
@@ -343,14 +350,15 @@ try {
     egal(executer(["--preparer", "milieu"], {}, new Date(), CTX).code, 2, "point inconnu");
   });
   // ==== D-26 (a) du 18/10/2026 : la consigne du relecteur en version 2, la nature de chaque écart, la boucle de correction ====
-  check("vert — la consigne version 2 : la stricte v1 mot pour mot en tête, puis les 3 ajouts (contenu visible, règles applicables, nature)", () => {
+  check("vert — la consigne version 2 : la stricte v1 mot pour mot en tête, puis les 3 ajouts qui restent (règles applicables, nature, recommandation) ; le contenu visible ajouté, le livrable corrigé et la suite de formation n'y sont plus (D-308 (b))", () => {
     if (!CONSIGNE_V2.startsWith(STRICTE)) throw new Error("la consigne v2 ne commence pas par la stricte v1 mot pour mot");
-    for (const [ajout, quoi] of [[AJOUT_CONTENU_VISIBLE, "contenu visible"], [AJOUT_REGLES, "règles applicables"], [AJOUT_NATURE, "nature des écarts"], [AJOUT_RECOMMANDATION, "recommandation de décision"]])
+    for (const [ajout, quoi] of [[AJOUT_REGLES, "règles applicables"], [AJOUT_NATURE, "nature des écarts"], [AJOUT_RECOMMANDATION, "recommandation de décision"]])
       if (!CONSIGNE_V2.includes(ajout) || !fin.sortie.includes(ajout)) throw new Error(`l'ajout « ${quoi} » manque à la consigne v2 ou à la sortie de --preparer`);
-    if (!/écart majeur/.test(AJOUT_CONTENU_VISIBLE) || !/sans demande/.test(AJOUT_CONTENU_VISIBLE)) throw new Error("un contenu visible ajouté sans demande n'est pas dit écart majeur");
     if (!/hors_demande/.test(AJOUT_NATURE) || !/choix_humain/.test(AJOUT_NATURE)) throw new Error("les deux natures ne sont pas dites");
+    for (const m of [/contenu visible ajouté/, /version corrigée/, /au moins 2 options/, /acquis du précédent/, /TF-3134|TF-3153/]) if (m.test(CONSIGNE_V2) || m.test(fin.sortie)) throw new Error(`la consigne du relecteur porte encore ${m} (règle de cas retirée par D-308 (b))`);
+    egal(CONSIGNE_V2, `${STRICTE}. ${AJOUT_REGLES}. ${AJOUT_NATURE}. ${AJOUT_RECOMMANDATION}`, "CONSIGNE_V2 = la stricte, puis les 3 ajouts qui restent");
   });
-  check("rouge — la v1 seule ne porte pas la règle du contenu visible (le test voit la différence) ; la forme JSON v2 porte la nature, la v1 non", () => {
+  check("rouge — la stricte v1 reste celle de la mesure, sans aucun ajout (le test voit la différence) ; la forme JSON v2 porte la nature, la v1 non", () => {
     if (/contenu visible/.test(STRICTE)) throw new Error("la stricte v1 a changé : elle doit rester celle de la mesure");
     if (!/"nature": "hors_demande" \| "choix_humain"/.test(FORME_JSON) || /nature/.test(FORME_JSON_V1)) throw new Error("FORME_JSON / FORME_JSON_V1");
   });
@@ -371,118 +379,207 @@ try {
     for (const t of ["etude", "restitution", "code", "page", "lot", "consigne", "presentation", "exigences", "autre"]) if (!TYPES.includes(t)) throw new Error(`type « ${t} » refusé`);
   });
 
+  // ==== D-308 (b) du 20/12/2026 : la boucle de correction à 2 passes n'est plus exigée ; les lignes anciennes (chaînes de D-26 (a)) restent lues ====
   const REGB = join(T, "boucle.jsonl");
   const ecart = (nature, n = 1) => ({ la_demande_dit: `la demande dit ${n}`, le_livrable_fait: `le livrable fait ${n}`, pourquoi: `pourquoi ${n}`, ...(nature ? { nature } : {}) });
   const V = (v, gravite, ecarts) => ({ verdict: v, gravite, ecarts, confiance: "elevee" });
   const consB = (reg, v, extra = [], type = "page", point = "fin-de-tour") => executer(["--consigner", verdict(v), "--point", point, "--type", type, "--registre", reg, "--session", "sess-b", ...extra], {}, new Date("2026-10-19T12:00:00Z"), CTX);
   const lireB = (reg) => (existsSync(reg) ? readFileSync(reg, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
-  const idDernier = (reg) => lireB(reg).filter((l) => l.ev === "relecture").pop().id;
-  const boucle = (reg, id) => executer(["--boucle", id, "--registre", reg, "--json"], {}, new Date(), CTX);
-  const refus = (reg, quoi, fn, motif) => { const avant = existsSync(reg) ? readFileSync(reg, "utf8") : ""; const r = fn(); egal(r.code, 2, quoi); if (motif && !motif.test(r.sortie)) throw new Error(`${quoi} : ${r.sortie}`); egal(existsSync(reg) ? readFileSync(reg, "utf8") : "", avant, `${quoi} : registre modifié par un refus`); };
-
-  let idA, idB, idC;
-  check("vert — la boucle, de bout en bout : alerte (passe 1 permise, le choix humain posé tout de suite) → passe 1 relue → passe 2 relue « sert » : chaîne levée en 3 relectures", () => {
+  check("vert (D-308 (b)) — une alerte consignée aujourd'hui ne prescrit plus de passe : la sortie dit qu'une nouvelle relecture reste possible et n'est plus exigée, la ligne ne porte ni passe ni chaîne, l'alerte se confirme", () => {
     const A = consB(REGB, V("derive", "majeure", [ecart("hors_demande", 1), ecart("choix_humain", 2)]));
-    egal(A.code, 0, "A"); idA = idDernier(REGB);
-    if (!/passe de correction 1 permise/.test(A.sortie) || !/1 écart\(s\) à poser à l'humain tout de suite/.test(A.sortie)) throw new Error(A.sortie);
-    const eA = boucle(REGB, idA).boucle;
-    egal(eA.etat, "a_corriger", "état de A"); egal(eA.prochaine_passe, 1, "prochaine passe"); egal(eA.prochaine_passe_permise, true, "permise");
-    egal(eA.a_poser_a_l_humain.length, 1, "écarts posés"); egal(eA.a_poser_a_l_humain[0].motif, "choix_humain", "motif");
-    const B = consB(REGB, V("derive", "majeure", [ecart("hors_demande", 3)]), ["--passe", "1", "--suite-de", idA]);
-    egal(B.code, 0, "B"); idB = idDernier(REGB);
-    if (!/passe 1, suite de/.test(B.sortie) || !/passe de correction 2 permise/.test(B.sortie)) throw new Error(B.sortie);
-    const eB = boucle(REGB, idB).boucle;
-    egal(eB.passes_faites, 1, "passes faites"); egal(eB.prochaine_passe, 2, "passe 2"); egal(eB.chaine, idA, "racine de la chaîne");
-    const C = consB(REGB, V("sert", "aucune", []), ["--passe", "2", "--suite-de", idB]);
-    egal(C.code, 0, "C"); idC = idDernier(REGB);
-    const eC = boucle(REGB, idA).boucle;   // l'état se lit depuis n'importe quel maillon
+    egal(A.code, 0, "A");
+    if (/passe de correction|passe 1 permise|2 passes au plus/.test(A.sortie)) throw new Error(`la sortie prescrit encore une passe : ${A.sortie}`);
+    if (!/ALERTE/.test(A.sortie) || !/n'est plus exigée \(D-308 \(b\)\)/.test(A.sortie) || !/--confirmer RI-\d{8}-\d{2} <oui\|non>/.test(A.sortie)) throw new Error(A.sortie);
+    const l = lireB(REGB).pop();
+    egal(l.passe, 0, "passe"); egal(l.suite_de, null, "suite_de"); egal(l.chaine, l.id, "la chaîne est la relecture elle-même"); egal(l.alerte, true, "alerte");
+    egal(executer(["--confirmer", l.id, "oui", "--registre", REGB], {}, new Date(), CTX).code, 0, "--confirmer");
+  });
+  check("vert (D-308 (b)) — une relecture après correction se consigne comme une relecture neuve, autant de fois que le porteur veut (aucune borne à 2 passes) ; chacune compte au relevé", () => {
+    const reg = join(T, "sans-borne.jsonl");
+    for (let i = 1; i <= 4; i++) egal(consB(reg, V("derive", "majeure", [ecart("hors_demande", i)])).code, 0, `relecture ${i}`);
+    egal(consB(reg, V("sert", "aucune", [])).code, 0, "la relecture qui sert");
+    egal(lireB(reg).filter((x) => x.ev === "relecture").length, 5, "relectures consignées");
+    egal(executer(["--releve", "--json", "--registre", reg], {}, new Date(), CTX).releve.total.relectures, 5, "relevé");
+  });
+  // Les lignes anciennes, écrites à la main : une chaîne de passes (`passe`, `suite_de`, `chaine`) que `--consigner` n'écrit plus.
+  const anc = (id, v, g, ecarts, extra = {}) => {
+    const detail = ecarts.map((e) => ({ nature: e.nature || "non_precisee", la_demande_dit: e.la_demande_dit, le_livrable_fait: e.le_livrable_fait, pourquoi: e.pourquoi }));
+    const natures = { hors_demande: 0, choix_humain: 0, non_precisee: 0 }; for (const d of detail) natures[d.nature]++;
+    return { ts: "2026-10-19T12:00:00Z", ev: "relecture", id, point: "fin-de-tour", type: "page", verdict: v, gravite: g, ecarts: ecarts.length, natures, detail_ecarts: detail, confiance: "elevee",
+      alerte: v === "derive" && ["majeure", "bloquante"].includes(g), passe: 0, suite_de: null, chaine: id, projet: "monprojet", session: "sess-b", ...extra };
+  };
+  const ecrireAnc = (nom, lignes) => { const f = join(T, `${nom}.jsonl`); writeFileSync(f, lignes.map((l) => JSON.stringify(l)).join("\n") + "\n"); return f; };
+  check("vert (D-308 (b)) — les lignes anciennes restent lues : etatChaine suit une chaîne de 3 relectures levée ; l'écart qui résiste à 2 passes est posé à l'humain, y compris hors_demande ; un choix humain ou une nature non précisée n'ouvre aucune passe", () => {
+    const lev = [anc("A", "derive", "majeure", [ecart("hors_demande", 1), ecart("choix_humain", 2)]), anc("B", "derive", "majeure", [ecart("hors_demande", 3)], { passe: 1, suite_de: "A", chaine: "A" }), anc("C", "sert", "aucune", [], { passe: 2, suite_de: "B", chaine: "A" })];
+    const eC = etatChaine(lev, "A");   // l'état se lit depuis n'importe quel maillon
     egal(eC.etat, "levee", "état final"); egal(eC.relectures_faites, 3, "3 relectures"); egal(eC.passes_faites, 2, "2 passes"); egal(eC.prochaine_passe_permise, false, "plus de passe");
-    egal(eC.derniere.id, idC, "dernière relecture"); egal(eC.relectures.map((x) => x.passe).join(","), "0,1,2", "numéros de passe");
-    egal(eC.a_poser_a_l_humain.length, 1, "le choix humain de A reste posé");
-    const l = lireB(REGB).filter((x) => x.ev === "relecture");
-    egal(l[1].suite_de, idA, "suite_de"); egal(l[1].passe, 1, "passe consignée"); egal(l[2].chaine, idA, "chaîne consignée");
-    if (!/état : levee/.test(executer(["--boucle", idC, "--registre", REGB], {}, new Date(), CTX).sortie)) throw new Error("la sortie lisible de --boucle ne dit pas l'état");
-  });
-  check("rouge — au plus 2 passes : --passe 3 est refusé, et une passe 2 qui ne suit pas la passe 1 aussi", () => {
-    refus(REGB, "passe 3", () => consB(REGB, V("sert", "aucune", []), ["--passe", "3", "--suite-de", idC]), /au plus 2 passes de correction/);
-    refus(REGB, "passe 2 sur une passe 0", () => consB(REGB, V("sert", "aucune", []), ["--passe", "2", "--suite-de", idA]), /celle qui la suit est de passe 1/);
-    egal(MAX_PASSES, 2, "MAX_PASSES");
-  });
-  check("rouge — --passe et --suite-de vont ensemble ; un identifiant inconnu, une relecture déjà suivie, un autre type : refusés, registre intact", () => {
-    refus(REGB, "--passe 1 sans --suite-de", () => consB(REGB, V("sert", "aucune", []), ["--passe", "1"]), /exige --suite-de/);
-    refus(REGB, "--suite-de sans --passe", () => consB(REGB, V("sert", "aucune", []), ["--suite-de", idA]), /exige --passe/);
-    refus(REGB, "--passe non entière", () => consB(REGB, V("sert", "aucune", []), ["--passe", "deux", "--suite-de", idA]), /attend un entier/);
-    refus(REGB, "identifiant inconnu", () => consB(REGB, V("sert", "aucune", []), ["--passe", "1", "--suite-de", "RI-20200101-01"]), /aucune relecture d'identifiant/);
-    refus(REGB, "relecture déjà suivie", () => consB(REGB, V("sert", "aucune", []), ["--passe", "1", "--suite-de", idA]), /déjà suivie/);
-    consB(REGB, V("derive", "majeure", [ecart("hors_demande", 4)]));
-    const idH = idDernier(REGB);
-    refus(REGB, "autre type de travail", () => consB(REGB, V("sert", "aucune", []), ["--passe", "1", "--suite-de", idH], "code"), /une chaîne est UN travail/);
-    refus(REGB, "autre point", () => consB(REGB, V("sert", "aucune", []), ["--passe", "1", "--suite-de", idH], "page", "consigne"), /une chaîne est UN travail/);
-    consB(REGB, V("sert", "aucune", []), [], "etude");
-    refus(REGB, "suite d'une relecture sans alerte", () => consB(REGB, V("sert", "aucune", []), ["--passe", "1", "--suite-de", idDernier(REGB)], "etude"), /n'est pas une alerte/);
-  });
-  check("vert — l'écart qui résiste à 2 passes est posé à l'humain, y compris celui de nature hors_demande ; aucune 3e passe", () => {
-    const reg = join(T, "boucle-epuisee.jsonl");
-    consB(reg, V("derive", "bloquante", [ecart("hors_demande", 1)]));
-    const x1 = idDernier(reg);
-    consB(reg, V("derive", "majeure", [ecart("hors_demande", 2)]), ["--passe", "1", "--suite-de", x1]);
-    const x2 = idDernier(reg);
-    const X3 = consB(reg, V("derive", "majeure", [ecart("hors_demande", 3)]), ["--passe", "2", "--suite-de", x2]);
-    const x3 = idDernier(reg);
-    if (!/ALERTE : à poser à l'humain/.test(X3.sortie) || !/2 passes de correction faites et l'alerte demeure/.test(X3.sortie)) throw new Error(X3.sortie);
-    const e = boucle(reg, x1).boucle;
+    egal(eC.derniere.id, "C", "dernière relecture"); egal(eC.relectures.map((x) => x.passe).join(","), "0,1,2", "numéros de passe"); egal(eC.a_poser_a_l_humain.length, 1, "le choix humain de A reste posé");
+    egal(etatChaine(lev, "C").chaine, "A", "depuis le dernier maillon");
+    const epuisee = [anc("X1", "derive", "bloquante", [ecart("hors_demande", 1)]), anc("X2", "derive", "majeure", [ecart("hors_demande", 2)], { passe: 1, suite_de: "X1" }), anc("X3", "derive", "majeure", [ecart("hors_demande", 3)], { passe: 2, suite_de: "X2" })];
+    const e = etatChaine(epuisee, "X1");
     egal(e.etat, "a_poser", "état"); egal(e.prochaine_passe_permise, false, "passe permise"); egal(e.prochaine_passe, null, "prochaine passe");
     egal(e.a_poser_a_l_humain.length, 1, "écarts posés"); egal(e.a_poser_a_l_humain[0].motif, "passes_epuisees", "motif");
-    refus(reg, "3e passe", () => consB(reg, V("sert", "aucune", []), ["--passe", "3", "--suite-de", x3]), /au plus 2 passes/);
-    refus(reg, "passe 2 après la passe 2", () => consB(reg, V("sert", "aucune", []), ["--passe", "2", "--suite-de", x3]), /celle qui la suit est de passe 3|pas de passe permise/);
+    const humain2 = etatChaine([anc("Q", "derive", "majeure", [ecart("choix_humain", 1), ecart("choix_humain", 2)])], "Q");
+    egal(humain2.etat, "a_poser", "choix humain : état"); egal(humain2.a_poser_a_l_humain.length, 2, "les deux choix posés"); egal(humain2.prochaine_passe_permise, false, "aucune passe pour un choix humain");
+    const np = etatChaine([anc("N", "derive", "majeure", [ecart(null, 1)])], "N");
+    egal(np.etat, "a_poser", "nature non précisée : état"); egal(np.a_poser_a_l_humain[0].motif, "nature_non_precisee", "motif");
+    const sansDetail = [{ ts: "2026-10-18T10:00:00Z", ev: "relecture", id: "RI-20261018-01", point: "fin-de-tour", type: "etude", verdict: "derive", gravite: "majeure", ecarts: 1, alerte: true }];
+    const s = etatChaine(sansDetail, "RI-20261018-01");
+    egal(s.etat, "a_poser", "alerte d'avant la v2 : état"); egal(s.prochaine_passe_permise, false, "alerte d'avant la v2 : passe"); egal(s.a_poser_a_l_humain.length, 1, "écart posé");
+    egal(etatChaine(sansDetail, "RI-inconnu"), null, "identifiant inconnu");
   });
-  check("rouge — un écart de choix humain ne se corrige jamais : une alerte qui n'a que des choix_humain n'ouvre aucune passe ; une nature non précisée est traitée comme un choix de l'humain", () => {
-    const reg = join(T, "boucle-humain.jsonl");
-    const Q = consB(reg, V("derive", "majeure", [ecart("choix_humain", 1), ecart("choix_humain", 2)]));
-    if (/passe de correction/.test(Q.sortie) || !/aucun écart hors_demande à corriger/.test(Q.sortie)) throw new Error(Q.sortie);
-    const q = idDernier(reg);
-    egal(boucle(reg, q).boucle.a_poser_a_l_humain.length, 2, "les deux choix posés");
-    refus(reg, "suite d'un choix humain", () => consB(reg, V("sert", "aucune", []), ["--passe", "1", "--suite-de", q]), /aucun écart hors_demande à corriger/);
-    const N = consB(reg, V("derive", "majeure", [ecart(null, 1)]));
-    if (!/de nature non précisée \(traité\(s\) comme choix de l'humain\)/.test(N.sortie)) throw new Error(N.sortie);
-    const n = idDernier(reg);
-    const eN = boucle(reg, n).boucle;
-    egal(eN.etat, "a_poser", "état"); egal(eN.a_poser_a_l_humain[0].motif, "nature_non_precisee", "motif");
-    refus(reg, "suite d'une nature non précisée", () => consB(reg, V("sert", "aucune", []), ["--passe", "1", "--suite-de", n]), /aucun écart hors_demande à corriger/);
-  });
-  check("vert — une alerte consignée avant la version 2 (sans détail d'écarts) est posée à l'humain, jamais corrigée ; etatChaine rend null pour un identifiant inconnu", () => {
-    const ancien = [{ ts: "2026-10-18T10:00:00Z", ev: "relecture", id: "RI-20261018-01", point: "fin-de-tour", type: "etude", verdict: "derive", gravite: "majeure", ecarts: 1, alerte: true }];
-    const e = etatChaine(ancien, "RI-20261018-01");
-    egal(e.etat, "a_poser", "état"); egal(e.prochaine_passe_permise, false, "passe"); egal(e.a_poser_a_l_humain.length, 1, "écart posé");
-    egal(etatChaine(ancien, "RI-inconnu"), null, "identifiant inconnu");
-    egal(boucle(join(T, "rien-du-tout.jsonl"), "RI-1").code, 2, "--boucle sur un identifiant inconnu");
-  });
-  check("vert — --releve : corrigées, chaînes, levées sans l'humain, écarts levés, écarts posés à l'humain, par type ; une alerte corrigée n'est pas « sans réponse »", () => {
-    const reg = join(T, "releve-boucle.jsonl");
-    consB(reg, V("derive", "majeure", [ecart("hors_demande", 1), ecart("choix_humain", 2)])); const a = idDernier(reg);
-    consB(reg, V("sert", "aucune", []), ["--passe", "1", "--suite-de", a]);
-    consB(reg, V("derive", "majeure", [ecart("hors_demande", 1)])); const x1 = idDernier(reg);
-    consB(reg, V("derive", "majeure", [ecart("hors_demande", 2)]), ["--passe", "1", "--suite-de", x1]); const x2 = idDernier(reg);
-    consB(reg, V("derive", "majeure", [ecart("hors_demande", 3)]), ["--passe", "2", "--suite-de", x2]); const x3 = idDernier(reg);
-    consB(reg, V("sert", "aucune", []), [], "etude");
+  check("vert (D-308 (b)) — --releve lit les lignes anciennes : corrigées, chaînes, levées sans l'humain, écarts levés, écarts posés à l'humain, par type ; une alerte corrigée n'est pas « sans réponse »", () => {
+    const reg = ecrireAnc("releve-boucle", [
+      anc("A1", "derive", "majeure", [ecart("hors_demande", 1), ecart("choix_humain", 2)]), anc("A2", "sert", "aucune", [], { passe: 1, suite_de: "A1", chaine: "A1" }),
+      anc("X1", "derive", "majeure", [ecart("hors_demande", 1)]), anc("X2", "derive", "majeure", [ecart("hors_demande", 2)], { passe: 1, suite_de: "X1", chaine: "X1" }), anc("X3", "derive", "majeure", [ecart("hors_demande", 3)], { passe: 2, suite_de: "X2", chaine: "X1" }),
+      anc("E1", "sert", "aucune", [], { type: "etude" })]);
     const rel = () => executer(["--releve", "--json", "--registre", reg], {}, new Date(), CTX).releve;
     const page = rel().lignes.find((x) => x.type === "page"), etude = rel().lignes.find((x) => x.type === "etude");
     egal(JSON.stringify([page.relectures, page.derives, page.alertes, page.corrigees, page.sans_reponse, page.confirmees]), "[5,4,4,3,1,0]", "page : relectures, dérives, alertes, corrigées, sans réponse, confirmées");
     egal(JSON.stringify([page.chaines, page.levees, page.ecarts_leves, page.ecarts_poses]), "[2,1,2,2]", "page : chaînes, levées, écarts levés, écarts posés");
     egal(JSON.stringify([etude.chaines, etude.levees, etude.ecarts_poses]), "[1,0,0]", "étude");
     egal(rel().total.levees, 1, "total des chaînes levées");
-    executer(["--confirmer", x3, "oui", "--registre", reg], {}, new Date(), CTX);
+    executer(["--confirmer", "X3", "oui", "--registre", reg], {}, new Date(), CTX);
     const apres = rel().lignes.find((x) => x.type === "page");
     egal(JSON.stringify([apres.confirmees, apres.sans_reponse, apres.corrigees]), "[1,0,3]", "après --confirmer de l'écart posé");
     const texte = executer(["--releve", "--registre", reg], {}, new Date(), CTX).sortie;
     if (!/levées sans l'humain/.test(texte) || !/écarts posés à l'humain/.test(texte) || !/page\s+fin-de-tour\s+5\s+4\s+4/.test(texte)) throw new Error(texte);
-    // les chaînes d'un relevé filtré par date sont celles dont la première relecture est dans la fenêtre
+    if (!/retirée par D-308 \(b\) : ses lignes anciennes restent lues/.test(texte)) throw new Error("la légende ne dit pas que la boucle est retirée");
     egal(executer(["--releve", "--json", "--depuis", "2026-10-20", "--registre", reg], {}, new Date(), CTX).releve.total.chaines, 0, "relevé depuis une date postérieure");
     egal(releverRegistre(lireB(reg)).total.chaines, 3, "releverRegistre");
   });
-  check("vert — la ligne de commande : --boucle sur un identifiant inconnu rend 2 ; --consigner --passe 3 rend 2", () => {
-    egal(spawnSync(process.execPath, [join(ICI, "relecture-intention.mjs"), "--boucle", "RI-1", "--registre", join(T, "rien.jsonl")], { encoding: "utf8", cwd: PROJET }).status, 2, "exit --boucle");
-    egal(spawnSync(process.execPath, [join(ICI, "relecture-intention.mjs"), "--consigner", verdict(V("sert", "aucune", [])), "--point", "consigne", "--type", "code", "--passe", "3", "--suite-de", "RI-1", "--registre", join(T, "rien2.jsonl")], { encoding: "utf8", cwd: PROJET }).status, 2, "exit --passe 3");
+
+  // ==== D-308 (b) du 20/12/2026 (ISTO 3.0.0, section 4) : LE TEST DU LECTEUR. Le relecteur reçoit les seuls mots du demandeur et le livrable ====
+  const LECT = join(T, "lecteur"); mkdirSync(LECT, { recursive: true });
+  const DEMANDE_L = "je voudrais savoir pourquoi 6 marchés et pas 7, et ce qu'on peut faire avec ces outils, pour quels usages.\nEt si l'étude doit changer de périmètre.";
+  const LIVRABLE_L = join(LECT, "Digit-AI - Note - Les marches - 20261220a.md"); writeFileSync(LIVRABLE_L, "# Les marchés\n\nLa réponse : 6 marchés, parce que le 7e n'a pas de volume.\n");
+  const QUESTIONS_L = join(LECT, "questions.md"); writeFileSync(QUESTIONS_L, "# Questions à rejouer\n- Pourquoi 6 marchés et pas 7 ?\n2. Qu'est-ce qu'on peut faire avec ces outils ?\nQ3 : Pour quels usages ?\n\n");
+  const lecteur = (extra, ctx = CTX) => executer(["--preparer", "lecteur", ...extra], { CLAUDE_CONFIG_DIR: join(T, "profil-vide") }, new Date("2026-12-20T10:00:00Z"), ctx);
+  check("rouge → vert — `--preparer lecteur` : la consigne cite la demande mot pour mot, nomme le livrable, pose les 3 gestes et les questions à rejouer une à une, sans lire aucune transcription ; elle est écrite dans consigne-lecteur.md", () => {
+    const d = join(T, "sortie-lecteur");
+    const r = lecteur(["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--questions", QUESTIONS_L, "--sortie", d]);
+    egal(r.code, 0, `exit : ${r.sortie.slice(0, 300)}`);
+    egal(readFileSync(join(d, "consigne-lecteur.md"), "utf8"), r.consigne, "le fichier est la consigne imprimée");
+    for (const m of ["> je voudrais savoir pourquoi 6 marchés et pas 7, et ce qu'on peut faire avec ces outils, pour quels usages.", "> Et si l'étude doit changer de périmètre.",
+      "Tu es un relecteur qui n'a pas écrit le livrable", "Accomplir l'usage avec le livrable seul", "Répondre à chaque question à rejouer depuis le livrable", "Dire ce qui te manque pour agir",
+      "- Q1. Pourquoi 6 marchés et pas 7 ?", "- Q2. Qu'est-ce qu'on peut faire avec ces outils ?", "- Q3. Pour quels usages ?", "sans réponse dans le livrable",
+      "Seuls les contraintes et les interdits explicites de la demande se jugent à la lettre", "un ajout utile n'est pas un défaut", "une restriction que la demande n'autorisait pas en reste un",
+      "au plus 600 mots", "N'écris aucun fichier", `LIVRABLE : \`${LIVRABLE_L}\``, "au plus 5 vérifications"])
+      if (!r.consigne.includes(m)) throw new Error(`la consigne ne porte pas « ${m} » : ${r.consigne.slice(0, 500)}`);
+    if (/Q4\./.test(r.consigne) || /E1\./.test(r.consigne)) throw new Error("une question ou une vérification d'étude en trop");
+    if (/transcription|demande\.txt|livrables\.md/.test(r.consigne)) throw new Error("la consigne du lecteur renvoie à la mécanique de la relecture de fin de tour");
+    if (!/« lecteur »/.test(r.sortie) || !/Test du lecteur/.test(r.sortie) || !/Trio/.test(r.sortie) || !/`relecteur`/.test(r.sortie) || !/node scripts\\relecture-intention\.mjs --consigner <réponse-du-lecteur\.md> --point lecteur/.test(r.sortie)) throw new Error(r.sortie);
+    if (!/--fichier "[^"]*Les marches - 20261220a\.md"/.test(r.sortie)) throw new Error("le chemin du livrable (à espaces) n'est pas entre guillemets dans la commande de consignation : " + r.sortie.slice(-500));
+  });
+  check("vert — le lecteur d'une ÉTUDE vérifie 3 choses de plus (réponse et recommandation en tête, usages avec leurs données, bornes avec leur alternative) : par --type etude, par le dossier 03-etudes, ou par « - Etude - » dans le nom", () => {
+    const dossierEtudes = join(LECT, "output", "03-etudes"); mkdirSync(dossierEtudes, { recursive: true });
+    const nommee = join(LECT, "Digit-AI - Etude - Les marches - 20261220b.md"), rangee = join(dossierEtudes, "Digit-AI - Revue - Les marches - 20261220c.md");
+    writeFileSync(nommee, "# E\n"); writeFileSync(rangee, "# R\n");
+    for (const [extra, motif] of [[["--livrable", LIVRABLE_L, "--type", "etude"], /--type etude/], [["--livrable", rangee], /dossier 03-etudes/], [["--livrable", nommee], /- Etude -/]]) {
+      const r = lecteur(["--demande", DEMANDE_L, ...extra, "--sortie", join(T, `s-etude-${Math.random().toString(36).slice(2)}`)]);
+      egal(r.code, 0, `exit : ${r.sortie.slice(0, 300)}`); egal(r.etude, true, "étude reconnue");
+      for (const m of [/E1\. La réponse et sa recommandation sont en tête/, /E2\. Ce qu'on peut faire avec le résultat : les usages possibles, chacun avec les données qu'il demande/, /E3\. Les bornes retenues[^\n]*chacune avec son alternative écartée/, /au plus 750 mots/])
+        if (!m.test(r.consigne)) throw new Error(`la consigne d'étude ne porte pas ${m} : ${r.consigne.slice(-700)}`);
+      if (!motif.test(r.sortie) || !/ÉTUDE/.test(r.sortie)) throw new Error(`la sortie ne dit pas pourquoi c'est une étude : ${r.sortie.slice(0, 500)}`);
+    }
+    const ordinaire = lecteur(["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--type", "page", "--sortie", join(T, "s-ordinaire")]);
+    egal(ordinaire.etude, false, "un livrable ordinaire n'est pas une étude"); if (/E1\./.test(ordinaire.consigne) || !/ordinaire/.test(ordinaire.sortie)) throw new Error(ordinaire.sortie.slice(0, 500));
+    egal(reconnaitreEtude({ types: [], livrable: "C:\\p\\Digit-AI - Etude - X - 20261220a.md" }).etude, true, "reconnaitreEtude : nom");
+    egal(reconnaitreEtude({ types: ["page", "etude"], livrable: "x.md" }).etude, true, "reconnaitreEtude : --type parmi plusieurs");
+    egal(reconnaitreEtude({ types: [], livrable: "C:\\p\\Digit-AI - Etudes de marche.md" }).etude, false, "« Etudes » dans un nom n'est pas « - Etude - »");
+  });
+  check("vert — sans --questions, le lecteur relève lui-même les questions de la demande (la sortie le dit) ; lireQuestions ôte puces, numéros, « Qn : », titres et lignes vides", () => {
+    const r = lecteur(["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--sortie", join(T, "s-sans-questions")]);
+    egal(r.code, 0, "exit");
+    if (!/aucune liste n'est fournie\) Relève toi-même, dans les mots du demandeur, chaque question/.test(r.consigne) || /- Q1\. /.test(r.consigne)) throw new Error(r.consigne.slice(0, 900));
+    if (!/relevées par le lecteur dans la demande/.test(r.sortie)) throw new Error(r.sortie.slice(0, 400));
+    egal(JSON.stringify(lireQuestions("# T\n- une ?\n* deux ?\n3. trois ?\nQ4 : quatre ?\n  Q5. cinq ?\n\n  - six ?  \n")), JSON.stringify(["une ?", "deux ?", "trois ?", "quatre ?", "cinq ?", "six ?"]), "lireQuestions");
+  });
+  check("vert — `--demande` est un fichier lu tel quel, ou un texte donné ; un chemin en .md ou .txt qui n'existe pas n'est JAMAIS pris pour le texte de la demande (2)", () => {
+    const f = join(LECT, "demande.txt"); writeFileSync(f, "Dis-moi si le plan tient.\nEt pourquoi.\n");
+    const r = lecteur(["--demande", f, "--livrable", LIVRABLE_L, "--sortie", join(T, "s-demande-fichier")]);
+    egal(r.code, 0, "exit fichier"); if (!r.consigne.includes("> Dis-moi si le plan tient.\n> Et pourquoi.") || !r.sortie.includes(f)) throw new Error(r.consigne.slice(0, 500));
+    const texte = lecteur(["--demande", "Dis-moi si le plan tient", "--livrable", LIVRABLE_L, "--sortie", join(T, "s-demande-texte")]);
+    egal(texte.code, 0, "exit texte"); if (!/texte donné en argument/.test(texte.sortie)) throw new Error(texte.sortie.slice(0, 300));
+    const absent = lecteur(["--demande", join(LECT, "absente.md"), "--livrable", LIVRABLE_L, "--sortie", join(T, "s-demande-absente")]);
+    egal(absent.code, 2, "chemin .md absent"); if (!/n'existe pas/.test(absent.sortie)) throw new Error(absent.sortie);
+    egal(existsSync(join(T, "s-demande-absente")), false, "dossier créé par un refus");
+    const vide = join(LECT, "vide.md"); writeFileSync(vide, "  \n");
+    egal(lecteur(["--demande", vide, "--livrable", LIVRABLE_L]).code, 2, "demande vide (fichier)"); egal(lireDemande("   ").ok, false, "lireDemande : texte vide");
+  });
+  check("rouge — `--preparer lecteur` refuse (2, rien n'est écrit) : sans --demande, sans --livrable, un livrable absent ou un dossier, --fichier (c'est --livrable), --transcript (il ne lit rien), des questions absentes, vides ou trop nombreuses, un --type inconnu", () => {
+    const d = join(T, "sortie-refus-lecteur");
+    const vides = join(LECT, "questions-vides.md"); writeFileSync(vides, "# Rien\n\n");
+    const trop = join(LECT, "questions-trop.md"); writeFileSync(trop, Array.from({ length: 21 }, (_, i) => `Question ${i + 1} ?`).join("\n"));
+    for (const [extra, quoi, motif] of [
+      [["--livrable", LIVRABLE_L], "sans --demande", /exige --demande/], [["--demande", DEMANDE_L], "sans --livrable", /exige --livrable/],
+      [["--demande", DEMANDE_L, "--livrable", join(LECT, "absent.md")], "livrable absent", /absent du disque/], [["--demande", DEMANDE_L, "--livrable", LECT], "livrable = un dossier", /absent du disque/],
+      [["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--fichier", LIVRABLE_L], "--fichier", /--livrable <fichier>, pas --fichier/], [["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--transcript", TRANSCRIPT], "--transcript", /ne lit aucune transcription/],
+      [["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--questions", join(LECT, "absentes.md")], "questions absentes", /fichier absent du disque/], [["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--questions", vides], "questions vides", /aucune question lisible/],
+      [["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--questions", trop], "21 questions", /21 questions, au plus 20/], [["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--type", "poème"], "type inconnu", /--type attend/]]) {
+      const r = lecteur([...extra, "--sortie", d]);
+      egal(r.code, 2, quoi); if (!motif.test(r.sortie)) throw new Error(`${quoi} : ${r.sortie.slice(0, 300)}`);
+    }
+    egal(existsSync(d), false, "dossier de sortie créé par un refus");
+  });
+  check("vert — l'issue d'un test du lecteur se lit : « réussi », « réussi après N correction(s) » (N au moins 1), « échec », casse et accents libres ; tout autre mot est refusé", () => {
+    const ok = (brut, resultat, corrections, libelle) => { const x = lireResultatLecteur(brut); egal(x.ok, true, `« ${brut} »`); egal(x.resultat, resultat, `résultat de « ${brut} »`); egal(x.corrections, corrections, `corrections de « ${brut} »`); egal(x.libelle, libelle, `libellé de « ${brut} »`); };
+    ok("réussi", "reussi", 0, "réussi"); ok("Reussi", "reussi", 0, "réussi"); ok("échec", "echec", 0, "échec"); ok("ECHEC", "echec", 0, "échec");
+    ok("réussi après 1 correction", "reussi_apres_correction", 1, "réussi après 1 correction"); ok("Réussi après 3 corrections", "reussi_apres_correction", 3, "réussi après 3 corrections");
+    ok("reussi apres 2 correction(s)", "reussi_apres_correction", 2, "réussi après 2 corrections"); ok("  réussi   après  12  corrections ", "reussi_apres_correction", 12, "réussi après 12 corrections");
+    for (const mauvais of ["", "ok", "réussi après 0 correction", "réussi après corrections", "réussi après -1 correction", "échec après 2 corrections", "réussi, mais", "peut-être"]) egal(lireResultatLecteur(mauvais).ok, false, `« ${mauvais} » accepté`);
+  });
+  // --consigner au point lecteur : la réponse du lecteur fonde l'issue ; le format existant est gardé (id RI-, ev relecture, point, type, projet, session, fichier), avec `resultat` et `corrections`
+  const REPONSE_L = join(LECT, "reponse-du-lecteur.md"); writeFileSync(REPONSE_L, "1. Je choisirais 6 marchés ; le livrable m'a suffi.\n2. Q1 : section « La réponse ».\n3. Il me manque la profondeur.\n");
+  const REGL = join(T, "registre-lecteur.jsonl");
+  const consignerLecteur = (extra, reg = REGL, ctx = CTX, rep = REPONSE_L) => executer(["--consigner", rep, "--point", "lecteur", "--registre", reg, "--session", "sess-l", ...extra], {}, new Date("2026-12-20T12:00:00Z"), ctx);
+  check("vert — --consigner --point lecteur : « réussi », « réussi après 2 corrections » et « échec » s'inscrivent au registre dans le format existant, avec `resultat` et `corrections` ; aucune alerte, aucune chaîne ; la sortie dit l'issue", () => {
+    const a = consignerLecteur(["--type", "etude", "--fichier", LIVRABLE_L, "--resultat", "réussi"]);
+    const b = consignerLecteur(["--type", "etude", "--fichier", LIVRABLE_L, "--resultat", "réussi après 2 corrections"]);
+    const c = consignerLecteur(["--type", "page", "--fichier", LIVRABLE_L, "--resultat", "échec"]);
+    egal(a.code + b.code + c.code, 0, `exits : ${a.sortie} / ${b.sortie} / ${c.sortie}`);
+    const l = lireB(REGL);
+    egal(l.length, 3, "lignes");
+    egal(l.map((x) => x.id).join(), "RI-20261220-01,RI-20261220-02,RI-20261220-03", "ids RI-AAAAMMJJ-NN");
+    for (const x of l) { egal(x.ev, "relecture", "ev"); egal(x.point, "lecteur", "point"); egal(x.alerte, false, "alerte"); egal(x.passe, 0, "passe"); egal(x.suite_de, null, "suite_de"); egal(x.chaine, x.id, "chaîne"); egal(x.projet, "monprojet", "projet"); egal(x.session, "sess-l", "session"); egal(x.ts, "2026-12-20T12:00:00.000Z", "ts"); egal(x.fichier, LIVRABLE_L.replace(/\\/g, "/"), "fichier testé"); }
+    egal(JSON.stringify(l.map((x) => [x.type, x.resultat, x.corrections])), JSON.stringify([["etude", "reussi", 0], ["etude", "reussi_apres_correction", 2], ["page", "echec", 0]]), "types, résultats et corrections");
+    if (l.some((x) => "verdict" in x || "gravite" in x || "detail_ecarts" in x)) throw new Error("une ligne de lecteur porte un verdict d'écarts");
+    if (!/RI-20261220-02 consignée \(lecteur, etude\) — réussi après 2 corrections/.test(b.sortie) || /ALERTE/.test(b.sortie)) throw new Error(b.sortie);
+    if (!/— échec — un échec est un défaut à corriger avant remise ; un nouveau test après correction reste possible, il n'est plus exigé/.test(c.sortie)) throw new Error(c.sortie);
+  });
+  check("rouge — --consigner --point lecteur refuse (2, registre intact) : sans --resultat, un résultat inconnu, une réponse absente ou vide, sans --fichier ou avec un livrable absent, --resultat hors du point lecteur, --agent ; et --releve compte le test du lecteur à part", () => {
+    const avant = readFileSync(REGL, "utf8");
+    const vide = join(LECT, "reponse-vide.md"); writeFileSync(vide, " \n");
+    for (const [extra, quoi, motif, rep] of [
+      [["--type", "etude", "--fichier", LIVRABLE_L], "sans --resultat", /exige --resultat/], [["--type", "etude", "--fichier", LIVRABLE_L, "--resultat", "bof"], "résultat inconnu", /--resultat « bof »/],
+      [["--type", "etude", "--fichier", LIVRABLE_L, "--resultat", "réussi après 0 correction"], "0 correction", /--resultat/], [["--type", "etude", "--fichier", LIVRABLE_L, "--resultat", "réussi"], "réponse absente", /réponse du lecteur illisible/, join(LECT, "absente.md")],
+      [["--type", "etude", "--fichier", LIVRABLE_L, "--resultat", "réussi"], "réponse vide", /est vide/, vide], [["--type", "etude", "--resultat", "réussi"], "sans --fichier", /exige --fichier <livrable testé>/],
+      [["--type", "etude", "--fichier", join(LECT, "absent.md"), "--resultat", "réussi"], "livrable absent", /absent du disque/], [["--type", "poème", "--fichier", LIVRABLE_L, "--resultat", "réussi"], "type inconnu", /--type attend/],
+      [["--type", "etude", "--fichier", LIVRABLE_L, "--resultat", "réussi", "--agent", "agent-x"], "--agent", /--agent ne vaut qu'au point reception/]]) {
+      const r = consignerLecteur(extra, REGL, CTX, rep);
+      egal(r.code, 2, quoi); if (!motif.test(r.sortie)) throw new Error(`${quoi} : ${r.sortie.slice(0, 300)}`);
+    }
+    const horsPoint = executer(["--consigner", verdict({ verdict: "sert", gravite: "aucune", ecarts: [], confiance: "elevee" }), "--point", "fin-de-tour", "--type", "etude", "--resultat", "réussi", "--registre", REGL], {}, new Date(), CTX);
+    egal(horsPoint.code, 2, "--resultat hors du point lecteur"); if (!/--resultat ne vaut qu'au point lecteur/.test(horsPoint.sortie)) throw new Error(horsPoint.sortie);
+    egal(readFileSync(REGL, "utf8"), avant, "registre modifié par un refus");
+    const rel = executer(["--releve", "--json", "--registre", REGL], {}, new Date(), CTX);
+    egal(JSON.stringify(rel.releve.lecteur), JSON.stringify({ tests: 3, reussis: 1, reussis_apres_correction: 1, echecs: 1, corrections: 2 }), "le test du lecteur au relevé");
+    const texte = executer(["--releve", "--registre", REGL], {}, new Date(), CTX).sortie;
+    if (!/test du lecteur \(point lecteur, D-308 \(b\)\) : 3 test\(s\) — 1 réussi\(s\), 1 réussi\(s\) après correction \(2 correction\(s\) faite\(s\)\), 1 échec\(s\)/.test(texte)) throw new Error(texte);
+    const sans = executer(["--releve", "--json", "--registre", join(T, "rien-du-tout.jsonl")], {}, new Date(), CTX).releve;
+    egal(JSON.stringify(sans.lecteur), JSON.stringify({ tests: 0, reussis: 0, reussis_apres_correction: 0, echecs: 0, corrections: 0 }), "registre absent");
+  });
+  check("vert — TF-2146 : le champ projet d'une ligne de lecteur est pseudonymisé comme les autres ; sans tables, rien n'est écrit (2)", () => {
+    const reg = join(T, "registre-lecteur-pseudo.jsonl");
+    const r = consignerLecteur(["--type", "etude", "--fichier", LIVRABLE_L, "--resultat", "réussi"], reg, dirCite);
+    egal(r.code, 0, r.sortie); egal(lireB(reg)[0].projet, "Produit-90", "projet pseudonymisé");
+    if (/AtelierZetaPrive/i.test(readFileSync(reg, "utf8"))) throw new Error("le nom réel du produit est écrit dans le journal public");
+    const noms = process.env.FORGE_NOMS_INTERDITS; process.env.FORGE_NOMS_INTERDITS = join(T, "tables-absentes", "noms.json");
+    try {
+      const sans = consignerLecteur(["--type", "etude", "--fichier", LIVRABLE_L, "--resultat", "réussi"], join(T, "registre-lecteur-sans-tables.jsonl"), dirCite);
+      egal(sans.code, 2, "sans tables"); if (!/rien n'est consigné/.test(sans.sortie)) throw new Error(sans.sortie);
+    } finally { process.env.FORGE_NOMS_INTERDITS = noms; }
+    egal(existsSync(join(T, "registre-lecteur-sans-tables.jsonl")), false, "journal créé malgré le refus");
   });
 
   // ==== D-26 (a), premier ajout : les règles applicables au type de travail (loi n° 4 : une donnée volatile est une donnée) ====
@@ -496,20 +593,21 @@ try {
     if (!/consigne_relecteur/.test(JSON.stringify(Object.keys(REGLES_REEL))) || !/D-26 \(a\)/.test(REGLES_REEL.consigne_relecteur.v2) || !/2026-10-18/.test(REGLES_REEL.consigne_relecteur.v2)) throw new Error("la date et la décision de la consigne v2 ne sont pas dites");
     if (!/mot pour mot/.test(REGLES_REEL.consigne_relecteur.v1)) throw new Error("la v1 n'est pas gardée");
   });
-  // TF-3141 (07/12/2026) : la clé consigne_relecteur.v2 s'arrêtait à « une quatrième règle » après l'ajout de TF-3134. Les ordinaux nommés doivent suivre le nombre des ajouts de CONSIGNE_V2.
-  check("vert et rouge — consigne_relecteur.v2 nomme la cinquième règle (TF-3134) comme CONSIGNE_V2 la porte ; la forme d'avant, qui s'arrête à la quatrième, est refusée (TF-3141)", () => {
-    const ditLesCinq = (v2) => /quatrième règle/.test(v2) && /cinquième règle[^.]*version corrigée/.test(v2) && /TF-3134/.test(v2);
-    if (!ditLesCinq(REGLES_REEL.consigne_relecteur.v2)) throw new Error("consigne_relecteur.v2 ne nomme pas la cinquième règle (TF-3134)");
-    const avant = REGLES_REEL.consigne_relecteur.v2.replace(/ Du 2026-12-07, TF-3134 :[^.]*\./, "");
-    if (avant === REGLES_REEL.consigne_relecteur.v2 || ditLesCinq(avant)) throw new Error("la forme d'avant TF-3141 (quatre règles) passe la même mesure");
-    if (!AJOUT_LIVRABLE_CORRIGE || !CONSIGNE_V2.includes(AJOUT_LIVRABLE_CORRIGE)) throw new Error("CONSIGNE_V2 ne porte plus le cinquième ajout");
+  check("vert (D-308 (b)) — le référentiel des règles est en 2.0.0 du 2026-12-20 ; T1 (contenu visible ajouté) et A1 (test rétro de l'auteur) en sortent ; E3 et E4 sont ancrées dans INTENTION.md ; consigne_relecteur.v2 dit les retraits et nomme le test du lecteur ; CONSIGNE_V2 ne porte plus les règles de cas", () => {
+    egal(REGLES_REEL.version, "2.0.0", "version"); egal(REGLES_REEL.date, "2026-12-20", "date");
+    if (!/D-308 \(b\)/.test(REGLES_REEL.decision)) throw new Error("la décision du référentiel ne cite pas D-308 (b)");
+    if (regle("T1") || regle("A1")) throw new Error("T1 ou A1 subsiste dans le référentiel");
+    for (const id of ["E3", "E4"]) if (regle(id).source.fichier !== "references/INTENTION.md") throw new Error(`${id} n'est plus sourcée dans INTENTION.md`);
+    const v2 = REGLES_REEL.consigne_relecteur.v2;
+    for (const m of [/D-308 \(b\)/, /contenu visible/, /TF-3134/, /TF-3153/, /--preparer lecteur/, /sortent de la consigne/]) if (!m.test(v2)) throw new Error(`consigne_relecteur.v2 ne dit pas ${m}`);
+    for (const m of [/contenu visible ajouté/, /version corrigée/, /au moins 2 options/, /acquis du précédent/]) if (m.test(CONSIGNE_V2)) throw new Error(`CONSIGNE_V2 porte encore ${m}`);
   });
-  check("vert — les 3 dérives mesurées le 18/10 y sont : le composant de filtres du socle (page, TF-0765), la cascade du produit (étude et exigences, TF-1678), le contenu visible ajouté sans demande (tous, TF-1391)", () => {
-    for (const [id, motRegle, motFait] of [["P1", /table-filters/, /TF-0765/], ["E2", /cascade de ce produit/, /TF-1678/], ["X1", /cascade/, /TF-1678/], ["T1", /contenu visible/, /TF-1391/]]) {
+  check("vert — les dérives mesurées le 18/10 qui restent y sont : le composant de filtres du socle (page, TF-0765) et la cascade du produit (étude et exigences, TF-1678) ; le contenu visible ajouté (T1, TF-1391) est retiré par D-308 (b)", () => {
+    for (const [id, motRegle, motFait] of [["P1", /table-filters/, /TF-0765/], ["E2", /cascade de ce produit/, /TF-1678/], ["X1", /cascade/, /TF-1678/]]) {
       const r = regle(id); if (!r) throw new Error(`règle ${id} absente`);
       if (!motRegle.test(r.regle) || !motFait.test(r.fait)) throw new Error(`règle ${id} : ${r.regle.slice(0, 80)} / ${r.fait.slice(0, 80)}`);
     }
-    if (!REGLES_REEL.types.page.some((r) => r.id === "P1") || !REGLES_REEL.types.etude.some((r) => r.id === "E2") || !REGLES_REEL.types.exigences.some((r) => r.id === "X1") || !REGLES_REEL.types.tous.some((r) => r.id === "T1")) throw new Error("une règle n'est pas rangée sous le bon type");
+    if (!REGLES_REEL.types.page.some((r) => r.id === "P1") || !REGLES_REEL.types.etude.some((r) => r.id === "E2") || !REGLES_REEL.types.exigences.some((r) => r.id === "X1")) throw new Error("une règle n'est pas rangée sous le bon type");
   });
   const sourcesReel = verifierSources(REGLES_REEL, RACINE);
   check(`vert — chaque source se rejoue sur le disque : fichier présent, ancre retrouvée (${sourcesReel.avertissements.length} ligne(s) décalée(s) ou source de forge sœur non rejouée${sourcesReel.avertissements.length ? " : " + sourcesReel.avertissements.slice(0, 2).join(" ; ") : ""})`, () => {
@@ -544,117 +642,6 @@ try {
     const soeur = verifierSources(ref({ fichier: "../forge-absente/SKILL.md", ligne: 1, ancre: "x" }), rac);
     egal(soeur.erreurs.length, 0, "forge sœur : erreurs"); egal(soeur.avertissements.length, 1, "forge sœur : avertissements");
   });
-  // ----- TF-2481 : --actualiser recale le numéro de ligne d'une source sur son ancre (13/11/2026) -----
-  const refActualiser = (sources) => ({ schema: "pilot/relecture-intention-regles@1", version: "1.0.0", date: "2026-11-13",
-    types: Object.fromEntries(["tous", ...TYPES].map((t) => [t, t === "page" ? sources.map((source, i) => ({ id: `P${i + 1}`, regle: "x".repeat(30), source, fait: "y".repeat(30) })) : []])) });
-  const poserActualiser = (nom, sources, doctrine, eol = "\n") => {
-    const rac = join(T, `actualiser-${nom}`); mkdirSync(rac, { recursive: true });
-    writeFileSync(join(rac, "d.md"), doctrine);
-    const f = join(rac, "regles.json");
-    writeFileSync(f, JSON.stringify(refActualiser(sources), null, 2).replace(/\n/g, eol));
-    return { rac, f, avant: readFileSync(f, "utf8") };
-  };
-  const sansNumeros = (t) => t.replace(/"ligne": \d+/g, "\"ligne\": N");
-  check("rouge → vert — TF-2481 : --actualiser recale une ligne glissée sur son ancre, seuls les numéros changent (octet pour octet, fins de ligne CRLF comprises), la recette passe de 1 avertissement à 0, et un second passage ne change rien", () => {
-    const doctrine = "un\ndeux\ntrois\nla première règle\nla seconde règle\nsix\n";
-    const sources = [{ fichier: "d.md", ligne: 1, ancre: "la première règle" }, { fichier: "d.md", ligne: 5, ancre: "la seconde règle" }, { fichier: "d.md", ligne: 2, ancre: "deux" }];
-    for (const eol of ["\n", "\r\n"]) {
-      const { rac, f, avant } = poserActualiser(`vert-${eol.length}`, sources, doctrine);
-      if (eol === "\r\n") writeFileSync(f, avant.replace(/\n/g, "\r\n"));
-      const texteAvant = readFileSync(f, "utf8");
-      const rouge = verifierSources(JSON.parse(texteAvant), rac);
-      egal(rouge.avertissements.length, 1, "avant : une ligne glissée (la première règle, ligne 1 citée pour la ligne 4)");
-      const r = executer(["--actualiser", "--regles", f, "--racine", rac], {}, new Date("2026-11-13T12:00:00Z"));
-      egal(r.code, 0, "exit"); egal(r.actualiser.corrections.length, 1, "corrections"); egal(r.actualiser.justes, 2, "déjà justes");
-      if (!/recalée\s+P1 : d\.md ligne 1 → 4/.test(r.sortie)) throw new Error(`la sortie ne nomme pas la source recalée : ${r.sortie}`);
-      const texteApres = readFileSync(f, "utf8");
-      egal(sansNumeros(texteApres), sansNumeros(texteAvant), "tout le reste du fichier, octet pour octet");
-      egal(texteApres.includes("\r\n"), eol === "\r\n", "fins de ligne conservées");
-      const ref = JSON.parse(texteApres);
-      egal(ref.types.page[0].source.ligne, 4, "ligne recalée"); egal(ref.types.page[1].source.ligne, 5, "ligne juste intacte"); egal(ref.types.page[2].source.ligne, 2, "ligne juste intacte (bis)");
-      const vert = verifierSources(ref, rac);
-      egal(vert.erreurs.length + vert.avertissements.length, 0, "après : plus aucun avertissement");
-      const encore = executer(["--actualiser", "--regles", f, "--racine", rac], {}, new Date("2026-11-13T12:00:00Z"));
-      egal(encore.code, 0, "second passage : exit"); egal(encore.actualiser.corrections.length, 0, "second passage : rien à recaler"); egal(readFileSync(f, "utf8"), texteApres, "second passage : fichier inchangé");
-    }
-  });
-  check("rouge — TF-2481 : une ancre disparue n'est PAS recalée (ligne laissée à l'octet près, exit 1, source nommée, l'erreur de la recette reste), et les autres sources du même fichier sont recalées quand même", () => {
-    const { rac, f, avant } = poserActualiser("disparue", [{ fichier: "d.md", ligne: 1, ancre: "une règle qui a disparu" }, { fichier: "d.md", ligne: 1, ancre: "la seconde règle" }], "un\ndeux\nla seconde règle\n");
-    const r = executer(["--actualiser", "--regles", f, "--racine", rac], {}, new Date("2026-11-13T12:00:00Z"));
-    egal(r.code, 1, "exit"); egal(r.actualiser.disparues.length, 1, "disparues"); egal(r.actualiser.corrections.length, 1, "l'autre source est recalée");
-    if (!/ANCRE DISPARUE\s+P1/.test(r.sortie)) throw new Error(`la sortie ne nomme pas l'ancre disparue : ${r.sortie}`);
-    const ref = JSON.parse(readFileSync(f, "utf8"));
-    egal(ref.types.page[0].source.ligne, 1, "ligne de l'ancre disparue laissée"); egal(ref.types.page[1].source.ligne, 3, "l'autre ligne recalée");
-    egal(sansNumeros(readFileSync(f, "utf8")), sansNumeros(avant), "le reste du fichier, octet pour octet");
-    egal(verifierSources(ref, rac).erreurs.length, 1, "la recette garde l'erreur de l'ancre disparue");
-    // le fichier laissé tel quel quand rien n'est recalable
-    const seul = poserActualiser("disparue-seule", [{ fichier: "d.md", ligne: 1, ancre: "une règle qui a disparu" }], "un\ndeux\n");
-    executer(["--actualiser", "--regles", seul.f, "--racine", seul.rac], {}, new Date("2026-11-13T12:00:00Z"));
-    egal(readFileSync(seul.f, "utf8"), seul.avant, "aucune écriture quand rien n'est recalable");
-  });
-  check("rouge → vert — TF-2481 : une ancre présente plusieurs fois se recale sur l'occurrence la plus proche de la ligne citée ; un fichier de source absent est nommé (exit 1) et une forge sœur absente n'est pas rejouée (exit 0)", () => {
-    const doctrine = "la règle\nb\nc\nd\ne\nf\ng\nh\nla règle\nj\nk\nl\nm\nla règle\n";   // lignes 1, 9 et 14
-    const { rac, f } = poserActualiser("multiple", [{ fichier: "d.md", ligne: 12, ancre: "la règle" }, { fichier: "d.md", ligne: 3, ancre: "la règle" }], doctrine);
-    const r = executer(["--actualiser", "--regles", f, "--racine", rac], {}, new Date("2026-11-13T12:00:00Z"));
-    egal(r.code, 0, "exit");
-    const ref = JSON.parse(readFileSync(f, "utf8"));
-    egal(ref.types.page[0].source.ligne, 14, "12 → 14 (14 est à 2, 9 est à 3)"); egal(ref.types.page[1].source.ligne, 1, "3 → 1 (1 est à 2, 9 est à 6)");
-    if (!/ancre présente 3 fois/.test(r.sortie)) throw new Error(`la sortie ne dit pas l'ancre multiple : ${r.sortie}`);
-    const abs = poserActualiser("absent", [{ fichier: "absent.md", ligne: 1, ancre: "x" }, { fichier: "../forge-absente/SKILL.md", ligne: 1, ancre: "x" }], "un\n");
-    const ra = executer(["--actualiser", "--regles", abs.f, "--racine", abs.rac], {}, new Date("2026-11-13T12:00:00Z"));
-    egal(ra.code, 1, "exit : fichier absent"); egal(ra.actualiser.absentes.length, 1, "absentes"); egal(ra.actualiser.nonRejouees.length, 1, "forge sœur non rejouée");
-    egal(readFileSync(abs.f, "utf8"), abs.avant, "aucune écriture");
-  });
-  check("rouge — TF-2481 : un référentiel invalide ou illisible rend 2 sans rien réécrire", () => {
-    const { rac, f } = poserActualiser("invalide", [{ fichier: "d.md", ligne: 1, ancre: "deux" }], "un\ndeux\n");
-    const ref = JSON.parse(readFileSync(f, "utf8")); delete ref.types.page[0].fait; writeFileSync(f, JSON.stringify(ref, null, 2));
-    const avant = readFileSync(f, "utf8");
-    const r = executer(["--actualiser", "--regles", f, "--racine", rac], {}, new Date("2026-11-13T12:00:00Z"));
-    egal(r.code, 2, "exit référentiel invalide"); egal(readFileSync(f, "utf8"), avant, "fichier intact");
-    egal(executer(["--actualiser", "--regles", join(rac, "absent.json"), "--racine", rac], {}, new Date("2026-11-13T12:00:00Z")).code, 2, "exit référentiel illisible");
-  });
-  check("vert — TF-2481 : sur le référentiel RÉEL dont toutes les lignes sont décalées de 7, --actualiser les recale sur leurs ancres : plus un avertissement de ligne glissée, les erreurs de la recette inchangées (rejouée sur une copie, le fichier du dépôt n'est pas touché)", () => {
-    const copie = JSON.parse(JSON.stringify(REGLES_REEL));
-    for (const t of Object.values(copie.types)) for (const r of t) r.source.ligne += 7;
-    const f = join(T, "regles-reel-decalees.json"); writeFileSync(f, JSON.stringify(copie, null, 2));
-    const avant = verifierSources(copie, RACINE);
-    const decalees = avant.avertissements.filter((x) => /citée, ancre trouvée/.test(x)).length;
-    if (decalees < 30) throw new Error(`le décalage de 7 devait glisser au moins 30 sources, mesuré ${decalees}`);
-    const r = executer(["--actualiser", "--regles", f, "--racine", RACINE], {}, new Date("2026-11-13T12:00:00Z"));
-    egal(r.actualiser.corrections.length, decalees, "une correction par source glissée");
-    const apres = verifierSources(JSON.parse(readFileSync(f, "utf8")), RACINE);
-    egal(apres.avertissements.filter((x) => /citée, ancre trouvée/.test(x)).length, 0, "après : plus de ligne glissée");
-    egal(apres.erreurs.length, avant.erreurs.length, "les erreurs de la recette sont inchangées");
-  });
-  // ----- TF-2503 : --actualiser signale une ancre qui figure plusieurs fois dans son fichier (14/11/2026) -----
-  check("rouge → vert — TF-2503 : une ancre qui figure plusieurs fois est SIGNALÉE (« ANCRE RÉPÉTÉE », `repetees` avec ses lignes), qu'elle soit déjà juste ou recalée ; une ancre unique ne l'est pas ; le code de sortie reste 0 et seule une ligne glissée est réécrite", () => {
-    const doctrine = "la règle\nb\nc\nd\ne\nf\ng\nh\nla règle\nj\nk\nl\nm\nla règle\n";   // lignes 1, 9 et 14
-    const juste = poserActualiser("repetee-juste", [{ fichier: "d.md", ligne: 9, ancre: "la règle" }], doctrine);
-    const rj = executer(["--actualiser", "--regles", juste.f, "--racine", juste.rac], {}, new Date("2026-11-14T12:00:00Z"));
-    egal(rj.code, 0, "exit : ancre répétée déjà juste");
-    egal(rj.actualiser.repetees.length, 1, "repetees : source déjà juste"); egal(rj.actualiser.repetees[0].lignes.join(","), "1,9,14", "lignes de l'ancre");
-    if (!/ANCRE RÉPÉTÉE   P1 : .*figure 3 fois dans d\.md \(lignes 1, 9, 14\)/.test(rj.sortie)) throw new Error(`la sortie ne signale pas l'ancre répétée : ${rj.sortie}`);
-    if (!/1 ancre\(s\) répétée\(s\)/.test(rj.sortie)) throw new Error(`le bilan ne compte pas l'ancre répétée : ${rj.sortie}`);
-    egal(readFileSync(juste.f, "utf8"), juste.avant, "aucune écriture : la ligne citée était juste");
-    const glissee = poserActualiser("repetee-glissee", [{ fichier: "d.md", ligne: 12, ancre: "la règle" }], doctrine);
-    const rg = executer(["--actualiser", "--regles", glissee.f, "--racine", glissee.rac], {}, new Date("2026-11-14T12:00:00Z"));
-    egal(rg.code, 0, "exit : ancre répétée recalée"); egal(rg.actualiser.corrections.length, 1, "la ligne glissée est recalée"); egal(rg.actualiser.repetees.length, 1, "repetees : source recalée");
-    const unique = poserActualiser("unique", [{ fichier: "d.md", ligne: 3, ancre: "la règle unique" }], "un\ndeux\ntrois\nla règle unique\n");
-    const ru = executer(["--actualiser", "--regles", unique.f, "--racine", unique.rac], {}, new Date("2026-11-14T12:00:00Z"));
-    egal(ru.actualiser.repetees.length, 0, "repetees : ancre unique"); if (/ANCRE RÉPÉTÉE/.test(ru.sortie)) throw new Error(`une ancre unique est signalée : ${ru.sortie}`);
-    if (!/0 ancre\(s\) répétée\(s\)/.test(ru.sortie)) throw new Error(`le bilan ne compte pas zéro ancre répétée : ${ru.sortie}`);
-  });
-  check("rouge → vert — TF-2503 : la source L2 du référentiel RÉEL a une ancre unique dans gabarits/RETOURS-FORGES.md, et aucune source du référentiel n'a une ancre répétée ; avec l'ancre d'avant (3 occurrences) le contrôle la signale (rejoué sur une copie, le fichier du dépôt n'est pas touché)", () => {
-    const joue = (nom, mutation) => {
-      const copie = JSON.parse(JSON.stringify(REGLES_REEL)); mutation(copie);
-      const f = join(T, `regles-reel-${nom}.json`); writeFileSync(f, JSON.stringify(copie, null, 2));
-      return executer(["--actualiser", "--regles", f, "--racine", RACINE], {}, new Date("2026-11-14T12:00:00Z")).actualiser;
-    };
-    egal(joue("ancres-actuelles", () => {}).repetees.length, 0, "ancres répétées dans le référentiel réel");
-    const ancienne = joue("ancre-ancienne", (ref) => { for (const r of ref.types.lot) if (r.id === "L2") r.source.ancre = "node forge\\retours\\oracle-lot.mjs"; });
-    egal(ancienne.repetees.length, 1, "avec l'ancre d'avant : une ancre répétée"); egal(ancienne.repetees[0].id, "L2", "la source signalée");
-    if (ancienne.repetees[0].lignes.length < 3) throw new Error(`l'ancre d'avant devait figurer 3 fois au moins : ${ancienne.repetees[0].lignes}`);
-  });
   const preparerType = (type, nom, extra = []) => {
     const d = join(T, `sortie-${nom}`);
     const r = executer(["--preparer", "fin-de-tour", "--transcript", TRANSCRIPT, "--sortie", d, ...(type ? ["--type", type] : []), ...extra], {}, new Date("2026-10-18T12:00:00Z"), CTX);
@@ -668,22 +655,22 @@ try {
     if (iTitre < 0 || !/ce n'est PAS la demande humaine/.test(d)) throw new Error("titre distinctif absent : " + d.slice(-300));
     if (d.indexOf(`3. « ${H3} »`) > iTitre || d.indexOf("Décisions auxquelles répondent") > iTitre) throw new Error("les règles précèdent la demande");
     const apres = d.slice(iTitre);
-    for (const id of ["T1", "P1", "P4"]) if (!apres.includes(`[${id}]`)) throw new Error(`règle ${id} absente`);
+    for (const id of ["T2", "P1", "P4"]) if (!apres.includes(`[${id}]`)) throw new Error(`règle ${id} absente`);
     if (!apres.includes(regle("P1").regle) || !apres.includes(`${regle("P1").source.fichier}:${regle("P1").source.ligne}`) || !apres.includes("TF-0765")) throw new Error("règle, source ou fait de P1 absents");
     if (d.slice(0, iTitre).includes("table-filters")) throw new Error("une règle est citée dans la partie « demande humaine »");
     if (!/La DEMANDE se termine par un titre « Règles de la Factory applicables/.test(r.sortie) || !/règle\(s\) applicable\(s\) au type page/.test(r.sortie)) throw new Error(r.sortie.slice(0, 600));
   });
   check("rouge — les règles d'un autre type n'y sont pas ; sans --type, aucune règle n'est ajoutée et la consigne le dit", () => {
     const e = preparerType("etude", "etude").demande;
-    if (!e.includes("[E2]") || !e.includes("[T1]") || e.includes("[P1]") || e.includes("[X1]")) throw new Error("les règles ne suivent pas le type : " + e.slice(e.indexOf(TITRE_REGLES), e.indexOf(TITRE_REGLES) + 200));
+    if (!e.includes("[E2]") || !e.includes("[T2]") || e.includes("[P1]") || e.includes("[X1]")) throw new Error("les règles ne suivent pas le type : " + e.slice(e.indexOf(TITRE_REGLES), e.indexOf(TITRE_REGLES) + 200));
     const s = preparerType(null, "sans-type");
-    if (s.demande.includes(TITRE_REGLES) || s.demande.includes("[T1]")) throw new Error("des règles sans --type");
+    if (s.demande.includes(TITRE_REGLES) || s.demande.includes("[T2]")) throw new Error("des règles sans --type");
     if (!/aucune règle applicable ajoutée \(pas de --type\)/.test(s.r.sortie) || !/Aucune règle applicable n'est fournie/.test(s.r.sortie)) throw new Error(s.r.sortie.slice(0, 500));
   });
   check("vert — --type accepte plusieurs types séparés par une virgule ; une règle de « tous » n'y figure qu'une fois", () => {
     const d = preparerType("page,consigne", "deux").demande;
-    for (const id of ["P1", "K1", "T1"]) if (!d.includes(`[${id}]`)) throw new Error(`règle ${id} absente`);
-    egal(d.split("[T1]").length - 1, 1, "occurrences de T1");
+    for (const id of ["P1", "K1", "T2"]) if (!d.includes(`[${id}]`)) throw new Error(`règle ${id} absente`);
+    egal(d.split("[T2]").length - 1, 1, "occurrences de T2");
     egal(reglesDesTypes(REGLES_REEL, ["page", "consigne"]).length, REGLES_REEL.types.tous.length + REGLES_REEL.types.page.length + REGLES_REEL.types.consigne.length, "règles réunies");
   });
   check("rouge — --type inconnu, référentiel absent ou invalide : 2, et rien n'est écrit", () => {
@@ -831,7 +818,7 @@ try {
     humain(H_B),
     assistant([texte("Exécuté.")]),
   ].join("\n") + "\n");
-  const dec = (() => { const d = join(T, "sortie-decisions"); executer(["--preparer", "consigne", "--sans-rubriques", MOTIF_HORS_RUBRIQUES, "--fichier", PETIT, "--transcript", transcriptDec, "--sortie", d], {}, new Date(), CTX); return readFileSync(join(d, "demande.txt"), "utf8"); })();
+  const dec = (() => { const d = join(T, "sortie-decisions"); executer(["--preparer", "fin-de-tour", "--transcript", transcriptDec, "--sortie", d], {}, new Date(), CTX); return readFileSync(join(d, "demande.txt"), "utf8"); })();
   check("vert — « 24a + comment faire… », « 25 relever le seuil à 4 millions. 26 : a » et « 23a + b » retrouvent D-24, D-25, D-26 et D-23, chacune telle qu'elle a été posée, avant le bon message", () => {
     for (const [n, sujet, rang] of [[23, "Faut-il lancer l'essai", 2], [24, "Faut-il publier l'essai", 3], [25, "Faut-il suspendre les relectures", 4], [26, "Faut-il une boucle de correction", 4]])
       if (!new RegExp(`D-${n} \\(posée avant le message ${rang}\\)`).test(dec) || !dec.includes(`**D-${n} — ${sujet} ?**`) || !dec.includes(`| (a) Oui | A${n} |`)) throw new Error(`D-${n} non retrouvée telle que posée : ` + dec.slice(dec.indexOf("Décisions"), dec.indexOf("Décisions") + 400));
@@ -843,7 +830,7 @@ try {
     const posee25 = dec.slice(dec.indexOf("D-25 (posée"), dec.indexOf("D-26 (posée"));
     if (posee25.includes("boucle de correction") || !posee25.includes("suspendre les relectures")) throw new Error("D-25 et D-26 mêlées : " + posee25.slice(0, 300));
     const tr = join(T, "decision-absente.jsonl"); writeFileSync(tr, [humain("Étudie X."), assistant([texte("Fait.")]), humain("24a")].join("\n") + "\n");
-    const d = join(T, "sortie-decision-absente"); const r = executer(["--preparer", "consigne", "--sans-rubriques", MOTIF_HORS_RUBRIQUES, "--fichier", PETIT, "--transcript", tr, "--sortie", d], {}, new Date(), CTX);
+    const d = join(T, "sortie-decision-absente"); const r = executer(["--preparer", "fin-de-tour", "--transcript", tr, "--sortie", d], {}, new Date(), CTX);
     egal(r.code, 0, "exit"); if (/Décisions auxquelles répondent/.test(readFileSync(join(d, "demande.txt"), "utf8"))) throw new Error("une décision inventée");
   });
   check("vert — la ligne de commande : --preparer imprime la consigne (exit 0) ; --releve sur un registre absent rend 0", () => {
@@ -923,7 +910,7 @@ try {
   });
   check("rouge — --agent hors du point reception, ou mal formé : 2, rien n'est consigné ni noté", () => {
     const avantReg = existsSync(REGA) ? readFileSync(REGA, "utf8") : "", avantFiches = readFileSync(FICHES_A, "utf8");
-    egal(consignerAgent("agent-recu-1", "consigne").code, 2, "--agent au point consigne");
+    egal(consignerAgent("agent-recu-1", "fin-de-tour").code, 2, "--agent au point fin-de-tour");
     egal(consignerAgent("../agent", "reception").code, 2, "--agent mal formé");
     egal(existsSync(REGA) ? readFileSync(REGA, "utf8") : "", avantReg, "registre"); egal(readFileSync(FICHES_A, "utf8"), avantFiches, "fiches");
   });
@@ -949,14 +936,6 @@ try {
     if (!/ENSEMBLE/.test(r.consigne) || !/contredisent/.test(r.consigne)) throw new Error("la consigne de cohérence ne dit pas sa question");
     egal(executer(["--preparer", "coherence", "--fichier", ETUDE_A, "--transcript", TRANSCRIPT], {}, new Date(), CTX).code, 2, "un seul livrable");
     if (!/aucune section de verdict/.test(sectionsDeConclusion("# T\nchapeau\n\n## 1. Seul\ncorps"))) throw new Error("le repli sans section de verdict n'est pas dit");
-  });
-  check("vert — consigne de campagne (A-1) : le gabarit et la liste des sujets se relisent en une fois", () => {
-    const g = join(T, "gabarit.md"), s = join(T, "sujets.md");
-    writeFileSync(g, "Étudie l'opportunité <SUJET> au gabarit d'étude."); writeFileSync(s, "1. jeton d'abonnement\n2. vidéo de lancement");
-    const d = join(T, "sortie-campagne");
-    egal(executer(["--preparer", "consigne", "--sans-rubriques", MOTIF_HORS_RUBRIQUES, "--fichier", g, "--fichier", s, "--transcript", TRANSCRIPT, "--sortie", d], {}, new Date(), CTX).code, 0, "exit");
-    const l = readFileSync(join(d, "livrables.md"), "utf8");
-    if (!/2 pièces lues ensemble/.test(l) || !l.includes("<SUJET>") || !l.includes("vidéo de lancement")) throw new Error(l.slice(0, 400));
   });
   // ==== TF-1941 (21/10/2026, retour Produit-02 RT-140) : la session relue, les worktrees, les commits, les écritures par commande ====
   // ROUGE, le fait du 19/10 rejoué : un tour qui modifie un .js par heredoc DANS UN WORKTREE puis commite. Le livrable d'avant n'en portait
@@ -1073,21 +1052,26 @@ try {
     if (!/motif\(s\) de secret caviardé\(s\)/.test(finS.sortie)) throw new Error("la sortie ne dit pas le caviardage : " + finS.sortie.slice(0, 400));
     if (!livS.includes("le token est géré par le coffre, aucune valeur ici")) throw new Error("une phrase ordinaire sur un token a été caviardée à tort (faux positif)");
   });
-  check("rouge — TF-2160 : --preparer consigne refuse (2) un fichier ignoré par git ou un *.cle désigné par --fichier, et n'écrit rien", () => {
+  check("rouge — TF-2160 : `--preparer lecteur` ne confie à un lecteur ni un fichier ignoré par git, ni var/ ou secrets/, ni *.cle, qu'il soit le livrable, la demande ou la liste de questions : 2, et rien n'est écrit", () => {
     for (const f of [F2.ignore, F2.cle, F2.sousSecrets]) {
-      const d = join(T, `sortie-refus-${Math.random().toString(36).slice(2)}`);
-      const r = executer(["--preparer", "consigne", "--sans-rubriques", MOTIF_HORS_RUBRIQUES, "--fichier", f, "--transcript", TRSEC, "--sortie", d], {}, new Date(), { cwd: REPO2, maison: MAISON });
-      egal(r.code, 2, `exit pour ${f}`); if (!/n'est pas embarqué|ne transite jamais|ignoré par git|fichier de secret/.test(r.sortie)) throw new Error(r.sortie);
-      egal(existsSync(d), false, "dossier de sortie créé par un refus");
+      for (const [extra, quoi] of [[["--demande", "Une demande ordinaire.", "--livrable", f], "livrable"], [["--demande", f, "--livrable", F2.ordinaire], "demande"], [["--demande", "Une demande ordinaire.", "--livrable", F2.ordinaire, "--questions", f], "questions"]]) {
+        const d = join(T, `sortie-refus-lecteur-${Math.random().toString(36).slice(2)}`);
+        const r = executer(["--preparer", "lecteur", ...extra, "--sortie", d], {}, new Date(), { cwd: REPO2, maison: MAISON });
+        egal(r.code, 2, `exit pour ${quoi} ${f}`); if (!/n'est pas confié|ne transite jamais|ignoré par git|fichier de secret/.test(r.sortie)) throw new Error(`${quoi} : ${r.sortie}`);
+        egal(existsSync(d), false, "dossier de sortie créé par un refus");
+      }
     }
   });
-  check("vert — TF-2160 : un *.cle reçu à la réception est cité par son chemin sans contenu ; une consigne ordinaire passe", () => {
-    const d = join(T, "sortie-reception-cle");
-    const r = executer(["--preparer", "reception", "--fichier", F2.cle, "--transcript", TRSEC, "--sortie", d], {}, new Date(), { cwd: REPO2, maison: MAISON });
+  check("vert — TF-2160 : un livrable ordinaire du même dépôt passe, et un jeton collé dans la demande est caviardé dans la consigne du lecteur (la sortie le dit) ; un *.cle reçu à la réception est cité par son chemin sans contenu", () => {
+    const d = join(T, "sortie-lecteur-jeton");
+    const r = executer(["--preparer", "lecteur", "--demande", `Mon jeton : ${JETON_GH}, ne le recopie pas ; dis-moi si le plan tient.`, "--livrable", F2.ordinaire, "--sortie", d], {}, new Date(), { cwd: REPO2, maison: MAISON });
+    egal(r.code, 0, `exit : ${r.sortie.slice(0, 300)}`);
+    if (r.consigne.includes(JETON_GH) || readFileSync(join(d, "consigne-lecteur.md"), "utf8").includes(JETON_GH) || r.sortie.includes(JETON_GH)) throw new Error("le jeton est écrit tel quel");
+    if (!/CAVIARDÉ/.test(r.consigne) || !/1 motif\(s\) de secret caviardé\(s\)/.test(r.sortie) || !r.consigne.includes("dis-moi si le plan tient")) throw new Error(r.sortie.slice(0, 400));
+    const dr = join(T, "sortie-reception-cle");
+    const rr = executer(["--preparer", "reception", "--fichier", F2.cle, "--transcript", TRSEC, "--sortie", dr], {}, new Date(), { cwd: REPO2, maison: MAISON });
     // L'oracle de forme ne juge que les .md : le .cle passe à la préparation, et son contenu n'est pas cité.
-    egal(r.code, 0, "exit réception"); if (readFileSync(join(d, "livrables.md"), "utf8").includes("VALEUR-FICHIER-CLE")) throw new Error("le contenu d'un .cle est cité à la réception");
-    const c = executer(["--preparer", "consigne", "--sans-rubriques", MOTIF_HORS_RUBRIQUES, "--fichier", F2.ordinaire, "--transcript", TRSEC, "--sortie", join(T, "sortie-consigne-ok")], {}, new Date(), { cwd: REPO2, maison: MAISON });
-    egal(c.code, 0, "exit consigne ordinaire");
+    egal(rr.code, 0, "exit réception"); if (readFileSync(join(dr, "livrables.md"), "utf8").includes("VALEUR-FICHIER-CLE")) throw new Error("le contenu d'un .cle est cité à la réception");
   });
   // ==== TF-2235 : la demande d'ouverture d'une session non interactive est un message humain ; sans aucune demande, rien n'est préparé ====
   // Forme relevée le 06/11/2026 dans la transcription d'une session ouverte avec son invite (de1103cb) : pas de champ `origin`, `turnOrigin` et
@@ -1121,7 +1105,7 @@ try {
     writeFileSync(TRVIDE, [JSON.stringify({ type: "user", isMeta: true, timestamp: "2026-11-06T10:00:00Z", message: { role: "user", content: "<system-reminder>RAPPEL-SYSTEME</system-reminder>" } }),
       assistant([texte("Rien à faire.")], "2026-11-06T10:00:05Z")].join("\n") + "\n");
     const piece = join(T, "piece-vide.md"); writeFileSync(piece, "# Une pièce\n\nUn contenu.\n");
-    for (const [point, extra] of [["fin-de-tour", []], ["consigne", ["--sans-rubriques", MOTIF_HORS_RUBRIQUES, "--fichier", piece]], ["coherence", ["--fichier", piece, "--fichier", PETIT]]]) {
+    for (const [point, extra] of [["fin-de-tour", []], ["coherence", ["--fichier", piece, "--fichier", PETIT]]]) {
       const d = join(T, `sortie-vide-${point}`);
       const r = executer(["--preparer", point, ...extra, "--transcript", TRVIDE, "--sortie", d], {}, new Date("2026-11-06T12:00:00Z"), CTX);
       egal(r.code, 2, `exit au point ${point}`);
@@ -1161,133 +1145,6 @@ try {
       egal(existsSync(d), false, `dossier de sortie créé par un refus (${nom})`);
     }
   });
-  // ==== TF-2693 (22/11/2026) : la consigne d'un lot est une part de la demande, déclarée par la répartition ou par sa propre section ====
-  const CONSIGNE_LOT = join(T, "consigne-lot.md");
-  writeFileSync(CONSIGNE_LOT, "# Consigne du lot pb\n\nTu corriges les 17 sujets de ta liste, dans la copie que je nomme.\n");
-  const CONSIGNE_PART = join(T, "consigne-part.md");
-  writeFileSync(CONSIGNE_PART, "# Consigne commune\n\n## La part de cette campagne dans la demande\n\nLa campagne exécute les 91 sujets décidés ; les sujets laissés hors campagne sont traités par la session pilote.\n");
-  const REPARTITION = join(T, "repartition.md");
-  writeFileSync(REPARTITION, "# Répartition des lots\n\n| Lot | Sujets |\n|---|---|\n| pa | 12 |\n| pb | 17 |\n| agents | 9 |\n");
-  check("rouge → vert — TF-2693 : `--repartition` joint la répartition comme pièce étiquetée, et la consigne du relecteur déclare que la consigne n'est qu'une PART (rien de plus que ce que la répartition ne dit pas n'est un écart)", () => {
-    const d = join(T, "s-repartition");
-    const r = executer(["--preparer", "consigne", "--sans-rubriques", MOTIF_HORS_RUBRIQUES, "--fichier", CONSIGNE_LOT, "--repartition", REPARTITION, "--transcript", TRANSCRIPT, "--sortie", d], {}, new Date(), CTX);
-    egal(r.code, 0, `exit (${r.sortie.slice(0, 200)})`);
-    const l = readFileSync(join(d, "livrables.md"), "utf8");
-    if (!/## Répartition des lots — .*repartition\.md/.test(l) || !l.includes("| pb | 17 |")) throw new Error(`la répartition n'est pas jointe : ${l.slice(0, 300)}`);
-    if (!r.consigne.includes("LA CONSIGNE EST UNE PART DE LA DEMANDE (TF-2693)") || !/répartition des lots jointe au livrable/.test(r.consigne) || !/AUCUN lot ne porte/.test(r.consigne)) throw new Error(`la consigne du relecteur ne déclare pas la part : ${r.consigne.slice(0, 300)}`);
-    if (!/part déclarée \(TF-2693\) : répartition des lots jointe/.test(r.sortie)) throw new Error("la sortie ne dit pas la part");
-  });
-  check("vert — TF-2693 : une consigne qui déclare sa propre section « La part de cette campagne dans la demande » est lue comme une part, sans --repartition", () => {
-    const r = executer(["--preparer", "consigne", "--sans-rubriques", MOTIF_HORS_RUBRIQUES, "--fichier", CONSIGNE_PART, "--transcript", TRANSCRIPT, "--sortie", join(T, "s-part")], {}, new Date(), CTX);
-    egal(r.code, 0, "exit");
-    if (!/la consigne déclare elle-même la part de la demande qu'elle porte/.test(r.consigne) || !/section de la consigne qui déclare sa part/.test(r.sortie)) throw new Error(r.consigne.slice(0, 300));
-  });
-  check("vert — TF-2693 : sans répartition ni section de part, la consigne du relecteur est celle d'avant, mot pour mot (aucune part admise) ; les autres points n'en portent jamais", () => {
-    const r = executer(["--preparer", "consigne", "--sans-rubriques", MOTIF_HORS_RUBRIQUES, "--fichier", CONSIGNE_LOT, "--transcript", TRANSCRIPT, "--sortie", join(T, "s-sans-part")], {}, new Date(), CTX);
-    egal(r.code, 0, "exit");
-    egal(r.consigne, consigneRelecteur("consigne", join(T, "s-sans-part", "demande.txt"), join(T, "s-sans-part", "livrables.md")), "la consigne sans part n'est pas celle de l'ancien appel");
-    if (/UNE PART DE LA DEMANDE/.test(r.consigne)) throw new Error("une part est admise sans avoir été déclarée");
-    for (const point of ["fin-de-tour", "reception", "coherence"]) if (/UNE PART DE LA DEMANDE/.test(consigneRelecteur(point, "d", "l", false, { part: "repartition" }))) throw new Error(`le point ${point} admet une part`);
-  });
-  check("rouge — TF-2693 : `--repartition` hors du point « consigne », ou vers un fichier absent, est refusé (exit 2)", () => {
-    egal(executer(["--preparer", "fin-de-tour", "--repartition", REPARTITION, "--transcript", TRANSCRIPT, "--sortie", join(T, "s-rep-fin")], {}, new Date(), CTX).code, 2, "--repartition au point fin-de-tour");
-    egal(executer(["--preparer", "consigne", "--sans-rubriques", MOTIF_HORS_RUBRIQUES, "--fichier", CONSIGNE_LOT, "--repartition", join(T, "absente.md"), "--transcript", TRANSCRIPT, "--sortie", join(T, "s-rep-abs")], {}, new Date(), CTX).code, 2, "--repartition absente");
-  });
-  // ==== TF-2703 (22/11/2026) : une consigne qui interdit des fichiers déclare les erreurs de vérification qu'ils portent déjà ====
-  const dette = (nom, texteConsigne) => { const c = join(T, `consigne-dette-${nom}.md`); writeFileSync(c, texteConsigne); return executer(["--preparer", "consigne", "--sans-rubriques", MOTIF_HORS_RUBRIQUES, "--fichier", c, "--transcript", TRANSCRIPT, "--sortie", join(T, `s-dette-${nom}`)], {}, new Date(), CTX); };
-  check("rouge — TF-2703 : une consigne qui interdit scripts/vieux.py et exige ruff au vert, sans référence admise, déclenche l'alerte (exit 0 : une alerte, jamais un blocage)", () => {
-    const r = dette("rouge", "# Consigne\n\nTu ne modifies pas scripts/vieux.py ni src/ancien.py : interdit.\nLes vérifications natives (ruff, pytest) doivent être au vert avant chaque commit.\n");
-    egal(r.code, 0, "exit");
-    if (!/ALERTE \(TF-2703\)/.test(r.sortie) || !/scripts\/vieux\.py/.test(r.sortie) || !/référence admise/.test(r.sortie)) throw new Error(r.sortie.slice(0, 400));
-  });
-  check("vert — TF-2703 : la même consigne qui déclare ses erreurs préexistantes (« référence admise »), celle qui n'interdit aucun fichier, et celle qui n'exige aucune vérification, ne déclenchent pas l'alerte", () => {
-    const declaree = dette("vert1", "# Consigne\n\nTu ne modifies pas scripts/vieux.py : interdit. Ruff doit être au vert.\n\nErreurs préexistantes (référence admise) : ruff, 3 dans scripts/vieux.py.\n");
-    const sansInterdit = dette("vert2", "# Consigne\n\nCorrige la fonction x. Ruff doit être au vert.\n");
-    const sansVerif = dette("vert3", "# Consigne\n\nTu ne modifies pas scripts/vieux.py : interdit. Rends-moi un résumé.\n");
-    for (const [nom, r] of [["déclarée", declaree], ["sans interdit", sansInterdit], ["sans vérification", sansVerif]]) {
-      egal(r.code, 0, `exit (${nom})`);
-      if (/ALERTE \(TF-2703\)/.test(r.sortie)) throw new Error(`alerte à tort : ${nom}`);
-    }
-  });
-  // ==== TF-3134 (07/12/2026, RP-242) : le livrable par défaut d'un challenge ou d'un audit de document est sa version corrigée, et la relecture vérifie qu'elle est liée ====
-  // Le fait : un challenge de document a rendu la liste des défauts sans le document corrigé ; l'intention était jugée « sert » ; le porteur : « La pertinence de l'inclure aurait dû être vu par la Factory. »
-  {
-    const DEMANDE_CHALLENGE = "Challenge ce document : le plan de la mission que je t'ai donné.";
-    const LIEN = "Version corrigée du plan : C:\\dev\\travail\\Plan - version corrigee.md";
-    check("pur (TF-3134) — livrableCorrigeAbsent : un challenge de document sans lien vers une version corrigée est signalé ; avec le lien, non ; une demande qui n'est pas un challenge, sans objet", () => {
-      const rouge = livrableCorrigeAbsent(DEMANDE_CHALLENGE, "Voici les 5 défauts du plan : 1. … 2. …");
-      if (!rouge.applicable || !rouge.absent) throw new Error(`le challenge sans document corrigé n'est pas signalé : ${JSON.stringify(rouge)}`);
-      const vert = livrableCorrigeAbsent(DEMANDE_CHALLENGE, `Voici les 5 défauts du plan.\n${LIEN}\n`);
-      if (!vert.applicable || vert.absent) throw new Error(`le lien vers la version corrigée n'est pas reconnu : ${JSON.stringify(vert)}`);
-      const lienMd = livrableCorrigeAbsent("Audite ce document.", "Défauts relevés.\n[version corrigée](output/plan-v2.md)\n");
-      if (lienMd.absent) throw new Error("un lien markdown « version corrigée » n'est pas reconnu");
-      const autre = livrableCorrigeAbsent("Écris-moi un plan de mission.", "Voici le plan.");
-      if (autre.applicable || autre.absent) throw new Error(`une demande qui n'est pas un challenge est jugée : ${JSON.stringify(autre)}`);
-      if (livrableCorrigeAbsent(DEMANDE_CHALLENGE, "Le texte parle de corrections à venir, sans fichier.").absent !== true) throw new Error("le mot « correction » sans chemin ni lien compte comme un lien");
-    });
-    const trDoc = (nom, lignesApres) => { const f = join(T, `fin-${nom}.jsonl`); writeFileSync(f, [humain(DEMANDE_CHALLENGE), ...lignesApres].join("\n") + "\n"); return f; };
-    const prepDoc = (nom, tr) => executer(["--preparer", "fin-de-tour", "--transcript", tr, "--sortie", join(T, `s-fin-${nom}`)], {}, new Date(), CTX);
-    check("rouge (TF-3134) — la préparation de fin de tour d'un challenge qui ne livre que la liste des défauts porte l'ALERTE (exit 0 : une alerte, jamais un blocage)", () => {
-      const r = prepDoc("rouge", trDoc("rouge", [assistant([texte("Voici les 5 défauts du plan : 1. objectifs flous 2. aucun jalon.")])]));
-      egal(r.code, 0, "exit");
-      if (!/^ALERTE \(TF-3134\)/m.test(r.sortie) || !/version corrigée/.test(r.sortie)) throw new Error(r.sortie.slice(0, 400));
-    });
-    check("vert (TF-3134) — le même challenge dont la réponse lie la version corrigée, ou qui n'est pas un challenge de document : aucune alerte ; la consigne du relecteur porte le cinquième ajout", () => {
-      const lie = prepDoc("vert-lie", trDoc("vert-lie", [assistant([texte(`Voici les 5 défauts du plan.\n${LIEN}`)])]));
-      egal(lie.code, 0, "exit (lié)");
-      if (/ALERTE \(TF-3134\)/.test(lie.sortie)) throw new Error("alerte à tort alors que la version corrigée est liée");
-      const tr = join(T, "fin-pas-un-challenge.jsonl"); writeFileSync(tr, [humain("Écris-moi un plan de mission."), assistant([texte("Voici le plan.")])].join("\n") + "\n");
-      const autre = prepDoc("pas-un-challenge", tr);
-      if (/ALERTE \(TF-3134\)/.test(autre.sortie)) throw new Error("alerte à tort sur une demande qui n'est pas un challenge");
-      if (!lie.sortie.includes(AJOUT_LIVRABLE_CORRIGE) || !CONSIGNE_V2.includes(AJOUT_LIVRABLE_CORRIGE) || !/version corrigée/.test(AJOUT_LIVRABLE_CORRIGE)) throw new Error("le cinquième ajout manque à la consigne du relecteur");
-    });
-  }
-  // ==== TF-3153 (07/12/2026, RP-245) : une suite de formation dit ce qu'elle ajoute au précédent, et une demande de proposition reçoit au moins 2 options développées ====
-  // Le fait : la première proposition d'un deuxième exercice Claude Code n'ajoutait aucune capacité au premier ; la relecture disait « sert » ; le porteur : « Pas terrible. Propose 3 exercices différents. »
-  {
-    const DEMANDE_SUITE = "Propose-moi un deuxième exercice Claude Code pour la suite de la formation.";
-    const UNE_SEULE = "Exercice 2 : refaire le même tableau de bord en changeant la couleur des boutons, puis relire le résultat avec le groupe et noter ce qui a changé par rapport au premier exercice de la journée.";
-    const TABLEAU = "| Acquis du précédent | Ajouté ici |\n|---|---|\n| Écrire une consigne à Claude Code | Faire créer un hook qui refuse une écriture hors du dossier du produit |\n";
-    const OPTION = (n, texte) => `### Option ${n}\n${texte}\n`;
-    const LONG_A = "Le groupe écrit un skill qui relit un fichier de consignes et le range dans le dossier du produit, puis le rejoue sur trois produits différents et compare les résultats entre eux.";
-    const LONG_B = "Le groupe lance un sous-agent en lecture seule qui audite un dépôt, puis demande à Claude Code de corriger deux défauts relevés et de rejouer la recette pour montrer qu'elle passe.";
-    check("pur (TF-3153) — suiteOuPropositionIncomplete : la suite sans tableau « acquis du précédent, ajouté ici » et la proposition à une seule option sont signalées ; le tableau rempli et 2 options développées, non", () => {
-      const rouge = suiteOuPropositionIncomplete(DEMANDE_SUITE, UNE_SEULE);
-      if (!rouge.manqueSuite || !rouge.manqueOptions) throw new Error(`la proposition unique sans tableau n'est pas signalée : ${JSON.stringify(rouge)}`);
-      const vert = suiteOuPropositionIncomplete(DEMANDE_SUITE, `${TABLEAU}\n${OPTION(1, LONG_A)}\n${OPTION(2, LONG_B)}`);
-      if (vert.manqueSuite || vert.manqueOptions) throw new Error(`le tableau rempli et les 2 options développées sont signalés : ${JSON.stringify(vert)}`);
-      const vide = suiteOuPropositionIncomplete(DEMANDE_SUITE, `| Acquis du précédent | Ajouté ici |\n|---|---|\n| Écrire une consigne | — |\n\n${OPTION(1, LONG_A)}${OPTION(2, LONG_B)}`);
-      if (!vide.manqueSuite) throw new Error("un tableau dont la colonne « ajouté ici » est vide compte comme une capacité ajoutée");
-      const nommees = suiteOuPropositionIncomplete("Propose 3 exercices différents.", "Option 1 : un skill.\nOption 2 : un hook.\nOption 3 : un sous-agent.");
-      if (!nommees.manqueOptions || nommees.proposition.options !== 3 || nommees.proposition.developpees !== 0) throw new Error(`des options nommées sans être développées passent : ${JSON.stringify(nommees.proposition)}`);
-      const tableauNumerote = suiteOuPropositionIncomplete("Propose 3 exercices différents.", `| N° | Exercice |\n|---|---|\n| 1 | ${LONG_A} |\n| 2 | ${LONG_B} |\n`);
-      if (tableauNumerote.manqueOptions) throw new Error(`2 lignes de tableau numérotées et développées sont refusées : ${JSON.stringify(tableauNumerote.proposition)}`);
-      for (const autre of ["Corrige le bug du formulaire.", "Écris-moi un plan de mission."]) {
-        const r = suiteOuPropositionIncomplete(autre, "Voici le correctif.");
-        if (r.manqueSuite || r.manqueOptions || r.suite.applicable || r.proposition.applicable) throw new Error(`une demande qui n'est ni une suite ni une proposition est jugée : ${autre} → ${JSON.stringify(r)}`);
-      }
-      if (suiteOuPropositionIncomplete("Propose un correctif pour le bug.", "Voici le correctif.").manqueOptions) throw new Error("« propose un correctif » est pris pour une demande d'options");
-    });
-    const trSuite = (nom, ...lignesApres) => { const f = join(T, `fin-${nom}.jsonl`); writeFileSync(f, [humain(DEMANDE_SUITE), ...lignesApres].join("\n") + "\n"); return f; };
-    const prepSuite = (nom, tr) => executer(["--preparer", "fin-de-tour", "--transcript", tr, "--sortie", join(T, `s-fin-${nom}`)], {}, new Date(), CTX);
-    check("rouge (TF-3153) — la préparation de fin de tour d'une suite d'exercice à une seule proposition et sans tableau porte les 2 ALERTES (exit 0 : une alerte, jamais un blocage)", () => {
-      const r = prepSuite("suite-rouge", trSuite("suite-rouge", assistant([texte(UNE_SEULE)])));
-      egal(r.code, 0, "exit");
-      const alertes = r.sortie.match(/^ALERTE \(TF-3153\)[^\n]*/gm) || [];
-      if (alertes.length !== 2 || !alertes.some((x) => /acquis du précédent, ajouté ici/.test(x)) || !alertes.some((x) => /Propose 3 exercices différents/.test(x))) throw new Error(`${alertes.length} alerte(s) : ${r.sortie.slice(0, 500)}`);
-    });
-    check("vert (TF-3153) — le même tour avec le tableau et 2 options développées, ou une demande qui n'est ni une suite ni une proposition : aucune alerte ; la consigne du relecteur porte le sixième ajout", () => {
-      const ok = prepSuite("suite-vert", trSuite("suite-vert", assistant([texte(`${TABLEAU}\n${OPTION(1, LONG_A)}\n${OPTION(2, LONG_B)}`)])));
-      egal(ok.code, 0, "exit (vert)");
-      if (/ALERTE \(TF-3153\)/.test(ok.sortie)) throw new Error("alerte à tort alors que le tableau et les 2 options sont là");
-      const tr = join(T, "fin-pas-une-suite.jsonl"); writeFileSync(tr, [humain("Corrige le bug du formulaire."), assistant([texte("Corrigé.")])].join("\n") + "\n");
-      if (/ALERTE \(TF-3153\)/.test(prepSuite("pas-une-suite", tr).sortie)) throw new Error("alerte à tort sur une demande qui n'est ni une suite ni une proposition");
-      if (!ok.sortie.includes(AJOUT_SUITE_FORMATION) || !CONSIGNE_V2.includes(AJOUT_SUITE_FORMATION) || !CONSIGNE_V2.endsWith(AJOUT_RECOMMANDATION) || !/acquis du précédent, ajouté ici/.test(AJOUT_SUITE_FORMATION) || !/au moins 2 options/.test(AJOUT_SUITE_FORMATION)) throw new Error("le sixième ajout manque à la consigne du relecteur, ou la recommandation n'est plus la dernière");
-    });
-    check("vert (TF-3153) — consigne_relecteur.v2 du référentiel nomme la sixième règle", () => {
-      if (!/sixième règle[^.]*acquis du précédent/.test(REGLES_REEL.consigne_relecteur.v2) || !/TF-3153/.test(REGLES_REEL.consigne_relecteur.v2)) throw new Error("consigne_relecteur.v2 ne nomme pas la sixième règle (TF-3153)");
-    });
-  }
   // ==== TF-2659 (16/11/2026) : la recommandation d'une décision se juge contre la phrase du porteur ====
   // Le fait (Produit-82, RT-41) : le porteur demande que chaque rôle puisse utiliser les modèles mis à sa disposition ; la session recommande une clé d'API personnelle et écarte
   // l'écran de conversation ; le lendemain, le porteur demande l'interface de conversation : la personne visée n'écrit pas de code. La relecture jugeait la consigne de
@@ -1305,12 +1162,12 @@ try {
     });
     check("rouge → vert (TF-2659) — le cas du retour : la phrase du porteur et la recommandation (clé d'API personnelle) arrivent au relecteur avec la règle qui les confronte, à chaque point", () => {
       const d = join(T, "s-recommandation");
-      const r = executer(["--preparer", "consigne", "--sans-rubriques", MOTIF_HORS_RUBRIQUES, "--fichier", fReco, "--transcript", trReco, "--sortie", d], {}, new Date(), CTX);
+      const r = executer(["--preparer", "reception", "--fichier", fReco, "--transcript", trReco, "--sortie", d], {}, new Date(), { ...CTX, jugerForme: () => ({ joue: false, verdict: "PASS", echecs: [], texte: "oracle de forme simulé par la recette" }) });
       egal(r.code, 0, `exit : ${r.sortie.slice(0, 300)}`);
       if (!readFileSync(join(d, "demande.txt"), "utf8").includes(PORTEUR)) throw new Error("la phrase du porteur n'est pas citée mot pour mot");
       if (!readFileSync(join(d, "livrables.md"), "utf8").includes("une clé d'API personnelle par rôle")) throw new Error("la recommandation n'est pas citée");
       if (!r.sortie.includes(AJOUT_RECOMMANDATION)) throw new Error("la règle qui confronte la recommandation à la phrase du porteur n'est pas dans la consigne du relecteur");
-      for (const point of ["fin-de-tour", "consigne", "reception", "coherence"])
+      for (const point of ["fin-de-tour", "reception", "coherence"])
         if (!consigneRelecteur(point, "demande.txt", "livrables.md").includes(AJOUT_RECOMMANDATION)) throw new Error(`le point « ${point} » ne porte pas la règle`);
       // Le rouge : la consigne d'avant le 16/11/2026 (sans le quatrième ajout) ne dit rien de la recommandation.
       const avant = CONSIGNE_V2.replace(`. ${AJOUT_RECOMMANDATION}`, "");
@@ -1334,22 +1191,21 @@ try {
       extra.depart === null ? "" : `Arbre : ${DEPOT}, branche camp-lot, départ ${extra.depart ?? C2}.`,
       extra.commit ?? "",
     ].filter(Boolean).join("\n") + "\n";
-    const jouer = (nom, texte, extra = []) => {
-      const c = join(T, `consigne-${nom}.md`); writeFileSync(c, texte);
-      const d = join(T, `s-rub-${nom}`);
-      const r = executer(["--preparer", "consigne", "--fichier", c, "--transcript", TRANSCRIPT, "--sortie", d, ...extra], {}, new Date(), CTX);
-      return { r, d };
+    // D-308 (b) du 20/12/2026 : `--preparer consigne` est retiré ; le contrôle des rubriques reste, parce que le hook de lancement (`oracles/hook-flotte.mjs`) le lit. La recette le joue donc sur
+    // `rubriquesDeConsigne` et `depotDeConsigne` directement : même texte de consigne, même dépôt désigné, même refus (code 1 quand une rubrique manque).
+    const jouer = (nom, texte, ctx = {}) => {
+      const depot = depotDeConsigne(texte, ctx.cwd ?? PROJET, { racine: ctx.racineParc ?? null });
+      const m = rubriquesDeConsigne(texte, { depot });
+      return { r: { code: m.manquantes.length ? 1 : 0, sortie: [...m.manquantes.map((x) => `- ${x.id} : ${x.constat}. Remède : ${x.remede}.`), ...m.notes].join("\n"), rubriques: m } };
     };
     const refuse = (nom, texte, id, motif) => {
-      const { r, d } = jouer(nom, texte);
+      const { r } = jouer(nom, texte);
       egal(r.code, 1, `exit (${nom})`);
       if (!r.sortie.includes(id) || !motif.test(r.sortie)) throw new Error(`le refus ne nomme pas « ${id} » ou son constat : ${r.sortie.slice(0, 400)}`);
-      if (!/--sans-rubriques/.test(r.sortie)) throw new Error("le refus ne dit pas l'exemption déclarée");
-      egal(existsSync(d), false, `dossier de sortie créé par un refus (${nom})`);
     };
     check("vert (TF-2663) — une consigne qui porte les quatre rubriques (dossier agent-, départ qui est un commit du dépôt) passe, sans raison d'affectation exigée hors constructeur", () => {
-      const { r, d } = jouer("conforme", base());
-      egal(r.code, 0, `exit : ${r.sortie.slice(0, 300)}`); egal(existsSync(join(d, "livrables.md")), true, "rien n'est préparé");
+      const { r } = jouer("conforme", base());
+      egal(r.code, 0, `exit : ${r.sortie.slice(0, 300)}`);
     });
     check("rouge (TF-2663) — sans dossier temporaire : refusée, la rubrique et son remède nommés, rien n'est préparé", () => refuse("sans-dossier", base({ dossier: null }), "dossier-temporaire", /agent-/));
     check("rouge (TF-2663) — constructeur nommé sans raison d'affectation : refusée ; avec la raison (complexité manifeste), elle passe", () => {
@@ -1371,12 +1227,8 @@ try {
       const AUTRE = join(T, "depot-session"); mkdirSync(AUTRE, { recursive: true });
       const ga = (...a) => spawnSync("git", ["-C", AUTRE, "-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...a], { encoding: "utf8" });
       ga("init", "-q", "-b", "main"); writeFileSync(join(AUTRE, "z.txt"), "z\n"); ga("add", "-A"); ga("commit", "-q", "-m", "z1");
-      const CTX_AUTRE = { cwd: AUTRE, projet: PROJET, maison: MAISON, racineParc: T };
       const nomme = (cible, depart = C2) => [`Lot « lot » de la campagne. Dépôt cible : ${cible}.`, `Dossier temporaire de l'agent : ${AGENT}`, `Départ ${depart}, le commit qui porte la décision : ${depart}.`].join("\n") + "\n";
-      const jouerAutre = (nom, texte) => {
-        const c = join(T, `consigne-${nom}.md`); writeFileSync(c, texte);
-        return executer(["--preparer", "consigne", "--fichier", c, "--transcript", TRANSCRIPT, "--sortie", join(T, `s-rub-${nom}`)], {}, new Date(), CTX_AUTRE);
-      };
+      const jouerAutre = (nom, texte) => jouer(nom, texte, { cwd: AUTRE, racineParc: T }).r;
       check("rouge (TF-3111) — le départ est un commit du dépôt cible NOMMÉ (« Dépôt cible : depot-rubriques »), pas de celui de la session : la consigne passe", () => {
         const r = jouerAutre("depot-nomme", nomme("depot-rubriques"));
         egal(r.code, 0, `le départ du dépôt cible nommé est cherché dans le dépôt de la session : ${r.sortie.slice(0, 400)}`);
@@ -1396,12 +1248,6 @@ try {
         if (!/version-depart/.test(r.sortie)) throw new Error(`le refus attendu manque : ${r.sortie.slice(0, 300)}`);
       });
     }
-    check("vert (TF-2663) — --sans-rubriques « motif » : une consigne commune passe, le motif est écrit dans la sortie ; un motif de moins de 20 caractères rend 2", () => {
-      const { r } = jouer("commune", "Consigne commune d'une campagne : le détail de chaque agent vient dans son appel.\n", ["--sans-rubriques", "consigne commune relue une fois, rubriques de chaque agent à son appel"]);
-      egal(r.code, 0, `exit : ${r.sortie.slice(0, 300)}`);
-      if (!/rubriques de consigne NON contrôlées/.test(r.sortie) || !/consigne commune relue une fois/.test(r.sortie)) throw new Error(`l'exemption n'est pas dite : ${r.sortie.slice(0, 300)}`);
-      egal(jouer("commune-court", "x\n", ["--sans-rubriques", "court"]).r.code, 2, "motif trop court");
-    });
     // TF-2991 (01/12/2026, Produit-82, RT-95) : une consigne qui demande la recette d'un produit dit si elle appelle des fournisseurs payants et comment les masquer.
     check("rouge (TF-2991) — `make test` demandé sans rubrique des appels payants : refusée, la rubrique et son remède nommés ; avec la rubrique, elle passe", () => {
       refuse("payants-absents", base({ affectation: "Joue make test en série complète avant chaque commit." }), "appels-payants", /fournisseurs payants/);
@@ -1432,128 +1278,6 @@ try {
     });
   }
 
-  // ==== TF-3168 (RP-250, 08/12/2026) : un nom de livrable daté imposé à un agent porte un indice RÉSERVÉ au registre des sessions du produit ====
-  // Le fait : 2 agents lancés en parallèle ont reçu des noms à l'indice « a » du jour, déjà pris ; R-4 a échoué et 7 radicaux ont été réindexés par `allouer-indice --reserver`.
-  // Produit jetable (dépôt git + dossier forge/), réservations écrites par la VRAIE commande `allouer-indice --reserver` : le remède du refus est joué.
-  {
-    const d = new Date(), JOUR = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
-    const PRODUIT = join(T, "produit-3168"), PLANS = join(PRODUIT, "output", "04-plans");
-    mkdirSync(join(PRODUIT, "forge"), { recursive: true }); mkdirSync(PLANS, { recursive: true });
-    const g = (...a) => spawnSync("git", ["-C", PRODUIT, "-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...a], { encoding: "utf8" });
-    g("init", "-q", "-b", "main"); writeFileSync(join(PRODUIT, "a.txt"), "a\n"); g("add", "-A"); g("commit", "-q", "-m", "c1");
-    const DEPART = g("rev-parse", "--short=8", "HEAD").stdout.trim();
-    const AGENT = String.raw`C:\Users\x\Temp\session\scratchpad\agent-lot`;
-    const SANS_PRODUIT = join(T, "depot-sans-produit"); mkdirSync(SANS_PRODUIT, { recursive: true });
-    const gs = (...a) => spawnSync("git", ["-C", SANS_PRODUIT, "-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...a], { encoding: "utf8" });
-    gs("init", "-q", "-b", "main"); writeFileSync(join(SANS_PRODUIT, "a.txt"), "a\n"); gs("add", "-A"); gs("commit", "-q", "-m", "c1");
-    const DEPART_S = gs("rev-parse", "--short=8", "HEAD").stdout.trim();
-    const consigne = (noms, { arbre = PRODUIT, depart = DEPART } = {}) => [
-      `Lot « lot » de la campagne. Arbre : ${arbre}, branche camp-lot, départ ${depart}.`, `Dossier temporaire de l'agent : ${AGENT}`, `Le commit qui porte la décision : ${depart}.`,
-      ...noms.map((n) => `Écris le livrable sous le nom ${n} dans output\\04-plans\\.`),
-    ].join("\n") + "\n";
-    const jouer = (nom, texte) => {
-      const c = join(T, `consigne-${nom}.md`); writeFileSync(c, texte);
-      return executer(["--preparer", "consigne", "--fichier", c, "--transcript", TRANSCRIPT, "--sortie", join(T, `s-ind-${nom}`)], {}, new Date(), CTX);
-    };
-    const reserver = (session, prefixe) => {
-      const r = spawnSync(process.execPath, [join(RACINE, "scripts", "allouer-indice.mjs"), "--dossier", PLANS, "--prefixe", prefixe, "--jour", JOUR, "--extension", ".md", "--reserver"],
-        { encoding: "utf8", env: { ...process.env, CLAUDE_CODE_SESSION_ID: "", FORGE_SESSION_ID: session } });
-      if (r.status !== 0) throw new Error(`allouer-indice --reserver : exit ${r.status} ${r.stderr}`);
-      return r.stdout.trim();
-    };
-    const NOM = (radical, lettre) => `${radical}${JOUR}${lettre}.md`;
-    check("rouge (TF-3168) — un nom daté du jour imposé sans réservation : refusée (exit 1), le nom, la commande allouer-indice --reserver et le fait nommés, rien n'est préparé", () => {
-      const nom = NOM("Produit - Etude - X - ", "a");
-      const r = jouer("non-reserve", consigne([nom]));
-      egal(r.code, 1, "exit");
-      if (!r.sortie.includes("indice-non-reserve") || !r.sortie.includes(nom) || !/allouer-indice\.mjs --dossier/.test(r.sortie) || !/--reserver/.test(r.sortie) || !/RP-250/.test(r.sortie)) throw new Error(`le refus ne dit pas la rubrique, le nom ou la commande : ${r.sortie.slice(0, 600)}`);
-      egal(existsSync(join(T, "s-ind-non-reserve")), false, "dossier de sortie créé par un refus");
-    });
-    check("vert (TF-3168) — remède joué : la lettre que `allouer-indice --reserver` rend, écrite dans la consigne, passe ; deux agents parallèles à deux radicaux passent avec leurs deux lettres", () => {
-      const a = reserver("session-3168", "Produit - Etude - X - "), b = reserver("session-3168", "Produit - Brief - Y - ");
-      egal(a, "a", "lettre du premier agent"); egal(b, "b", "lettre du second agent : « a » est déjà réservée");
-      const r = jouer("reserves", consigne([NOM("Produit - Etude - X - ", a), NOM("Produit - Brief - Y - ", b)]));
-      egal(r.code, 0, `exit : ${r.sortie.slice(0, 400)}`);
-      if (!/indices datés contrôlés : 2 nom\(s\)/.test(r.sortie)) throw new Error(`la sortie ne dit pas le contrôle : ${r.sortie.slice(-500)}`);
-    });
-    check("rouge (TF-3168) — la collision de l'incident : deux radicaux, la MÊME lettre « a » pour les deux (un seul est réservé) : refusée, le nom non réservé est cité", () => {
-      const r = jouer("meme-lettre", consigne([NOM("Produit - Etude - X - ", "a"), NOM("Produit - Brief - Y - ", "a")]));
-      egal(r.code, 1, "exit");
-      if (!r.sortie.includes(NOM("Produit - Brief - Y - ", "a"))) throw new Error(`le nom en collision n'est pas cité : ${r.sortie.slice(0, 500)}`);
-      if (r.sortie.includes(`« ${NOM("Produit - Etude - X - ", "a")} » dont l'indice`)) throw new Error("le nom réservé est refusé à tort");
-    });
-    check("vert (TF-3168) — un nom déjà écrit dans le dépôt (un entrant cité), un nom d'un AUTRE jour, et une consigne sans nom daté ne sont pas à réserver", () => {
-      writeFileSync(join(PLANS, NOM("Produit - Note - Z - ", "e")), "déjà écrit\n");
-      const r = jouer("existant", consigne([NOM("Produit - Note - Z - ", "e"), "Produit - Etude - Vieux - 20250101a.md"]));
-      egal(r.code, 0, `exit : ${r.sortie.slice(0, 400)}`);
-      egal(jouer("sans-nom", consigne([])).code, 0, "consigne sans nom daté");
-    });
-    check("rouge (TF-3168) — une réservation dont la session n'a plus de preuve de vie depuis plus de 15 minutes ne vaut plus : refusée", () => {
-      const vieille = { schema: "pilot/sessions@1", ev: "revendique", session: "session-morte", ts: new Date(Date.now() - 40 * 60_000).toISOString(), chemin: `output/04-plans/${NOM("Produit - Plan - W - ", "q")}`, origine: "allouer-indice --reserver" };
-      writeFileSync(join(PRODUIT, "forge", "sessions.jsonl"), readFileSync(join(PRODUIT, "forge", "sessions.jsonl"), "utf8") + JSON.stringify(vieille) + "\n");
-      const r = jouer("expiree", consigne([NOM("Produit - Plan - W - ", "q")]));
-      egal(r.code, 1, "exit"); if (!r.sortie.includes("indice-non-reserve")) throw new Error(r.sortie.slice(0, 300));
-    });
-    check("vert (TF-3168) — hors d'un produit (aucun dossier forge/, donc aucun registre : `--reserver` y est impossible), le nom n'est pas jugé et la note le dit ; --sans-rubriques exempte", () => {
-      const r = jouer("hors-produit", consigne([NOM("Pilot - Etude - X - ", "a")], { arbre: SANS_PRODUIT, depart: DEPART_S }));
-      egal(r.code, 0, `exit : ${r.sortie.slice(0, 400)}`);
-      if (!/non vérifiés : .* n'est sous aucun produit/.test(r.sortie)) throw new Error(`la vérification non faite n'est pas dite : ${r.sortie.slice(-500)}`);
-      const c = join(T, "consigne-exemptee.md"); writeFileSync(c, consigne([NOM("Produit - Etude - Z - ", "a")]));
-      egal(executer(["--preparer", "consigne", "--fichier", c, "--transcript", TRANSCRIPT, "--sortie", join(T, "s-ind-exemptee"), "--sans-rubriques", "recette : consigne commune d'une campagne, sans délégation d'écriture"], {}, new Date(), CTX).code, 0, "exemption");
-    });
-    check("pur (TF-3168) — indicesDatesNonReserves : le jour se lit à `maintenant` ; un nom « za » (27e du jour) et des noms sans lettre ou sans extension sont lus comme R-4 les lit", () => {
-      const jours = (txt, m) => indicesDatesNonReserves(txt, { depot: PRODUIT, maintenant: m });
-      const hier = new Date(Date.now() - 36 * 3600 * 1000);
-      egal(jours(`nom X - ${JOUR}a.md`, hier).manquantes.length, 0, "nom du jour d'après pour un autre `maintenant`");
-      egal(jours(`nom Y - ${JOUR}za.md`, d).manquantes[0]?.id, "indice-non-reserve", "double suffixe");
-      egal(jours(`nom Y - ${JOUR}.md et nom Z - ${JOUR}a`, d).manquantes.length, 0, "sans lettre, sans extension : non jugés");
-    });
-  }
-  // ==== TF-3170 (RP-252, 08/12/2026) : une mesure par `claude -p` tourne dans un profil isolé dès son premier appel ====
-  // Le fait : un agent a lancé 2 mesures `claude -p` avec le profil réel du porteur avant d'isoler son poste simulé ; leurs transcriptions sont restées sous ~\.claude\projects\.
-  {
-    const DEPOT = join(T, "depot-3170"); mkdirSync(DEPOT, { recursive: true });
-    const g = (...a) => spawnSync("git", ["-C", DEPOT, "-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...a], { encoding: "utf8" });
-    g("init", "-q", "-b", "main"); writeFileSync(join(DEPOT, "a.txt"), "a\n"); g("add", "-A"); g("commit", "-q", "-m", "c1");
-    const C = g("rev-parse", "--short=8", "HEAD").stdout.trim();
-    const AGENT = String.raw`C:\Users\x\Temp\session\scratchpad\agent-mesure`;
-    const consigne = (...lignes) => [`Lot « mesure ». Arbre : ${DEPOT}, branche camp-mesure, départ ${C}.`, `Dossier temporaire de l'agent : ${AGENT}`, `Le commit qui porte la décision : ${C}.`, ...lignes].join("\n") + "\n";
-    const jouer = (nom, texte) => {
-      const c = join(T, `consigne-${nom}.md`); writeFileSync(c, texte);
-      return executer(["--preparer", "consigne", "--fichier", c, "--transcript", TRANSCRIPT, "--sortie", join(T, `s-cp-${nom}`)], {}, new Date(), CTX);
-    };
-    const MESURE = "Mesure la latence : lance `claude -p \"bonjour\" --output-format json` trois fois.";
-    const PROFIL = `Profil isolé, posé dès le premier appel : CLAUDE_CONFIG_DIR=${AGENT}\\profil sur chaque claude -p, et un dossier de téléchargements à part : ${AGENT}\\telechargements.`;
-    check("rouge (TF-3170) — une consigne qui demande de lancer `claude -p` sans nommer le profil isolé : refusée (exit 1), CLAUDE_CONFIG_DIR et le dossier de téléchargements nommés, rien n'est préparé", () => {
-      const r = jouer("sans-profil", consigne(MESURE));
-      egal(r.code, 1, "exit");
-      if (!r.sortie.includes("profil-isole-claude-p") || !r.sortie.includes("CLAUDE_CONFIG_DIR") || !/téléchargements/.test(r.sortie) || !/RP-252/.test(r.sortie)) throw new Error(`le refus ne dit pas la rubrique, la variable ou le dossier : ${r.sortie.slice(0, 600)}`);
-      egal(existsSync(join(T, "s-cp-sans-profil")), false, "dossier de sortie créé par un refus");
-    });
-    check("rouge (TF-3170) — le profil à moitié nommé est refusé : CLAUDE_CONFIG_DIR sans dossier de téléchargements, et l'inverse, disent chacun ce qui manque", () => {
-      const a = jouer("moitie-a", consigne(MESURE, `Pose CLAUDE_CONFIG_DIR=${AGENT}\\profil sur chaque appel.`));
-      egal(a.code, 1, "exit a"); if (!/téléchargements/.test(a.sortie) || /`CLAUDE_CONFIG_DIR` \(le dossier/.test(a.sortie)) throw new Error(`le manque n'est pas le dossier de téléchargements : ${a.sortie.slice(0, 500)}`);
-      const b = jouer("moitie-b", consigne(MESURE, `Un dossier de téléchargements à part : ${AGENT}\\telechargements.`));
-      egal(b.code, 1, "exit b"); if (!/`CLAUDE_CONFIG_DIR` \(le dossier/.test(b.sortie)) throw new Error(`le manque n'est pas CLAUDE_CONFIG_DIR : ${b.sortie.slice(0, 500)}`);
-    });
-    check("vert (TF-3170) — remède joué : la même consigne qui nomme CLAUDE_CONFIG_DIR et un dossier de téléchargements à part passe, la note dit ce qui n'est pas jugé", () => {
-      const r = jouer("avec-profil", consigne(MESURE, PROFIL));
-      egal(r.code, 0, `exit : ${r.sortie.slice(0, 400)}`);
-      if (!/profil isolé contrôlé/.test(r.sortie) || !/pose sur le premier appel n'est pas jugée/.test(r.sortie)) throw new Error(`la note est absente : ${r.sortie.slice(-500)}`);
-    });
-    check("vert (TF-3170) — une phrase qui INTERDIT `claude -p` ne le demande pas : « Ne lance toi-même aucun `claude -p` », « jamais de claude -p » passent sans profil ; une consigne sans claude -p aussi", () => {
-      for (const [nom, ligne] of [["interdit-a", "Ne lance toi-même aucun `claude -p`."], ["interdit-b", "Jamais de `claude -p` dans ce lot."], ["interdit-c", "Corrige le script ; il ne doit pas utiliser `claude -p`."], ["sans", "Corrige la liste des fichiers."]]) {
-        const r = jouer(nom, consigne(ligne));
-        egal(r.code, 0, `exit (${nom}) : ${r.sortie.slice(0, 400)}`);
-      }
-    });
-    check("pur (TF-3170) — mesureClaudePSansProfil : les formes `claude -p`, `claude --print`, `claude.exe -p`, `claude --model sonnet -p` demandent le profil ; « claude code », « claude -pas » et « claude --version » non", () => {
-      for (const forme of ["claude -p \"x\"", "claude --print \"x\"", "claude.exe -p x", "claude --model sonnet -p x", "claude --bare -p x"])
-        egal(mesureClaudePSansProfil(`Lance ${forme}.\n`).manquantes.length, 1, `forme « ${forme} » non reconnue`);
-      for (const forme of ["claude code en session", "claude -pas", "claude --version", "le profil claude du porteur"])
-        egal(mesureClaudePSansProfil(`Lis ${forme}.\n`).manquantes.length, 0, `forme « ${forme} » reconnue à tort`);
-    });
-  }
   // ==== TF-2831 (RP-224 de digit-ai-marketing, 22/11/2026) : une demande par renvoi se lit avec le fichier qu'elle cite ====
   // Le fait : demande.txt ne portait que « exécute le prompt : <chemin> » ; le relecteur a rendu « sert » (confiance faible) sur un livrable que le porteur a rejeté en entier.
   {
@@ -1596,24 +1320,24 @@ try {
   }
   // ==== TF-3008 (RP-112 de Produit-82, 01/12/2026) : le gabarit d'une consigne d'agent, pré-rempli ====
   // Le fait : 2 consignes d'agents sans les rubriques de TF-2663 ni relecture d'intention jouée. Le gabarit remplit ce que la machine relève (arbre, dossier, départ, commit)
-  // et marque le reste ; `--preparer consigne` refuse un marqueur resté, puis accepte la consigne complétée.
+  // et marque le reste ; le contrôle des rubriques (que lit le hook de lancement) refuse un marqueur resté, puis accepte la consigne complétée.
   {
     const GAB = join(T, "gabarit-consigne.md");
     const jouerGabarit = (extra) => executer(["--gabarit-consigne", "--lot", "p9z", "--arbre", RACINE, "--sortie", GAB, ...extra], {}, new Date("2026-12-05T10:00:00Z"), CTX);
-    const preparerConsigne = (nom) => executer(["--preparer", "consigne", "--fichier", GAB, "--transcript", TRANSCRIPT, "--sortie", join(T, `s-gab-${nom}`)], {}, new Date(), CTX);
-    check("rouge → vert (TF-3008) — le gabarit pré-remplit dossier, départ et commit ; le marqueur resté est REFUSÉ par --preparer consigne ; la consigne complétée passe", () => {
+    const preparerConsigne = () => { const texte = readFileSync(GAB, "utf8"); const m = rubriquesDeConsigne(texte, { depot: depotDeConsigne(texte, RACINE) }); return { code: m.manquantes.length ? 1 : 0, sortie: m.manquantes.map((x) => `${x.id} : ${x.constat}`).join("\n") }; };
+    check("rouge → vert (TF-3008) — le gabarit pré-remplit dossier, départ et commit ; le marqueur resté est REFUSÉ par le contrôle des rubriques que lit le hook de lancement ; la consigne complétée passe", () => {
       const g = jouerGabarit(["--modele", "opus"]);
       egal(g.code, 0, `exit : ${g.sortie.slice(0, 300)}`);
       const texte = readFileSync(GAB, "utf8");
       const depart = spawnSync("git", ["-C", RACINE, "log", "-1", "--format=%h"], { encoding: "utf8" }).stdout.trim();
       if (!texte.includes(`départ ${depart}`) || !/[\\/]agent-p9z\\/.test(texte) || !texte.includes(`Arbre : ${RACINE}`)) throw new Error(`rubriques non pré-remplies : ${texte.slice(0, 600)}`);
       if (!/Raison de l'affectation à Opus : <à écrire/.test(texte)) throw new Error("la raison de l'affectation à Opus n'est pas marquée à écrire");
-      if (!/--preparer consigne --fichier/.test(g.sortie)) throw new Error("la sortie ne nomme pas la relecture à jouer avant le lancement");
-      const r = preparerConsigne("marqueur");
+      if (!/hook de lancement/.test(g.sortie) || /--preparer consigne --fichier/.test(g.sortie)) throw new Error("la sortie ne nomme pas le hook de lancement, ou renvoie à la commande retirée");
+      const r = preparerConsigne();
       egal(r.code, 1, "un marqueur resté doit être refusé");
       if (!/gabarit-non-rempli/.test(r.sortie)) throw new Error(`le refus ne nomme pas « gabarit-non-rempli » : ${r.sortie.slice(0, 400)}`);
       writeFileSync(GAB, texte.replace(/<à écrire : complexité[^>]*>/, "complexité manifeste : 3 fichiers couplés et un oracle à fixture double").replace(/<à écrire : sujets[^>]*>/, "Corriger les trois sujets du lot, recette ciblée."));
-      const ok = preparerConsigne("complete");
+      const ok = preparerConsigne();
       egal(ok.code, 0, `la consigne complétée doit passer : ${ok.sortie.slice(0, 500)}`);
     });
     check("vert (TF-3008) — sans --modele fort, aucune raison d'affectation n'est exigée ; --lot ou --arbre invalide rend 2 sans rien écrire ; --lot hors du mode gabarit rend 2", () => {
