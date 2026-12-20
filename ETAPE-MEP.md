@@ -1,6 +1,6 @@
 # Étape 5 — MEP (mise en production)
 
-Version 1.0.0 — 2026-08-04
+Version 1.1.0 — 2026-12-20 (D-308 (b) du 20/12/2026 : l'effet d'un service se mesure par son usage, §5) ; 1.0.0 du 2026-08-04.
 
 Development s'arrête volontairement à « PR-ready, jamais mergé ». L'étape MEP est **portée
 par le pilot** et **outillée par forge-ops** (TF-0040, 11/08) : la forge fournit les gestes
@@ -1451,3 +1451,21 @@ déclare, et un import fait sans déclaration n'est pas vu. Que les mots cités 
 Les retours de production (incidents, monitoring, remontées client) entrent au ledger avec
 `type: "retour"`, source `production`, et alimentent la boucle d'amélioration — même cycle borné,
 même gate humain que pour les forges.
+
+### Le service rend-il l'effet promis : on le mesure par l'usage (ISTO 3.0, section 6, D-308 (b) et D-309 (a) du 20/12/2026)
+
+Le test rétro, que l'auteur jouait lui-même sur son propre produit pour dire si le service rendait l'effet promis, est retiré.
+Son remplaçant est l'indicateur « usage d'un produit en service » de `references\INTENTION.md` : les sorties utilisées par
+les utilisateurs du produit, divisées par les sorties produites, relevées à chaque version à partir des relevés du produit
+(chez un produit de courrier, la boucle des brouillons : un brouillon envoyé est utilisé, un brouillon supprimé ou réécrit ne
+l'est pas). Le lecteur d'un produit en service est son utilisateur : un brouillon supprimé, un écran jamais ouvert et une
+sortie réécrite sont les échecs que l'indicateur compte.
+
+- **Où le chiffre entre.** À chaque version, le relevé d'usage se remet avec le lot de retours de la version (entrée
+  `type: "retour"`, source `production`, ci-dessus), avec son périmètre (quelles sorties, quelle période, quelle population) et
+  sa provenance (relevé par le produit, ou rapporté). La première version relevée fixe la base ; les suivantes se lisent contre elle.
+- **Ce qu'une baisse déclenche.** Une candidature `candidat` au registre par le lot de retours, jamais un blocage de MEP : une
+  baisse d'usage se décide, elle ne se refuse pas par une porte.
+- **Ce qui n'est pas mécanisé, et c'est dit.** Aucun oracle MEP ne juge l'usage : le relevé est celui du produit, et que le
+  produit en tienne un reste une prescription non jugée. Un produit sans relevé le dit dans son lot de retours, avec son
+  motif, au lieu de se taire. Le bilan d'effet d'ISTO est celui du 19/01/2027, puis chaque mois.

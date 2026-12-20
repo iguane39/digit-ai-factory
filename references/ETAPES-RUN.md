@@ -1,5 +1,7 @@
 # Étapes d'un run produit — détail opérationnel
 
+Mis à jour le 20/12/2026 (D-308 (b) : la capture de l'usage remplace la cascade bloquante, et l'effet d'un service se mesure par son usage).
+
 Référence chargée à la demande depuis le noyau `CLAUDE.md` (TF-0053) : le noyau donne la
 séquence, ce fichier donne le mode opératoire de chaque étape. À charger à l'ouverture de
 l'étape concernée, pas d'un bloc.
@@ -185,8 +187,7 @@ l'ouverture (socle créé depuis l'état constaté, `.env.example` reconstruit a
 
 **Valider** : `node <pilot>\oracles\oracle-conformite-projet.mjs <projet>` → PASS exigé avant
 l'étape 2 ; rejouer l'oracle avant `run_close` — **un FAIL R-20 (socle incomplet) bloque la
-clôture** (TF-0086 : un run s'était clos à 1 fichier sur 5 sans signal), **comme un FAIL R-60**
-(la cascade du produit ne tient pas sa chaîne, TF-1678). Nommage : tout livrable copié dans
+clôture** (TF-0086 : un run s'était clos à 1 fichier sur 5 sans signal). **R-60** (la cascade du produit, annexe d'ISTO 3.0, TF-1678) n'est plus bloquante depuis D-308 (b) du 20/12/2026 : elle avertit. Nommage : tout livrable copié dans
 `output\`/`docs\` porte `<Projet> - <Objet> - AAAAMMJJ<indice>` — **le nom du projet prime
 sur l'émetteur** (Q3-bis, décision humaine du 09/08) ; un livrable remplacé migre dans `old\`
 du même dossier — **versionné** (C1 tranché le 13/08, TF-0150 ; l'ancien libellé « jamais
@@ -271,16 +272,18 @@ se résout par observation datée consignée en hypothèse — pas de suspension
 surface implicite SaaS est proposée d'office en exigences candidates et s'écarte
 explicitement (cf. `enumere-la-surface`).
 
-**Cascade ISTO** (loi transverse n° 7, `references\INTENTION.md` 2.0.0) : l'intention est citée
-et **validée avec sa trace** avant la première exigence ; stratégies, tactiques, contraintes et
-non-objectifs vont dans `forge\etapes\conception\cascade\CASCADE.json` (gabarit
-`gabarits\CASCADE-ISTO.json`), chaque exigence rattachée à une tactique et à une seule. Sa
-vue `forge\etapes\conception\CASCADE.md` se génère par la famille `gd-cascade-produit`
-(`<pilot>\gabarits\documents\cascade-produit\generateur\generer-vue-cascade.mjs`), jamais à la
-main ; la porte R-60 rejoue la source avant `run_close`.
+**Capture de l'usage** (ISTO 3.0, loi transverse n° 7, `references\INTENTION.md` 3.0.0, D-308 (b) du 20/12/2026) : avant
+la première exigence, les quatre pièces de la capture (l'usage, le critère de succès, la forme du livrable, les questions à
+rejouer) se citent dans les mots du demandeur ou se marquent « déduites ». Pour un produit, le porteur valide la capture des
+utilisateurs, et le client la confirme quand elle engage son métier ; l'accord se trace (citation et date, ou décision au ledger).
+La cascade Intention, Stratégie, Tactique, Opération n'est plus que l'annexe de la conception : stratégies, tactiques,
+contraintes et non-objectifs vont dans `forge\etapes\conception\cascade\CASCADE.json` (gabarit `gabarits\CASCADE-ISTO.json`),
+une exigence pouvant avoir plusieurs rattachements. Sa vue `forge\etapes\conception\CASCADE.md` se génère par la famille
+`gd-cascade-produit` (`<pilot>\gabarits\documents\cascade-produit\generateur\generer-vue-cascade.mjs`), jamais à la main ; la
+porte R-60 rejoue la source avant `run_close`, et n'avertit que de l'orphelin et de la promesse non tenue.
 
 **Valider** : `node <conception>\oracles\oracle-{exigences,tracabilite,surface,claims}.mjs
-<EXIGENCES.json>`, puis `node <pilot>\oracles\oracle-cascade-isto.mjs <CASCADE.json>
+<EXIGENCES.json>`, puis, en avertissement, `node <pilot>\oracles\oracle-cascade-isto.mjs <CASCADE.json>
 --exigences <EXIGENCES.json> --tests <dossier des tests>`. Sous le seuil de suffisance → `bloque_question` : écrire `QUESTIONS.md`,
 suspendre.
 
@@ -576,6 +579,11 @@ et version servie lue avec O-26 et O-27, M-21 et M-22). Puis générer
 `DOSSIER-MEP.md` et demander le **GO humain** — la production n'est jamais lancée sans lui, et
 jamais depuis un poste : le GO est la porte d'approbation de la chaîne ou la poussée d'un commit nommé ;
 sans GO, clore en `pret_production_en_attente_GO` (état de succès).
+
+*Après la mise en service* : le test rétro de l'auteur (« le service rend-il l'effet promis ? ») est retiré. La question se
+répond par la mesure de l'usage du produit en service, relevée à chaque version et remise avec le lot de retours
+(`ETAPE-MEP.md` §5 ; `references\INTENTION.md` 3.0.0, section 6 : sorties utilisées ÷ sorties produites, D-308 (b) et D-309 (a)
+du 20/12/2026). Elle n'entre ni dans le contrat « prêt client » ni dans le GO : elle se lit après usage réel.
 
 ## 7. Clore le run
 
