@@ -265,7 +265,7 @@ try {
     mkdirSync(join(produit, "forge"), { recursive: true });
     const r = lancer(produit);
     att(r.code === 0, `exit ${r.code}`);
-    att(existsSync(join(produit, "forge", "INTENTION.md")), "forge/INTENTION.md n'a pas ete copie — la cascade de l'intention ne descend toujours pas au produit");
+    att(existsSync(join(produit, "forge", "INTENTION.md")), "forge/INTENTION.md n'a pas ete copie — la méthode ISTO (capture de l'usage, test du lecteur) ne descend toujours pas au produit");
     att(existsSync(join(produit, "forge", "documents", "FICHE-CONCEPTION.md")), "forge/documents/FICHE-CONCEPTION.md n'a pas ete copie — la fiche de conception amont ne descend toujours pas au produit");
     const normE = (s) => String(s).split("\r\n").join("\n").trimEnd();
     att(normE(readFileSync(join(produit, "forge", "INTENTION.md"), "utf8")) === normE(readFileSync(join(PILOT, "references", "INTENTION.md"), "utf8")),

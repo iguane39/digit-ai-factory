@@ -50,9 +50,9 @@
       },
       "qualite": {
         "id": "P2-qualite",
-        "libelle": "Part « sert » des relectures d'intention notées sur les fiches",
+        "libelle": "Part « sert » des tests du lecteur notés sur les fiches (les relectures d'intention, avant ISTO 3.0)",
         "mesure": "part_relectures_sert",
-        "definition": "parmi les agents de la fenêtre dont la fiche porte un verdict de relecture d'intention (point reception : scripts/relecture-intention.mjs --consigner --agent, lot L2), la part « sert »",
+        "definition": "parmi les agents de la fenêtre dont la fiche porte un verdict de relecture (scripts/relecture-intention.mjs --consigner --agent, lot L2 ; depuis ISTO 3.0, D-308 (b) du 20/12/2026, c'est le verdict du test du lecteur, joué sur les travaux à enjeu, et plus celui de la relecture de chaque livrable d'agent), la part « sert »",
         "base_etude": "67 relectures, détail par verdict non relevé (relevé 1 de l'étude)",
         "base": { "valeur": null, "n": 0, "mesuree_le": "2026-11-15T12:45:18.648Z", "non_mesurable": "aucune relecture d'intention n'est notée sur les 7 fiches de la fenêtre : aucune relecture au point reception n'a encore été consignée avec --agent" },
         "seuil": { "type": "plancher_base", "tolerance_points": 5, "texte_etude": "≥ part « sert » de la base, à 5 points près (bruit attendu)" }

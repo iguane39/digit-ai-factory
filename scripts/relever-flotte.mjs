@@ -22,8 +22,10 @@
  *     ou plus et à 10 ou plus. Un sous-agent en attente compte comme actif : le pic peut être surestimé. L'unité est le
  *     sous-agent d'une session, pas la session parallèle. Indicateur seul : il n'entre pas dans les critères de la flotte ;
  *   · les RELECTURES D'INTENTION de l'essai du 18/10/2026 (D-23 (a), `references/RELECTURE-INTENTION.md`) : les sous-agents
- *     `verificateur` dont la description commence par « Relecture d'intention », leurs jetons par jour, et si le SEUIL
- *     D'ARRÊT de l'essai (plus de 6 000 000 de jetons de relecture par jour, D-165 (c) du 04/11/2026 ; 4 000 000 par D-25 du 18/10/2026, 1 000 000 à l'ouverture de l'essai) est franchi — il se dit à part des critères.
+ *     `verificateur` dont la description commence par « Relecture d'intention », leurs jetons par jour, et si le PLAFOND
+ *     de dépense (plus de 6 000 000 de jetons de relecture par jour, D-165 (c) du 04/11/2026 ; 4 000 000 par D-25 du 18/10/2026, 1 000 000 à l'ouverture de l'essai) est franchi — il se dit à part des critères.
+ *     ISTO 3.0 (D-308 (b) du 20/12/2026) retire la relecture de chaque consigne d'agent, que cet essai mesurait : le plafond reste, car un
+ *     plafond de dépense ne se relève pas avant le bilan du 19/01/2027 (`references/INTENTION.md`, section 6), et l'essai n'a plus de revue propre.
  *   · les FICHES D'EXÉCUTION (décision humaine D-219 (e) du 15/11/2026, TF-2563, mandat 20261115b, lot L2) : celles du pilot
  *     (`todo/observabilite/fiches-agents.jsonl`) et de chaque `<parc>\*\forge\fiches-agents.jsonl`, le parc étant le dossier qui porte
  *     le pilot (`c:\dev` sur ce poste), écrites par le hook de fin d'agent (`oracles/lib-fiches-agents.mjs`) et lues par la règle de
@@ -62,8 +64,8 @@ const REF_DEFAUT = join(ICI, "..", "references", "MODELES-EN-SERVICE.json");
 export const GENERIQUES = new Set(["general-purpose", "claude", "Explore", "Plan", ""]);
 export const INTEGRES_FIXES = new Set(["claude-code-guide", "statusline-setup"]);
 export const SEUILS = { part_nommee_min: 0.9, opus_sans_effort_max: 0, hors_generation_max: 0 };
-/** L'essai de relecture d'intention (D-23 (a) du 18/10/2026, `references/RELECTURE-INTENTION.md`) : dates et seuil d'arrêt. */
-export const ESSAI_RELECTURE = { debut: "2026-10-18", fin: "2026-11-01", prolongation: "prolongé en service par D-73 (b)", revue: "2026-11-08", seuil_jetons_par_jour: 6000000 };
+/** L'essai de relecture d'intention (D-23 (a) du 18/10/2026, `references/RELECTURE-INTENTION.md`) : dates et plafond de dépense. Depuis D-308 (b) du 20/12/2026 (ISTO 3.0), le plafond reste et se revoit au bilan d'ISTO du 19/01/2027. */
+export const ESSAI_RELECTURE = { debut: "2026-10-18", fin: "2026-11-01", prolongation: "plafond conservé par D-308 (b)", revue: "2027-01-19", seuil_jetons_par_jour: 6000000 };
 /** Une relecture d'intention est un sous-agent `verificateur` dont la description commence par « Relecture d'intention ». */
 export const estRelectureIntention = (type, description) => type === "verificateur" && /^\s*relecture d['’]intention/i.test(String(description || ""));
 /** Limite par défaut de sous-agents simultanés d'une session (`code.claude.com/docs/en/sub-agents`, lue le 2026-10-19) : voir `references/PARALLELISME-CLAUDE-CODE.md`. */
@@ -240,12 +242,12 @@ export function ligneSimultaneite(s) {
     + `${s.sessions_a_5_ou_plus} session(s) à 5 ou plus, ${s.sessions_a_10_ou_plus} à 10 ou plus ; limite par défaut d'une session : ${s.limite_par_defaut} (unité : le sous-agent, pas la session parallèle)`;
 }
 
-/** La ligne du relevé sur l'essai de relecture d'intention : le décompte, le jour le plus chargé, et le seuil d'arrêt dit. */
+/** La ligne du relevé sur l'essai de relecture d'intention : le décompte, le jour le plus chargé, et le plafond de dépense dit. */
 export function ligneEssaiRelecture(e) {
   const n = (x) => String(x).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   const max = e.jour_max ? `jour le plus chargé ${e.jour_max.jour} : ${n(e.jour_max.jetons)} jetons` : "aucun jour chargé";
   return `  relectures d'intention (essai du ${e.debut} au ${e.fin}, ${e.prolongation}, revue le ${e.revue}) : ${e.relectures} relecture(s), ${n(e.jetons)} jetons ; ${max} — seuil de ${n(e.seuil_jetons_par_jour)} jetons par jour `
-    + (e.seuil_franchi ? "FRANCHI : arrêter l'essai et demander à l'humain" : "tenu");
+    + (e.seuil_franchi ? "FRANCHI : arrêter les relectures et demander à l'humain" : "tenu");
 }
 
 // ── Les fiches d'exécution (D-219 (e), lot L2) ───────────────────────────────────────────────────────────────────────────

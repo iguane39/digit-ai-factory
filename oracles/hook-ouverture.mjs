@@ -967,7 +967,8 @@ if (iPilot < 0) {
 // 25/09 : le tableau de routage ne recevait plus de mesure. Le relevé lit les transcriptions des 14 derniers jours
 // et dit les 3 critères de la revue du 2026-11-01. Il ne bloque jamais l'ouverture.
 // De l'ancienne section « Flotte d'agents » ne reste que l'alarme de l'essai de relecture d'intention
-// (D-23 (a) et D-25 du 18/10/2026) : son coût et son seuil d'arrêt se disent tant que l'essai court.
+// (D-23 (a) et D-25 du 18/10/2026) : son coût et son plafond de dépense se disent. ISTO 3.0 (D-308 (b) du 20/12/2026) retire la
+// relecture de chaque consigne d'agent, mais le plafond reste jusqu'au bilan du 19/01/2027 (references/INTENTION.md, section 6).
 // Les indicateurs de la flotte passent à la mission 5 du skill oeil-critique.
 if (iPilot < 0) {
   const rf = join(PILOT, "scripts", "relever-flotte.mjs");
@@ -985,7 +986,7 @@ if (iPilot < 0) {
         const sp = (x) => String(x).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
         alarmesOeil.push(`- relectures d'intention (essai du ${E.debut} au ${E.fin}, ${E.prolongation}, revue le ${E.revue}, \`references\\RELECTURE-INTENTION.md\`) : ${E.relectures} relecture(s), ${sp(E.jetons)} jetons`
           + `${E.jour_max ? ` ; jour le plus chargé ${E.jour_max.jour} : ${sp(E.jour_max.jetons)} jetons` : ""} — seuil de ${sp(E.seuil_jetons_par_jour)} jetons par jour `
-          + (E.seuil_franchi ? "**FRANCHI : arrêter l'essai et demander à l'humain**" : "tenu"));
+          + (E.seuil_franchi ? "**FRANCHI : arrêter les relectures et demander à l'humain**" : "tenu"));
       }
     }
   }
