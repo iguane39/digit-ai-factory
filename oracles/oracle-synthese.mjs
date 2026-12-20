@@ -87,11 +87,10 @@
  *       système, ou « justesse non mesurée » (15/10, TF-1694, R-63) ; S74 un gain annoncé sur un
  *       échantillon dit le contrôle des changements dans la population et l'effet sur l'existant
  *       (TF-1695, R-63) ; avertissantes ;
- *   S79 le bloc 4 porte une ligne « Relecture d'intention : <sert | sert après N passe(s) | dérive | sans objet, motif> » ;
- *       une dérive (un écart qui demeure ou relève d'un choix de l'humain) est posée à l'humain comme une décision du bloc 3
- *       qui la nomme, un « sert après N passe(s) » (N = 1 ou 2, la boucle de correction s'arrête à 2) n'en est pas une
- *       (essai D-23 (a) du 18/10/2026, boucle D-26 (a), `references/RELECTURE-INTENTION.md`) ; sans objet pour une
- *       restitution datée avant le 2026-10-18 ; avertissante pendant l'essai ;
+ *   S192 (20/12/2026, D-308 (b), ISTO 3.0, remplace S79) quand le tour a écrit un livrable sous `output/`, le bloc 4 porte une ligne
+ *       « Test du lecteur : <réussi | réussi après N correction(s) | échec, motif | sans objet, motif> » (`references/INTENTION.md`
+ *       section 4) ; sans objet pour une restitution datée avant le 2026-12-20 ; AVERT. S79, la ligne « Relecture d'intention » de
+ *       chaque restitution (D-23 (a) du 18/10/2026), est retirée le 20/12/2026 avec ses fixtures ;
  *   S82 une affirmation d'exhaustivité (« tout le site est à jour », « entièrement », « rien oublié », « complet »,
  *       « exhaustif » dit d'une collection) porte la ligne « Mesuré sur : <source de vérité>, relue à HH:MM, périmètre
  *       <n éléments> » ; la formule « Mesuré contre » et une source qui est la liste de contrôle de l'auteur sont refusées
@@ -198,9 +197,10 @@
  *       d'oracle (26 jusqu'au 01/10, une erreur de calcul), tient sous 150 caractères (11/09, TF-1015) —
  *       R-4 juge la FORME du nom et jamais sa LONGUEUR : un nom conforme peut rendre le dépôt
  *       inclonable sur un chemin profond, et le défaut ne se voit que chez celui qui VÉRIFIE ;
- *   S51 le bloc 1 porte l'INTENTION initiale de la demande et son TEST RÉTRO (17/09, TF-0791) —
- *       loi transverse n° 7 : la règle ne mordait que sur l'étude d'opportunité, quand le retour humain
- *       du 01/09 disait « tous types de demande ». Présence des deux pièces, jamais leur justesse ;
+ *   S191 (20/12/2026, D-308 (b), ISTO 3.0, remplace S51) le bloc 1 d'un tour de travail porte une ligne « Usage : <qui agit avec
+ *       le résultat, pour faire quoi juste après> » (`references/INTENTION.md` section 1) ; une question simple (« Niveau : Simple »,
+ *       ou un tour dont le hook ne relève aucune écriture) en est dispensée ; sans objet avant le 2026-12-20 ; AVERT. S51,
+ *       l'intention et le test rétro au bloc 1 (17/09/2026, TF-0791), est retirée le 20/12/2026 avec ses fixtures ;
  *   S50 un POINT D'ÉTAPE déclaré au bloc 1 porte ses blocs 1, 4 et 8 PLEINS (17/09, TF-1182) —
  *       la forme échange le verdict contre ces trois blocs ; vide, elle n'est qu'une exemption
  *       déguisée en forme jugée. S1 admet alors le bloc 2 sous son titre de mesure, et S3 y juge
@@ -1063,6 +1063,18 @@ function sansLigneLivre(ouverture) {
     for (const p of puces) { const r = p.replace(/^[ \t]*(?:[-*]|\d+[.)])[ \t]+/, "").replace(RE_LIEN_MARKDOWN, " ").replace(RE_CHEMIN_COMPLET_ENTRE_PARENTHESES, " ").replace(/[·\s,;]+/g, " ").trim(); if (r) sortie.push(r); }
   }
   return sortie.join("\n");
+}
+// S192 (20/12/2026, D-308 (b)) — les cibles des liens de la ligne « Livré : » du bloc 0 et des puces à lien qui la suivent, lues comme `sansLigneLivre`
+// les retire pour S9 : la trace, dans le texte, d'un livrable que le tour a écrit (S87). Une ligne « Livré : » sans lien n'en donne aucune.
+function ciblesDeLaLigneLivre(ouverture) {
+  const lignes = String(ouverture || "").split("\n"), cibles = [];
+  for (let i = 0; i < lignes.length; i++) {
+    if (!RE_ETIQUETTE_LIVRE.test(lignes[i])) continue;
+    const zone = [lignes[i]];
+    while (i + 1 < lignes.length && RE_PUCE_A_LIEN.test(lignes[i + 1])) zone.push(lignes[++i]);
+    for (const l of zone) for (const m of l.matchAll(/\]\(\s*(?:<([^>\n]+)>|([^\s)]+))/g)) cibles.push(m[1] || m[2]);
+  }
+  return cibles;
 }
 function lireOuverture(texte) {
   // TF-2342 (10/11/2026) : le frontmatter et le titre sont retirés AVANT de comparer les deux lectures. Comparés avant, un en-tête et un titre plus longs
@@ -4131,45 +4143,7 @@ function juger(texte, cheminJuge = null) {
     } else ok("S49", `${gestes} option(s) commandant un geste humain, chacune exécutable là où le choix se fait`);
   }
 
-  // ---- S51 (17/09/2026, TF-0791) — LE BLOC 1 DIT L'INTENTION, ET IL DIT SI ELLE EST SERVIE ----
-  //
-  // LE FAIT QUI FONDE LA RÈGLE, et il est vieux de seize jours. Le 01/09, une étude d'opportunité
-  // CONFORME à sa définition et VERTE à tous ses contrôles a été refusée par son destinataire :
-  // sept questions de son retour restaient sans réponse dans le texte. La loi transverse n° 7 en
-  // est née — « le résultat sert l'intention, pas la lettre » — avec `references\INTENTION.md` et
-  // deux règles d'oracle. Mais ces deux règles (E9, E10) ne mordent que sur l'ÉTUDE, alors que le
-  // retour humain disait « tous types de demande ». Le champ `intention` et le test rétro sont au
-  // bloc 1 du gabarit depuis le 17/09 ; il manquait le juge, et *une règle que rien n'exécute
-  // décore* — c'est le constat commun aux treize récidives de la classe.
-  //
-  // CE QUE LA RÈGLE JUGE, et ce qu'elle laisse au lecteur : la PRÉSENCE des deux pièces, jamais
-  // leur justesse. Qu'une intention soit bien nommée, qu'un test rétro soit sincère, aucun oracle
-  // ne peut le voir — c'est au `non_juge`. Ce qu'elle rend impossible, c'est de rendre un travail
-  // sans avoir écrit une seule fois à quoi il servait.
-  //
-  // AVERTISSANTE à son entrée (hors de `BLOQUANTES` du hook), et ce n'est pas de la prudence de
-  // façade : le champ est né le 17/09, le corpus d'`output\04-plans\` ne l'a jamais porté, et une
-  // règle bloquante ferait relire huit blocs à chaque restitution jusqu'à ce que le corpus ait
-  // tourné. Elle se durcira comme la v2.0.0 avant elle.
-  {
-    const b1 = horsCode(bloc(texte, BLOCS[0][0]) || "");
-    const aIntention = /\bintention\b/i.test(b1);
-    const aRetro = /test\s+r[ée]tro/i.test(b1);
-    // Une intention se dit en une PHRASE : l'étiquette seule (« intention : — ») ne dit rien. Le
-    // compte porte sur la puce qui la porte, ou sur le bloc entier quand le bloc 1 n'est pas en
-    // puces — les deux formes sont admises par le gabarit (« sur une ligne ou deux »).
-    const zone = puces(b1).find((l) => /\bintention\b/i.test(l)) || b1;
-    const substantielle = compteMots(zone) >= 12;
-    if (aIntention && aRetro && substantielle) ok("S51", "bloc 1 : l'intention est dite et le test rétro est posé");
-    else {
-      const manques = [];
-      if (!aIntention) manques.push("l'INTENTION initiale de la demande");
-      else if (!substantielle) manques.push("une intention SUBSTANTIELLE (l'étiquette seule ne dit rien)");
-      if (!aRetro) manques.push("le TEST RÉTRO (« le résultat répond-il à cette intention, et pas seulement à la lettre ? »)");
-      ko("S51", `bloc 1 sans ${manques.join(" ni ")} — loi transverse n° 7, \`references\\INTENTION.md\` : `
-        + "un livrable conforme à la lettre et refusé par son destinataire a coûté une étude entière le 01/09 (TF-0791)");
-    }
-  }
+  // S51 (17/09/2026, TF-0791 : l'intention et le test rétro au bloc 1) est retirée le 20/12/2026 (D-308 (b), ISTO 3.0) ; S191, plus bas, la remplace.
 
   // ---- S50 (17/09/2026, TF-1182) — CE QUE LE POINT D'ÉTAPE PAIE POUR N'AVOIR PAS DE VERDICT ----
   //
@@ -4192,8 +4166,9 @@ function juger(texte, cheminJuge = null) {
       message: "cette restitution ne se déclare pas « point d'étape » au bloc 1 — l'obligation des blocs 1, 4 et 8 pleins ne s'applique pas" });
   } else {
     const creux = [[0, "1. En-tête d'identification", 8], [3, "4. Traité", 12], [7, "8. Prochaines actions", 12]]
-      // La ligne « Relecture d'intention » du bloc 4 (S79) dit le résultat d'une relecture : elle n'est pas du TRAITÉ et ne remplit pas le bloc.
-      .filter(([i, , seuil]) => !estPlein((bloc(texte, BLOCS[i][0]) || "").replace(/^[^\n]*relecture d['’]intention\s*:[^\n]*$/gim, ""), seuil))
+      // La ligne « Test du lecteur » du bloc 4 (S192, 20/12/2026) dit le résultat d'un test : elle n'est pas du TRAITÉ et ne remplit pas le bloc. La ligne
+      // « Relecture d'intention » de S79, qu'elle remplace, reste lue de même : une restitution qui la porte garde le verdict de S50 qu'elle avait.
+      .filter(([i, , seuil]) => !estPlein((bloc(texte, BLOCS[i][0]) || "").replace(/^[^\n]*(?:relecture d['’]intention|test du lecteur)\s*:[^\n]*$/gim, ""), seuil))
       .map(([, nom]) => nom);
     creux.length
       ? ko("S50", `point d'étape : bloc(s) obligatoire(s) non PLEIN(s) — ${creux.join(" · ")}. Le point d'étape échange le `
@@ -4790,7 +4765,7 @@ function juger(texte, cheminJuge = null) {
     const lignes186 = bActions.split(/\r?\n/).map((l) => l.trim()).filter((l) => l.startsWith("|"));
     const cellules186 = (l) => l.replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
     const actions186 = lignes186.filter((l) => /^\|\s*\**\s*A\s*-?\s*\d+/.test(l));
-    // Une règle neuve ne juge pas ce qui l'a précédée (comme S79 et S82) : un tableau daté d'avant le 05/12/2026 n'avait aucune colonne « Statut » à porter.
+    // Une règle neuve ne juge pas ce qui l'a précédée (comme S82, S191 et S192) : un tableau daté d'avant le 05/12/2026 n'avait aucune colonne « Statut » à porter.
     if (dateBloc1 !== null && dateBloc1 < "2026-12-05") sansObjet1("S186", `restitution datée du ${dateBloc1} au bloc 1, antérieure à la colonne « Statut » (2026-12-05) — non jugée`);
     else if (!actions186.length) sansObjet1("S186", "aucun tableau d'actions A-N au bloc 8 : statut non jugé");
     else {
@@ -4875,6 +4850,109 @@ function juger(texte, cheminJuge = null) {
         ? avert1("S189", `${sans189.length} geste(s) prescrit(s) à un tiers sur ${concernees189.length} sans le droit qui le permet et le relevé qui montre qu'il le détient (« ${(sans189[0].match(GESTE_189) || [""])[0].trim().slice(0, 60)} »). Avant d'écrire ce geste, lis les titulaires du droit (commande jouée, code de retour) et cite le rôle et le relevé dans le même texte ; si le tiers ne le détient pas, nomme qui le détient (TF-2808 : « cliquez sur Permit » demandé à quelqu'un qui n'a pas le rôle Administrator).`)
         : ok("S189", `${concernees189.length} geste(s) prescrit(s) à un tiers, chacun avec son droit et son relevé`);
     }
+  }
+
+  // ---- S191 (20/12/2026, D-308 (b) et D-309 (a), ISTO 3.0, `references/INTENTION.md` section 1) — LE BLOC 1 D'UN TOUR DE TRAVAIL DIT L'USAGE DE SON
+  // RÉSULTAT ; LA RÈGLE DE L'USAGE REMPLACE S51 --------------------------------------------------------------------------------------------------------
+  //
+  // CE QUI EST RETIRÉ. S51 (17/09/2026, TF-0791) exigeait au bloc 1 l'intention de la demande et son test rétro, deux pièces que l'auteur écrit lui-même.
+  // La revue du Trio du 20/12/2026 (`output/03-etudes/Digit-AI - Revue - Challenge de la methode ISTO par le Trio - 20261220a.md`) en relève la présence
+  // dans 71 restitutions sur 71, sans effet mesuré (compte rapporté par la revue, non recompté ici) : une pièce que l'auteur remplit toujours ne dit pas si
+  // le résultat sert. ISTO 3.0 la retire (section « Les retraits par rapport à la version 2.1.0 ») : le test du lecteur juge les travaux à enjeu (S192),
+  // et l'usage se dit en tête.
+  //
+  // LA RÈGLE. Le bloc 1 porte une ligne « Usage : <qui agit avec le résultat, pour faire quoi juste après> », la première pièce de la capture. La valeur
+  // nomme un acteur et un geste en 4 mots au moins hors code ; l'étiquette seule, la valeur du gabarit recopiée entre chevrons et une déclaration de vide
+  // (« aucun », « sans objet ») ne disent rien. « Usage (déduit) : » est admis : la section 1 marque « déduite » une pièce qui ne vient pas des mots du
+  // demandeur. La ligne se lit seule, en puce, en gras, ou comme un champ de la ligne d'en-tête séparé par « · ». La demande citée dans les mots du
+  // demandeur reste permise et conseillée ; la règle ne l'exige pas, et l'intention ou le test rétro écrits à l'ancienne ne tiennent pas lieu d'usage.
+  //
+  // DISPENSES. Une question simple (`references/NIVEAUX.md`) : le texte qui s'ouvre sur « Niveau : Simple » (lu comme le hook lit « Niveau : Moyen »), et le
+  // tour dont le hook ne relève aucune écriture (`--ecritures-tour` vide) : ce n'est pas un tour de travail. Une restitution dont la date la plus récente du
+  // bloc 1 précède le 2026-12-20 : une règle neuve ne juge pas ce qui l'a précédée. Un bloc 1 absent : S1 le dit.
+  //
+  // AVERTISSANTE (statut AVERT, jamais un FAIL ni une règle de `BLOQUANTES` du hook) : son effet sur le premier coup juste se mesure d'abord (ISTO 3.0,
+  // section 6). NON JUGÉ : que l'usage dit soit le vrai, qu'il soit celui de l'utilisateur quand il n'est pas le demandeur, qu'il ait été capturé avant le travail.
+  const AIDE_ISTO_USAGE = "Règle de l'usage (S191, avertissante), qui remplace S51 (l'intention et le test rétro écrits par l'auteur, retirés par la décision "
+    + "D-308 (b) du 20/12/2026) : `references/INTENTION.md` section 1, la première pièce de la capture — un livrable réussit quand son destinataire peut faire "
+    + "ce pour quoi il l'a demandé, sans redemander. Exemple : « Usage : le porteur choisit les marchés à couvrir, sans écrire de code ». Une pièce déduite "
+    + "s'écrit « Usage (déduit) : … » ; la demande citée dans les mots du demandeur reste permise et conseillée.";
+  {
+    const DEPUIS191 = "2026-12-20";
+    const b1 = bloc(texte, BLOCS[0][0]);
+    if (dateBloc1 !== null && dateBloc1 < DEPUIS191)
+      sansObjet1("S191", `restitution datée du ${dateBloc1} au bloc 1, antérieure à la règle de l'usage (${DEPUIS191}, D-308 (b)) — ligne « Usage » non jugée`);
+    else if (/^\s*Niveau\s*:\s*Simple\b/i.test(texte))
+      sansObjet1("S191", "réponse déclarée « Niveau : Simple » : une question simple est dispensée de la ligne « Usage » (references/NIVEAUX.md)");
+    else if (Array.isArray(ECRITURES_TOUR) && !ECRITURES_TOUR.length)
+      sansObjet1("S191", "le hook ne relève aucune écriture dans le tour : ce n'est pas un tour de travail, la ligne « Usage » n'est pas exigée");
+    else if (b1 === null) sansObjet1("S191", "bloc 1 absent (S1 le dit) — ligne « Usage » non jugée");
+    else {
+      const RE_USAGE = /^\s*(?:[-+]\s+)?usage(?:\s*\([^)\n]{1,40}\))?(?:\s*[,—–-]\s*d[ée]duite?s?)?\s*:\s*(.*)$/i;
+      const VIDE_191 = /^(?:aucune?s?|rien|n[ée]ant|sans objet|non concern[ée]e?s?|n\/a|à compl[ée]ter|à pr[ée]ciser)(?![\p{L}])/iu;
+      const valeurs = horsCode(b1).replace(/[*_]/g, "").split(/\r?\n/).flatMap((l) => l.split(/\s+·\s+/))
+        .map((s) => RE_USAGE.exec(s)).filter(Boolean).map((m) => m[1].trim());
+      const pleine = valeurs.find((v) => compteMots(v) >= 4 && !v.startsWith("<") && !VIDE_191.test(v));
+      if (pleine) ok("S191", `bloc 1 : l'usage est dit — « ${pleine.replace(/\s+/g, " ").slice(0, 100)} »`);
+      else if (valeurs.length) avert1("S191", `la ligne « Usage » du bloc 1 ne dit ni qui agit avec le résultat ni ce qu'il en fait juste après : « ${(valeurs[0] || "").replace(/\s+/g, " ").slice(0, 80)} » (4 mots au moins hors code ; ni l'étiquette seule, ni la valeur du gabarit entre chevrons, ni « aucun »). ${AIDE_ISTO_USAGE}`);
+      else avert1("S191", `le bloc 1 ne porte pas la ligne « Usage : <qui agit avec le résultat, pour faire quoi juste après> ». ${AIDE_ISTO_USAGE}`);
+    }
+  }
+
+  // ---- S192 (20/12/2026, D-308 (b) et D-309 (a), ISTO 3.0, `references/INTENTION.md` section 4) — UN TOUR QUI A ÉCRIT UN LIVRABLE DIT SON TEST DU LECTEUR ;
+  // LA RÈGLE DU TEST DU LECTEUR REMPLACE S79 ---------------------------------------------------------------------------------------------------------------
+  //
+  // CE QUI EST RETIRÉ. S79 (D-23 (a) du 18/10/2026) exigeait de chaque restitution une ligne « Relecture d'intention : <sert | sert après N passe(s) | dérive
+  // | sans objet, motif> », le verdict d'un `verificateur` qui comparait le travail à la demande citée mot pour mot. La revue du Trio du 20/12/2026 relève que
+  // cette relecture jugeait contre la lettre, à l'inverse du but d'ISTO (un recadrage non autorisé y « est une dérive, même annoncé, justifié ou validé »),
+  // et le test d'ISTO 3.0 sur un produit en service (`output/03-etudes/Digit-AI - Etude - Test ISTO 3.0 sur Produit-12 - 20261220c.md`) en propose le retrait :
+  // le test du lecteur la remplace sur les travaux à enjeu (ISTO 3.0, section « Les retraits par rapport à la version 2.1.0 »).
+  //
+  // LA RÈGLE. Quand le tour a écrit un livrable sous `output/`, le bloc 4 porte une ligne « Test du lecteur : <réussi | réussi après N correction(s) | échec,
+  // motif | sans objet, motif> ». Le test est celui de la section 4 : un relecteur qui n'a pas écrit le livrable reçoit les seuls mots du demandeur et le
+  // livrable, accomplit l'usage avec lui, répond à chaque question à rejouer et dit ce qui lui manque pour agir. N vaut 1 au moins (« une » est admis) ; un
+  // échec et un « sans objet » disent leur motif. Le livrable écrit se lit comme S87 le lit : un lien de la ligne « Livré : » du bloc 0 vers un fichier sous
+  // `output/`, ou, quand le hook passe les écritures du tour (`--ecritures-tour`), un Write sous `output/` hors README, LISEZMOI, sidecars et synthèse du tour
+  // (la lecture de `livrablesEcrits` et de `controlerLivre` d'`oracles/hook-restitution.mjs`, que le banc du hook confronte à celle-ci, cas 94). Une ligne
+  // présente sans livrable se juge sur son vocabulaire.
+  //
+  // DISPENSES. Une restitution dont la date la plus récente du bloc 1 précède le 2026-12-20 ; un bloc 4 absent (S1 le dit) ; un tour sans livrable sous
+  // `output/` et sans la ligne. AVERTISSANTE (statut AVERT). NON JUGÉ : que le test ait eu lieu, que le relecteur n'ait pas écrit le livrable, que son verdict
+  // soit juste, que le motif d'un échec ou d'un « sans objet » soit fondé ; un livrable écrit par une commande ou par un sous-agent sans ligne « Livré : »,
+  // ou hors de `output/`.
+  const AIDE_ISTO_LECTEUR = "Règle du test du lecteur (S192, avertissante), qui remplace S79 (la ligne « Relecture d'intention », retirée par la décision D-308 (b) "
+    + "du 20/12/2026) : `references/INTENTION.md` section 4 — avant remise, un relecteur qui n'a pas écrit le livrable reçoit les seuls mots du demandeur et le "
+    + "livrable, accomplit l'usage avec le livrable seul, répond à chaque question à rejouer et dit ce qui lui manque pour agir ; sur un livrable à enjeu, le Trio "
+    + "tient ce rôle, ou un agent `relecteur` quand le dossier porte des données qu'un tiers ne doit pas voir. Un échec est un défaut à corriger avant remise.";
+  {
+    const DEPUIS192 = "2026-12-20";
+    const b4 = bloc(texte, BLOCS[3][0]);
+    const chemin192 = (p) => { let d = String(p || ""); try { d = decodeURIComponent(d); } catch { /* cible mal encodée : lue telle quelle */ } return d.replace(/\\/g, "/").trim(); };
+    const SOUS_OUTPUT_192 = /(?:^|\/)output\//i;
+    const HORS_LIVRABLE_192 = /(?:^|\/)\.oracles[^/]*(?:\/|$)|\.[A-Za-z0-9]{1,5}\.[A-Za-z-]+\.jsonl?$|(?:^|\/)(?:README|LISEZMOI)\.md$/i;
+    const parLien = ciblesDeLaLigneLivre(lireOuverture(texte).brute).map(chemin192).filter((p) => SOUS_OUTPUT_192.test(p));
+    const parEcriture = (ECRITURES_TOUR || []).map((e) => /^Write de (.+)$/.exec(e)).filter(Boolean).map((m) => chemin192(m[1]))
+      .filter((p) => SOUS_OUTPUT_192.test(p) && !HORS_LIVRABLE_192.test(p) && !(/\.md$/i.test(p) && /synth[eè]se|restitution/i.test(p.split("/").pop())));
+    const livres192 = [...new Set([...parLien, ...parEcriture].map((p) => p.split("/").pop()))];
+    const m192 = b4 === null ? null : /test du lecteur\s*:\s*([^\n]*)/i.exec(b4.replace(/[*_`]/g, ""));
+    const v192 = m192 ? m192[1].trim().toLowerCase() : null;
+    if (dateBloc1 !== null && dateBloc1 < DEPUIS192)
+      sansObjet1("S192", `restitution datée du ${dateBloc1} au bloc 1, antérieure à la règle du test du lecteur (${DEPUIS192}, D-308 (b)) — ligne « Test du lecteur » non jugée`);
+    else if (b4 === null) sansObjet1("S192", "bloc 4 absent (S1 le dit) — ligne « Test du lecteur » non jugée");
+    else if (v192 === null && !livres192.length)
+      sansObjet1("S192", "le tour n'a écrit aucun livrable sous output/ (aucun lien de la ligne « Livré : » au bloc 0, aucun Write relevé par le hook) — ligne « Test du lecteur » non exigée");
+    else if (v192 === null)
+      avert1("S192", `le tour a écrit ${livres192.length} livrable(s) sous output/ (${livres192.slice(0, 3).join(" ; ")}${livres192.length > 3 ? ` (+${livres192.length - 3})` : ""}) et le bloc 4 ne porte pas la ligne « Test du lecteur : <réussi | réussi après N correction(s) | échec, motif | sans objet, motif> ». ${AIDE_ISTO_LECTEUR}`);
+    else if (/^r[ée]ussie?\s+apr[èe]s(?![\p{L}])/u.test(v192))
+      /^r[ée]ussie?\s+apr[èe]s\s+(?:[1-9]\d*|une)\s+corrections?(?![\p{L}\d])/u.test(v192)
+        ? ok("S192", `bloc 4 : test du lecteur dit, réussi après correction — ${v192.slice(0, 80)}`)
+        : avert1("S192", `la ligne « Test du lecteur » dit « ${v192.slice(0, 60)} » : attendu « réussi après N correction(s) », N valant 1 au moins ; un test réussi sans correction se dit « réussi ». ${AIDE_ISTO_LECTEUR}`);
+    else if (/^r[ée]ussie?(?![\p{L}])/u.test(v192)) ok("S192", `bloc 4 : test du lecteur dit — ${v192.slice(0, 80)}`);
+    else if (/^(?:[ée]chec|sans objet)(?![\p{L}])/u.test(v192))
+      /^(?:[ée]chec|sans objet)\s*[,:;(—–-]\s*\S[^\n]{2,}/u.test(v192)
+        ? ok("S192", `bloc 4 : test du lecteur dit avec son motif — ${v192.slice(0, 80)}`)
+        : avert1("S192", `la ligne « Test du lecteur » dit « ${v192.slice(0, 60)} » sans motif : un échec dit ce que le relecteur n'a pas pu faire avec le livrable, un « sans objet » pourquoi le livrable n'appelle pas de test. ${AIDE_ISTO_LECTEUR}`);
+    else avert1("S192", `la ligne « Test du lecteur » du bloc 4 dit « ${v192.slice(0, 60)} » : attendu « réussi », « réussi après N correction(s) », « échec, <motif> » ou « sans objet, <motif> ». ${AIDE_ISTO_LECTEUR}`);
   }
 
   // S62 (TF-1262, 12/10/2026) — UN VERDICT CITÉ SUR UN PÉRIMÈTRE RÉDUIT DIT SA RESTRICTION.
@@ -5534,56 +5612,7 @@ function juger(texte, cheminJuge = null) {
     }
   }
 
-  // S79 (D-23 (a) du 18/10/2026, étude 20261018h, `references/RELECTURE-INTENTION.md`) — LA RESTITUTION D'UN TOUR DE TRAVAIL
-  // DIT SA RELECTURE D'INTENTION. Le bloc 1 porte l'intention que l'AUTEUR a écrite (S51) : 71 restitutions sur 71, et c'est
-  // cette reformulation qui a laissé passer la restriction à LinkedIn d'une étude. Pendant l'essai (2026-10-18 au 2026-11-01),
-  // un `verificateur` compare le travail à la demande citée mot pour mot ; le bloc 4 en dit le résultat sur UNE ligne :
-  // « Relecture d'intention : sert », « … : sert après N passe(s) », « … : dérive » ou « … : sans objet, <motif> ». Une dérive
-  // (majeure) devient une DÉCISION au bloc 3, qui nomme la dérive : une alerte posée à l'humain, jamais un blocage. AVERTISSANTE
-  // (hors de `BLOQUANTES` du hook), comme toute règle neuve depuis la v2.5.0.
-  // Depuis la boucle de correction (D-26 (a) du 18/10/2026, RESTITUTION v2.46.0) : une alerte levée par la boucle se dit « sert après
-  // 1 passe » ou « sert après 2 passes » et ne devient PAS une décision ; seul un écart qui demeure après 2 passes, ou qui relève d'un
-  // choix de l'humain, reste une « dérive » posée au bloc 3. La boucle s'arrête à 2 passes : « sert après 3 passes », « sert après
-  // 0 passe » ou « sert après correction » (sans nombre) sont refusés.
-  // NON JUGÉ : que la relecture ait eu lieu, que son verdict soit juste, que le motif d'un « sans objet » soit fondé.
-  {
-    // Une règle neuve ne juge pas ce qui l'a précédée : la restitution dont la date la plus récente du bloc 1 est antérieure au début de l'essai
-    // (2026-10-18) est hors de portée, et le dit. Sans date lisible au bloc 1, elle est jugée (S2 porte ce défaut-là). Sans cette borne, les 275
-    // synthèses d'`output\04-plans\`, dont celles que le banc de mutation prend pour témoins verts, auraient toutes été accusées d'un manque qu'elles
-    // ne pouvaient pas combler.
-    const b1 = bloc(texte, BLOCS[0][0]) || "";
-    const datesB1 = [...b1.matchAll(/\b(20\d{2})-(\d{2})-(\d{2})\b/g)].map((m) => `${m[1]}-${m[2]}-${m[3]}`)
-      .concat([...b1.matchAll(/\b(\d{1,2})\/(\d{1,2})\/(20\d{2})\b/g)].map((m) => `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`)).sort();
-    const recente79 = datesB1.length ? datesB1[datesB1.length - 1] : null;
-    const b4 = bloc(texte, BLOCS[3][0]);
-    if (recente79 !== null && recente79 < "2026-10-18")
-      findings.push({ regle: "S79", statut: "SANS_OBJET", message: `restitution datée du ${recente79} au bloc 1, antérieure au début de l'essai de relecture d'intention (2026-10-18) — ligne non jugée` });
-    else if (b4 === null) findings.push({ regle: "S79", statut: "SANS_OBJET", message: "bloc 4 absent (S1 le dit) — ligne « Relecture d'intention » non jugée" });
-    else {
-      const m = /relecture d['’]intention\s*:\s*([^\n]*)/i.exec(b4.replace(/[*_`]/g, ""));
-      const valeur = m ? m[1].trim().toLowerCase() : null;
-      const SERT = /^sert(?![\p{L}])/u, DERIVE = /^d[ée]rive(?![\p{L}])/u, SANS_OBJET = /^sans objet\s*[,:;(—–-]\s*\S[^\n]{2,}/u;
-      const AIDE = " Essai de relecture d'intention sur tous les travaux (D-23 (a) du 18/10/2026) : la dérive naît dans la consigne passée à un agent et se voit "
-        + "à la fin du tour, pas dans l'intention que l'auteur a écrite lui-même au bloc 1. `node scripts\\relecture-intention.mjs --preparer fin-de-tour` prépare la relecture ; "
-        + "un tour qui n'a rien écrit ni lancé écrit « sans objet, <motif> » ; une alerte levée par la boucle de correction (D-26 (a)) s'écrit « sert après N passe(s) ».";
-      if (valeur === null) ko("S79", "le bloc 4 ne porte pas la ligne « Relecture d'intention : <sert | sert après N passe(s) | dérive | sans objet, motif> »." + AIDE);
-      else if (/^sert\s+apr[èe]s(?![\p{L}])/u.test(valeur)) {
-        // La boucle de correction : « sert après 1 passe » ou « sert après 2 passes » (au plus 2 passes de correction, 3 relectures).
-        /^sert\s+apr[èe]s\s+[12]\s+passes?(?![\p{L}\d])/u.test(valeur)
-          ? ok("S79", `bloc 4 : relecture d'intention dite, alerte levée par la boucle de correction — ${valeur.slice(0, 80)}`)
-          : ko("S79", `la ligne « Relecture d'intention » dit « ${valeur.slice(0, 60)} » : la boucle de correction fait au plus 2 passes (3 relectures) ; attendu « sert après 1 passe » ou « sert après 2 passes ». ` +
-            "Un écart qui demeure après 2 passes se dit « dérive » et se pose au bloc 3.");
-      }
-      else if (SERT.test(valeur) || SANS_OBJET.test(valeur)) ok("S79", `bloc 4 : relecture d'intention dite — ${valeur.slice(0, 80)}`);
-      else if (DERIVE.test(valeur)) {
-        const b3 = bloc(texte, BLOCS[2][0]) || "";
-        /\b(?:D-?\d{1,3}|d[ée]cision\s+\d{1,3})(?![\d])/i.test(b3) && /intention|d[ée]rive/i.test(b3)
-          ? ok("S79", "relecture d'intention : dérive dite au bloc 4, et posée à l'humain comme une décision au bloc 3")
-          : ko("S79", "le bloc 4 dit « Relecture d'intention : dérive » mais le bloc 3 ne pose aucune décision (D-N) qui nomme cette dérive — une dérive majeure est une alerte posée à l'humain, "
-            + "avec l'écart cité, la demande citée et la correction proposée.");
-      } else ko("S79", `la ligne « Relecture d'intention » du bloc 4 dit « ${valeur.slice(0, 60)} » : attendu « sert », « sert après N passe(s) », « dérive » ou « sans objet, <motif> ».` + AIDE);
-    }
-  }
+  // S79 (D-23 (a) du 18/10/2026 : la ligne « Relecture d'intention » au bloc 4) est retirée le 20/12/2026 (D-308 (b), ISTO 3.0) ; S192, plus haut, la remplace.
   // S82 (TF-1866, 18/10/2026, retour Produit-02 RT-126, décision humaine D-29 (a) : « Dire "mesuré sur" pas "mesuré contre" ») —
   // UNE AFFIRMATION D'EXHAUSTIVITÉ PORTE SA SOURCE RELUE, SON HEURE ET SON PÉRIMÈTRE. Le 15/10, « tout le site en ligne est à jour » a été
   // rendu PASS sur un balayage de 273 pages qui ne cherchait que les formulations listées par l'auteur ; la source de vérité avait changé
@@ -5722,7 +5751,6 @@ Coût de la reprise proposée : complexité moyen · durée court.
 
 ## 4. Traité
 - Garde de précondition sur le pan qualif — preuve : 18 tests, 0 finding quand la garde s'active.
-- Relecture d'intention : sert — la demande citée mot pour mot est tenue à la lettre comme à l'intention.
 
 ## 5. Non traité
 - Regroupement par cause racine : motif — sa cause est traitée, critère de réouverture écrit.
@@ -6934,7 +6962,7 @@ Aucun écart : la demande a été suivie à la lettre.
   // 16/09 — S46 DANS SES TROIS SENS (TF-1045). Le lexique est celui du PRODUIT : les fixtures
   // vivent donc sous un faux socle de produit, avec son `forge\LEXIQUE.json`. Sans lexique — le cas
   // de toutes les autres fixtures et du pilot lui-même —, la règle rend SANS_OBJET et le DIT.
-  if (veut(2302, 2304, 115, 46, 1045, 1150, 23, 51, 791, 25, 1189, 18, 1427, 1469, 57, 1503, 58, 1496, 61, 1567, 62, 1262, 63, 1582, 64, 1, 1632, 65, 1514, 66, 1565, 67, 1579, 68, 1580, 1985, 91, 89, 1984, 52, 1588, 1428, 1449, 4, 1429, 1467, 45, 70, 71, 72, 1708, 1709, 1711, 73, 74, 1694, 1695, 78, 36, 38, 1981, 775, 11, 2137, 88, 1979, 87, 9, 1973, 2016, 92, 2077, 93, 94, 95, 49, 80, 1847, 75, 76, 1766, 1802, 79, 82, 1866, 83, 1936, 84, 1938, 1646, 1982, 1987, 85, 86, 1949, 55, 56, 1493, 1498)) {
+  if (veut(2302, 2304, 115, 46, 1045, 1150, 23, 25, 1189, 18, 1427, 1469, 57, 1503, 58, 1496, 61, 1567, 62, 1262, 63, 1582, 64, 1, 1632, 65, 1514, 66, 1565, 67, 1579, 68, 1580, 1985, 91, 89, 1984, 52, 1588, 1428, 1449, 4, 1429, 1467, 45, 70, 71, 72, 1708, 1709, 1711, 73, 74, 1694, 1695, 78, 36, 38, 1981, 775, 11, 2137, 88, 1979, 87, 9, 1973, 2016, 92, 2077, 93, 94, 95, 49, 80, 1847, 75, 76, 1766, 1802, 82, 1866, 83, 1936, 84, 1938, 1646, 1982, 1987, 85, 86, 1949, 55, 56, 1493, 1498, 191, 192)) {
   mkdirSync(join(dir, "produit", "forge"), { recursive: true });
   writeFileSync(join(dir, "produit", "forge", "LEXIQUE.json"), JSON.stringify({
     format: "pilot/lexique-produit@1",
@@ -7283,13 +7311,13 @@ Aucun écart : la demande a été suivie à la lettre.
   // du bloc 2. C'est la seule façon de prouver que ce qui est jugé est la FORME, et non un reste
   // du document. Le premier sens est celui qui manquait au 17/09 : un point d'étape écrit à la
   // lettre du gabarit doit être ACCEPTÉ, là où il rendait S1 et S3 FAIL — les deux bloquantes.
-  if (veut(2302, 2304, 115, 1182, 23, 51, 791, 25, 1189, 18, 1427, 1469, 57, 1503, 58, 1496, 61, 1567, 62, 1262, 63, 1582, 64, 1, 1632, 65, 1514, 66, 1565, 67, 1579, 68, 1580, 1985, 91, 89, 1984, 52, 1588, 1428, 1449, 4, 1429, 1467, 45, 70, 71, 72, 1708, 1709, 1711, 73, 74, 1694, 1695, 78, 36, 38, 1981, 775, 11, 2137, 88, 1979, 87, 9, 1973, 2016, 92, 2077, 93, 94, 95, 49, 80, 1847, 75, 76, 1766, 1802, 79, 82, 1866, 83, 1936, 84, 1938, 1646, 1982, 1987, 85, 86, 1949, 55, 56, 1493, 1498, 2610, 2614, 2642)) {
+  if (veut(2302, 2304, 115, 1182, 23, 25, 1189, 18, 1427, 1469, 57, 1503, 58, 1496, 61, 1567, 62, 1262, 63, 1582, 64, 1, 1632, 65, 1514, 66, 1565, 67, 1579, 68, 1580, 1985, 91, 89, 1984, 52, 1588, 1428, 1449, 4, 1429, 1467, 45, 70, 71, 72, 1708, 1709, 1711, 73, 74, 1694, 1695, 78, 36, 38, 1981, 775, 11, 2137, 88, 1979, 87, 9, 1973, 2016, 92, 2077, 93, 94, 95, 49, 80, 1847, 75, 76, 1766, 1802, 82, 1866, 83, 1936, 84, 1938, 1646, 1982, 1987, 85, 86, 1949, 55, 56, 1493, 1498, 2610, 2614, 2642, 191, 192)) {
   var EN_TETE_V = "## 1. En-tête\nCampagne · forge-tests · terminée le 2026-08-14 à 15h48 (Europe/Paris) · durée 12 min · agent pilot · intention : prouver que la surveillance de la forge de tests attrape ce qu'elle doit attraper, pas seulement faire tourner la recette. Test rétro : les 19 défauts plantés sont tous détectés, l'intention est servie.";
   var VERDICT_V = "## 2. Verdict\nRecette S-01 (banc rouge de la forge de tests) TENU — 19/19 défauts détectés au banc rouge, pytest 365.";
   }
   // La glose de « S-01 » vit dans la ligne de verdict que la forme remplace : elle se reporte dans
   // la ligne de mesure, sinon la fixture échouerait sur S23 et non sur ce qu'on prétend prouver.
-  if (veut(2302, 2304, 115, 23, 51, 791, 25, 1189, 18, 1427, 1469, 57, 1503, 58, 1496, 61, 1567, 62, 1262, 63, 1582, 64, 1, 1632, 65, 1514, 66, 1565, 67, 1579, 68, 1580, 1985, 91, 89, 1984, 52, 1588, 1428, 1449, 4, 1429, 1467, 45, 70, 71, 72, 1708, 1709, 1711, 73, 74, 1694, 1695, 78, 36, 38, 1981, 775, 11, 2137, 88, 1979, 87, 9, 1973, 2016, 92, 2077, 93, 94, 95, 49, 80, 1847, 75, 76, 1766, 1802, 79, 82, 1866, 83, 1936, 84, 1938, 1646, 1982, 1987, 85, 86, 1949, 55, 56, 1493, 1498, 2610, 2614, 2642)) {
+  if (veut(2302, 2304, 115, 23, 25, 1189, 18, 1427, 1469, 57, 1503, 58, 1496, 61, 1567, 62, 1262, 63, 1582, 64, 1, 1632, 65, 1514, 66, 1565, 67, 1579, 68, 1580, 1985, 91, 89, 1984, 52, 1588, 1428, 1449, 4, 1429, 1467, 45, 70, 71, 72, 1708, 1709, 1711, 73, 74, 1694, 1695, 78, 36, 38, 1981, 775, 11, 2137, 88, 1979, 87, 9, 1973, 2016, 92, 2077, 93, 94, 95, 49, 80, 1847, 75, 76, 1766, 1802, 82, 1866, 83, 1936, 84, 1938, 1646, 1982, 1987, 85, 86, 1949, 55, 56, 1493, 1498, 2610, 2614, 2642, 191, 192)) {
   const MESURE = "Reste à mesurer : la recette S-01 (banc rouge de la forge de tests) rejouée sur la version déployée — par `node oracles\\self-tests.mjs`, au retour du déploiement lancé à 15h44.";
   const pe = verte
     .replace(EN_TETE_V, "## 1. En-tête\nPoint d'étape · forge-tests · déploiement lancé le 2026-08-14 à 15h48 (Europe/Paris) · durée 12 min · agent pilot"
@@ -7323,30 +7351,17 @@ Aucun écart : la demande a été suivie à la lettre.
   if (!/"S50"[^}]*FAIL/.test(rPeT.stdout))
     casse.push("S50 : un point d'étape dont le bloc 4 ne porte RIEN passe — la mention au bloc 1 deviendrait une " +
       "exemption déguisée en forme jugée, exactement ce que TF-0979 existe pour empêcher");
+  // 20/12 — D-308 (b) : la ligne « Test du lecteur » (S192) ne remplit pas le bloc 4 d'un point d'étape, comme la ligne « Relecture d'intention » de S79
+  // avant elle. Le MÊME point d'étape dont le bloc 4 ne porte que cette ligne : S50 FAIL ; sans le filtre, ses 20 mots rempliraient le bloc.
+  const peSeulLecteur = pe.replace(B4lex, "- Test du lecteur : réussi — un relecteur qui n'a pas écrit la restitution a décidé de la suite avec elle seule.");
+  const rPeL = jouerPe("point-etape-seul-test-du-lecteur.md", peSeulLecteur);
+  if (peSeulLecteur === pe) casse.push("S50 (S192) : la fixture « seul test du lecteur » n'a pas été modifiée — le cas ne prouve plus rien");
+  if (!/"S50"[^}]*FAIL/.test(rPeL.stdout))
+    casse.push("S50 (S192) : un point d'étape dont le bloc 4 ne porte que la ligne « Test du lecteur » passe — le résultat d'un test n'est pas du traité, il ne remplit pas le bloc");
   }
-  // 17/09 — S51 DANS SES TROIS SENS (TF-0791). Les trois fixtures ne diffèrent que par la FIN de
-  // la ligne d'en-tête : les deux pièces, l'intention seule, aucune des deux. C'est la seule forme
-  // qui prouve que la règle juge ce qu'elle prétend juger et non le reste du bloc 1.
-  if (veut(51, 791)) {
-  const INTENTION = " · intention : prouver que la surveillance de la forge de tests attrape ce qu'elle doit "
-    + "attraper, pas seulement faire tourner la recette. Test rétro : les 19 défauts plantés sont tous détectés, "
-    + "l'intention est servie.";
-  const s51sansRien = verte.replace(INTENTION, ".");
-  const s51sansRetro = verte.replace(INTENTION, " · intention : prouver que la surveillance de la forge de tests "
-    + "attrape ce qu'elle doit attraper, pas seulement faire tourner la recette.");
-  const r51r = jouerPe("s51-sans-intention.md", s51sansRien);
-  const r51d = jouerPe("s51-sans-test-retro.md", s51sansRetro);
-  if (!/"S51"[^}]*PASS/.test(rv.stdout))
-    casse.push("S51 : la fixture VERTE, dont le bloc 1 porte l'intention ET son test rétro, est accusée : " +
-      (/"S51"[\s\S]{0,200}/.exec(rv.stdout) || [""])[0].replace(/\s+/g, " "));
-  if (!/"S51"[^}]*FAIL/.test(r51r.stdout))
-    casse.push("S51 : un bloc 1 SANS intention passe — la loi transverse n° 7 resterait écrite au noyau et au " +
-      "gabarit sans qu'aucun juge ne la joue hors des études d'opportunité (TF-0791)");
-  if (!/"S51"[^}]*FAIL/.test(r51d.stdout))
-    casse.push("S51 : une intention dite SANS son test rétro passe — or c'est le test qui dit si le résultat sert " +
-      "l'intention ou seulement la lettre ; l'intention seule est une déclaration, pas une vérification");
-  if (!/"S51"[\s\S]{0,400}TEST RÉTRO/.test(r51d.stdout))
-    casse.push("S51 : le refus ne nomme pas la pièce manquante — l'auteur relirait son bloc 1 sans savoir quoi y ajouter");
+  // 17/09 — S50 SANS_OBJET hors d'un point d'étape déclaré (TF-1182). Ce contrôle vivait dans la section de S51, retirée le 20/12/2026 (D-308 (b)) avec
+  // ses deux fixtures : il sert S50, il reste.
+  if (veut(50, 1182)) {
   if (!/"S50"[^}]*SANS_OBJET/.test(rv.stdout))
     casse.push("S50 : hors d'un point d'étape déclaré, la règle devrait rendre SANS_OBJET et le DIRE : " +
       (/"S50"[\s\S]{0,160}/.exec(rv.stdout) || [""])[0].replace(/\s+/g, " "));
@@ -7401,7 +7416,7 @@ Aucun écart : la demande a été suivie à la lettre.
   // entier, c'est le remède que le constat recommande, joué ici (TF-1013). Une barre posée AVANT la
   // colonne du motif le déplace : S12 refuse, et son constat nomme la coupure comme cause. Une
   // cellule absente est l'autre sens de la même règle.
-  if (veut(2302, 2304, 115, 18, 1427, 1982, 2137, 1987, 1469, 57, 1503, 58, 1496, 61, 1567, 62, 1262, 63, 1582, 64, 1, 1632, 65, 1514, 66, 1565, 67, 1579, 68, 1985, 91, 89, 1984, 52, 1588, 1428, 1449, 1467, 70, 71, 72, 1708, 1709, 1711, 85, 86, 1949, 73, 74, 1694, 1695, 78, 36, 38, 1981, 775, 11, 88, 1979, 23, 87, 9, 1973, 2016, 92, 2077, 93, 94, 95, 49, 80, 1847, 75, 76, 1766, 1802, 79, 82, 1866, 83, 1936, 84, 1938, 1646, 55, 56, 1493, 1498, 45, 4, 2610, 2614, 2642)) {
+  if (veut(2302, 2304, 115, 18, 1427, 1982, 2137, 1987, 1469, 57, 1503, 58, 1496, 61, 1567, 62, 1262, 63, 1582, 64, 1, 1632, 65, 1514, 66, 1565, 67, 1579, 68, 1985, 91, 89, 1984, 52, 1588, 1428, 1449, 1467, 70, 71, 72, 1708, 1709, 1711, 85, 86, 1949, 73, 74, 1694, 1695, 78, 36, 38, 1981, 775, 11, 88, 1979, 23, 87, 9, 1973, 2016, 92, 2077, 93, 94, 95, 49, 80, 1847, 75, 76, 1766, 1802, 82, 1866, 83, 1936, 84, 1938, 1646, 55, 56, 1493, 1498, 45, 4, 2610, 2614, 2642, 191, 192)) {
   var constatDe = (r, regle) => {
     try { return (JSON.parse(r.stdout).findings || []).find((f) => f.regle === regle) || {}; } catch { return {}; }
   };
@@ -7494,7 +7509,7 @@ Aucun écart : la demande a été suivie à la lettre.
 
   }
   // 02/10 — TF-1496 : S58, LE GARDE-FOU DE PLATEFORME EN EXCLUSIONS, DANS SES TROIS SENS.
-  if (veut(58, 1496, 63, 1582, 64, 1, 1632, 65, 1514, 66, 1565, 67, 1579, 91, 89, 1984, 70, 71, 72, 1708, 1709, 1711, 75, 76, 1766, 1802, 55, 56, 1493, 1498, 79, 85, 86, 1949)) {
+  if (veut(58, 1496, 63, 1582, 64, 1, 1632, 65, 1514, 66, 1565, 67, 1579, 91, 89, 1984, 70, 71, 72, 1708, 1709, 1711, 75, 76, 1766, 1802, 55, 56, 1493, 1498, 85, 86, 1949)) {
   var r58sansObjet = jouerPe("tf1496-sans-objet.md", verte);
   const c58so = constatDe(r58sansObjet, "S58");
   if (c58so.statut !== "SANS_OBJET")
@@ -7669,7 +7684,7 @@ Aucun écart : la demande a été suivie à la lettre.
   // 13/10 — TF-1579 : S67, LA PROMESSE DE PRÉVENIR, DANS SES TROIS SENS. Une veille de fond de la
   // session promise par « je vous préviens » FAIL ; la MÊME portée par une tâche planifiée qui survit à
   // la session PASS ; la verte, qui ne promet rien, PASS.
-  if (veut(67, 1579, 55, 56, 1493, 1498, 79)) {
+  if (veut(67, 1579, 55, 56, 1493, 1498)) {
   var VEILLE = (porteur) => verte.replace("## 5. Non traité", "- Veille des impressions lancée " + porteur
     + " (18 relevés à 20 min) — preuve : premier relevé à 0 impression ; je vous préviens à la première impression.\n\n## 5. Non traité");
   const r67fond = jouerPe("tf1579-veille-de-fond.md", VEILLE("en tâche de fond"));
@@ -9133,76 +9148,120 @@ Aucun écart : la demande a été suivie à la lettre.
     if (constatDe(r, regle).statut !== statut)
       casse.push(`${regle} (TF-1766, TF-1802) : ${quoi} — attendu ${statut} : ` + String(constatDe(r, regle).message || "sortie illisible").slice(0, 160));
   }
-  // 18/10 — D-23 (a) : S79, LA RELECTURE D'INTENTION AU BLOC 4, DANS SES DIX CAS. Toutes les fixtures sortent de la verte, qui porte
-  // la ligne « sert » ; chacune ne diffère de la verte que par cette ligne. (a) La verte, et la même en gras : PASS. (b) La ligne
-  // ôtée : FAIL — c'est le tour qui n'a pas été relu. (c) « sans objet, <motif> » : PASS ; « sans objet » sans motif : FAIL ; une
-  // valeur hors vocabulaire : FAIL. (d) « dérive » sans décision qui la nomme au bloc 3 : FAIL ; la MÊME avec la décision : PASS.
-  // (e) Le bloc 4 absent : SANS_OBJET dit à voix haute (S1 porte le défaut). (f) La restitution datée avant le 2026-10-18 : SANS_OBJET, avec ou sans la ligne.
-  if (veut(79, 82, 1866)) {
-  var L79 = "- Relecture d'intention : sert — la demande citée mot pour mot est tenue à la lettre comme à l'intention.";
-  if (!verte.includes(L79)) casse.push("S79 : la verte ne porte plus la ligne « Relecture d'intention » — les fixtures de S79 ne prouvent plus rien");
-  }
-  // La verte est datée du 2026-08-14, antérieure à l'essai : les fixtures qui jugent la ligne sont datées du 2026-10-18, premier jour de l'essai.
-  if (veut(79, 82, 1866)) {
-  var AOUT = "terminée le 2026-08-14 à 15h48", PREMIER_JOUR = "terminée le 2026-10-18 à 15h48", AVANT_ESSAI = "terminée le 2026-10-17 à 15h48";
-  if (!verte.includes(AOUT)) casse.push("S79 : la date de la verte a changé — les fixtures datées de S79 ne prouvent plus rien");
-  var verte79 = verte.replace(AOUT, PREMIER_JOUR);
-  var f79 = (nom, ligne) => jouerPe(nom, verte79.replace(L79, ligne));
-  var r79gras = f79("s79-ligne-en-gras.md", "- **Relecture d'intention :** sert — la demande citée est tenue.");
-  var r79sans = f79("s79-ligne-absente.md", "");
-  var r79sansObjet = f79("s79-sans-objet-motif.md", "- Relecture d'intention : sans objet, le tour n'a rien écrit ni lancé.");
-  var r79sansMotif = f79("s79-sans-objet-sans-motif.md", "- Relecture d'intention : sans objet");
-  var r79inconnu = f79("s79-valeur-hors-vocabulaire.md", "- Relecture d'intention : peut-être");
-  var r79derive = f79("s79-derive-sans-decision.md", "- Relecture d'intention : dérive — la consigne passée à l'agent restreignait « pour chaque liste » à « dès 8 lignes ».");
-  var DECISION_79 = "\n- **Décision 2 —** Corriger la dérive d'intention relevée par la relecture ? Option (a) : reprendre la consigne telle que vous l'avez écrite ; option (b) : garder la restriction.";
-  var r79deriveDecision = jouerPe("s79-derive-posee-en-decision.md", verte79.replace(L79, "- Relecture d'intention : dérive — la consigne passée à l'agent restreignait « pour chaque liste » à « dès 8 lignes ».")
-    .replace("  - sans décision : rien n'est publié.", "  - sans décision : rien n'est publié." + DECISION_79));
-  var r79sansBloc4 = jouerPe("s79-sans-bloc-4.md", verte79.replace(/## 4\. Traité[\s\S]*?(?=## 5\. Non traité)/, ""));
-  }
-  // (f) La borne de l'essai : la MÊME restitution sans la ligne, datée de la VEILLE de l'essai ou d'août, est hors de portée (SANS_OBJET dit à voix haute).
-  if (veut(79)) {
-  var r79veille = jouerPe("s79-veille-de-l-essai.md", verte.replace(AOUT, AVANT_ESSAI).replace(L79, ""));
-  var r79ancienne = jouerPe("s79-restitution-d-aout.md", verte.replace(L79, ""));
-  }
-  // (g) D-26 (a) du 18/10/2026, LA BOUCLE DE CORRECTION : une alerte levée en 1 ou 2 passes se dit « sert après N passe(s) » et ne devient PAS
-  // une décision (la verte n'en pose aucune) ; au-delà de 2 passes, sans nombre ou avec zéro, la ligne est refusée ; un écart qui demeure après
-  // 2 passes reste une « dérive » : refusée sans décision au bloc 3, acceptée posée en décision (le remède du message joué).
-  if (veut(79)) {
-  const L79DERIVE_PASSES = "- Relecture d'intention : dérive après 2 passes — l'écart résiste à la correction de la consigne, il est posé en décision.";
-  const r79sert1 = f79("s79-sert-apres-1-passe.md", "- Relecture d'intention : sert après 1 passe — l'écart signalé sur la consigne a été corrigé puis relu.");
-  const r79sert2 = f79("s79-sert-apres-2-passes.md", "- Relecture d'intention : sert après 2 passes — l'écart signalé sur la consigne a été corrigé puis relu.");
-  const r79sert3 = f79("s79-sert-apres-3-passes.md", "- Relecture d'intention : sert après 3 passes — l'écart signalé sur la consigne a été corrigé puis relu.");
-  const r79sert0 = f79("s79-sert-apres-0-passe.md", "- Relecture d'intention : sert après 0 passe — l'écart signalé sur la consigne a été corrigé puis relu.");
-  const r79sertSansNombre = f79("s79-sert-apres-correction.md", "- Relecture d'intention : sert après correction — l'écart signalé sur la consigne a été corrigé puis relu.");
-  const r79deriveApres = f79("s79-derive-apres-2-passes-sans-decision.md", L79DERIVE_PASSES);
-  const r79deriveApresDecision = jouerPe("s79-derive-apres-2-passes-posee-en-decision.md", verte79.replace(L79, L79DERIVE_PASSES)
-    .replace("  - sans décision : rien n'est publié.", "  - sans décision : rien n'est publié." + DECISION_79));
-  if (r79deriveApres.stdout === r79deriveApresDecision.stdout) casse.push("S79 : la décision ajoutée au bloc 3 n'a rien changé — la fixture « dérive après 2 passes posée en décision » ne prouve plus rien");
-  if (r79derive.stdout === r79deriveDecision.stdout) casse.push("S79 : la décision ajoutée au bloc 3 n'a rien changé — la fixture « dérive posée en décision » ne prouve plus rien");
-  for (const [r, statut, quoi] of [
-    [r79gras, "PASS", "la ligne en gras « **Relecture d'intention :** sert » est refusée — la tolérance de mise en forme a disparu"],
-    [r79sans, "FAIL", "un bloc 4 sans la ligne « Relecture d'intention » passe — le tour n'est pas relu et personne ne le voit"],
-    [r79sansObjet, "PASS", "« sans objet, <motif> » est refusé — le tour qui n'a rien écrit ne peut plus le dire"],
-    [r79sansMotif, "FAIL", "« sans objet » sans motif passe — l'exemption s'obtient en deux mots"],
-    [r79inconnu, "FAIL", "une valeur hors vocabulaire (« peut-être ») passe"],
-    [r79derive, "FAIL", "une dérive dite au bloc 4 sans décision qui la nomme au bloc 3 passe — l'alerte n'arrive pas à l'humain"],
-    [r79deriveDecision, "PASS", "la MÊME dérive posée en décision au bloc 3 est refusée — le remède du message échoue"],
-    [r79sansBloc4, "SANS_OBJET", "un bloc 4 absent devrait rendre SANS_OBJET (S1 porte le défaut)"],
-    [r79veille, "SANS_OBJET", "une restitution datée de la VEILLE de l'essai, sans la ligne, est accusée — la règle juge ce qui l'a précédée (275 synthèses, dont les témoins verts du banc de mutation)"],
-    [r79ancienne, "SANS_OBJET", "une restitution d'août, sans la ligne, est accusée"],
-    [r79sert1, "PASS", "« sert après 1 passe » est refusé — une alerte levée par la boucle de correction ne peut plus se dire, et redevient une décision"],
-    [r79sert2, "PASS", "« sert après 2 passes » est refusé — la borne de la boucle est la deuxième passe"],
-    [r79sert3, "FAIL", "« sert après 3 passes » passe — la boucle de correction n'est plus bornée à 2 passes"],
-    [r79sert0, "FAIL", "« sert après 0 passe » passe — une correction sans passe est une relecture simple, elle se dit « sert »"],
-    [r79sertSansNombre, "FAIL", "« sert après correction » (sans nombre de passes) passe — le nombre de passes ne se contrôle plus"],
-    [r79deriveApres, "FAIL", "un écart qui demeure après 2 passes, dit « dérive », sans décision au bloc 3, passe — l'écart qui résiste n'arrive pas à l'humain"],
-    [r79deriveApresDecision, "PASS", "le MÊME écart qui demeure après 2 passes, posé en décision au bloc 3, est refusé — le remède du message échoue"],
-  ]) if (constatDe(r, "S79").statut !== statut)
-    casse.push(`S79 (D-23) : ${quoi} — attendu ${statut} : ` + String(constatDe(r, "S79").message || "sortie illisible").slice(0, 160));
-  if (!/Relecture d'intention/.test(constatDe(r79sans, "S79").message || "") || !/relecture-intention\.mjs --preparer fin-de-tour/.test(constatDe(r79sans, "S79").message || ""))
-    casse.push("S79 : le constat sur la ligne absente doit NOMMER la ligne attendue et la commande qui prépare la relecture : " + String(constatDe(r79sans, "S79").message || "").slice(0, 200));
-  if (!/au plus 2 passes/.test(constatDe(r79sert3, "S79").message || "") || !/sert après 1 passe/.test(constatDe(r79sert3, "S79").message || ""))
-    casse.push("S79 : le constat sur « sert après 3 passes » doit dire la borne (au plus 2 passes) et la forme attendue : " + String(constatDe(r79sert3, "S79").message || "").slice(0, 200));
+  // 20/12 — D-308 (b), ISTO 3.0 : S191 (LA LIGNE « Usage » DU BLOC 1, QUI REMPLACE S51) ET S192 (LA LIGNE « Test du lecteur » DU BLOC 4, QUI REMPLACE S79),
+  // DANS LEURS SENS. Les fixtures sortent de la verte datée du jour de la règle (2026-12-20) ; chacune ne diffère de sa base que par la ligne jugée.
+  // S191 : (a) la ligne « Usage » seule, en puce et en gras, en champ « · » de la ligne d'en-tête, déduite, ou à côté de la demande citée : PASS ; (b) sans
+  // elle : AVERT, alors que la verte porte encore l'intention et le test rétro de S51, qui n'en tiennent pas lieu ; le message nomme la ligne, la section 1 et
+  // S51 ; (c) l'étiquette seule, la valeur du gabarit entre chevrons, « aucun », 3 mots : AVERT ; (d) « Niveau : Simple » en tête, un tour dont le hook ne relève
+  // aucune écriture (`--ecritures-tour` vide), la veille de la règle et la verte d'août : SANS_OBJET ; un tour qui a écrit (`--ecritures-tour` non vide) : AVERT.
+  // S192 : la base porte la ligne « Livré : » d'un livrable sous output/. (e) « réussi », en gras, « réussi après 1 correction », « après une correction »,
+  // « échec, <motif> », « sans objet, <motif> » : PASS ; (f) la ligne absente : AVERT, le message nomme la ligne, la section 4, S79 et le livrable ; « après 0
+  // correction », « après correction », « échec » ou « sans objet » sans motif, une valeur hors vocabulaire : AVERT ; (g) sans livrable ni ligne : SANS_OBJET ;
+  // sans « Livré : » mais un Write sous output/ relevé par le hook : AVERT ; un README, un sidecar, la synthèse ou un Edit seuls : SANS_OBJET ; la ligne sans
+  // livrable, jugée sur son vocabulaire ; le bloc 4 absent, la veille et la verte d'août : SANS_OBJET. (h) Ni S51 ni S79 ne rendent plus de constat.
+  if (veut(191, 192)) {
+  const AOUT_ISTO = "terminée le 2026-08-14 à 15h48", JOUR_ISTO = "terminée le 2026-12-20 à 09h12", VEILLE_ISTO = "terminée le 2026-12-19 à 09h12";
+  if (!verte.includes(AOUT_ISTO)) casse.push("S191, S192 : la date de la verte a changé — les fixtures datées ne prouvent plus rien");
+  const verteIsto = verte.replace(AOUT_ISTO, JOUR_ISTO);
+  const USAGE_ISTO = "Usage : le porteur décide de publier la version corrigée de la forge de tests, sans relire la recette lui-même.";
+  // La ligne vient en paragraphe séparé de la ligne d'en-tête, comme le gabarit la prescrit : collée dessous, S54 lirait un paragraphe coupé à la main.
+  const avecUsage = (ligne, base = verteIsto) => base.replace("\n\n## 2. Verdict", `\n\n${ligne}\n\n## 2. Verdict`);
+  const jouerIsto = (nom, contenu, ecritures = null) => {
+    const f = join(dir, nom);
+    writeFileSync(f, contenu, "utf8");
+    const args = [moi, f];
+    if (ecritures) { const fe = join(dir, nom.replace(/\.md$/, ".ecritures.json")); writeFileSync(fe, JSON.stringify(ecritures), "utf8"); args.push("--ecritures-tour", fe); }
+    return spawnSync(process.execPath, args, { encoding: "utf8" });
+  };
+  const r191ligne = jouerIsto("s191-usage-ligne.md", avecUsage(USAGE_ISTO));
+  const r191puce = jouerIsto("s191-usage-puce-en-gras.md", avecUsage("- **Usage :** le porteur décide de publier la version corrigée de la forge de tests."));
+  const r191champ = jouerIsto("s191-usage-champ-de-l-en-tete.md", verteIsto.replace("· agent pilot ·", "· agent pilot · usage : le porteur décide de publier la version corrigée ·"));
+  const r191deduit = jouerIsto("s191-usage-deduit.md", avecUsage("Usage (déduit) : le porteur décide de publier la version corrigée, sans relire la recette."));
+  const r191demande = jouerIsto("s191-usage-et-demande-citee.md", avecUsage(USAGE_ISTO + "\n\nDemande, dans vos mots : « publie la forge de tests quand le banc rouge est vert »."));
+  const r191sans = jouerIsto("s191-sans-usage.md", verteIsto);
+  const r191etiquette = jouerIsto("s191-etiquette-seule.md", avecUsage("Usage : —"));
+  const r191gabarit = jouerIsto("s191-gabarit-recopie.md", avecUsage("Usage : <qui agit avec le résultat, pour faire quoi juste après>"));
+  const r191aucun = jouerIsto("s191-usage-aucun.md", avecUsage("Usage : aucun usage particulier, rien à signaler."));
+  const r191court = jouerIsto("s191-usage-trop-court.md", avecUsage("Usage : le porteur publie."));
+  const r191simple = jouerIsto("s191-niveau-simple.md", "Niveau : Simple\n\n" + verteIsto);
+  const r191sansEcriture = jouerIsto("s191-tour-sans-ecriture.md", verteIsto, []);
+  const r191ecrit = jouerIsto("s191-tour-qui-a-ecrit.md", verteIsto, ["Write de C:\\dev\\digit-ai-factory\\gabarits\\RESTITUTION.md"]);
+  const r191veille = jouerIsto("s191-veille-de-la-regle.md", verte.replace(AOUT_ISTO, VEILLE_ISTO));
+  if (verteIsto === verte || avecUsage(USAGE_ISTO) === verteIsto || !verte.includes("· agent pilot ·")) casse.push("S191 : une ancre de la verte (date, fin du bloc 1, champ de l'en-tête) n'a pas été trouvée — les fixtures ne prouvent plus rien");
+  const LIEN_ISTO = "[Digit-AI - Rapport - Banc rouge de la forge de tests - 20261220a](output/03-etudes/Digit-AI%20-%20Rapport%20-%20Banc%20rouge%20de%20la%20forge%20de%20tests%20-%2020261220a.md)";
+  const CHEMIN_ISTO = "C:\\dev\\digit-ai-factory\\output\\03-etudes\\Digit-AI - Rapport - Banc rouge de la forge de tests - 20261220a.md";
+  const baseLivre = avecUsage(USAGE_ISTO).replace("\n\n## 1. En-tête", `\n\nLivré : ${LIEN_ISTO} (${CHEMIN_ISTO})\n\n## 1. En-tête`);
+  const B4_ISTO = "- Garde de précondition sur le pan qualif — preuve : 18 tests, 0 finding quand la garde s'active.";
+  if (baseLivre === avecUsage(USAGE_ISTO) || !verte.includes(B4_ISTO)) casse.push("S192 : une ancre de la verte (bloc 0 ou bloc 4) n'a pas été trouvée — les fixtures ne prouvent plus rien");
+  const avecLecteur = (ligne, base = baseLivre) => base.replace(B4_ISTO, `${B4_ISTO}\n${ligne}`);
+  const r192reussi = jouerIsto("s192-reussi.md", avecLecteur("- Test du lecteur : réussi — un relecteur qui n'a pas écrit le rapport a décidé de la publication avec lui seul."));
+  const r192gras = jouerIsto("s192-reussi-en-gras.md", avecLecteur("- **Test du lecteur :** réussi — le relecteur a décidé avec le rapport seul."));
+  const r192apres1 = jouerIsto("s192-reussi-apres-1-correction.md", avecLecteur("- Test du lecteur : réussi après 1 correction — la question « pourquoi publier maintenant » n'avait pas de réponse, elle en a une."));
+  const r192apresUne = jouerIsto("s192-reussi-apres-une-correction.md", avecLecteur("- Test du lecteur : réussi après une correction — un tableau manquait, il est ajouté."));
+  const r192echec = jouerIsto("s192-echec-motif.md", avecLecteur("- Test du lecteur : échec, le relecteur n'a pas pu choisir la date de publication avec le rapport seul ; la reprise est au bloc 8."));
+  const r192sansObjet = jouerIsto("s192-sans-objet-motif.md", avecLecteur("- Test du lecteur : sans objet, le rapport est un relevé de données que personne ne lit sans l'outil qui le produit."));
+  const r192sans = jouerIsto("s192-ligne-absente.md", baseLivre);
+  const r192apres0 = jouerIsto("s192-reussi-apres-0-correction.md", avecLecteur("- Test du lecteur : réussi après 0 correction."));
+  const r192apresSansNombre = jouerIsto("s192-reussi-apres-correction.md", avecLecteur("- Test du lecteur : réussi après correction du tableau."));
+  const r192echecNu = jouerIsto("s192-echec-sans-motif.md", avecLecteur("- Test du lecteur : échec"));
+  const r192sansObjetNu = jouerIsto("s192-sans-objet-sans-motif.md", avecLecteur("- Test du lecteur : sans objet"));
+  const r192inconnu = jouerIsto("s192-valeur-hors-vocabulaire.md", avecLecteur("- Test du lecteur : sert"));
+  const r192sansLivre = jouerIsto("s192-sans-livrable.md", avecUsage(USAGE_ISTO));
+  const r192ecrit = jouerIsto("s192-write-sous-output-sans-ligne-livre.md", avecUsage(USAGE_ISTO), ["Write de " + CHEMIN_ISTO]);
+  const r192horsLivrable = jouerIsto("s192-readme-sidecar-synthese-edit.md", avecUsage(USAGE_ISTO), ["Write de C:\\dev\\digit-ai-factory\\output\\README.md",
+    "Write de C:\\dev\\digit-ai-factory\\.oracles\\output\\03-etudes\\x.md.oracles.json", "Write de C:\\dev\\digit-ai-factory\\output\\03-etudes\\x.md.jugement.json",
+    "Write de C:\\dev\\digit-ai-factory\\output\\04-plans\\Digit-AI - Synthese Mandat - Banc rouge - 20261220a.md", "Edit de C:\\dev\\digit-ai-factory\\output\\03-etudes\\y.md"]);
+  const r192ligneSansLivre = jouerIsto("s192-ligne-sans-livrable.md", avecLecteur("- Test du lecteur : peut-être", avecUsage(USAGE_ISTO)));
+  const r192sansBloc4 = jouerIsto("s192-sans-bloc-4.md", baseLivre.replace(/## 4\. Traité[\s\S]*?(?=## 5\. Non traité)/, ""));
+  const r192veille = jouerIsto("s192-veille-de-la-regle.md", baseLivre.replace(JOUR_ISTO, VEILLE_ISTO));
+  const r192aout = jouerIsto("s192-livraison-d-aout.md", baseLivre.replace(JOUR_ISTO, AOUT_ISTO));
+  for (const [r, regle, statut, quoi] of [
+    [r191ligne, "S191", "PASS", "la ligne « Usage : <qui, pour faire quoi> » au bloc 1 est accusée"],
+    [r191puce, "S191", "PASS", "la ligne « Usage » en puce et en gras est accusée — la tolérance de mise en forme a disparu"],
+    [r191champ, "S191", "PASS", "l'usage écrit en champ « · usage : … » de la ligne d'en-tête est accusé"],
+    [r191deduit, "S191", "PASS", "« Usage (déduit) : … », la forme d'une pièce déduite (section 1), est accusée"],
+    [r191demande, "S191", "PASS", "l'usage dit à côté de la demande citée dans les mots du demandeur est accusé — la citation est permise"],
+    [r191sans, "S191", "AVERT", "un bloc 1 sans la ligne « Usage » passe — l'intention et le test rétro de S51, que la verte porte, en tiendraient lieu"],
+    [r191etiquette, "S191", "AVERT", "l'étiquette « Usage : — » seule passe"],
+    [r191gabarit, "S191", "AVERT", "la valeur du gabarit recopiée entre chevrons passe"],
+    [r191aucun, "S191", "AVERT", "« Usage : aucun… » passe — une déclaration de vide ne dit pas l'usage"],
+    [r191court, "S191", "AVERT", "un usage de 3 mots (« le porteur publie ») passe — il ne dit pas ce que le porteur fait juste après"],
+    [r191simple, "S191", "SANS_OBJET", "une réponse « Niveau : Simple » est jugée — une question simple en est dispensée"],
+    [r191sansEcriture, "S191", "SANS_OBJET", "un tour dont le hook ne relève aucune écriture est jugé — ce n'est pas un tour de travail"],
+    [r191ecrit, "S191", "AVERT", "un tour qui a écrit, sans la ligne « Usage », passe quand le hook passe ses écritures"],
+    [r191veille, "S191", "SANS_OBJET", "une restitution datée de la veille de la règle est jugée — la règle jugerait ce qui l'a précédée"],
+    [rv, "S191", "SANS_OBJET", "la verte d'août est jugée — la règle jugerait ce qui l'a précédée"],
+    [r192reussi, "S192", "PASS", "« Test du lecteur : réussi » est accusé"],
+    [r192gras, "S192", "PASS", "la ligne « Test du lecteur » en gras est accusée — la tolérance de mise en forme a disparu"],
+    [r192apres1, "S192", "PASS", "« réussi après 1 correction » est accusé"],
+    [r192apresUne, "S192", "PASS", "« réussi après une correction » est accusé"],
+    [r192echec, "S192", "PASS", "« échec, <motif> » est accusé — un échec dit avec son motif est la forme prescrite"],
+    [r192sansObjet, "S192", "PASS", "« sans objet, <motif> » est accusé"],
+    [r192sans, "S192", "AVERT", "un tour qui a livré sous output/, sans la ligne « Test du lecteur », passe — le livrable part sans lecteur"],
+    [r192apres0, "S192", "AVERT", "« réussi après 0 correction » passe — sans correction, le test se dit « réussi »"],
+    [r192apresSansNombre, "S192", "AVERT", "« réussi après correction » (sans nombre) passe — le nombre de corrections ne se lit plus"],
+    [r192echecNu, "S192", "AVERT", "« échec » sans motif passe — l'auteur ne dit pas ce qui manque au lecteur"],
+    [r192sansObjetNu, "S192", "AVERT", "« sans objet » sans motif passe — la dispense s'obtient en deux mots"],
+    [r192inconnu, "S192", "AVERT", "une valeur hors vocabulaire (« sert », celle de S79) passe"],
+    [r192sansLivre, "S192", "SANS_OBJET", "un tour sans livrable sous output/ ni ligne est jugé — la ligne n'est due qu'avec un livrable"],
+    [r192ecrit, "S192", "AVERT", "un Write sous output/ relevé par le hook, sans ligne « Livré : » ni « Test du lecteur », passe — le hook en sait plus que le texte"],
+    [r192horsLivrable, "S192", "SANS_OBJET", "un README, un sidecar, la synthèse ou un Edit sous output/ sont lus comme des livrables (S87 ne les compte pas)"],
+    [r192ligneSansLivre, "S192", "AVERT", "une ligne hors vocabulaire passe parce que le tour n'a pas livré — une ligne présente se juge sur son vocabulaire"],
+    [r192sansBloc4, "S192", "SANS_OBJET", "un bloc 4 absent devrait rendre SANS_OBJET (S1 porte le défaut)"],
+    [r192veille, "S192", "SANS_OBJET", "une livraison datée de la veille de la règle est jugée — la règle jugerait ce qui l'a précédée"],
+    [r192aout, "S192", "SANS_OBJET", "une livraison d'août est jugée — la règle jugerait ce qui l'a précédée"],
+  ]) if (constatDe(r, regle).statut !== statut)
+    casse.push(`${regle} (D-308 (b)) : ${quoi} — attendu ${statut} : ` + String(constatDe(r, regle).message || "sortie illisible").slice(0, 200));
+  const m191 = String(constatDe(r191sans, "S191").message || ""), m192 = String(constatDe(r192sans, "S192").message || ""), m192e = String(constatDe(r192ecrit, "S192").message || "");
+  if (!/« Usage : <qui agit avec le résultat, pour faire quoi juste après> »/.test(m191) || !/INTENTION\.md` section 1/.test(m191) || !/remplace S51/.test(m191))
+    casse.push("S191 : le constat sur la ligne absente doit NOMMER la ligne attendue, la section 1 d'INTENTION.md et la règle qu'il remplace (S51) : " + m191.slice(0, 240));
+  if (!/« Test du lecteur : <réussi \| réussi après N correction\(s\) \| échec, motif \| sans objet, motif> »/.test(m192) || !/INTENTION\.md` section 4/.test(m192) || !/remplace S79/.test(m192) || !/Banc rouge de la forge de tests/.test(m192))
+    casse.push("S192 : le constat sur la ligne absente doit NOMMER la ligne attendue, la section 4 d'INTENTION.md, la règle qu'il remplace (S79) et le livrable : " + m192.slice(0, 260));
+  if (!/1 livrable/.test(m192e) || !/Banc rouge de la forge de tests - 20261220a\.md/.test(m192e))
+    casse.push("S192 : le constat d'un Write relevé par le hook doit nommer le livrable écrit : " + m192e.slice(0, 200));
+  for (const [r, nom] of [[r191ligne, "la ligne « Usage »"], [r192reussi, "la livraison au test du lecteur réussi"]])
+    if (r.status !== 0) casse.push(`S191, S192 : ${nom}, datée du 20/12/2026, n'est pas verte en entier — ` + ((r.stdout.match(/"regle": "S\d+",\s*"statut": "FAIL",\s*"message": "[^"]{0,120}/g) || []).join(" · ") || "sortie illisible"));
+  for (const r of [rv, r191sans, r192sans]) if (/"regle": "S(?:51|79)"/.test(r.stdout)) casse.push("S51, S79 : une règle retirée le 20/12/2026 rend encore un constat — son code n'est pas sorti");
   }
   // 18/10 — TF-1866 (RT-126, D-29 (a)) : S82, UNE AFFIRMATION D'EXHAUSTIVITÉ PORTE SA LIGNE « Mesuré sur ». Toutes les fixtures sortent de la verte
   // datée du 2026-10-18 (premier jour de la règle) et ne diffèrent d'elle que par la phrase d'affirmation et la ligne de mesure.
@@ -9212,10 +9271,14 @@ Aucun écart : la demande a été suivie à la lettre.
   // exhaustive) sans ligne. VERTES : le REMÈDE du message joué (source amont relue, heure, périmètre chiffré) en puce et en gras ; une restitution sans affirmation ;
   // l'affirmation niée, conditionnelle, ou citée entre guillemets ; la même affirmation datée d'avant la règle (SANS_OBJET).
   if (veut(82, 1866)) {
+  // S79 retirée le 20/12/2026 (D-308 (b)) : la verte datée du 2026-10-18 et l'ancre du bloc 4 que ses fixtures prêtaient à S82 se posent ici.
+  const verte82 = verte.replace("terminée le 2026-08-14 à 15h48", "terminée le 2026-10-18 à 15h48");
+  const B4_82 = "- Garde de précondition sur le pan qualif — preuve : 18 tests, 0 finding quand la garde s'active.";
+  if (verte82 === verte || !verte.includes(B4_82)) casse.push("S82 : la date ou le bloc 4 de la verte ont changé — les fixtures datées de S82 ne prouvent plus rien");
   const AFF82 = "Tout le site en ligne est à jour : 273 pages balayées, aucune ne porte l'ancienne formulation.";
   const SUR82 = "Mesuré sur : conditions générales du 15/10 du produit amont (docs/cgv-20261015d.md), relue à 14:32, périmètre 273 pages";
-  const aff82 = (extra) => verte79.replace("pytest 365.", "pytest 365. " + extra);
-  const avecLigne82 = (extra, ligne) => aff82(extra).replace(L79, L79 + "\n" + ligne);
+  const aff82 = (extra) => verte82.replace("pytest 365.", "pytest 365. " + extra);
+  const avecLigne82 = (extra, ligne) => aff82(extra).replace(B4_82, B4_82 + "\n" + ligne);
   const r82cas = jouerPe("s82-cas-reel-sans-mesure.md", aff82(AFF82));
   const r82contre = jouerPe("s82-mesure-contre.md", avecLigne82(AFF82, "- Mesuré contre : conditions générales du 15/10 du produit amont, relue à 14:32, périmètre 273 pages"));
   const r82liste = jouerPe("s82-source-liste-de-l-auteur.md", avecLigne82(AFF82, "- Mesuré sur : mes marqueurs d'ancienne formulation, relue à 14:32, périmètre 273 pages"));
@@ -9227,7 +9290,7 @@ Aucun écart : la demande a été suivie à la lettre.
   const r82exhaustive = jouerPe("s82-exhaustive.md", aff82("Le balayage a été fait de façon exhaustive."));
   const r82remede = jouerPe("s82-remede-joue.md", avecLigne82(AFF82, "- " + SUR82));
   const r82gras = jouerPe("s82-ligne-en-gras.md", avecLigne82(AFF82, "- **Mesuré sur** : conditions générales du 15/10 du produit amont, relue à 14h32, périmètre 273 pages"));
-  const r82sans = jouerPe("s82-aucune-affirmation.md", verte79);
+  const r82sans = jouerPe("s82-aucune-affirmation.md", verte82);
   const r82nie = jouerPe("s82-affirmation-niee.md", aff82("Tout le site n'est pas à jour : 12 pages restent à traiter."));
   const r82condition = jouerPe("s82-affirmation-conditionnelle.md", aff82("Pour que tout le site soit à jour, il reste 12 pages à traiter."));
   const r82citee = jouerPe("s82-affirmation-citee.md", aff82("Vous avez écrit « tout le site est à jour » : je ne le dis pas, 12 pages restent à traiter."));
@@ -9364,7 +9427,7 @@ Aucun écart : la demande a été suivie à la lettre.
   const nCas = compterFixtures(dir);
   console.log(casse.length
     ? "SELF-TEST FAIL : " + casse.join(" · ")
-    : `Self-test restitution : ${nCas}/${nCas} PASS — fixtures de restitution écrites et jugées, comptées sur le disque du banc` + " (verte PASS ; gabarit 2.65.0 (09/11) : S115 dans ses HUIT sens (TF-2304, loi n° 5 : une action manuelle `acces` qui porte `az sql server ad-admin create`, la même commande préparée par la session au bloc 4, sans code de retour d'échec FAIL — le cas du 09/11 —, la même commande jouée avec son HTTP 403 PASS, la commande dans la seule action manuelle PASS, la double présence sous un motif d'arbitrage PASS, l'action devenue auto_ia PASS, la verte PASS, une commande locale `git pull` PASS, une commande d'une action écrite pour l'autre poste PASS), S68 étendue aux droits dans ses CINQ sens (TF-2302 : une absence de droit conclue d'un `az role assignment list` sans `--include-groups` FAIL — le cas du 09/11, un Contributor hérité d'un groupe —, la même après `--include-groups` PASS, après la lecture des droits effectifs PASS, un relevé direct sans conclusion d'absence PASS, « seules les attributions directes » suivi d'une absence de rôle FAIL), S48 pour le défaut constaté sur soi dans ses CINQ sens (TF-2305 : « j'ai proposé une voie manuelle alors que je pouvais… » puis « rien à remonter » FAIL, avec son lot PASS, « j'aurais dû » FAIL, une action manuelle sans contradiction PASS, un « aurait dû » dit d'un tiers PASS), S13 dans ses DEUX sens de plus (TF-2310 : l'adresse https à ouvrir PASS, le mot « http » sans adresse FAIL) ; gabarit 2.63.0 (06/11) : S93 dans ses SIX sens (TF-2214 : une décision posée il y a 2 jours sans réponse et absente du bloc 3 FAIL — le cas D-48 —, la même rappelée PASS, répondue PASS, ancienne de 20 jours PASS, la forme `decision` au singulier lue, hors produit SANS_OBJET), S94 dans ses CINQ sens (TF-2191 : un livrable scellé puis réécrit en place et lié de nouveau FAIL en nommant l'indice suivant — le cas de l'étude 20261105b —, intact PASS, sans sceau PASS, la version à l'indice suivant PASS, sans ligne « Livré : » SANS_OBJET), S95 dans ses SEPT sens (TF-2206, TF-2210 : « D-49 remplace D-46 » sans liste FAIL, « D-46 est remplacée par D-49 » FAIL, la liste avec le sort PASS, sans sort FAIL, « aucun artefact » PASS, la liste d'une autre décision FAIL, aucun remplacement PASS) ; gabarit 2.59.0 (03/11) : S92 dans ses CINQ sens (TF-2077, RT-32 : une adresse http(s) au bloc 8 ET sa ligne « À ouvrir : [nom](adresse) » en fin de bloc 0 PASS en entier, S9 l'exemptant comme « Livré : » même quand l'adresse porte un nom de fichier ; la MÊME adresse au bloc 8 sans la ligne FAIL sur S92 ; la MÊME adresse dans la PROSE du bloc 0 FAIL sur S9, l'exemption ne couvrant que la ligne étiquetée ; la verte sans adresse manuelle_utilisateur « rien à juger » ; l'action d'import vers l'interface d'une plateforme tierce (Google Ads), guidée en tête, « rien à juger » — S92 s'efface devant S52/S53) ; gabarit 2.54.0 (29/10) : S88 dans ses SEPT sens (TF-1979 : le champ « De quoi s'agit-il » ouvert par un nom interne sans glose FAIL, le même glosé ou la raison d'être d'abord PASS, cinq identifiants en ligne FAIL, mis en liste PASS, trois PASS, un mot ordinaire en code PASS), S89 dans ses CINQ sens (TF-1984 : « 3 fichiers qui ne sont pas dans main » sans `git diff --name-status` FAIL — le cas du 21/10 —, la même avec le statut M ou `--diff-filter` PASS, sans référence git PASS), S36 et S38 dans leurs SIX sens (TF-1981 : la critique d'implémentation citée seulement en action `hors_mandat` ou en option de décision FAIL, jouée au bloc 4 PASS, bloquée par une décision PASS), S68 étendue dans ses QUATRE sens (TF-1985 : une ressource déclarée supprimée sur un 200 au corps vide, lu dans un seul projet, FAIL — le cas du 26/10 —, après l'essai du projet voisin ou un 404 PASS, un 200 au corps plein PASS), S48 dans ses SEPT sens de plus (TF-1982 : « reste au produit » sans ledger ou run clos FAIL, run ouvert ou rouvert PASS ; TF-1987 : un conteneur recréé par `docker rm` et `docker run -v` suivi de « rien à remonter » FAIL, avec son lot PASS, `docker ps` seul PASS) ; T4, le verrou « livré », dans ses QUATORZE cas (TF-1949, 26/10 : une livraison sans trace de mobilisation S86 FAIL et S85 SANS_OBJET, « le run est clos » sans trace S86 FAIL ; un produit neuf sans ses livrables S85 FAIL en nommant EXIGENCES.json, les livrables produits PASS, ops écartée par une nouvelle ligne de trace PASS, DOSSIER-MEP.md seul manquant nommé seul ; une livraison sans compte d'exigences sous le verrou S72 AVERT ; la même datée d'août SANS_OBJET, la verte sans livraison sous un produit PASS, une livraison hors produit SANS_OBJET) ; T2 dans ses SEPT sens (TF-1947, 26/10 : la verte sans ses blocs 2, 6 et 7 PASS en entier, S3 SANS_OBJET ; sans son bloc 9, son bloc 0 ou son bloc 4 FAIL sur S1 en nommant le bloc ; une décision au format B sans son tableau d'options FAIL sur S4 en le nommant, la même avec son tableau PASS) ; S83 dans ses DIX cas (TF-1936, RP-22 : la ligne A-11 du 19/10 « relire la semaine 2 » renvoyée au « guide de mon message de 21:45 » FAIL — le cas réel —, la même en puce FAIL, une option « relire d'abord la fiche » sans lien FAIL ; le chemin des textes (le remède), une adresse, un bloc cité PASS ; l'agent sujet, un « vérifier que… », un « valider le moyen de paiement » et la verte PASS) ; S84 dans ses CINQ cas (TF-1938, RP-24 : « 19:52, durée 4 min » sans relevé FAIL — le cas réel —, une durée sur un seul relevé FAIL, l'heure lue et la durée égale à l'écart de deux relevés PASS, la durée omise PASS, l'oracle joué sans relevés SANS_OBJET dit à voix haute) ; S82 dans ses SEIZE cas (TF-1866, D-29 (a) du 18/10 : « tout le site en ligne est à jour » fondé sur 273 pages sans ligne « Mesuré sur » FAIL — le cas réel du 15/10 —, la formule « Mesuré contre » FAIL, la source « mes marqueurs » FAIL, l'heure manquante FAIL, le périmètre sans nombre FAIL, quatre autres formes de l'affirmation (entièrement, rien oublié, inventaire complet, exhaustive) FAIL, le REMÈDE joué (source amont relue, heure, périmètre chiffré) PASS en puce comme en gras, la restitution sans affirmation PASS, l'affirmation niée, conditionnelle ou citée entre « » PASS, la restitution d'août SANS_OBJET) ; S79 dans ses DIX cas (D-23 du 18/10 : la ligne « Relecture d'intention : sert » du bloc 4 PASS, en gras PASS, « sans objet, <motif> » PASS ; la ligne absente FAIL en nommant la ligne attendue et la commande qui prépare la relecture, « sans objet » sans motif FAIL, une valeur hors vocabulaire FAIL, une dérive sans décision qui la nomme au bloc 3 FAIL et la MÊME dérive posée en décision PASS, le bloc 4 absent SANS_OBJET dit à voix haute, et la restitution datée de la veille de l'essai ou d'août SANS_OBJET : la règle ne juge pas ce qui l'a précédée ; avertissante ; et, pour la boucle de correction (D-26 (a)) : « sert après 1 passe » et « sert après 2 passes » PASS sans décision au bloc 3, « sert après 3 passes », « sert après 0 passe » et « sert après correction » FAIL, un écart qui demeure après 2 passes FAIL sans décision et PASS posé en décision) ; S80 dans ses sens (TF-1847, E-11 : « Comment faire : 1) … 2) … 3) » en ligne FAIL, la MÊME option en liste numérotée PASS S49 ET S80, une énumération en cellule FAIL en le disant, deux éléments et une citation entre guillemets français PASS) ; S81 dans ses quatre sens (guide à une sous-puce par geste PASS, étape de trois gestes en paragraphe FAIL en les comptant, clôture avant le dernier geste FAIL, sous-puce qui enchaîne FAIL) ; S78 dans ses QUATRE sens (format B du 17/10 : la décision au format B PASS sur S78, S15, S16, S30, S31 et S32 ; l'ancien format en citation FAIL en nommant les libellés manquants ; la MÊME décision B sans retour arrière FAIL ; la verte en puce SANS_OBJET dit à voix haute) ; TF-1427 dans ses QUATRE sens (une barre verticale NUE dans une cellule du bloc 8 coupe la ligne : S18 FAIL en nommant la barre à échapper, S12 PASS parce que le motif s'affiche à sa place ; la MÊME barre ÉCHAPPÉE lue comme un caractère, restitution PASS en entier ; une barre AVANT la colonne du motif : S12 FAIL et son constat nomme la coupure ; une cellule absente : S18 FAIL) ; TF-1428 et TF-1449 (S14 : « A-18 » dans la colonne Registre et « registre A-01 » en prose PASS, « RT-2 » PASS ; une colonne Registre vide, un renvoi « après A-12 », le sélecteur posé dans une colonne « Id » et un « A-01 » nu FAIL ; « un clone neuf » n'est plus lu comme la mention « neuve », déclarée « `neuve` » elle PASS ; S39 : une remontée portant son numéro de lot « RT-2 » PASS) ; TF-1429 dans ses CINQ sens (S4 : une ligne qui RAPPELLE une décision déjà posée — sélecteur, sujet, heure de pose, « inchangée » — comptée rappelée et la restitution PASS en entier, deux rappels comptés deux ; « à décider : D-6, posée à 14:20 » FAIL en nommant ce qui lui manque, un rappel sans sujet FAIL, et une décision NOUVELLE sans choix fermé posée à côté d'un rappel FAIL) ; TF-1338 dans ses DEUX sens (une ligne citée qui CONTINUE son paragraphe — « > **171** paragraphes », « > décision D-3 » — n'ouvre plus de décision : S30, S16 et S32 PASS sur la décision réelle, et la MÊME tête privée de numéro reste FAIL sur S30) ; TF-1339 dans ses DEUX sens (un désignateur entre accents graves glosé à son premier emploi PASS S23, le MÊME employé deux fois sans glose FAIL) ; le LEXIQUE TRANSVERSE dans ses DEUX sens (TF-1150 : le lexique du CLIENT est VIDE et le terme que l humain a proscrit POUR TOUS les produits est quand meme accuse, le constat disant son origine transverse ; la MEME restitution avec le terme retenu PASS) ; S51 dans ses TROIS sens (TF-0791 : un bloc 1 SANS l'intention initiale de la demande FAIL, le MÊME portant l'intention mais PAS son test rétro FAIL et nommant la pièce manquante, la verte qui porte les deux PASS — taux mesuré à 94,6 % sur les 148 synthèses d'output\\04-plans\\ à la mise en service, le champ datant de la veille : avertissante) ; le POINT D'ÉTAPE dans ses QUATRE sens (TF-1182 : la forme écrite À LA LETTRE du gabarit — mention au bloc 1, bloc 2 titré « ce qui reste à mesurer, et par quoi » — est ACCEPTÉE là où elle rendait S1 et S3 FAIL, les deux bloquantes ; la MÊME sans sa ligne de mesure ni aucun fait mesurable FAIL sur S3 ; la MÊME dont le bloc 4 ne porte RIEN FAIL sur S50 ; et S50 SANS_OBJET dit à voix haute hors d'un point d'étape déclaré) ; S21 lit un mot accentué en fin de mot — « tenté », « refusé » — grâce à la frontière Unicode (TF-0805) ; ouverture titrée lue (TF-0567) ; ouverture titrée mais technique FAIL ; les QUATRE mises en page d'une même décision au bloc 3 rendent le même verdict (TF-0568) ; la CINQUIÈME, la décision en BLOC DE CITATION qui est la forme de référence, est LUE — S4, S15, S16, S30, S31 et S32 PASS, là où deux décisions fusionnaient en une seule sans numéro et un chapeau de quatre mots au-dessus d'un tableau reste FAIL ; un CHAPEAU COMMUN de 40 mots abaisse le rappel dû par décision (TF-0573) et son absence le rétablit ; rouge FAIL sur S2 horodatage, S3 verdict non factuel, S5 reste sans motif, S9 ouverture absente, S10 coût en jours, S11 auto_ia sans motif, S12 action humaine sans raison, S13 action humaine non exécutable, S14 action sans identifiant, S15 décision sans rappel de son sujet, S16 décision sans recommandation sourcée, S17 renvoi par position, S18 deux formes de tableau dans un bloc, S19 action sans conséquence, S20 jargon sans glose, S21 motif `acces` sans trace de la tentative, S22 négatif externe prononcé d'une seule sonde, S23 désignateur employé plusieurs fois sans glose, S24 absence conclue d'une recherche par nom, S30 décision sans numéro, S33 action sans sélecteur ; S30 dans ses DEUX sens (aucun numéro, puis deux décisions portant le même) et la forme « D-5 — » ADMISE, celle que la doctrine prescrit ; S31 dans ses DEUX sens (options nues FAIL, options portant coût et exclusion PASS) ; S32 dans ses DEUX sens (décision sans option par défaut FAIL, décision la nommant PASS) ; S29 dans ses DEUX sens : un risque declare NON COUVERT avec un bloc 8 vide echoue, le meme risque avec la main passee passe ; S33 dans ses DEUX sens (deux actions portant le meme selecteur FAIL, la verte et ses A-1/A-2/A-3 PASS) ; et le DURCISSEMENT de S30 du 01/09 : le numero NU « 1. », qu'elle acceptait, FAIL desormais — c'est par cette tolerance que le « 3 » d'une action se lisait comme la decision 3 ; S38 dans ses DEUX sens (une action de TEST `auto_ia` esquivee sous `hors_mandat` FAIL, le MEME test bloque par `dependance_bloc_3` PASS) ; S39 dans ses DEUX sens (une remontee du bloc 4 sans identifiant FAIL, la MEME remontee avec le sien PASS) — les deux paires ne different que d'un mot, seule forme qui prouve que la regle juge ce qu'elle pretend juger ; S40 dans ses DEUX sens (le prefixe date « AAAAMMJJ- » cite sous output\\04-plans\\ FAIL, le MEME nom cite sous output\\03-etudes\\ — chez lui — PASS) ; S41 dans ses DEUX sens (une decision sur une version REMPLACEE sourcee par un fichier du chantier FAIL, la MEME sourcee par REGLES-PROJET.md regle 7 PASS) ; S24 dans ses DEUX sens (TF-0998 : la ligne du bloc 5 portant le libelle « — motif : » que le GABARIT impose PASS, la MEME regle restant FAIL sur une vraie recherche par nom qui conclut l'absence de la CHOSE — preuve que le mot a ete BORNE et non supprime) ; S42 dans ses DEUX sens (TF-1015 : un chemin de livrable cite long de 117 caracteres — 151 avec les 34 du sidecar d oracle, 26 jusqu au 01/10 — FAIL, le MEME chemin a UN caractere de moins, soit exactement 150, PASS ; et TF-1500 dans ses QUATRE sens sous le forge d un produit : un chemin `forge/` cite de 117 caracteres FAIL, le meme a 116 PASS, le fichier juge sous un dossier `forge` mesure comme `forge/<nom>`, FAIL a 117 et PASS a 116) : c est ce depassement qui a fait echouer le checkout d un clone de verification le 10/09, 22 fichiers refuses et depot sans arbre de travail) ; S21 dans ses DEUX sens (TF-0987 : une action de motif `decision` citant une COLONNE nommee `presence` dans son « ou » PASS, la MEME action portant reellement le motif `presence` sans trace FAIL) ; S37 dans ses DEUX sens (TF-0992 : une preuve citant `corriges: []`, sortie VERTE qui declare l absence de correction, PASS, une prose annoncant « est corrige » sans classe ni controle FAIL) ; S8 dans ses DEUX sens (TF-1125 : « la ou elle AURAIT FAIT echouer la publication » PASS, « a FAIT echouer la publication » sans preuve dans sa puce FAIL) — les trois paires ne different que par la nature du fragment ou le TEMPS du verbe) ; S44 dans ses DEUX sens (TF-0988 : une demande citee portant « uniquement » sans declaration de ce qu il y a EN PLUS FAIL, la MEME avec « elle ne contient rien d autre » PASS ; et TF-1489 dans ses QUATRE sens : le mot se cherche dans la seule demande citee, un « seulement » de l auteur apres la fleche PASS, le MEME dans la demande FAIL, et en tableau la cellule « J ai fait » PASS, la cellule de la demande FAIL) ; S54 dans ses TROIS sens (TF-1494 : l ouverture coupee a la main sur 4 lignes source FAIL et localisee, la MEME sur une ligne PASS, et une liste continuee, un bloc de code et une citation PASS — taux d accusation mesure sur les 215 syntheses d output\\04-plans\\ a la mise en service : 42,3 %, dont 83,7 % des restitutions a bloc 0 titre : avertissante) ; S55 et S56 dans leurs QUATRE sens (TF-1493, TF-1498 : un guide de LANCEMENT et un feu vert au verdict sans ligne « Ne vérifie pas » et sur un audit des dependances date de la VEILLE FAIL sur les deux regles, la MEME bornee aux deux endroits et portant ses portes du jour chiffrees PASS en entier, le feu vert que l agent ATTEND de l humain ne declenche rien, et une chaine qui DECLARE n avoir aucune porte a base externe PASS — taux mesure a la mise en service : 0 sur les 215 syntheses d output\\04-plans\\, 10 et 9 sur les 142 restitutions des produits du poste : avertissantes) ; S45 dans ses DEUX sens (TF-1127 : un element bloque par `dependance_externe` au bloc 5 sans inventaire en tete du bloc 3 FAIL, le MEME bloquant inventorie et enonce sur place PASS) ; S46 dans ses TROIS sens (TF-1045 : une restitution employant un terme proscrit par le lexique du destinataire FAIL, la MEME avec le terme retenu PASS, et SANS_OBJET dit a voix haute quand le projet n a pas de lexique) ; S48 dans ses QUATRE sens (TF-1166 : chez un produit, un tour muet sur ce qu il remonte FAIL, « rien a remonter » PASS, un lot nomme PASS, une ligne qui ne tranche pas FAIL, et SANS_OBJET dit hors d un produit ; TF-1644 : le MEME message muet pose hors de tout produit rend SANS_OBJET seul et FAIL quand `--racine` nomme le produit, forme que le hook de fin de tour emploie ; TF-1643 dans ses TROIS sens : un tour qui CORRIGE une erreur de la session et declare « rien a remonter » FAIL, le MEME qui nomme son lot PASS, le MEME qui dit « reste au produit, parce que <motif> » PASS) ; S36 dans ses DEUX sens (TF-1653 : un schema HTML nomme par un prompt recopie dans un bloc de code et cite comme source lue PASS, le MEME schema presente comme livre sans critique d implementation FAIL) ; S69 dans ses DEUX sens (TF-1646 : la MEME verte dont l en-tete porte 15h48 jugee a 13:00 ce jour-la FAIL, heure composee dans le futur, et a 16:00 PASS ; et la MEME heure suivie de « (UTC+02:00) » lue avec son decalage, PASS) ; S49 dans ses TROIS sens (TF-1172 : une option commandant « se connecter … puis saisir le code » sans mode operatoire FAIL, la MEME option avec sa ligne « Comment faire » et sa commande sur place PASS, et la verte d origine — aucune option ne commandant de geste — PASS) ; S52 et S53 dans leurs TROIS sens (D-24 (b), TF-1362, TF-1361 : une action d import dans l ecran d une plateforme tierce sans source officielle datee ni guide FAIL, la MEME action sourcee et guidee en tete PASS et la restitution PASS en entier, une decision qui dit « publier sur GitHub vous revient » laissee tranquille) ; S25 dans ses TROIS sens (TF-1189 : QUATRE appels d une MEME famille (`…/myorg/groups/…`) refermes par « aucun autre chemin » FAIL, la MEME incapacite adossee aux codes de retour de DEUX familles distinctes — espace de travail et scope personnel — PASS, et la MEME formule fautive mot pour mot au-dessus de ces deux familles PASS ; le cas fondateur de TF-0606, sans appel cite, reste FAIL) — taux d accusation mesure sur les 149 syntheses d output\\04-plans\\ avant durcissement : 0,0 % (0 fichier, aucune incapacite declaree dans le corpus) — taux d accusation mesure sur les 148 syntheses d output\\04-plans\\ avant mise en service : 2,0 % (3 fichiers) ; taux d accusation mesure sur les 207 documents du depot avant ecriture : S44 4,8 %, S45 7,7 %, et le second declencheur propose pour S45 — toute ligne `auto_ia` non executee — a ete ECARTE parce qu il aurait accuse la quasi-totalite du corpus)");
+    : `Self-test restitution : ${nCas}/${nCas} PASS — fixtures de restitution écrites et jugées, comptées sur le disque du banc` + " (verte PASS ; gabarit 2.65.0 (09/11) : S115 dans ses HUIT sens (TF-2304, loi n° 5 : une action manuelle `acces` qui porte `az sql server ad-admin create`, la même commande préparée par la session au bloc 4, sans code de retour d'échec FAIL — le cas du 09/11 —, la même commande jouée avec son HTTP 403 PASS, la commande dans la seule action manuelle PASS, la double présence sous un motif d'arbitrage PASS, l'action devenue auto_ia PASS, la verte PASS, une commande locale `git pull` PASS, une commande d'une action écrite pour l'autre poste PASS), S68 étendue aux droits dans ses CINQ sens (TF-2302 : une absence de droit conclue d'un `az role assignment list` sans `--include-groups` FAIL — le cas du 09/11, un Contributor hérité d'un groupe —, la même après `--include-groups` PASS, après la lecture des droits effectifs PASS, un relevé direct sans conclusion d'absence PASS, « seules les attributions directes » suivi d'une absence de rôle FAIL), S48 pour le défaut constaté sur soi dans ses CINQ sens (TF-2305 : « j'ai proposé une voie manuelle alors que je pouvais… » puis « rien à remonter » FAIL, avec son lot PASS, « j'aurais dû » FAIL, une action manuelle sans contradiction PASS, un « aurait dû » dit d'un tiers PASS), S13 dans ses DEUX sens de plus (TF-2310 : l'adresse https à ouvrir PASS, le mot « http » sans adresse FAIL) ; gabarit 2.63.0 (06/11) : S93 dans ses SIX sens (TF-2214 : une décision posée il y a 2 jours sans réponse et absente du bloc 3 FAIL — le cas D-48 —, la même rappelée PASS, répondue PASS, ancienne de 20 jours PASS, la forme `decision` au singulier lue, hors produit SANS_OBJET), S94 dans ses CINQ sens (TF-2191 : un livrable scellé puis réécrit en place et lié de nouveau FAIL en nommant l'indice suivant — le cas de l'étude 20261105b —, intact PASS, sans sceau PASS, la version à l'indice suivant PASS, sans ligne « Livré : » SANS_OBJET), S95 dans ses SEPT sens (TF-2206, TF-2210 : « D-49 remplace D-46 » sans liste FAIL, « D-46 est remplacée par D-49 » FAIL, la liste avec le sort PASS, sans sort FAIL, « aucun artefact » PASS, la liste d'une autre décision FAIL, aucun remplacement PASS) ; gabarit 2.59.0 (03/11) : S92 dans ses CINQ sens (TF-2077, RT-32 : une adresse http(s) au bloc 8 ET sa ligne « À ouvrir : [nom](adresse) » en fin de bloc 0 PASS en entier, S9 l'exemptant comme « Livré : » même quand l'adresse porte un nom de fichier ; la MÊME adresse au bloc 8 sans la ligne FAIL sur S92 ; la MÊME adresse dans la PROSE du bloc 0 FAIL sur S9, l'exemption ne couvrant que la ligne étiquetée ; la verte sans adresse manuelle_utilisateur « rien à juger » ; l'action d'import vers l'interface d'une plateforme tierce (Google Ads), guidée en tête, « rien à juger » — S92 s'efface devant S52/S53) ; gabarit 2.54.0 (29/10) : S88 dans ses SEPT sens (TF-1979 : le champ « De quoi s'agit-il » ouvert par un nom interne sans glose FAIL, le même glosé ou la raison d'être d'abord PASS, cinq identifiants en ligne FAIL, mis en liste PASS, trois PASS, un mot ordinaire en code PASS), S89 dans ses CINQ sens (TF-1984 : « 3 fichiers qui ne sont pas dans main » sans `git diff --name-status` FAIL — le cas du 21/10 —, la même avec le statut M ou `--diff-filter` PASS, sans référence git PASS), S36 et S38 dans leurs SIX sens (TF-1981 : la critique d'implémentation citée seulement en action `hors_mandat` ou en option de décision FAIL, jouée au bloc 4 PASS, bloquée par une décision PASS), S68 étendue dans ses QUATRE sens (TF-1985 : une ressource déclarée supprimée sur un 200 au corps vide, lu dans un seul projet, FAIL — le cas du 26/10 —, après l'essai du projet voisin ou un 404 PASS, un 200 au corps plein PASS), S48 dans ses SEPT sens de plus (TF-1982 : « reste au produit » sans ledger ou run clos FAIL, run ouvert ou rouvert PASS ; TF-1987 : un conteneur recréé par `docker rm` et `docker run -v` suivi de « rien à remonter » FAIL, avec son lot PASS, `docker ps` seul PASS) ; T4, le verrou « livré », dans ses QUATORZE cas (TF-1949, 26/10 : une livraison sans trace de mobilisation S86 FAIL et S85 SANS_OBJET, « le run est clos » sans trace S86 FAIL ; un produit neuf sans ses livrables S85 FAIL en nommant EXIGENCES.json, les livrables produits PASS, ops écartée par une nouvelle ligne de trace PASS, DOSSIER-MEP.md seul manquant nommé seul ; une livraison sans compte d'exigences sous le verrou S72 AVERT ; la même datée d'août SANS_OBJET, la verte sans livraison sous un produit PASS, une livraison hors produit SANS_OBJET) ; T2 dans ses SEPT sens (TF-1947, 26/10 : la verte sans ses blocs 2, 6 et 7 PASS en entier, S3 SANS_OBJET ; sans son bloc 9, son bloc 0 ou son bloc 4 FAIL sur S1 en nommant le bloc ; une décision au format B sans son tableau d'options FAIL sur S4 en le nommant, la même avec son tableau PASS) ; S83 dans ses DIX cas (TF-1936, RP-22 : la ligne A-11 du 19/10 « relire la semaine 2 » renvoyée au « guide de mon message de 21:45 » FAIL — le cas réel —, la même en puce FAIL, une option « relire d'abord la fiche » sans lien FAIL ; le chemin des textes (le remède), une adresse, un bloc cité PASS ; l'agent sujet, un « vérifier que… », un « valider le moyen de paiement » et la verte PASS) ; S84 dans ses CINQ cas (TF-1938, RP-24 : « 19:52, durée 4 min » sans relevé FAIL — le cas réel —, une durée sur un seul relevé FAIL, l'heure lue et la durée égale à l'écart de deux relevés PASS, la durée omise PASS, l'oracle joué sans relevés SANS_OBJET dit à voix haute) ; S82 dans ses SEIZE cas (TF-1866, D-29 (a) du 18/10 : « tout le site en ligne est à jour » fondé sur 273 pages sans ligne « Mesuré sur » FAIL — le cas réel du 15/10 —, la formule « Mesuré contre » FAIL, la source « mes marqueurs » FAIL, l'heure manquante FAIL, le périmètre sans nombre FAIL, quatre autres formes de l'affirmation (entièrement, rien oublié, inventaire complet, exhaustive) FAIL, le REMÈDE joué (source amont relue, heure, périmètre chiffré) PASS en puce comme en gras, la restitution sans affirmation PASS, l'affirmation niée, conditionnelle ou citée entre « » PASS, la restitution d'août SANS_OBJET) ; S191 et S192 dans leurs sens (D-308 (b) du 20/12/2026, ISTO 3.0, qui retirent S51 et S79 et leurs 19 fixtures : la ligne « Usage » au bloc 1, seule, en puce et en gras, en champ « · » de l'en-tête, déduite ou à côté de la demande citée PASS ; absente — l'intention et le test rétro de la verte n'en tenant pas lieu —, l'étiquette seule, la valeur du gabarit entre chevrons, « aucun » ou 3 mots AVERT ; « Niveau : Simple », un tour sans écriture relevée par le hook, la veille de la règle et la verte d'août SANS_OBJET, un tour qui a écrit AVERT ; la ligne « Test du lecteur » d'un tour qui a livré sous output/ : « réussi », en gras, « réussi après 1 correction », « après une correction », « échec, <motif> », « sans objet, <motif> » PASS ; absente, « après 0 correction », « après correction », « échec » ou « sans objet » sans motif, une valeur hors vocabulaire AVERT ; sans livrable SANS_OBJET, un Write sous output/ relevé par le hook sans ligne « Livré : » AVERT, un README, un sidecar, la synthèse ou un Edit seuls SANS_OBJET, la ligne sans livrable jugée sur son vocabulaire, le bloc 4 absent, la veille et la livraison d'août SANS_OBJET ; ni S51 ni S79 ne rendent plus de constat ; avertissantes, statut AVERT) ; S80 dans ses sens (TF-1847, E-11 : « Comment faire : 1) … 2) … 3) » en ligne FAIL, la MÊME option en liste numérotée PASS S49 ET S80, une énumération en cellule FAIL en le disant, deux éléments et une citation entre guillemets français PASS) ; S81 dans ses quatre sens (guide à une sous-puce par geste PASS, étape de trois gestes en paragraphe FAIL en les comptant, clôture avant le dernier geste FAIL, sous-puce qui enchaîne FAIL) ; S78 dans ses QUATRE sens (format B du 17/10 : la décision au format B PASS sur S78, S15, S16, S30, S31 et S32 ; l'ancien format en citation FAIL en nommant les libellés manquants ; la MÊME décision B sans retour arrière FAIL ; la verte en puce SANS_OBJET dit à voix haute) ; TF-1427 dans ses QUATRE sens (une barre verticale NUE dans une cellule du bloc 8 coupe la ligne : S18 FAIL en nommant la barre à échapper, S12 PASS parce que le motif s'affiche à sa place ; la MÊME barre ÉCHAPPÉE lue comme un caractère, restitution PASS en entier ; une barre AVANT la colonne du motif : S12 FAIL et son constat nomme la coupure ; une cellule absente : S18 FAIL) ; TF-1428 et TF-1449 (S14 : « A-18 » dans la colonne Registre et « registre A-01 » en prose PASS, « RT-2 » PASS ; une colonne Registre vide, un renvoi « après A-12 », le sélecteur posé dans une colonne « Id » et un « A-01 » nu FAIL ; « un clone neuf » n'est plus lu comme la mention « neuve », déclarée « `neuve` » elle PASS ; S39 : une remontée portant son numéro de lot « RT-2 » PASS) ; TF-1429 dans ses CINQ sens (S4 : une ligne qui RAPPELLE une décision déjà posée — sélecteur, sujet, heure de pose, « inchangée » — comptée rappelée et la restitution PASS en entier, deux rappels comptés deux ; « à décider : D-6, posée à 14:20 » FAIL en nommant ce qui lui manque, un rappel sans sujet FAIL, et une décision NOUVELLE sans choix fermé posée à côté d'un rappel FAIL) ; TF-1338 dans ses DEUX sens (une ligne citée qui CONTINUE son paragraphe — « > **171** paragraphes », « > décision D-3 » — n'ouvre plus de décision : S30, S16 et S32 PASS sur la décision réelle, et la MÊME tête privée de numéro reste FAIL sur S30) ; TF-1339 dans ses DEUX sens (un désignateur entre accents graves glosé à son premier emploi PASS S23, le MÊME employé deux fois sans glose FAIL) ; le LEXIQUE TRANSVERSE dans ses DEUX sens (TF-1150 : le lexique du CLIENT est VIDE et le terme que l humain a proscrit POUR TOUS les produits est quand meme accuse, le constat disant son origine transverse ; la MEME restitution avec le terme retenu PASS) ; le POINT D'ÉTAPE dans ses CINQ sens (TF-1182 : la forme écrite À LA LETTRE du gabarit — mention au bloc 1, bloc 2 titré « ce qui reste à mesurer, et par quoi » — est ACCEPTÉE là où elle rendait S1 et S3 FAIL, les deux bloquantes ; la MÊME sans sa ligne de mesure ni aucun fait mesurable FAIL sur S3 ; la MÊME dont le bloc 4 ne porte RIEN FAIL sur S50 ; la MÊME dont le bloc 4 ne porte que la ligne « Test du lecteur » FAIL sur S50 (S192, 20/12/2026) ; et S50 SANS_OBJET dit à voix haute hors d'un point d'étape déclaré) ; S21 lit un mot accentué en fin de mot — « tenté », « refusé » — grâce à la frontière Unicode (TF-0805) ; ouverture titrée lue (TF-0567) ; ouverture titrée mais technique FAIL ; les QUATRE mises en page d'une même décision au bloc 3 rendent le même verdict (TF-0568) ; la CINQUIÈME, la décision en BLOC DE CITATION qui est la forme de référence, est LUE — S4, S15, S16, S30, S31 et S32 PASS, là où deux décisions fusionnaient en une seule sans numéro et un chapeau de quatre mots au-dessus d'un tableau reste FAIL ; un CHAPEAU COMMUN de 40 mots abaisse le rappel dû par décision (TF-0573) et son absence le rétablit ; rouge FAIL sur S2 horodatage, S3 verdict non factuel, S5 reste sans motif, S9 ouverture absente, S10 coût en jours, S11 auto_ia sans motif, S12 action humaine sans raison, S13 action humaine non exécutable, S14 action sans identifiant, S15 décision sans rappel de son sujet, S16 décision sans recommandation sourcée, S17 renvoi par position, S18 deux formes de tableau dans un bloc, S19 action sans conséquence, S20 jargon sans glose, S21 motif `acces` sans trace de la tentative, S22 négatif externe prononcé d'une seule sonde, S23 désignateur employé plusieurs fois sans glose, S24 absence conclue d'une recherche par nom, S30 décision sans numéro, S33 action sans sélecteur ; S30 dans ses DEUX sens (aucun numéro, puis deux décisions portant le même) et la forme « D-5 — » ADMISE, celle que la doctrine prescrit ; S31 dans ses DEUX sens (options nues FAIL, options portant coût et exclusion PASS) ; S32 dans ses DEUX sens (décision sans option par défaut FAIL, décision la nommant PASS) ; S29 dans ses DEUX sens : un risque declare NON COUVERT avec un bloc 8 vide echoue, le meme risque avec la main passee passe ; S33 dans ses DEUX sens (deux actions portant le meme selecteur FAIL, la verte et ses A-1/A-2/A-3 PASS) ; et le DURCISSEMENT de S30 du 01/09 : le numero NU « 1. », qu'elle acceptait, FAIL desormais — c'est par cette tolerance que le « 3 » d'une action se lisait comme la decision 3 ; S38 dans ses DEUX sens (une action de TEST `auto_ia` esquivee sous `hors_mandat` FAIL, le MEME test bloque par `dependance_bloc_3` PASS) ; S39 dans ses DEUX sens (une remontee du bloc 4 sans identifiant FAIL, la MEME remontee avec le sien PASS) — les deux paires ne different que d'un mot, seule forme qui prouve que la regle juge ce qu'elle pretend juger ; S40 dans ses DEUX sens (le prefixe date « AAAAMMJJ- » cite sous output\\04-plans\\ FAIL, le MEME nom cite sous output\\03-etudes\\ — chez lui — PASS) ; S41 dans ses DEUX sens (une decision sur une version REMPLACEE sourcee par un fichier du chantier FAIL, la MEME sourcee par REGLES-PROJET.md regle 7 PASS) ; S24 dans ses DEUX sens (TF-0998 : la ligne du bloc 5 portant le libelle « — motif : » que le GABARIT impose PASS, la MEME regle restant FAIL sur une vraie recherche par nom qui conclut l'absence de la CHOSE — preuve que le mot a ete BORNE et non supprime) ; S42 dans ses DEUX sens (TF-1015 : un chemin de livrable cite long de 117 caracteres — 151 avec les 34 du sidecar d oracle, 26 jusqu au 01/10 — FAIL, le MEME chemin a UN caractere de moins, soit exactement 150, PASS ; et TF-1500 dans ses QUATRE sens sous le forge d un produit : un chemin `forge/` cite de 117 caracteres FAIL, le meme a 116 PASS, le fichier juge sous un dossier `forge` mesure comme `forge/<nom>`, FAIL a 117 et PASS a 116) : c est ce depassement qui a fait echouer le checkout d un clone de verification le 10/09, 22 fichiers refuses et depot sans arbre de travail) ; S21 dans ses DEUX sens (TF-0987 : une action de motif `decision` citant une COLONNE nommee `presence` dans son « ou » PASS, la MEME action portant reellement le motif `presence` sans trace FAIL) ; S37 dans ses DEUX sens (TF-0992 : une preuve citant `corriges: []`, sortie VERTE qui declare l absence de correction, PASS, une prose annoncant « est corrige » sans classe ni controle FAIL) ; S8 dans ses DEUX sens (TF-1125 : « la ou elle AURAIT FAIT echouer la publication » PASS, « a FAIT echouer la publication » sans preuve dans sa puce FAIL) — les trois paires ne different que par la nature du fragment ou le TEMPS du verbe) ; S44 dans ses DEUX sens (TF-0988 : une demande citee portant « uniquement » sans declaration de ce qu il y a EN PLUS FAIL, la MEME avec « elle ne contient rien d autre » PASS ; et TF-1489 dans ses QUATRE sens : le mot se cherche dans la seule demande citee, un « seulement » de l auteur apres la fleche PASS, le MEME dans la demande FAIL, et en tableau la cellule « J ai fait » PASS, la cellule de la demande FAIL) ; S54 dans ses TROIS sens (TF-1494 : l ouverture coupee a la main sur 4 lignes source FAIL et localisee, la MEME sur une ligne PASS, et une liste continuee, un bloc de code et une citation PASS — taux d accusation mesure sur les 215 syntheses d output\\04-plans\\ a la mise en service : 42,3 %, dont 83,7 % des restitutions a bloc 0 titre : avertissante) ; S55 et S56 dans leurs QUATRE sens (TF-1493, TF-1498 : un guide de LANCEMENT et un feu vert au verdict sans ligne « Ne vérifie pas » et sur un audit des dependances date de la VEILLE FAIL sur les deux regles, la MEME bornee aux deux endroits et portant ses portes du jour chiffrees PASS en entier, le feu vert que l agent ATTEND de l humain ne declenche rien, et une chaine qui DECLARE n avoir aucune porte a base externe PASS — taux mesure a la mise en service : 0 sur les 215 syntheses d output\\04-plans\\, 10 et 9 sur les 142 restitutions des produits du poste : avertissantes) ; S45 dans ses DEUX sens (TF-1127 : un element bloque par `dependance_externe` au bloc 5 sans inventaire en tete du bloc 3 FAIL, le MEME bloquant inventorie et enonce sur place PASS) ; S46 dans ses TROIS sens (TF-1045 : une restitution employant un terme proscrit par le lexique du destinataire FAIL, la MEME avec le terme retenu PASS, et SANS_OBJET dit a voix haute quand le projet n a pas de lexique) ; S48 dans ses QUATRE sens (TF-1166 : chez un produit, un tour muet sur ce qu il remonte FAIL, « rien a remonter » PASS, un lot nomme PASS, une ligne qui ne tranche pas FAIL, et SANS_OBJET dit hors d un produit ; TF-1644 : le MEME message muet pose hors de tout produit rend SANS_OBJET seul et FAIL quand `--racine` nomme le produit, forme que le hook de fin de tour emploie ; TF-1643 dans ses TROIS sens : un tour qui CORRIGE une erreur de la session et declare « rien a remonter » FAIL, le MEME qui nomme son lot PASS, le MEME qui dit « reste au produit, parce que <motif> » PASS) ; S36 dans ses DEUX sens (TF-1653 : un schema HTML nomme par un prompt recopie dans un bloc de code et cite comme source lue PASS, le MEME schema presente comme livre sans critique d implementation FAIL) ; S69 dans ses DEUX sens (TF-1646 : la MEME verte dont l en-tete porte 15h48 jugee a 13:00 ce jour-la FAIL, heure composee dans le futur, et a 16:00 PASS ; et la MEME heure suivie de « (UTC+02:00) » lue avec son decalage, PASS) ; S49 dans ses TROIS sens (TF-1172 : une option commandant « se connecter … puis saisir le code » sans mode operatoire FAIL, la MEME option avec sa ligne « Comment faire » et sa commande sur place PASS, et la verte d origine — aucune option ne commandant de geste — PASS) ; S52 et S53 dans leurs TROIS sens (D-24 (b), TF-1362, TF-1361 : une action d import dans l ecran d une plateforme tierce sans source officielle datee ni guide FAIL, la MEME action sourcee et guidee en tete PASS et la restitution PASS en entier, une decision qui dit « publier sur GitHub vous revient » laissee tranquille) ; S25 dans ses TROIS sens (TF-1189 : QUATRE appels d une MEME famille (`…/myorg/groups/…`) refermes par « aucun autre chemin » FAIL, la MEME incapacite adossee aux codes de retour de DEUX familles distinctes — espace de travail et scope personnel — PASS, et la MEME formule fautive mot pour mot au-dessus de ces deux familles PASS ; le cas fondateur de TF-0606, sans appel cite, reste FAIL) — taux d accusation mesure sur les 149 syntheses d output\\04-plans\\ avant durcissement : 0,0 % (0 fichier, aucune incapacite declaree dans le corpus) — taux d accusation mesure sur les 148 syntheses d output\\04-plans\\ avant mise en service : 2,0 % (3 fichiers) ; taux d accusation mesure sur les 207 documents du depot avant ecriture : S44 4,8 %, S45 7,7 %, et le second declencheur propose pour S45 — toute ligne `auto_ia` non executee — a ete ECARTE parce qu il aurait accuse la quasi-totalite du corpus)");
   process.exit(casse.length ? 1 : 0);
 }
 
@@ -9404,6 +9467,8 @@ console.log(JSON.stringify({
     "S84 (TF-1938) ne juge que sur les relevés que le hook lui passe : joué seul sur un fichier, il rend SANS_OBJET. Un relevé est une sortie qui MONTRE l'heure courante ; une heure relevée puis mal recopiée, ou une heure lue dans un tour antérieur et reprise, n'est pas distinguée d'une heure juste quand le tour porte au moins un relevé, sauf une seule signature (TF-3077) : une heure décalée d'une ou deux heures pleines (à 2 min près) d'un relevé, sans relevé à moins de 15 min, est accusée comme fuseau confondu ; toute autre heure sans relevé voisin (3, 20, 47 min d'écart) n'est pas accusée, et les relevés sont les instants que la transcription horodate, non le ledger d'un produit",
     "S85 et S86 (26/10/2026, T4, TF-1949) jugent la PRÉSENCE des livrables que la carte exige des forges mobilisées à la DERNIÈRE ligne de `forge/mobilisation.jsonl` : que cette ligne soit celle de la demande livrée, que le livrable présent soit à jour, complet ou juste, et une livraison que le bloc 0 et le verdict taisent ne sont pas jugés ; un chemin de livrable marqué `etabli: false` dans la carte est une convention posée par elle",
     "S87 (29/10/2026, TF-1973 et TF-2016) : ici seule l'EXEMPTION de la ligne « Livré : » à S9 est jouée, et elle exige un lien Markdown sur la ligne ou dans les puces dessous ; que le livrable existe, qu'il ait été écrit dans le tour et que le lien mène au fichier ne sont pas jugés. La PRÉSENCE de la ligne se juge au hook de fin de tour, qui lit les écritures du tour dans la transcription",
+    "S191 (20/12/2026, D-308 (b), remplace S51) juge la PRÉSENCE d'une ligne « Usage » de 4 mots au moins au bloc 1, jamais que l'usage dit soit le vrai, qu'il soit celui de l'utilisateur quand il n'est pas le demandeur, ni qu'il ait été capturé avant le travail ; une question simple se reconnaît à « Niveau : Simple » en tête ou à un tour sans écriture que le hook lui dit, et un fichier jugé seul, sans ces deux signes, est jugé comme un tour de travail",
+    "S192 (20/12/2026, D-308 (b), remplace S79) juge la PRÉSENCE et le vocabulaire de la ligne « Test du lecteur » quand le texte lie un livrable sous output/ (ligne « Livré : ») ou que le hook relève un Write sous output/ : que le test ait eu lieu, que le relecteur n'ait pas écrit le livrable, que son verdict soit juste et que le motif soit fondé ne sont pas jugés ; un livrable écrit par une commande ou par un sous-agent sans ligne « Livré : », ou hors de output/, n'est pas vu",
     "S178 (03/12/2026, TF-2349) ne lit que ce que la session a écrit au ledger du produit : un nom absent de la table qu'elle n'a écrit nulle part (le cas où elle le tait, ou le dit autrement que « absent / inconnu / hors » de « la table des pseudonymes / des noms interdits ») reste invisible, et aucun oracle ne voit un nom que la table ne contient pas. Elle ne juge pas que le pseudonyme proposé soit libre ni bien formé, ni que l'inscription au canal confidentiel suive l'accord (bloc 8), ni une entrée plus ancienne que 14 jours, ni un retour à la factory (`retour`) qui raconte le cas",
     "S93 (06/11/2026, TF-2214) rappelle au bloc 3 les décisions posées au ledger d'un produit depuis 14 jours sans réponse nommée. Elle ne juge pas une réponse que le produit n'a pas consignée avec son numéro (elle compte comme absente), une décision plus ancienne, le pilot (son registre `decisions\\REGISTRE.jsonl` ne consigne que des réservations de numéro, jamais une réponse : vérifié le 09/11/2026 sur ses 184 lignes ; la réponse d'une D-N du pilot ne vit que dans le champ `decideur` des événements de `todo\\TODO.jsonl` — 83 des 119 décisions posées depuis le 26/10/2026 — et dans les transcriptions non versionnées des deux profils du poste — 92 sur 119, 106 par l'une ou l'autre ; relevé du 09/11/2026 par `numerosDeDecision`, sans relecture à la main : sur les 36 décisions sans réponse au registre des tâches, 23 en avaient une dans une transcription, donc un rappel lu au seul registre des tâches se tromperait 23 fois sur 36), ni que le rappel dise la bonne question",
     "S115 (09/11/2026, TF-2304) compare, dans le seul texte de la restitution, la commande d'une action manuelle (hors arbitrage) à celles que le reste du texte donne : une commande lancée dans le tour et jamais citée, un geste donné en prose sans commande, une approbation groupée posée avant l'exécution, et la vérité d'un code de retour cité ne sont pas jugés. Deux commandes qui ne diffèrent que par leur premier argument (une branche, un nom de ressource) ne sont pas la même commande",
