@@ -101,7 +101,7 @@ Ordre : A-1 dès que la recette est verte, puis A-2, qui fait descendre la méth
 
 | Sélecteur | Action | Statut | Item | Acteur | Motif | Chemin ou commande | Coût de ne pas la faire |
 |---|---|---|---|---|---|---|---|
-| A-1 | Pousser le pilot vers son dépôt distant, 23 commits | en cours (recette entière `oracles/self-tests.mjs`) | neuve | auto_ia | dependance_externe : la recette entière doit rendre son verdict d'abord | `git push` sur `main`, avec `FORGE_PUSH_GO` | si rien n'est fait : l'autre poste reste sur ISTO 2.1 |
+| A-1 | Pousser vers son dépôt distant les commits du pilot de la journée | en cours (recette entière `oracles/self-tests.mjs`) | neuve | auto_ia | dependance_externe : la recette entière doit rendre son verdict d'abord | `git push` sur `main`, avec `FORGE_PUSH_GO` | si rien n'est fait : l'autre poste reste sur ISTO 2.1 |
 | A-2 | Publier une version stable qui porte ISTO 3.0 aux produits | à lancer | neuve | auto_ia | garde_fou : la publication touche les 14 dépôts du parc et vous revient | `node scripts/publier-version-stable.mjs` | si rien n'est fait : les produits gardent ISTO 2.1 et la ligne « Relecture d'intention » |
 
 Réponse recommandée : A2
