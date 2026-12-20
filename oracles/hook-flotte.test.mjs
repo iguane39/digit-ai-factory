@@ -11,6 +11,7 @@
  * Rubriques de consigne (TF-3171, 08/12/2026) : un `constructeur`, ou un agent qui porte `model: opus`, dont le prompt ne porte pas les rubriques que
  * `relecture-intention.mjs` exige est refusé (exit 2) ; la consigne écrite par `--gabarit-consigne` puis complétée passe ; `campagne`, les agents de lecture
  * seule, une « Relecture d'intention » et une consigne « lecture seule » restent en avertissement.
+ * Le rappel « RELECTURE D'INTENTION » posé à l'appel de chaque agent est RETIRÉ (D-308 (b) du 20/12/2026, ISTO 3.0.0) : un agent nommé ou une dérogation dite passe en silence, et le refus des rubriques ne renvoie plus à `--preparer consigne`.
  * Joué par `oracles\self-tests.mjs` (I2).
  */
 import { spawnSync } from "node:child_process";
@@ -99,32 +100,39 @@ for (const [entree, nom] of VERTS) {
   });
 }
 
-// D-23 (a) du 18/10/2026 — « chaque consigne d'agent » : TOUT appel d'agent rappelle la relecture de sa consigne, pas seulement
-// les agents d'écriture (restriction relevée par la relecture de fin de tour RI-20261018-01). Même sortie, exit 0, jamais un refus.
+// D-308 (b) du 20/12/2026 (ISTO 3.0.0) — LE RAPPEL « RELECTURE D'INTENTION » POSÉ À L'APPEL DE CHAQUE AGENT EST RETIRÉ. Il venait de D-23 (a) du 18/10/2026 (« chaque consigne d'agent se relit avant le
+// lancement ») et annonçait `--preparer consigne`, retiré du script de relecture. Un appel vers un agent nommé, une dérogation dite ou l'ancien nom d'outil passe en SILENCE (exit 0, rien sur
+// stdout) ; l'avertissement de flotte seul reste pour un générique sans modèle ni effort. Les refus (isolation, copie occupée, rubriques) et l'avertissement de lecture seule restent testés plus bas.
+const RAPPEL_RETIRE = /RELECTURE D'INTENTION|--preparer consigne|essai D-23/;
 for (const nom of ["campagne", "constructeur", "redacteur", "explorateur", "verificateur", "relecteur", "claude-code-guide"]) {
-  check(`rouge — un appel vers « ${nom} » rappelle la relecture de la consigne sans bloquer`, () => {
+  check(`vert (D-308 (b)) — un appel vers « ${nom} » ne reçoit plus le rappel de relecture de la consigne : silence, exit 0`, () => {
     const r = jouer(appel({ subagent_type: nom, ...(nom === "constructeur" ? { prompt: CONSIGNE_VERTE } : {}) }));
-    if (r.code !== 0) throw new Error(`exit ${r.code} : un rappel ne bloque jamais`);
-    if (!/RELECTURE D'INTENTION \(essai D-23 \(a\)/.test(r.ctx)) throw new Error(`aucun rappel : ${r.out.slice(0, 160)}`);
-    if (!r.ctx.includes(`« ${nom} »`) || !/--preparer consigne --fichier/.test(r.ctx) || !/verificateur/.test(r.ctx) || !/jamais blocage/.test(r.ctx))
-      throw new Error(`le rappel ne nomme pas l'agent, la commande, le relecteur ou l'absence de blocage : ${r.ctx.slice(0, 260)}`);
-    if (/FLOTTE D'AGENTS/.test(r.ctx)) throw new Error("un agent nommé reçoit l'avertissement de flotte en plus du rappel");
+    if (r.code !== 0 || r.out.trim() || r.err.trim()) throw new Error(`exit ${r.code}, stdout « ${r.out.slice(0, 160)} », stderr « ${r.err.slice(0, 120)} »`);
   });
 }
-check("rouge — l'ancien nom d'outil Task vers « campagne » rappelle aussi la relecture", () => {
-  if (!/RELECTURE D'INTENTION/.test(jouer(appel({ subagent_type: "campagne" }, "Task")).ctx)) throw new Error("Task passe sans rappel");
+check("vert (D-308 (b)) — l'ancien nom d'outil Task vers « campagne » passe aussi en silence", () => {
+  const r = jouer(appel({ subagent_type: "campagne" }, "Task"));
+  if (r.code !== 0 || r.out.trim()) throw new Error(`sortie inattendue : « ${r.out.slice(0, 160)} »`);
 });
-check("rouge — sans agent nommé visible, un appel vers « constructeur » rappelle quand même (le rappel ne dépend pas du dossier)", () => {
+check("vert (D-308 (b)) — sans agent nommé visible, un appel vers « constructeur » à la consigne complète passe en silence (le rappel ne dépend plus du dossier)", () => {
   const vide = join(racine, "vide2"); mkdirSync(vide, { recursive: true });
-  if (!/RELECTURE D'INTENTION/.test(jouer({ tool_name: "Agent", tool_input: { subagent_type: "constructeur", prompt: CONSIGNE_VERTE }, cwd: vide }).ctx)) throw new Error("rappel absent");
+  const r = jouer({ tool_name: "Agent", tool_input: { subagent_type: "constructeur", prompt: CONSIGNE_VERTE }, cwd: vide });
+  if (r.code !== 0 || r.out.trim() || r.err.trim()) throw new Error(`exit ${r.code}, sortie « ${r.out.slice(0, 160)} »`);
 });
-check("rouge — une dérogation dite (générique avec model ET effort) reçoit le rappel de relecture, sans l'avertissement de flotte", () => {
+check("vert (D-308 (b)) — une dérogation dite (générique avec model ET effort) passe en silence : ni rappel de relecture, ni avertissement de flotte", () => {
   const r = jouer(appel({ subagent_type: "general-purpose", model: "sonnet", effort: "medium" }));
-  if (r.code !== 0 || !/RELECTURE D'INTENTION/.test(r.ctx) || /FLOTTE D'AGENTS/.test(r.ctx)) throw new Error(`sortie inattendue : « ${r.out.slice(0, 160)} »`);
+  if (r.code !== 0 || r.out.trim()) throw new Error(`sortie inattendue : « ${r.out.slice(0, 160)} »`);
 });
-check("rouge — un générique sans modèle reçoit l'avertissement de flotte ET le rappel de relecture", () => {
+check("rouge (D-308 (b)) — un générique sans modèle reçoit l'avertissement de flotte SEUL : aucune mention du rappel retiré ni de la commande retirée, la fin du message est « l'appel part tel quel. »", () => {
   const r = jouer(appel({ subagent_type: "general-purpose" }));
-  if (!/FLOTTE D'AGENTS/.test(r.ctx) || !/RELECTURE D'INTENTION/.test(r.ctx)) throw new Error(r.ctx.slice(0, 200));
+  if (!/FLOTTE D'AGENTS/.test(r.ctx)) throw new Error(r.ctx.slice(0, 200));
+  if (RAPPEL_RETIRE.test(r.ctx)) throw new Error(`le rappel retiré reparaît : ${r.ctx.slice(0, 300)}`);
+  if (!/l'appel part tel quel\.$/.test(r.ctx)) throw new Error(`fin du message inattendue : « ${r.ctx.slice(-120)} »`);
+});
+check("vert (D-308 (b)) — la source du hook ne porte plus ni le rappel, ni la décision « rappelle », ni la commande retirée dans un message", () => {
+  const src = readFileSync(HOOK, "utf8");
+  if (/decision: "rappelle"|const rappel = /.test(src)) throw new Error("la décision « rappelle » ou la fonction du rappel subsiste");
+  if (/\+ "[^"\n]*--preparer consigne --fichier/.test(src)) throw new Error("un message renvoie encore à `--preparer consigne --fichier`");
 });
 
 // TF-1943 (29/10/2026) — LE HOOK JUGE LE PROJET, PAS LE SOUS-DOSSIER OÙ LA SESSION S'EST DÉPLACÉE. Depuis que les hooks se déclenchent après un `cd`
@@ -179,7 +187,7 @@ for (const [jouerCas, nom, canonique] of ROUGES_RACINE) {
     if (r.code !== 0) throw new Error(`exit ${r.code} : un avertissement ne bloque jamais`);
     if (!/RACINE DE SESSION EN MINUSCULE \(TF-2443/.test(r.ctx)) throw new Error(`aucun avertissement : ${r.out.slice(0, 160)}`);
     if (!r.ctx.includes(`« ${canonique} »`)) throw new Error(`la racine canonique ${canonique} n'est pas nommée : ${r.ctx.slice(0, 260)}`);
-    if (!/RELECTURE D'INTENTION/.test(r.ctx)) throw new Error("l'avertissement a remplacé le rappel de relecture au lieu de s'y ajouter");
+    if (/RELECTURE D'INTENTION/.test(r.ctx)) throw new Error("le rappel de relecture retiré par D-308 (b) reparaît à côté de l'avertissement de racine");
   });
 }
 check("vert — le remède joué : la même racine en majuscule ne reçoit aucun avertissement de racine", () => {
@@ -357,13 +365,14 @@ check("vert — TF-2736 : la même consigne vers `relecteur`, et une consigne sa
 
 // ---- TF-3171 : une consigne d'agent constructeur ou Opus sans ses rubriques est REFUSÉE (exit 2) ----
 // Le fait (RP-253, lot digit-ai-marketing 20261208b) : 2 consignes de constructeur sont parties sans raison d'affectation à Opus, sans dossier temporaire ni version de départ ;
-// le hook ne faisait que rappeler la relecture. Rouge : l'appel sans les rubriques ; vert : le même appel avec la consigne que `--gabarit-consigne` écrit puis que l'on complète.
+// le hook ne faisait que rappeler la relecture (rappel retiré par D-308 (b)). Rouge : l'appel sans les rubriques ; vert : le même appel avec la consigne que `--gabarit-consigne` écrit puis que l'on complète.
 const refusRub = (r) => r.code === 2 && /CONSIGNE D'AGENT SANS SES RUBRIQUES \(TF-3171/.test(r.err);
 const lanceRub = (tool_input, cwd = depotConsigne) => jouer({ tool_name: "Agent", tool_input: { description: "Construction", ...tool_input }, cwd });
 check("rouge — TF-3171 : un `constructeur` dont le prompt ne porte aucune rubrique est refusé (exit 2) ; le motif nomme les rubriques manquantes et la commande --gabarit-consigne ; rien sur stdout", () => {
   const r = lanceRub({ subagent_type: "constructeur", prompt: "Construis le module de rapport dans le dépôt du produit." });
   if (!refusRub(r)) throw new Error(`exit ${r.code}, stderr « ${r.err.slice(0, 200)} », stdout « ${r.out.slice(0, 100)} »`);
-  for (const m of ["dossier-temporaire", "raison-affectation", "version-depart", "--gabarit-consigne", "--preparer consigne"]) if (!r.err.includes(m)) throw new Error(`le refus ne dit pas « ${m} » : ${r.err.slice(0, 500)}`);
+  for (const m of ["dossier-temporaire", "raison-affectation", "version-depart", "--gabarit-consigne"]) if (!r.err.includes(m)) throw new Error(`le refus ne dit pas « ${m} » : ${r.err.slice(0, 500)}`);
+  if (r.err.includes("--preparer consigne")) throw new Error(`le remède renvoie à une commande retirée (D-308 (b)) : ${r.err.slice(0, 500)}`);
   if (r.out.trim()) throw new Error(`un refus écrit aussi sur stdout : ${r.out.slice(0, 100)}`);
 });
 check("rouge — TF-3171 : un agent générique qui porte `model: opus` (effort déclaré, sans rubriques) est refusé de même ; l'ancien nom d'outil Task aussi", () => {
@@ -383,9 +392,9 @@ check("rouge — TF-3171 : `model: opus` sans que le prompt nomme Opus ni constr
   const vert = lanceRub({ subagent_type: "general-purpose", model: "opus", effort: "high", prompt: prompt + "Raison de l'affectation à Opus : complexité manifeste.\n" });
   if (vert.code !== 0 || vert.err.trim()) throw new Error(`la raison écrite ne passe pas : exit ${vert.code} ${vert.err.slice(0, 300)}`);
 });
-check("vert — TF-3171 : le même `constructeur` avec la consigne écrite par --gabarit-consigne puis complétée passe (exit 0, rappel de relecture, aucun refus) ; idem en agent générique `model: opus`", () => {
+check("vert — TF-3171 : le même `constructeur` avec la consigne écrite par --gabarit-consigne puis complétée passe (exit 0, aucun refus, aucun rappel) ; idem en agent générique `model: opus`", () => {
   const r = lanceRub({ subagent_type: "constructeur", prompt: CONSIGNE_VERTE });
-  if (r.code !== 0 || r.err.trim() || !/RELECTURE D'INTENTION/.test(r.ctx)) throw new Error(`exit ${r.code}, stderr « ${r.err.slice(0, 300)} », ctx « ${r.ctx.slice(0, 100)} »`);
+  if (r.code !== 0 || r.err.trim() || r.out.trim()) throw new Error(`exit ${r.code}, stderr « ${r.err.slice(0, 300)} », stdout « ${r.out.slice(0, 100)} »`);
   const g = lanceRub({ subagent_type: "general-purpose", model: "opus", effort: "high", prompt: CONSIGNE_VERTE });
   if (g.code !== 0 || g.err.trim()) throw new Error(`générique opus : exit ${g.code} ${g.err.slice(0, 300)}`);
 });
@@ -396,9 +405,9 @@ check("vert — TF-3171 : un `explorateur` sans rubriques passe, avec ou sans `m
     if (r.code !== 0 || r.err.trim()) throw new Error(`${ti.subagent_type}${ti.model ? " + opus" : ""} : exit ${r.code} ${r.err.slice(0, 300)}`);
   }
 });
-check("vert — TF-3171 : `campagne` sans rubriques reste en avertissement (exit 0, rappel) ; un générique sonnet aussi ; la « Relecture d'intention » (description) n'est jamais refusée, même sur Opus", () => {
+check("vert — TF-3171 : `campagne` sans rubriques n'est pas refusé (exit 0, silence : le rappel est retiré) ; un générique sonnet aussi ; la « Relecture d'intention » (description) n'est jamais refusée, même sur Opus", () => {
   const c = lanceRub({ subagent_type: "campagne", prompt: "Corrige le sujet." });
-  if (c.code !== 0 || c.err.trim() || !/RELECTURE D'INTENTION/.test(c.ctx)) throw new Error(`campagne : exit ${c.code} ${c.err.slice(0, 300)}`);
+  if (c.code !== 0 || c.err.trim() || c.out.trim()) throw new Error(`campagne : exit ${c.code} ${c.err.slice(0, 300)} ${c.out.slice(0, 100)}`);
   const g = lanceRub({ subagent_type: "general-purpose", model: "sonnet", effort: "high", prompt: "Corrige le sujet." });
   if (g.code !== 0 || g.err.trim()) throw new Error(`générique sonnet : exit ${g.code} ${g.err.slice(0, 300)}`);
   const rel = lanceRub({ description: "Relecture d'intention de la consigne du lot essai", subagent_type: "constructeur", model: "opus", prompt: "Relis la demande et la consigne." });
