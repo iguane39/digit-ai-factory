@@ -15,7 +15,7 @@
         "regle": "Aucun livrable ne passe par un outil de publication hébergée (artifact, page web, partage cloud) sans GO humain préalable et consigné : un livrable est un fichier autoportant sur disque.",
         "source": {
           "fichier": "REGLES-PROJET.md",
-          "ligne": 755,
+          "ligne": 757,
           "ancre": "**R-38.**"
         },
         "fait": "17/08/2026 (TF-0302) : un rapport citant deux écarts de sécurité exploitables a été rendu aussi comme page hébergée hors du poste, avant toute validation humaine, parce qu'aucune règle écrite ne l'interdisait."
@@ -25,7 +25,7 @@
         "regle": "Seules reviennent à l'humain les décisions qui portent une dépense, une publication, un geste irréversible, un changement de doctrine, un arbitrage de préférence ou une écriture chez un produit autonome hors run demandé ; les autres s'exécutent et se rendent pour information.",
         "source": {
           "fichier": "REGLES-PROJET.md",
-          "ligne": 1709,
+          "ligne": 1711,
           "ancre": "Toute décision envisagée s'analyse avant d'être posée."
         },
         "fait": "01/10/2026 : à la première revue hebdomadaire, 6 décisions sur 7 posées à l'humain n'avaient pas à l'être (2 clôtures sur preuve, 2 corrections de forge, 2 corrections du pilot réversibles et sans dépense)."
@@ -44,11 +44,11 @@
     "etude": [
       {
         "id": "E1",
-        "regle": "L'intention initiale se cite dans les mots du demandeur ; reconstruite par l'agent, elle est validée par le demandeur avant d'exécuter.",
+        "regle": "Avant de produire une étude, la capture en 4 pièces (usage, critère de succès, forme du livrable, questions à rejouer) est citée dans les mots du demandeur ou marquée « déduite ».",
         "source": {
-          "fichier": "gabarits/ETUDE-OPPORTUNITE.md",
-          "ligne": 27,
-          "ancre": "L'intention initiale, CITÉE dans les mots du demandeur"
+          "fichier": "references/INTENTION.md",
+          "ligne": 26,
+          "ancre": "Quatre pièces, chacune citée dans les mots du demandeur"
         },
         "fait": "01/09/2026 : l'étude d'opportunité DataForSEO a répondu à ses huit questions et passé ses contrôles de forme, puis son destinataire l'a refusée : « Le problème est que cette étude n'explique rien » ; l'intention n'était écrite nulle part."
       },

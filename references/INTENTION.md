@@ -111,8 +111,8 @@ lecteur, puis la mesure, le disent.
 
 | Où | Contrôle | Ce qu'il vérifie |
 |---|---|---|
-| Restitution, bloc 1 | `oracles/oracle-synthese.mjs`, règle de l'usage, qui remplace S51 | la ligne « Usage » d'un tour de travail |
-| Restitution, bloc 4 | `oracles/oracle-synthese.mjs`, règle du test du lecteur, qui remplace S79 | la ligne « Test du lecteur » d'un tour qui a écrit un livrable |
+| Restitution, bloc 1 | `oracles/oracle-synthese.mjs`, règle S191 de l'usage, qui remplace S51 | la ligne « Usage » d'un tour de travail |
+| Restitution, bloc 4 | `oracles/oracle-synthese.mjs`, règle S192 du test du lecteur, qui remplace S79 | la ligne « Test du lecteur » d'un tour qui a écrit un livrable |
 | Étude | `oracles/oracle-etude-opportunite.mjs`, gabarit `gabarits/ETUDE-OPPORTUNITE.md` | la réponse en tête, la section des usages, les bornes avec leur alternative |
 | Conception d'un produit | `oracles/oracle-cascade-isto.mjs`, en avertissement (annexe) | l'orphelin et la promesse non tenue |
 | Mesure | `scripts/premier-coup-juste.mjs` | l'indicateur de la section 6 |

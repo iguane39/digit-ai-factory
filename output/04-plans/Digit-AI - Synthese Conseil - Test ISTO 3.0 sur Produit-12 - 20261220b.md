@@ -138,7 +138,7 @@ D-303 (lecture en clair d'une liste fermée de clés non secrètes d'un fichier 
 
 Relecture d'intention : sans objet, motif : remplacée pour ce test par le test du lecteur d'ISTO 3.0, joué à l'aveugle.
 
-Mesuré sur : dépôt `C:\dev\Produit-12` au commit `c20026e`, relu de 15:31 à 15:41, périmètre 29 demandes du brief, 205 exigences, 881 lignes de ledger, 15 relevés d'usage.
+Mesuré sur : dépôt du produit au commit `c20026e` (Produit-12 est son pseudonyme, posé par la porte des noms au commit du pilot), relu de 15:31 à 15:41, périmètre 29 demandes du brief, 205 exigences, 881 lignes de ledger, 15 relevés d'usage.
 
 ## 5. Non traité
 
