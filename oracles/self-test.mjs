@@ -3826,26 +3826,54 @@ const attendu60 = (nom, d, statut, motif) => check(nom, () => {
     if (!f || f.statut !== statut || (motif && !motif.test(f.message))) throw new Error(`attendu ${statut}, reçu ${JSON.stringify(f)}`);
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
-attendu60("R-60 vert : cascade au format commun, chaîne tenue, exigences rattachées → PASS", projet60("2026-10-15T09:00:00Z", cascadeVerte()), "PASS", /2 exigence/);
-{
-  const rompue = cascadeVerte(); rompue.tactiques[0].strategie = "STR-9";
-  attendu60("R-60 rouge : tactique sous une stratégie inconnue → FAIL nommant T2", projet60("2026-10-15T09:00:00Z", rompue), "FAIL", /T2/);
-}
+// ISTO 3.0.0 (20/12/2026, D-308 (b)) : R-60 est NON BLOQUANTE. Aucun cas ne rend plus FAIL ; un défaut de chaîne rend un PASS dont le message
+// porte « AVERTISSEMENT, non bloquant » (convention de R-20 ter). Les 3 cas qui attendaient FAIL (tactique sous une stratégie inconnue,
+// cascade absente, autre format) et le remède joué ont changé de résultat attendu : FAIL → PASS « AVERTISSEMENT ».
+const attendu60NonBloquant = (nom, d, motif) => check(nom, () => {
+  try {
+    const r = lanceArgs(d, "--regles", "R-60");
+    const f = (r.rapport.findings || []).find((x) => x.regle === "R-60");
+    if (!f || f.statut !== "PASS" || !/AVERTISSEMENT, non bloquant/.test(f.message) || (motif && !motif.test(f.message)))
+      throw new Error(`attendu PASS « AVERTISSEMENT, non bloquant », reçu ${JSON.stringify(f)}`);
+    if ((r.rapport.findings || []).some((x) => x.regle === "R-60" && x.statut === "FAIL") || r.rapport.verdict === "FAIL")
+      throw new Error(`R-60 bloque : ${JSON.stringify(r.rapport.verdict)}`);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+attendu60("R-60 vert : cascade au format commun, chaîne tenue, exigences rattachées → PASS sans avertissement", projet60("2026-10-15T09:00:00Z", cascadeVerte()), "PASS", /2 exigence/);
 {
   const orpheline = cascadeVerte(); orpheline.tactiques[0].exigences = ["E-001"];
-  attendu60("R-60 rouge : une exigence du référentiel rattachée à aucune tactique → FAIL nommant O1", projet60("2026-10-15T09:00:00Z", orpheline), "FAIL", /O1/);
+  attendu60NonBloquant("R-60 rouge non bloquant : une exigence du référentiel rattachée à aucune tactique → avertissement nommant O1, jamais FAIL", projet60("2026-10-15T09:00:00Z", orpheline), /O1/);
 }
-attendu60("R-60 rouge : produit ouvert après l'entrée de la règle, exigences sans cascade → FAIL", projet60("2026-10-15T09:00:00Z", null), "FAIL", /sans cascade/);
+{
+  const promesse = cascadeVerte(); promesse.tactiques[0].exigences = []; promesse.tactiques[0].autres_elements = [];
+  attendu60NonBloquant("R-60 rouge non bloquant : une tactique que rien ne réalise → avertissement nommant T3, jamais FAIL", projet60("2026-10-15T09:00:00Z", promesse), /T3/);
+}
+check("R-60 rattachement multiple : une exigence citée sous 2 tactiques n'avertit plus (ancien O1 « une seule »)", () => {
+  const multiple = cascadeVerte();
+  multiple.strategies.push({ id: "STR-3", effet: "e" });
+  multiple.tactiques.push({ id: "TAC-2", strategie: "STR-3", moyen: "m", exigences: ["E-001"], autres_elements: [] });
+  const d = projet60("2026-10-15T09:00:00Z", multiple);
+  try { const f = r60(d); if (f?.statut !== "PASS" || /AVERTISSEMENT/.test(f.message)) throw new Error(JSON.stringify(f)); } finally { rmSync(d, { recursive: true, force: true }); }
+});
+attendu60NonBloquant("R-60 rouge non bloquant : produit ouvert après l'entrée de la règle, exigences sans cascade → avertissement, jamais FAIL", projet60("2026-10-15T09:00:00Z", null), /sans cascade/);
 attendu60("R-60 antériorité : produit ouvert avant le 2026-10-14, sans cascade → SANS_OBJET nommé", projet60("2026-09-05T09:00:00Z", null), "SANS_OBJET", /avant l'entrée/);
 attendu60("R-60 antériorité : cascade au format du produit, ouverte avant le format commun → SANS_OBJET nommé", projet60("2026-09-05T09:00:00Z", { projet: "x", version: "1.1.0" }), "SANS_OBJET", /format du produit/);
-attendu60("R-60 rouge : cascade à un autre format chez un produit ouvert après l'entrée → FAIL nommant F1", projet60("2026-10-15T09:00:00Z", { projet: "x", version: "1.1.0" }), "FAIL", /F1/);
-check("R-60 remède joué : la cascade écrite au gabarit commun lève le refus d'un produit sans cascade (TF-1013)", () => {
+attendu60NonBloquant("R-60 rouge non bloquant : cascade à un autre format chez un produit ouvert après l'entrée → avertissement nommant F1, jamais FAIL", projet60("2026-10-15T09:00:00Z", { projet: "x", version: "1.1.0" }), /F1/);
+check("R-60 cascade en JSON cassé : avertissement, le run se clôt (jamais FAIL)", () => {
   const d = projet60("2026-10-15T09:00:00Z", null);
   try {
-    if (r60(d)?.statut !== "FAIL") throw new Error("le cas de départ n'est pas rouge");
+    writeFileSync(join(d, "forge", "etapes", "conception", "cascade", "CASCADE.json"), "{ pas du json", "utf8");
+    const f = r60(d);
+    if (f?.statut !== "PASS" || !/AVERTISSEMENT, non bloquant.*illisible/.test(f.message)) throw new Error(JSON.stringify(f));
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+check("R-60 remède joué : la cascade écrite au gabarit commun lève l'avertissement d'un produit sans cascade (TF-1013)", () => {
+  const d = projet60("2026-10-15T09:00:00Z", null);
+  try {
+    if (!/AVERTISSEMENT/.test(r60(d)?.message ?? "")) throw new Error("le cas de départ n'avertit pas");
     writeFileSync(join(d, "forge", "etapes", "conception", "cascade", "CASCADE.json"), JSON.stringify(cascadeVerte()), "utf8");
     const f = r60(d);
-    if (f?.statut !== "PASS") throw new Error(`le remède prescrit ne rend pas R-60 verte : ${JSON.stringify(f)}`);
+    if (f?.statut !== "PASS" || /AVERTISSEMENT/.test(f.message)) throw new Error(`le remède prescrit ne rend pas R-60 muette : ${JSON.stringify(f)}`);
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
 

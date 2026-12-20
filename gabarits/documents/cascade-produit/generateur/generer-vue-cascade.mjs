@@ -12,11 +12,14 @@
  * ce générateur.
  *
  * CE QU'IL FAIT. Il lit une cascade au format commun et écrit sa vue en six parties, celles de la
- * famille `gd-cascade-produit` : Intention, Stratégie, Tactique, Opérationnel, Test rétro, Tenir la
- * cascade à jour. Le test rétro n'est pas rédigé : il est le verdict de `oracle-cascade-isto`, rejoué
- * à la génération, avec ses mesures. La vue ne porte aucune date de génération : deux générations
- * d'une même source rendent le même octet, et `--verifier` s'en sert pour refuser une vue éditée à
- * la main ou restée en retard sur sa source.
+ * famille `gd-cascade-produit` : Intention, Stratégie, Tactique, Opérationnel, Orphelins et promesses
+ * non tenues, Tenir la cascade à jour. La cinquième partie n'est pas rédigée : elle est lue de
+ * `oracle-cascade-isto`, rejoué à la génération — ses avertissements d'orphelin (O1) et de promesse
+ * non tenue (T3, S3), puis ses mesures d'information. Elle remplace la partie « Test rétro » des versions
+ * 1.x du gabarit (ISTO 3.0.0, 20/12/2026, D-308 (b) : le test rétro joué par l'auteur sur sa propre chaîne
+ * est retiré, le test du lecteur le remplace — `references\INTENTION.md`, section 4). La vue ne porte aucune
+ * date de génération : deux générations d'une même source rendent le même octet, et `--verifier` s'en sert
+ * pour refuser une vue éditée à la main ou restée en retard sur sa source.
  *
  * Usage :
  *   node generer-vue-cascade.mjs <CASCADE.json> [--exigences <EXIGENCES.json>] [--tests <dossier>]
@@ -24,7 +27,7 @@
  *   node generer-vue-cascade.mjs --self-test
  * Sans `--sortie`, la vue part sur la sortie standard. `--verifier` compare la vue existante à la
  * vue régénérée : exit 0 si identiques, 1 sinon. `--squelette` rend le squelette de la famille depuis
- * le gabarit : le test rétro y reste un emplacement, puisqu'un gabarit n'a pas de verdict.
+ * le gabarit : la cinquième partie y reste un emplacement, puisqu'un gabarit n'a pas de verdict.
  * Exit : 0 vue écrite ou à jour · 1 vue en écart · 2 source illisible.
  */
 import { existsSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
@@ -32,11 +35,12 @@ import { dirname, join, relative } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { juger, lireTestsCites, fixtureVerte, motifDesExigences } from "../../../../oracles/oracle-cascade-isto.mjs";
+import { juger, lireTestsCites, fixtureVerte, motifDesExigences, verdictDe, avertissementsDe } from "../../../../oracles/oracle-cascade-isto.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 export const GABARIT = "gd-cascade-produit";
-export const VERSION_GABARIT = "1.0.0";
+/** 2.0.0 (20/12/2026, D-308 (b)) : la partie « Test rétro » devient « Orphelins et promesses non tenues ». */
+export const VERSION_GABARIT = "2.0.0";
 
 /** Une cellule de tableau Markdown : ni barre verticale ni retour à la ligne. */
 const cellule = (v) => (v === undefined || v === null || v === "" ? "—" : String(v)).replace(/\r?\n/g, " ").replace(/\|/g, "\\|");
@@ -69,7 +73,7 @@ export function rendreVue(cascade, { jugement = null, sources = [], citees = nul
   const v = intention.validation || {};
   const L = [];
   L.push("---");
-  L.push("role: cascade du produit — intention, stratégie, tactique, opérationnel, puis test rétro (references/INTENTION.md) ; vue générée, jamais éditée à la main");
+  L.push("role: cascade du produit, annexe d'ISTO 3.0 — intention, stratégie, tactique, opérationnel, puis orphelins et promesses non tenues (references/INTENTION.md) ; vue générée, jamais éditée à la main");
   L.push(`sources_de_verite: [${sources.join(", ")}]`);
   L.push(`version: ${c.version ?? "—"}`);
   L.push(`verifie_le: ${c.date ?? "—"}`);
@@ -81,9 +85,10 @@ export function rendreVue(cascade, { jugement = null, sources = [], citees = nul
     "Vue générée depuis la source de la cascade par `generer-vue-cascade.mjs` (famille `gd-cascade-produit`) : " +
     "la modifier, c'est modifier la source puis régénérer.", "");
   L.push("Ce document rattache chaque exigence du produit à un moyen choisi (une **tactique**), chaque moyen à un effet " +
-    "attendu (une **stratégie**), et chaque effet à ce que le demandeur cherche (l'**intention**). Une **alternative " +
+    "attendu (une **stratégie**), et chaque effet à ce que le demandeur cherche (l'**intention**). Une exigence peut servir plusieurs tactiques. Une **alternative " +
     "écartée** est l'autre moyen qu'on aurait pu prendre ; un **indicateur** dit à quoi l'on verra qu'un effet est " +
-    "atteint ; une **rupture** est un maillon qui ne remonte pas au niveau du dessus.", "");
+    "atteint ; un **orphelin** est une exigence ou une opération qu'aucune tactique ne porte ; une **promesse non tenue** est une " +
+    "tactique ou une stratégie qu'aucune opération ne réalise. Cette cascade est l'annexe d'ISTO 3.0 : elle avertit, elle ne bloque pas.", "");
 
   // 1. Intention
   L.push("## Intention", "", "Ce que le demandeur cherche, dans ses mots :", "");
@@ -132,31 +137,37 @@ export function rendreVue(cascade, { jugement = null, sources = [], citees = nul
   }
   L.push("");
 
-  // 5. Test rétro
-  L.push("## Test rétro", "");
+  // 5. Orphelins et promesses non tenues — lus de l'oracle, jamais rédigés
+  L.push("## Orphelins et promesses non tenues", "");
   if (!jugement) {
-    L.push("{Verdict d'`oracle-cascade-isto` rejoué à la génération : règles en échec, exigences rattachées, puis les mesures M1 à M4. Cette partie ne se rédige pas : elle se génère.}", "");
+    L.push("{Avertissements d'`oracle-cascade-isto` rejoué à la génération : les orphelins (une exigence ou une opération qu'aucune tactique ne porte), les promesses non tenues (une tactique ou une stratégie qu'aucune opération ne réalise), puis des mesures d'information. Cette partie ne se rédige pas : elle se génère.}", "");
+  } else if (jugement.erreur) {
+    L.push(`La cascade n'est pas au format commun : ${jugement.findings.map((f) => f.message).join(" ; ")}. Elle n'est pas jugée.`, "");
   } else {
-    const echecs = jugement.findings.filter((f) => f.statut === "FAIL");
-    L.push(`Verdict d'\`oracle-cascade-isto\` à la génération : **${jugement.verdict}**, ${jugement.findings.length - echecs.length} règle(s) tenue(s) sur ${jugement.findings.length}.`, "");
-    if (echecs.length) {
-      L.push("Ruptures et manques, à corriger avant toute remise :", "");
-      for (const f of echecs) L.push(`- ${f.regle} : ${f.message}`);
-      L.push("");
-    }
+    const av = jugement.findings.filter((f) => f.statut === "AVERTISSEMENT");
+    const de = (...ids) => av.filter((f) => ids.includes(f.regle));
+    const orphelins = de("O1"), promesses = de("T3", "S3");
+    L.push(`Lu d'\`oracle-cascade-isto\` à la génération : **${av.length} avertissement(s)**, non bloquant(s) (annexe d'ISTO 3.0 : l'oracle ne juge que l'orphelin et la promesse non tenue).`, "");
+    L.push(orphelins.length ? "Orphelins, à rattacher à une tactique ou à retirer :" : "Orphelins : aucun.", "");
+    for (const f of orphelins) L.push(`- ${f.message}`);
+    if (orphelins.length) L.push("");
+    L.push(promesses.length ? "Promesses non tenues, à réaliser ou à retirer :" : "Promesses non tenues : aucune.", "");
+    for (const f of promesses) L.push(`- ${f.regle} : ${f.message}`);
+    if (promesses.length) L.push("");
     const o1 = jugement.findings.find((f) => f.regle === "O1" && f.statut === "PASS");
     L.push(o1 ? `- Rattachement : ${o1.message}.` : "- Rattachement des exigences : non jugé, le référentiel n'a pas été fourni à la génération.");
     const m = jugement.mesures || {};
     const dire = (ids, vide) => (ids && ids.length ? ids.join(", ") : vide);
-    L.push(`- M1, cibles encore à fixer : ${dire(m.M1_cibles_a_fixer, "aucune")}.`);
-    L.push(`- M2, justifications reconstruites, à ratifier : ${dire(m.M2_justifications_reconstruites, "aucune")}.`);
-    L.push(m.M3_exigences_sans_test ? `- M3, exigences qu'aucun test ne cite : ${dire(m.M3_exigences_sans_test, "aucune")}.` : "- M3, exigences sans test : non mesuré, le dossier des tests n'a pas été fourni à la génération.");
-    L.push(`- M4, stratégies non mesurées : ${dire(m.M4_strategies_non_mesurees, "aucune")}.`, "");
+    L.push(`- Exigences rattachées à plusieurs tactiques : ${dire(m.M7_rattachements_multiples, "aucune")}.`);
+    L.push(m.M3_exigences_sans_test ? `- Exigences qu'aucun test ne cite : ${dire(m.M3_exigences_sans_test, "aucune")}.` : "- Exigences sans test : non mesuré, le dossier des tests n'a pas été fourni à la génération.");
+    L.push(`- Aucune partie prenante n'est l'utilisateur final : ${dire(m.M5_sans_utilisateur_final, "non, une l'est")}.`);
+    if (m.M6_exigences_inconnues_du_referentiel) L.push(`- Exigences citées que le référentiel ignore : ${dire(m.M6_exigences_inconnues_du_referentiel, "aucune")}.`);
+    L.push("");
   }
 
   // 6. Tenir la cascade à jour
   L.push("## Tenir la cascade à jour", "");
-  L.push("1. Une exigence nouvelle cite sa tactique dans la source de la cascade, jamais dans cette vue.");
+  L.push("1. Une exigence nouvelle cite sa ou ses tactiques dans la source de la cascade, jamais dans cette vue.");
   L.push("2. Un changement déclare le plus haut niveau qu'il touche (I, S, T ou O) par une entrée d'historique, avec la décision qui l'a voulu.");
   L.push("3. Un élément qui sort reste dans la source, marqué `retiree`, avec son motif ou son remplaçant.");
   L.push("4. Juger la source : `node <PILOT_ROOT>/oracles/oracle-cascade-isto.mjs <CASCADE.json> --exigences <EXIGENCES.json> --tests <dossier des tests>`.");
@@ -176,8 +187,8 @@ export function generer(cheminCascade, { exigences = null, tests = null, motif =
   const rel = (p) => (racine ? relative(racine, p) : p).split("\\").join("/");
   const sources = [cheminCascade, exigences, tests].filter(Boolean).map(rel);
   const jugement = squelette ? null : (() => {
-    const { findings, mesures } = juger(cascade, { referentiel, testsCites: citees });
-    return { findings, mesures, verdict: findings.some((f) => f.statut === "FAIL") ? "FAIL" : "PASS" };
+    const { findings, mesures, erreur } = juger(cascade, { referentiel, testsCites: citees });
+    return { findings, mesures, erreur, verdict: verdictDe(findings), avertissements: avertissementsDe(findings).length };
   })();
   return { vue: rendreVue(cascade, { jugement, sources, citees }), jugement };
 }
@@ -191,20 +202,23 @@ function selfTest() {
     writeFileSync(src, JSON.stringify(fixtureVerte(), null, 1), "utf8");
     writeFileSync(exig, JSON.stringify({ exigences: [{ id: "E-001" }, { id: "E-002" }] }), "utf8");
     const { vue, jugement } = generer(src, { exigences: exig, racine: dir });
-    const parties = ["## Intention", "## Stratégie", "## Tactique", "## Opérationnel", "## Test rétro", "## Tenir la cascade à jour"];
+    const parties = ["## Intention", "## Stratégie", "## Tactique", "## Opérationnel", "## Orphelins et promesses non tenues", "## Tenir la cascade à jour"];
     cas.push({ nom: "les six parties de la famille sont rendues", ok: parties.every((p) => vue.includes(`\n${p}\n`)) });
     cas.push({ nom: "chaque identifiant de la source est rendu", ok: ["STR-1", "STR-2", "TAC-1", "E-001", "E-002", "ECR-1", "C-1", "N-1", "PP-2"].every((i) => vue.includes(i)) });
-    cas.push({ nom: "le test rétro porte le verdict de l'oracle", ok: jugement.verdict === "PASS" && vue.includes("**PASS**") });
+    cas.push({ nom: "« Orphelins et promesses non tenues » est lue de l'oracle : 0 avertissement, ni orphelin ni promesse", ok: jugement.avertissements === 0 && vue.includes("**0 avertissement(s)**") && vue.includes("Orphelins : aucun.") && vue.includes("Promesses non tenues : aucune.") });
+    cas.push({ nom: "l'ancienne partie « Test rétro » n'existe plus", ok: !vue.includes("## Test rétro") });
     cas.push({ nom: "le couple gabarit et version est rendu", ok: vue.includes(`gabarit: ${GABARIT}`) && vue.includes(`version du gabarit ${VERSION_GABARIT}`) });
     cas.push({ nom: "une stratégie retirée porte son motif", ok: /STR-2\*\* \*\(retirée : fusionnée dans STR-1\)\*/.test(vue) });
     // Une barre verticale dans un champ ne casse pas le tableau.
     const piege = fixtureVerte(); piege.tactiques[0].moyen = "brouillon | déposé";
     cas.push({ nom: "une barre verticale est échappée dans les tableaux", ok: rendreVue(piege, {}).includes("brouillon \\| déposé") });
-    // Rouge : une cascade en rupture rend son FAIL dans la vue, au lieu d'un test rétro décoratif.
-    const rompue = fixtureVerte(); rompue.tactiques[0].strategie = "STR-9";
+    // Rouge : un orphelin et une promesse non tenue sont rendus dans la vue, avec leur règle, au lieu d'une partie décorative.
+    const rompue = fixtureVerte(); rompue.strategies.push({ id: "STR-3", effet: "e", manque: "m", cible: "c" });
     writeFileSync(src, JSON.stringify(rompue), "utf8");
+    writeFileSync(exig, JSON.stringify({ exigences: [{ id: "E-001" }, { id: "E-002" }, { id: "E-003" }] }), "utf8");
     const vRompue = generer(src, { exigences: exig }).vue;
-    cas.push({ nom: "cas rouge — une rupture T2 est rendue au test rétro, verdict FAIL", ok: vRompue.includes("**FAIL**") && vRompue.includes("- T2 :") });
+    cas.push({ nom: "cas rouge — un orphelin (O1) et une promesse non tenue (S3) sont rendus, 2 avertissements", ok: vRompue.includes("**2 avertissement(s)**") && vRompue.includes("- E-003 rattachée à aucune tactique active") && vRompue.includes("- S3 : STR-3") });
+    writeFileSync(exig, JSON.stringify({ exigences: [{ id: "E-001" }, { id: "E-002" }] }), "utf8");
     // --verifier, dans les deux sens : une vue à jour passe, une vue retouchée à la main est refusée.
     writeFileSync(src, JSON.stringify(fixtureVerte(), null, 1), "utf8");
     const sortie = join(dir, "CASCADE.md");
@@ -228,7 +242,7 @@ function selfTest() {
   } finally { rmSync(dir, { recursive: true, force: true }); }
   for (const c of cas) console.log(`  [${c.ok ? "PASS" : "FAIL"}] ${c.nom}`);
   const casse = cas.filter((c) => !c.ok);
-  console.log(`\ngenerer-vue-cascade self-test : ${cas.length - casse.length}/${cas.length} PASS (recette à double sens : rupture rendue, vue retouchée refusée)`);
+  console.log(`\ngenerer-vue-cascade self-test : ${cas.length - casse.length}/${cas.length} PASS (recette à double sens : orphelin et promesse rendus, vue retouchée refusée)`);
   process.exit(casse.length ? 1 : 0);
 }
 

@@ -1,10 +1,10 @@
 {
  "format": "pilot/cascade-isto@1",
  "projet": "Produit-X, outil de réservation de salles",
- "version": "1.1.0",
- "date": "2026-10-10",
+ "version": "1.2.0",
+ "date": "2026-12-20",
  "statut": "ratifiée le 2026-10-10 (D-4 (a)) ; exemplaire ILLUSTRATIF, client pseudonymisé, aucune donnée réelle",
- "regle": "references/INTENTION.md 2.0.0",
+ "regle": "references/INTENTION.md 3.0.0",
  "intention": {
   "citations": [
    { "texte": "On perd une demi-heure par jour à chercher une salle libre, et les salles réservées restent vides.", "source": "BRIEF.md, § Problème (brief du client)" }
@@ -71,12 +71,13 @@
    "justification": "la contrainte C-1 interdit les capteurs ; la confirmation manuelle est le seul signal disponible",
    "source": "BRIEF.md, § Contraintes",
    "statut_justification": "reconstruite — ratifiée le 2026-10-10 (D-4 (a))",
-   "exigences": ["E-004", "E-005"],
+   "exigences": ["E-003", "E-004", "E-005"],
    "autres_elements": [ { "id": "IND-1", "type": "indicateur_exploitation", "libelle": "libérations par jour" } ]
   }
  ],
  "historique": [
   { "version": "1.0.0", "date": "2026-10-08", "niveau": "I", "resume": "cascade initiale, intention validée", "decision": "ledger seq 12" },
-  { "version": "1.1.0", "date": "2026-10-10", "niveau": "S", "resume": "STR-3 fusionnée dans STR-2", "decision": "D-4 (a)" }
+  { "version": "1.1.0", "date": "2026-10-10", "niveau": "S", "resume": "STR-3 fusionnée dans STR-2", "decision": "D-4 (a)" },
+  { "version": "1.2.0", "date": "2026-12-20", "niveau": "O", "resume": "E-003 rattachée aussi à TAC-2 : la confirmation de présence part de la vue des salles libres (rattachement multiple)", "decision": "D-308 (b)" }
  ]
 }

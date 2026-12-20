@@ -1,9 +1,9 @@
 {
-  "cible": "REGLES-PROJET.md",
-  "date_iso": "2026-11-16T16:47:59.933Z",
-  "registre_version": "2.64.0",
+  "cible": "C:\\dev\\digit-ai-factory\\REGLES-PROJET.md",
+  "date_iso": "2026-12-20T15:38:26.004Z",
+  "registre_version": "2.84.0",
   "profil": "digit-ai",
-  "niveau": "diffuse",
+  "niveau": "note",
   "verdict": "PASS",
   "perimetre": "disque",
   "perimetre_motif": null,
@@ -83,9 +83,9 @@
   "empreinte": {
     "format": "forge-ops/empreinte@1",
     "release": "REGLES-PROJET.md",
-    "ts": "2026-11-16T16:47:59.932Z",
+    "ts": "2026-12-20T15:38:26.003Z",
     "fichiers": {
-      "REGLES-PROJET.md": "1d33b7a042415c932f0c96a2a21739960700cb38042e287566520fe5872f22c5"
+      "REGLES-PROJET.md": "7ffb41ba3dd6ca32621761c1883d620304947fd7598f675bc6c35bd991412040"
     }
   },
   "empreinte_motif": null,

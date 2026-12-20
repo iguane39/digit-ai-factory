@@ -1,17 +1,17 @@
 ---
-role: cascade du produit — intention, stratégie, tactique, opérationnel, puis test rétro (references/INTENTION.md) ; vue générée, jamais éditée à la main
+role: cascade du produit, annexe d'ISTO 3.0 — intention, stratégie, tactique, opérationnel, puis orphelins et promesses non tenues (references/INTENTION.md) ; vue générée, jamais éditée à la main
 sources_de_verite: [INSTANCE.json]
-version: 1.1.0
-verifie_le: 2026-10-10
+version: 1.2.0
+verifie_le: 2026-12-20
 gabarit: gd-cascade-produit
-version_du_gabarit: 1.0.0
+version_du_gabarit: 2.0.0
 ---
 
 # Cascade du produit — Produit-X, outil de réservation de salles
 
-**Version 1.1.0 du 2026-10-10 · statut : ratifiée le 2026-10-10 (D-4 (a)) ; exemplaire ILLUSTRATIF, client pseudonymisé, aucune donnée réelle.** Règle : references/INTENTION.md 2.0.0. Vue générée depuis la source de la cascade par `generer-vue-cascade.mjs` (famille `gd-cascade-produit`) : la modifier, c'est modifier la source puis régénérer.
+**Version 1.2.0 du 2026-12-20 · statut : ratifiée le 2026-10-10 (D-4 (a)) ; exemplaire ILLUSTRATIF, client pseudonymisé, aucune donnée réelle.** Règle : references/INTENTION.md 3.0.0. Vue générée depuis la source de la cascade par `generer-vue-cascade.mjs` (famille `gd-cascade-produit`) : la modifier, c'est modifier la source puis régénérer.
 
-Ce document rattache chaque exigence du produit à un moyen choisi (une **tactique**), chaque moyen à un effet attendu (une **stratégie**), et chaque effet à ce que le demandeur cherche (l'**intention**). Une **alternative écartée** est l'autre moyen qu'on aurait pu prendre ; un **indicateur** dit à quoi l'on verra qu'un effet est atteint ; une **rupture** est un maillon qui ne remonte pas au niveau du dessus.
+Ce document rattache chaque exigence du produit à un moyen choisi (une **tactique**), chaque moyen à un effet attendu (une **stratégie**), et chaque effet à ce que le demandeur cherche (l'**intention**). Une exigence peut servir plusieurs tactiques. Une **alternative écartée** est l'autre moyen qu'on aurait pu prendre ; un **indicateur** dit à quoi l'on verra qu'un effet est atteint ; un **orphelin** est une exigence ou une opération qu'aucune tactique ne porte ; une **promesse non tenue** est une tactique ou une stratégie qu'aucune opération ne réalise. Cette cascade est l'annexe d'ISTO 3.0 : elle avertit, elle ne bloque pas.
 
 ## Intention
 
@@ -62,21 +62,24 @@ Mode de lecture : une ligne par tactique ; la troisième colonne liste les exige
 | Tactique | Stratégie | Exigences | Autres éléments |
 |---|---|---|---|
 | **TAC-1** | STR-1 | E-001, E-002, E-003 | ECR-1 (ecran) vue des salles libres |
-| **TAC-2** | STR-2 | E-004, E-005 | IND-1 (indicateur_exploitation) libérations par jour |
+| **TAC-2** | STR-2 | E-003, E-004, E-005 | IND-1 (indicateur_exploitation) libérations par jour |
 
-## Test rétro
+## Orphelins et promesses non tenues
 
-Verdict d'`oracle-cascade-isto` à la génération : **PASS**, 16 règle(s) tenue(s) sur 16.
+Lu d'`oracle-cascade-isto` à la génération : **0 avertissement(s)**, non bloquant(s) (annexe d'ISTO 3.0 : l'oracle ne juge que l'orphelin et la promesse non tenue).
 
-- Rattachement des exigences : non jugé, le référentiel n'a pas été fourni à la génération.
-- M1, cibles encore à fixer : aucune.
-- M2, justifications reconstruites, à ratifier : TAC-2.
-- M3, exigences sans test : non mesuré, le dossier des tests n'a pas été fourni à la génération.
-- M4, stratégies non mesurées : STR-1, STR-3.
+Orphelins : aucun.
+
+Promesses non tenues : aucune.
+
+- Rattachement : aucune opération orpheline (référentiel non fourni : les exigences du référentiel ne sont pas confrontées).
+- Exigences rattachées à plusieurs tactiques : E-003 → TAC-1, TAC-2.
+- Exigences sans test : non mesuré, le dossier des tests n'a pas été fourni à la génération.
+- Aucune partie prenante n'est l'utilisateur final : non, une l'est.
 
 ## Tenir la cascade à jour
 
-1. Une exigence nouvelle cite sa tactique dans la source de la cascade, jamais dans cette vue.
+1. Une exigence nouvelle cite sa ou ses tactiques dans la source de la cascade, jamais dans cette vue.
 2. Un changement déclare le plus haut niveau qu'il touche (I, S, T ou O) par une entrée d'historique, avec la décision qui l'a voulu.
 3. Un élément qui sort reste dans la source, marqué `retiree`, avec son motif ou son remplaçant.
 4. Juger la source : `node <PILOT_ROOT>/oracles/oracle-cascade-isto.mjs <CASCADE.json> --exigences <EXIGENCES.json> --tests <dossier des tests>`.
@@ -86,5 +89,6 @@ Verdict d'`oracle-cascade-isto` à la génération : **PASS**, 16 règle(s) tenu
 |---|---|---|---|---|
 | 1.0.0 | 2026-10-08 | I | cascade initiale, intention validée | ledger seq 12 |
 | 1.1.0 | 2026-10-10 | S | STR-3 fusionnée dans STR-2 | D-4 (a) |
+| 1.2.0 | 2026-12-20 | O | E-003 rattachée aussi à TAC-2 : la confirmation de présence part de la vue des salles libres (rattachement multiple) | D-308 (b) |
 
-*Gabarit : gd-cascade-produit · version du gabarit 1.0.0*
+*Gabarit : gd-cascade-produit · version du gabarit 2.0.0*
