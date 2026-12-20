@@ -3255,9 +3255,18 @@ else {
 // conformité se rejoue avant `run_close` (ETAPES-RUN.md, étape 1), il porte donc la porte.
 //
 // CE QUI EST JUGÉ. Une cascade présente (`forge\etapes\conception\cascade\CASCADE.json`) passe
-// `oracle-cascade-isto`, avec le référentiel d'exigences quand il existe : une règle bloquante en échec
-// est un FAIL. Une cascade ABSENTE chez un produit qui a un référentiel d'exigences est un FAIL si le
-// premier `run_open` du produit date du jour d'entrée de la règle ou d'après.
+// `oracle-cascade-isto`, avec le référentiel d'exigences quand il existe. Une cascade ABSENTE chez un
+// produit qui a un référentiel d'exigences est signalée si le premier `run_open` du produit date du jour
+// d'entrée de la règle ou d'après.
+//
+// R-60 EST NON BLOQUANTE DEPUIS ISTO 3.0.0 (20/12/2026, D-308 (b)). Jusque-là, une règle bloquante de
+// l'oracle de cascade en échec, ou une cascade absente, était un FAIL qui empêchait `run_close`. ISTO 3.0.0
+// range la cascade en ANNEXE de la conception, non bloquante tant que son usage n'est pas mesuré, et
+// `oracle-cascade-isto` ne juge plus que l'orphelin et la promesse non tenue, en avertissement. R-60
+// rejoue donc l'oracle et rend ses avertissements (PASS « AVERTISSEMENT, non bloquant », convention de R-20
+// ter et de R-32 quater) ; une cascade illisible, d'un format inconnu ou absente est dite de la même façon.
+// Plus aucun cas de R-60 ne rend FAIL. L'antériorité, elle, ne change pas : les produits ouverts avant le
+// 2026-10-14 restent SANS_OBJET nommé.
 //
 // L'ANTÉRIORITÉ EST DÉCLARÉE, JAMAIS RATTRAPÉE EN SILENCE. Un produit ouvert avant le 2026-10-14, jour
 // où le format commun a été publié au pilot, n'est pas accusé de ne pas le tenir : il est NOMMÉ au
@@ -3288,31 +3297,36 @@ else {
   }
   if (existsSync(fCascade)) {
     let cascade = null;
+    const NB = "AVERTISSEMENT, non bloquant (annexe d'ISTO 3.0.0, D-308 (b)) : ";
     try { cascade = JSON.parse(readFileSync(fCascade, "utf8")); } catch (e) {
-      ko("R-60", REL_CASCADE, `cascade illisible : ${e.message.slice(0, 80)} — la chaîne de l'intention ne se juge pas`);
+      ok("R-60", REL_CASCADE, `${NB}cascade illisible (${e.message.slice(0, 80)}) — elle n'est pas jugée, le run se clôt`);
     }
     if (cascade && cascade.format !== FORMAT_CASCADE && anterieur) {
       so("R-60", `cascade au format du produit, antérieure au format commun (${FORMAT_CASCADE}) publié le ${ENTREE_R60} — migration attendue à son prochain run de version`);
       antecedences.push(`R-60 (TF-1678) : ${REL_CASCADE} est écrite au format du produit, avant le format commun du ${ENTREE_R60} — sa migration est attendue au prochain run de version, elle n'est pas jugée ici`);
     } else if (cascade) {
-      const { findings: fc } = jugerCascade(cascade, { referentiel });
-      const echecs = fc.filter((f) => f.statut === "FAIL");
-      echecs.length
-        ? ko("R-60", REL_CASCADE, `${echecs.length} règle(s) d'oracle-cascade-isto en échec : `
-          + echecs.slice(0, 4).map((f) => `${f.regle} ${String(f.message).slice(0, 90)}`).join(" · ")
-          + (echecs.length > 4 ? " · …" : "") + " — la chaîne de l'intention ne tient pas, le run ne se clôt pas (détail : node <pilot>\\oracles\\oracle-cascade-isto.mjs "
-          + `${REL_CASCADE}${referentiel ? " --exigences forge/etapes/conception/EXIGENCES.json" : ""})`)
-        : ok("R-60", REL_CASCADE, `cascade au format ${FORMAT_CASCADE} : ${fc.length} règle(s) d'oracle-cascade-isto tenue(s)`
+      const { findings: fc, erreur } = jugerCascade(cascade, { referentiel });
+      const averts = fc.filter((f) => f.statut === "AVERTISSEMENT");
+      if (erreur) {
+        ok("R-60", REL_CASCADE, `${NB}${fc.map((f) => `${f.regle} ${f.message}`).join(" ; ")} — la cascade n'est pas jugée, le run se clôt`);
+      } else if (averts.length) {
+        ok("R-60", REL_CASCADE, `${NB}${averts.length} avertissement(s) d'oracle-cascade-isto : `
+          + averts.slice(0, 4).map((f) => `${f.regle} ${String(f.message).slice(0, 90)}`).join(" · ")
+          + (averts.length > 4 ? " · …" : "") + " — orphelin ou promesse non tenue, le run se clôt (détail : node <pilot>\\oracles\\oracle-cascade-isto.mjs "
+          + `${REL_CASCADE}${referentiel ? " --exigences forge/etapes/conception/EXIGENCES.json" : ""})`);
+      } else {
+        ok("R-60", REL_CASCADE, `cascade au format ${FORMAT_CASCADE} : aucun orphelin ni promesse non tenue selon oracle-cascade-isto`
           + (referentiel ? `, ${referentiel.length} exigence(s) du référentiel rattachée(s)` : ", sans référentiel d'exigences à rattacher"));
+      }
     }
   } else if (referentiel) {
     if (anterieur) {
       so("R-60", `aucune cascade, produit ouvert ${premierOpen ? `le ${premierOpen}` : "sans run_open daté"}, avant l'entrée de la règle le ${ENTREE_R60}`);
       antecedences.push(`R-60 (TF-1678) : produit à ${referentiel.length} exigence(s) sans cascade, ouvert avant le ${ENTREE_R60} — la cascade s'écrit à son prochain run de version (references\\INTENTION.md), elle n'est pas exigée ici`);
     } else {
-      ko("R-60", REL_CASCADE, `produit à ${referentiel.length} exigence(s), ouvert le ${premierOpen}, sans cascade : l'intention, les stratégies et les tactiques `
-        + "qui fondent ces exigences ne sont écrites nulle part. Écrire la source au gabarit gabarits\\CASCADE-ISTO.json, puis la juger par "
-        + "oracle-cascade-isto (references\\INTENTION.md, ETAPES-RUN.md étape 2)");
+      ok("R-60", REL_CASCADE, `AVERTISSEMENT, non bloquant (annexe d'ISTO 3.0.0, D-308 (b)) : produit à ${referentiel.length} exigence(s), ouvert le ${premierOpen}, sans cascade : `
+        + "l'intention, les stratégies et les tactiques qui fondent ces exigences ne sont écrites nulle part. La cascade est l'annexe de la conception d'un produit : "
+        + "l'écrire au gabarit gabarits\\CASCADE-ISTO.json, puis la juger par oracle-cascade-isto (references\\INTENTION.md, annexe) ; le run se clôt sans elle");
     }
   } else {
     so("R-60", "aucun référentiel d'exigences : aucun produit conçu dont la cascade serait due");
@@ -3454,7 +3468,7 @@ const nonJuge = [
   "R-32 ter (TF-0923 volet a) : le RÔLE d'un livrable est lu dans son NOM (R-4) — un document remis à un humain sous un objet qui ne dit pas « proposition », « étude », « trajectoire » ou « conseil » échappe au contrôle, et c'est un faux négatif ASSUMÉ : juger l'INTENTION d'un document demanderait de le lire. La PRÉSENCE de la page homonyme est jugée, jamais sa CONFORMITÉ — c'est R-32 qui exige son journal d'oracles une fois qu'elle existe. L'écart déclaré au ledger se reconnaît à un type portant « ecart », une cause d'au moins vingt caractères et la citation du radical du livrable : un écart déclaré en prose, ailleurs qu'au ledger, n'est pas vu",
   "R-35 (TF-0923 volet b) : l'exemption d'existant (TF-0266) n'est REFUSÉE que lorsqu'elle est INVOQUÉE au ledger par son identifiant `TF-0266` alors que la mesure la contredit. Une exemption racontée en d'autres mots, ou dans la prose d'une synthèse hors ledger, n'est pas vue — le vocabulaire est étroit et fermé par choix : l'élargir à « antérieur » ou « existant » accuserait toute entrée qui décrit honnêtement un fichier ancien. Ce que le contrôle ne fait PAS non plus : il ne juge aucun constat un par un comme « couvert » ou « non couvert » par l'exemption — il dit si elle est ouverte, et la déclaration nommée reste la responsabilité du run (jamais un total anonyme)",
   "R-14 profils d'authentification et R-28 (TF-1284) : le profil se reconnaît à une liste NOMMÉE de noms de fichiers (azureProfile.json, msal_token_cache*, az.sess, .databrickscfg, accessTokens.json, credentials.json, application_default_credentials.json) — l'outil d'un autre éditeur, sous un autre nom, passera ; l'historique n'est pas fouillé, seul l'index courant est lu. R-28 ne voit que les noms d'artefact de shell (lettre seule, null, NUL, con, prn, aux, ~) : la liste FERMÉE des entrées attendues à la racine n'est pas jouée, parce que sur 13 dépôts de produits mesurés le 12/10/2026 elle accuserait des dizaines d'entrées légitimes (code, données, manifestes)",
-  "R-60 (TF-1678) : la moitié STRUCTURELLE du test rétro est jugée, par oracle-cascade-isto rejoué sur la source avec le référentiel d'exigences ; la VÉRITÉ de l'intention et la pertinence d'un rattachement restent humaines (I2 exige la trace de la ratification, jamais sa justesse). La vue CASCADE.md n'est pas confrontée à sa source ici : son générateur le fait (`--verifier`). La date d'entrée se lit au PREMIER run_open du ledger : un produit sans run_open daté est tenu pour antérieur, et c'est un faux négatif déclaré",
+  "R-60 (TF-1678, non bloquante depuis ISTO 3.0.0, D-308 (b)) : seuls l'orphelin et la promesse non tenue sont signalés, en avertissement, par oracle-cascade-isto rejoué sur la source avec le référentiel d'exigences ; la VÉRITÉ de l'intention et la pertinence d'un rattachement ne sont jugées par aucun contrôle (le test du lecteur le fait, INTENTION.md section 4). La vue CASCADE.md n'est pas confrontée à sa source ici : son générateur le fait (`--verifier`). La date d'entrée se lit au PREMIER run_open du ledger : un produit sans run_open daté est tenu pour antérieur, et c'est un faux négatif déclaré",
   "R-35 bis (TF-1915) : une promesse de cadence se reconnaît à un VOCABULAIRE fermé — un mot de cadence (chaque semaine, quotidien, every week, daily…) à moins de 60 caractères d'un participe de mise à jour non daté (mis à jour, relevé, actualisé, updated…) — dans les textes servis et les seuls COMMENTAIRES des scripts ; une promesse dite autrement n'est pas vue, une description du monde dite ainsi est signalée. Le rapprochement est TEXTUEL : un script est porté si un porteur planifié le nomme ; une page l'est si l'un de ses producteurs (scripts qui nomment son fichier) l'est, ou, sans producteur repérable, dès qu'un porteur existe. Une planification hors dépôt (serveur, interface d'une CI) n'est vue que DÉCLARÉE (`porteur-cadence:`) ; que le porteur tourne vraiment, et à la cadence promise, n'est pas jugé (M-7 de l'étape MEP)",
   "R-35 ter (TF-2617) : un geste à l'heure se reconnaît à un VOCABULAIRE fermé — un réseau nommé (instagram, linkedin, facebook, tiktok, threads, pinterest, youtube, bluesky, mastodon, twitter), « publier », « publication », « publish to/on » — dans un workflow de `.github/workflows/` qui se déclenche par `schedule` avec un `cron:` ou attend dans un runner (`sleep`, `Start-Sleep`, `time.sleep`, `setTimeout`) ; les lignes de commentaire ne comptent pas. Une publication dite autrement n'est pas vue, un workflow planifié qui « publie » un paquet ou des pages l'est s'il emploie ces mots, et une publication lancée par un autre outil que GitHub (GitLab, Azure) n'est pas jugée. Le planificateur hébergé que la règle prescrit n'est pas vérifié : elle refuse le mauvais porteur, elle ne prouve pas le bon. L'exception se lit à un numéro de décision (`D-<n>`) : son existence au registre n'est pas jugée",
   "R-61 bis (TF-2124) : la PRÉSENCE et le verdict des deux contrôles au ledger du dernier run sont jugés, pas leur justesse — un `parcours-personas` PASS dit qu'un parcours de bout en bout CITE chaque persona déclaré (pan statique, il ne joue aucun parcours), un `oracle-exploitabilite` PASS dit qu'une cible a été jugée, ni qu'elle était l'instance servie et alimentée ni que la revue humaine des captures a eu lieu ; l'ORDRE des entrées par rapport au `run_close` n'est pas jugé (un verdict consigné après coup lève le refus) ; un produit sans persona ni écran (pan NA, cible SKIP) n'a pas d'exemption : la décision D-166 (a) dit « verts »",

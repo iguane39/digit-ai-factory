@@ -1,17 +1,17 @@
 ---
-role: cascade du produit — intention, stratégie, tactique, opérationnel, puis test rétro (references/INTENTION.md) ; vue générée, jamais éditée à la main
+role: cascade du produit, annexe d'ISTO 3.0 — intention, stratégie, tactique, opérationnel, puis orphelins et promesses non tenues (references/INTENTION.md) ; vue générée, jamais éditée à la main
 sources_de_verite: [../../CASCADE-ISTO.json]
 version: 1.0.0
 verifie_le: AAAA-MM-JJ
 gabarit: gd-cascade-produit
-version_du_gabarit: 1.0.0
+version_du_gabarit: 2.0.0
 ---
 
 # Cascade du produit — <nom du produit>
 
-**Version 1.0.0 du AAAA-MM-JJ · statut : <proposée | ratifiée le AAAA-MM-JJ (décision)>.** Règle : references/INTENTION.md 2.0.0. Vue générée depuis la source de la cascade par `generer-vue-cascade.mjs` (famille `gd-cascade-produit`) : la modifier, c'est modifier la source puis régénérer.
+**Version 1.0.0 du AAAA-MM-JJ · statut : <proposée | ratifiée le AAAA-MM-JJ (décision)>.** Règle : references/INTENTION.md 3.0.0. Vue générée depuis la source de la cascade par `generer-vue-cascade.mjs` (famille `gd-cascade-produit`) : la modifier, c'est modifier la source puis régénérer.
 
-Ce document rattache chaque exigence du produit à un moyen choisi (une **tactique**), chaque moyen à un effet attendu (une **stratégie**), et chaque effet à ce que le demandeur cherche (l'**intention**). Une **alternative écartée** est l'autre moyen qu'on aurait pu prendre ; un **indicateur** dit à quoi l'on verra qu'un effet est atteint ; une **rupture** est un maillon qui ne remonte pas au niveau du dessus.
+Ce document rattache chaque exigence du produit à un moyen choisi (une **tactique**), chaque moyen à un effet attendu (une **stratégie**), et chaque effet à ce que le demandeur cherche (l'**intention**). Une exigence peut servir plusieurs tactiques. Une **alternative écartée** est l'autre moyen qu'on aurait pu prendre ; un **indicateur** dit à quoi l'on verra qu'un effet est atteint ; un **orphelin** est une exigence ou une opération qu'aucune tactique ne porte ; une **promesse non tenue** est une tactique ou une stratégie qu'aucune opération ne réalise. Cette cascade est l'annexe d'ISTO 3.0 : elle avertit, elle ne bloque pas.
 
 ## Intention
 
@@ -57,15 +57,15 @@ Mode de lecture : une ligne par tactique ; la troisième colonne liste les exige
 
 | Tactique | Stratégie | Exigences | Autres éléments |
 |---|---|---|---|
-| **TAC-1** | STR-1 | E-001 | ECR-1 (<ecran \| composant \| test \| commande_mep \| indicateur_exploitation \| controle_securite \| flux_donnees \| page_referencement \| document \| autre>) <ce que c'est> |
+| **TAC-1** | STR-1 | E-001, <une exigence peut figurer sous plusieurs tactiques> | ECR-1 (<ecran \| composant \| test \| commande_mep \| indicateur_exploitation \| controle_securite \| flux_donnees \| page_referencement \| document \| autre>) <ce que c'est> |
 
-## Test rétro
+## Orphelins et promesses non tenues
 
-{Verdict d'`oracle-cascade-isto` rejoué à la génération : règles en échec, exigences rattachées, puis les mesures M1 à M4. Cette partie ne se rédige pas : elle se génère.}
+{Avertissements d'`oracle-cascade-isto` rejoué à la génération : les orphelins (une exigence ou une opération qu'aucune tactique ne porte), les promesses non tenues (une tactique ou une stratégie qu'aucune opération ne réalise), puis des mesures d'information. Cette partie ne se rédige pas : elle se génère.}
 
 ## Tenir la cascade à jour
 
-1. Une exigence nouvelle cite sa tactique dans la source de la cascade, jamais dans cette vue.
+1. Une exigence nouvelle cite sa ou ses tactiques dans la source de la cascade, jamais dans cette vue.
 2. Un changement déclare le plus haut niveau qu'il touche (I, S, T ou O) par une entrée d'historique, avec la décision qui l'a voulu.
 3. Un élément qui sort reste dans la source, marqué `retiree`, avec son motif ou son remplaçant.
 4. Juger la source : `node <PILOT_ROOT>/oracles/oracle-cascade-isto.mjs <CASCADE.json> --exigences <EXIGENCES.json> --tests <dossier des tests>`.
@@ -75,4 +75,4 @@ Mode de lecture : une ligne par tactique ; la troisième colonne liste les exige
 |---|---|---|---|---|
 | 1.0.0 | AAAA-MM-JJ | <I \| S \| T \| O : le plus haut niveau touché> | <ce qui change> | <D-N (option) ou entrée de ledger> |
 
-*Gabarit : gd-cascade-produit · version du gabarit 1.0.0*
+*Gabarit : gd-cascade-produit · version du gabarit 2.0.0*
