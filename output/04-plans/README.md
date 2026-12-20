@@ -78,6 +78,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Conseil - Prompt tri TikTok et skill passe au crible L99 - 20261102d.md` | fichier | 12,1 Ko | Synthèse Conseil — prompt de tri des favoris TikTok et de skill passé au crible L99 (02/11 |
 | `Digit-AI - Synthese Conseil - Skill PDF de la Factory - 20261030a.md` | fichier | 8,7 Ko | Synthèse Conseil — skill PDF de la Factory, étude rendue, 1 décision attendue (30/10/2026) |
 | `Digit-AI - Synthese Conseil - Sujets traitables maintenant - 20261015k.md` | fichier | 8,7 Ko | Synthèse Conseil — 4 sujets traitables tout de suite, 2 sur un mot de vous, le reste atten |
+| `Digit-AI - Synthese Conseil - Test ISTO 3.0 sur Produit-12 - 20261220b.md` | fichier | 17,8 Ko | Synthèse Conseil — test d'ISTO 3.0 sur Produit-12 (20/12/2026) |
 | `Digit-AI - Synthese Etude - Relecteur d intention tous travaux - 20261018i.md` | fichier | 8,5 Ko | Synthèse Étude — la relecture d'intention étendue à tous les travaux : deux points de rele |
 | `Digit-AI - Synthese Etude - Relecteur d intention verdict O4 - 20261018g.md` | fichier | 9,0 Ko | Synthèse Étude — un relecteur d'intention voit les dérives à condition d'avoir une consign |
 | `Digit-AI - Synthese L99 - Oeil critique des process prompt reecrit - 20261020e.md` | fichier | 16,2 Ko | Synthèse L99 — le prompt « un œil critique sur les process de la Factory » est analysé et  |
@@ -298,4 +299,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` | fichier | 4,4 Ko | Synthèse Mandat — trois chantiers fusionnés sur quatre : écrits à un tiers rejoués au lieu |
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 
-_277 fichier(s), 4 sous-dossier(s)_
+_278 fichier(s), 4 sous-dossier(s)_

@@ -108,6 +108,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Étude - Skills servis par MCP pour la Factory - 20261130g.md` | fichier | 18,1 Ko | Étude d'opportunité — Skills servis par MCP pour la Factory — 20261130g |
 | `Digit-AI - Étude - Statuts courts et ASD-STE100 - 20261122a.md` | fichier | 8,4 Ko | Étude — « Statuts courts » et « écris à 80 % de l'ASD-STE100 » |
 | `Digit-AI - Étude - Suivi des temps et des couts par produit - 20261105a.md` | fichier | 23,0 Ko | Étude d'opportunité — Suivi des temps et des coûts par produit — 20261105a |
+| `Digit-AI - Etude - Test ISTO 3.0 sur Produit-12 - 20261220c.md` | fichier | 17,1 Ko | Test d'ISTO 3.0 sur Produit-12 — 20261220c |
 | `Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261102e.md` | fichier | 19,1 Ko | Tri des sujets Claude et IA des favoris TikTok — 20261102e |
 | `Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109c.md` | fichier | 10,3 Ko | Tri des sujets Claude et IA des favoris TikTok — 20261109c |
 | `Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130j.md` | fichier | 21,3 Ko | Tri des sujets Claude et IA des favoris TikTok — 20261130j |
@@ -185,4 +186,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md` | fichier | 20,0 Ko | Revue — prompt de tri des sujets TikTok et de skill, passé au crible L99 — 02/11/2026 |
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` | fichier | 9,2 Ko | JSON |
 
-_165 fichier(s), 3 sous-dossier(s)_
+_166 fichier(s), 3 sous-dossier(s)_

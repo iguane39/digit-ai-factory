@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 819 livrable(s) courant(s), 11 archivé(s), 7 famille(s).
+**État** : 821 livrable(s) courant(s), 11 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -288,6 +288,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Skills servis par MCP pour la Factory - 20261130g.md | 20261130g | 18.1 Ko | `03-etudes/Digit-AI - Étude - Skills servis par MCP pour la Factory - 20261130g.md` |
 | Digit-AI - Étude - Statuts courts et ASD-STE100 - 20261122a.md | 20261122a | 8.4 Ko | `03-etudes/Digit-AI - Étude - Statuts courts et ASD-STE100 - 20261122a.md` |
 | Digit-AI - Étude - Suivi des temps et des couts par produit - 20261105a.md | 20261105a | 23 Ko | `03-etudes/Digit-AI - Étude - Suivi des temps et des couts par produit - 20261105a.md` |
+| Digit-AI - Etude - Test ISTO 3.0 sur Produit-12 - 20261220c.md | 20261220c | 17.1 Ko | `03-etudes/Digit-AI - Etude - Test ISTO 3.0 sur Produit-12 - 20261220c.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261102e.md | 20261102e | 19.1 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261102e.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109c.md | 20261109c | 10.3 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109c.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130j.md | 20261130j | 21.3 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130j.md` |
@@ -646,6 +647,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Conseil - Prompt tri TikTok et skill passe au crible L99 - 20261102d.md | 20261102d | 12.1 Ko | `04-plans/Digit-AI - Synthese Conseil - Prompt tri TikTok et skill passe au crible L99 - 20261102d.md` |
 | Digit-AI - Synthese Conseil - Skill PDF de la Factory - 20261030a.md | 20261030a | 8.7 Ko | `04-plans/Digit-AI - Synthese Conseil - Skill PDF de la Factory - 20261030a.md` |
 | Digit-AI - Synthese Conseil - Sujets traitables maintenant - 20261015k.md | 20261015k | 8.7 Ko | `04-plans/Digit-AI - Synthese Conseil - Sujets traitables maintenant - 20261015k.md` |
+| Digit-AI - Synthese Conseil - Test ISTO 3.0 sur Produit-12 - 20261220b.md | 20261220b | 17.8 Ko | `04-plans/Digit-AI - Synthese Conseil - Test ISTO 3.0 sur Produit-12 - 20261220b.md` |
 | Digit-AI - Synthese Etude - Relecteur d intention tous travaux - 20261018i.md | 20261018i | 8.5 Ko | `04-plans/Digit-AI - Synthese Etude - Relecteur d intention tous travaux - 20261018i.md` |
 | Digit-AI - Synthese Etude - Relecteur d intention verdict O4 - 20261018g.md | 20261018g | 9 Ko | `04-plans/Digit-AI - Synthese Etude - Relecteur d intention verdict O4 - 20261018g.md` |
 | Digit-AI - Synthese L99 - Oeil critique des process prompt reecrit - 20261020e.md | 20261020e | 16.2 Ko | `04-plans/Digit-AI - Synthese L99 - Oeil critique des process prompt reecrit - 20261020e.md` |
