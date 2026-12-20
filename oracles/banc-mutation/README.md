@@ -30,6 +30,11 @@ Mesure du 12/10/2026 (10 oracles, 69 mutations, jouées par ce script) :
 | `oracle-demande-tierce` | 9 | 9 | 0 | 100 % |
 | Total | 69 | 65 | 4 | 94 % |
 
+Depuis le 20/12/2026 (D-308 (b), ISTO 3.0), la mutation `section-retiree:Intention` n'est plus au manifeste de
+`oracle-etude-opportunite` : la règle E9 qu'elle éprouvait est retirée, et l'oracle ne peut plus la détecter. Il reste 9
+mutations pertinentes, 9 détectées (relevé du 20/12/2026, lot E). La mesure ci-dessus date du 12/10/2026 et garde
+ses 10 mutations pour cet oracle.
+
 Lecture des 4 survivants, faite à la main le 12/10/2026 (le script ne tranche pas) :
 
 - `oracle-synthese`, bloc « Risques » vidé de son corps, titre conservé : **défaut de juge, inconnu du registre**
