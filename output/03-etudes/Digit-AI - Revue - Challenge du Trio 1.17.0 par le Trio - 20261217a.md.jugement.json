@@ -1,0 +1,8 @@
+{
+ "format": "pilot/jugement@1",
+ "fichier": "Digit-AI - Revue - Challenge du Trio 1.17.0 par le Trio - 20261217a.md",
+ "empreinte": "0d8094732c85329a099c473b467cc5f80fb4a2d96fecdffba47e84c6ba3686c0",
+ "methode": "sha256/lf",
+ "scelle_le": "2026-12-17T11:31:21.020Z",
+ "regle": "règle 5 — une nouvelle version = un nouveau fichier daté, JAMAIS d'écrasement (TF-0523)"
+}
