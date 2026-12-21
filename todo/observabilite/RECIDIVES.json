@@ -1,178 +1,186 @@
 {
  "outil": "generer-recidives",
- "etat_au": "2026-12-08T17:14:08.687Z",
- "items": 3179,
- "items_classes": 1950,
- "recidives": 817,
- "classes": 377,
+ "etat_au": "2026-12-18T18:21:39.186Z",
+ "items": 3302,
+ "items_classes": 2052,
+ "recidives": 845,
+ "classes": 387,
  "familles": 18,
  "classes_sans_fondateur": 23,
  "retours_classe_suspecte": 89,
- "releves": 352,
- "produits_releves": 65,
- "produits_non_equipes": 8,
- "manques_heritage": 1303,
- "couples_non_atteints": 826,
- "produits_en_retard": 27,
- "stock_candidats": 4,
- "stock_decides_non_clos": 111,
- "items_ouverts_vieux": 106,
- "sources_silencieuses": 39,
+ "releves": 363,
+ "produits_releves": 42,
+ "produits_non_equipes": 1,
+ "manques_heritage": 1124,
+ "couples_non_atteints": 832,
+ "produits_en_retard": 28,
+ "stock_candidats": 17,
+ "stock_decides_non_clos": 117,
+ "items_ouverts_vieux": 113,
+ "sources_silencieuses": 41,
  "sources_muettes": [
   {
    "source": "pilot-campagne-fiches-html",
-   "silence": 121
+   "silence": 131
   },
   {
    "source": "COMPTA - Ventilation de facture Fournisseur-A",
-   "silence": 116
+   "silence": 126
   },
   {
    "source": "BdL",
-   "silence": 115
-  },
-  {
-   "source": "Produit-93.fr",
-   "silence": 115
+   "silence": 125
   },
   {
    "source": "forge-digit-ai-fr",
-   "silence": 115
+   "silence": 125
+  },
+  {
+   "source": "Produit-93.fr",
+   "silence": 125
   },
   {
    "source": "Produit-09",
-   "silence": 110
+   "silence": 120
   },
   {
    "source": "digit-ai-fr",
-   "silence": 108
+   "silence": 118
   },
   {
    "source": "Produit-10",
-   "silence": 106
+   "silence": 116
   },
   {
    "source": "Produit-01",
-   "silence": 103
+   "silence": 113
   },
   {
    "source": "Produit-04",
-   "silence": 103
+   "silence": 113
   },
   {
    "source": "Produit-05",
-   "silence": 99
+   "silence": 109
   },
   {
    "source": "Produit-65",
-   "silence": 96
+   "silence": 106
   },
   {
    "source": "digit-ai-forge-tests",
-   "silence": 94
+   "silence": 104
   },
   {
    "source": "digit-ai-forge-conception",
-   "silence": 93
+   "silence": 103
   },
   {
    "source": "produits-anciens",
-   "silence": 93
+   "silence": 103
   },
   {
    "source": "digit-ai-forge-agents",
-   "silence": 87
+   "silence": 97
   },
   {
    "source": "digit-ai-forge-design",
-   "silence": 87
+   "silence": 97
   },
   {
    "source": "digit-ai-forge-development",
-   "silence": 87
+   "silence": 97
   },
   {
    "source": "Produit-11",
-   "silence": 85
+   "silence": 95
   },
   {
    "source": "Produit-62",
-   "silence": 78
+   "silence": 88
   },
   {
    "source": "Produit-67",
-   "silence": 77
+   "silence": 87
   },
   {
    "source": "Produit-70",
-   "silence": 75
+   "silence": 85
   },
   {
    "source": "Produit-72",
-   "silence": 75
+   "silence": 85
   },
   {
    "source": "Produit-77",
-   "silence": 74
+   "silence": 84
   },
   {
    "source": "digit-ai-prospection",
-   "silence": 71
+   "silence": 81
   },
   {
    "source": "Produit-76",
-   "silence": 71
+   "silence": 81
   },
   {
    "source": "Produit-78",
-   "silence": 71
+   "silence": 81
   },
   {
    "source": "Produit-80",
-   "silence": 57
+   "silence": 67
   },
   {
    "source": "Produit-83",
-   "silence": 54
+   "silence": 64
   },
   {
    "source": "Produit-03",
-   "silence": 49
+   "silence": 59
   },
   {
    "source": "Produit-73",
-   "silence": 43
+   "silence": 53
   },
   {
    "source": "factory-digit-ai-fr",
-   "silence": 22
+   "silence": 32
   },
   {
    "source": "Produit-02",
-   "silence": 15
+   "silence": 25
   },
   {
    "source": "Produit-61",
-   "silence": 15
+   "silence": 25
   },
   {
    "source": "Produit-85",
-   "silence": 15
-  },
-  {
-   "source": "Produit-81",
-   "silence": 14
+   "silence": 25
   },
   {
    "source": "Produit-87",
-   "silence": 14
-  },
-  {
-   "source": "Produit-64",
-   "silence": 8
+   "silence": 24
   },
   {
    "source": "Produit-79",
+   "silence": 18
+  },
+  {
+   "source": "Produit-86",
+   "silence": 17
+  },
+  {
+   "source": "Produit-89",
+   "silence": 17
+  },
+  {
+   "source": "Produit-91",
+   "silence": 11
+  },
+  {
+   "source": "Produit-68",
    "silence": 8
   }
  ],
