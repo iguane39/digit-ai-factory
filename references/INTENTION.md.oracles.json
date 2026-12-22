@@ -1,6 +1,6 @@
 {
-  "cible": "references/INTENTION.md",
-  "date_iso": "2026-12-22T07:20:30.428Z",
+  "cible": "c:\\dev\\digit-ai-factory\\references\\INTENTION.md",
+  "date_iso": "2026-12-22T08:32:05.642Z",
   "registre_version": "2.84.0",
   "profil": "digit-ai",
   "niveau": "note",
@@ -71,9 +71,9 @@
   "empreinte": {
     "format": "forge-ops/empreinte@1",
     "release": "references\\INTENTION.md",
-    "ts": "2026-12-22T07:20:30.427Z",
+    "ts": "2026-12-22T08:32:05.641Z",
     "fichiers": {
-      "references\\INTENTION.md": "1f0cf940626be43ee1db79b6a41ff8fdbd4b8e9f02810a93671f83ea4c3cc781"
+      "references\\INTENTION.md": "6ba45fd530ebfa5b903f0a83444af9bb72bc25a0b0932781c05932bad04c2858"
     }
   },
   "empreinte_motif": null,

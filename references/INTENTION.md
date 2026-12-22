@@ -1,11 +1,13 @@
 # ISTO — servir l'usage du demandeur
 
-Référentiel versionné (loi n° 4, daté-éditable) — **version 3.1.0, 22/12/2026**. Remplace la 3.0.0 du 20/12/2026, sur la
-décision D-312 (a) du porteur du 22/12/2026 : les 6 amendements tirés du passage d'ISTO 3.0 sur les 12 produits
-construits d'un poste (`output/03-etudes/Digit-AI - Etude - ISTO 3.0 passe sur le parc des produits - 20261222a.md`). La
-3.0.0 venait des décisions D-308 (b) et D-309 (a) du 20/12/2026. Porté par la **loi transverse n° 7** du noyau ; né du
-retour humain du 01/09/2026 (TF-0791). Les versions antérieures (1.0.0 à 3.0.0) restent lisibles dans l'historique git
-de ce fichier.
+Référentiel versionné (loi n° 4, daté-éditable) — **version 3.1.1, 22/12/2026**. Précise la 3.1.0 du même jour, sur la
+décision du porteur A7 du 22/12/2026 (réponse « A6, A7 ») : le test du lecteur (section 4, point 3) juge aussi l'effet du
+message, pas seulement ce qui manque pour agir. Il précise une règle existante et n'en ajoute aucune (section 5). La 3.1.0
+remplaçait la 3.0.0 du 20/12/2026, sur la décision D-312 (a) du porteur du 22/12/2026 : les 6 amendements tirés du passage
+d'ISTO 3.0 sur les 12 produits construits d'un poste
+(`output/03-etudes/Digit-AI - Etude - ISTO 3.0 passe sur le parc des produits - 20261222a.md`). La 3.0.0 venait des
+décisions D-308 (b) et D-309 (a) du 20/12/2026. Porté par la **loi transverse n° 7** du noyau ; né du retour humain du
+01/09/2026 (TF-0791). Les versions antérieures (1.0.0 à 3.1.0) restent lisibles dans l'historique git de ce fichier.
 
 ISTO garde son nom (Intention, Stratégie, Tactique, Opération) : il désigne la méthode entière, de la capture de l'usage
 à la mesure de son effet. Depuis la 3.1.0, la cascade en 4 niveaux n'en fait plus partie.
@@ -87,7 +89,8 @@ Un relecteur qui n'a pas écrit le livrable reçoit les seuls mots du demandeur 
 
 1. accomplir l'usage avec le livrable seul (décider, choisir, appliquer) ;
 2. répondre à chaque question à rejouer depuis le livrable ;
-3. dire ce qui lui manque pour agir.
+3. dire ce qui lui manque pour agir, et ce qui dessert le message : un passage qui contredit ce que le livrable promeut,
+   ou qui prend une place trop forte par sa position, sa taille ou sa couleur.
 
 Un échec est un défaut à corriger avant remise. Seuls les contraintes et les interdits explicites se jugent à la lettre :
 un ajout utile n'est pas une dérive, une restriction non autorisée en reste une. Une contrainte jugée à la lettre qui

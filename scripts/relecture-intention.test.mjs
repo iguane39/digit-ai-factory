@@ -24,7 +24,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { executer, STRICTE, FORME_JSON, FORME_JSON_V1, CONSIGNE_V2, AJOUT_REGLES, AJOUT_NATURE, AJOUT_RECOMMANDATION, consigneRelecteur, rubriquesDeConsigne, depotDeConsigne, POINTS, RETIRES, MAX_PASSES, TYPES, texteHumain, lireVerdict, etatChaine, releverRegistre, numerosDeDecision, problemesReferentiel, verifierSources, reglesDesTypes, relusALaReception, sectionsDeConclusion, jugerForme, ecrituresParCommande, lireResultatLecteur, lireQuestions, reconnaitreEtude, lireDemande } from "./relecture-intention.mjs";
+import { executer, STRICTE, FORME_JSON, FORME_JSON_V1, CONSIGNE_V2, AJOUT_REGLES, AJOUT_NATURE, AJOUT_RECOMMANDATION, consigneRelecteur, rubriquesDeConsigne, depotDeConsigne, POINTS, RETIRES, MAX_PASSES, TYPES, texteHumain, lireVerdict, etatChaine, releverRegistre, numerosDeDecision, problemesReferentiel, verifierSources, reglesDesTypes, relusALaReception, sectionsDeConclusion, jugerForme, ecrituresParCommande, lireResultatLecteur, lireQuestions, reconnaitreEtude, lireDemande, consigneLecteur } from "./relecture-intention.mjs";
 import { SCHEMA } from "../oracles/lib-fiches-agents.mjs";
 import { SCHEMA_VERDICT } from "./noter-fiche.mjs";
 
@@ -168,7 +168,7 @@ try {
   });
   check("vert — le référentiel (2.0.0, D-308 (b)) décrit le test du lecteur, l'outil et le registre, renvoie à INTENTION.md section 4 et dit ce qui est retiré", () => {
     const ref = readFileSync(join(RACINE, "references", "RELECTURE-INTENTION.md"), "utf8");
-    for (const m of ["version 2.0.0", "20/12/2026", "D-308 (b)", "references\\INTENTION.md", "section 4", "--preparer lecteur", "--demande", "--livrable", "--questions", "--consigner", "--point lecteur", "--resultat",
+    for (const m of ["version 2.0.1", "22/12/2026", "ce qui dessert le message", "20/12/2026", "D-308 (b)", "references\\INTENTION.md", "section 4", "--preparer lecteur", "--demande", "--livrable", "--questions", "--consigner", "--point lecteur", "--resultat",
       "réussi après N correction(s)", "todo\\relectures-intention.jsonl", "`resultat`", "`corrections`", "Ce qui est retiré", "`--preparer consigne`", "--actualiser", "--boucle", "règles de cas", "oracles\\hook-flotte.mjs", "--gabarit-consigne", "le Trio", "`relecteur`"])
       if (!ref.includes(m)) throw new Error(`référentiel sans « ${m} »`);
     if (ref.split(/\r?\n/).length > 90) throw new Error(`référentiel de ${ref.split(/\r?\n/).length} lignes : il doit rester court`);
@@ -470,6 +470,30 @@ try {
     if (/transcription|demande\.txt|livrables\.md/.test(r.consigne)) throw new Error("la consigne du lecteur renvoie à la mécanique de la relecture de fin de tour");
     if (!/« lecteur »/.test(r.sortie) || !/Test du lecteur/.test(r.sortie) || !/Trio/.test(r.sortie) || !/`relecteur`/.test(r.sortie) || !/node scripts\\relecture-intention\.mjs --consigner <réponse-du-lecteur\.md> --point lecteur/.test(r.sortie)) throw new Error(r.sortie);
     if (!/--fichier "[^"]*Les marches - 20261220a\.md"/.test(r.sortie)) throw new Error("le chemin du livrable (à espaces) n'est pas entre guillemets dans la commande de consignation : " + r.sortie.slice(-500));
+  });
+  // A7 (réponse « A6, A7 » du porteur, 22/12/2026, ISTO 3.1.1) : LE POINT 3 JUGE AUSSI L'EFFET DU MESSAGE, à double sens. Le fait : le porteur a refusé une diapositive qui s'ouvrait sur un encadré rouge « Sans ISTO » ;
+  // 2 tests du lecteur joués avant la remise n'avaient rien vu, leur consigne jugeant la compréhension du texte et non ce qu'un passage fait au message. VERT : la consigne rendue et la section 4 d'INTENTION.md disent
+  // tous deux les deux volets (ce qui manque pour agir ; ce qui dessert le message : contredit ce que le livrable promeut, place trop forte par la position, la taille ou la couleur), et la section 4 garde TROIS points
+  // (on amende le point 3, on n'en ajoute pas un quatrième). ROUGE : la consigne d'avant (point 3 sur le seul manque) est refusée par le même contrôle, et un livrable qui n'est pas une étude ne gagne aucun E1.
+  const VOLETS_EFFET = [/Dire ce qui te manque pour agir, et ce qui dessert le message/, /contredit ce que le livrable promeut/, /sa position/, /sa taille/, /sa couleur/, /ce que le livrable promeut ou défend/, /\(b\) ce qui dessert le message, ou « rien »/];
+  const manqueEffet = (consigne) => VOLETS_EFFET.filter((re) => !re.test(consigne)).map(String);
+  check("A7 vert → rouge — la consigne du lecteur (point 3) demande ce qui manque pour agir ET ce qui dessert le message ; l'ancienne consigne du point 3 est refusée par le même contrôle ; la section 4 d'INTENTION.md garde 3 points et dit les deux volets", () => {
+    const r = lecteur(["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--questions", QUESTIONS_L, "--sortie", join(T, "sortie-effet")]);
+    egal(r.code, 0, `exit : ${r.sortie.slice(0, 300)}`);
+    egal(JSON.stringify(manqueEffet(r.consigne)), "[]", "la consigne rendue porte les deux volets du point 3");
+    egal(consigneLecteur({ demande: DEMANDE_L, livrable: LIVRABLE_L, questions: ["Q ?"] }).includes("ce qui dessert le message"), true, "consigneLecteur (fonction pure) porte le volet");
+    const ancienne = r.consigne.replace(/3\. \*\*Dire ce qui te manque pour agir, et ce qui dessert le message\.\*\*[^\n]*/, "3. **Dire ce qui te manque pour agir** : liste courte, chaque manque avec la section concernée.");
+    if (ancienne === r.consigne) throw new Error("le remplacement de la consigne d'avant n'a rien changé : le rouge ne prouve rien");
+    egal(manqueEffet(ancienne).length, VOLETS_EFFET.length, "la consigne d'avant est refusée sur chacun des volets");
+    if (/Q4\./.test(r.consigne) || /E1\./.test(r.consigne)) throw new Error("une question ou une vérification d'étude en trop");
+    const doctrine = readFileSync(join(RACINE, "references", "INTENTION.md"), "utf8").replace(/\r\n/g, "\n");
+    const section4 = doctrine.split(/^## 4\./m)[1].split(/^## 5\./m)[0];
+    const points = section4.split("\n").filter((l) => /^\d+\. /.test(l));
+    egal(points.length, 3, `la section 4 garde 3 points (on amende le point 3) : ${points.join(" | ")}`);
+    const bloc3 = section4.split(/^3\. /m)[1].split(/\n\n/)[0].replace(/\s+/g, " ");
+    for (const m of ["dire ce qui lui manque pour agir", "ce qui dessert le message", "contredit ce que le livrable promeut", "sa position, sa taille ou sa couleur"])
+      if (!bloc3.includes(m)) throw new Error(`le point 3 d'INTENTION.md ne dit pas « ${m} » : ${bloc3}`);
+    if (!/version 3\.1\.1, 22\/12\/2026/.test(doctrine) || !/A7/.test(doctrine) || !/n'en ajoute aucune/.test(doctrine)) throw new Error("l'en-tête d'INTENTION.md ne porte pas la version 3.1.1, l'origine A7 et « n'en ajoute aucune » (section 5)");
   });
   check("vert — le lecteur d'une ÉTUDE vérifie 3 choses de plus (réponse et recommandation en tête, usages avec leurs données, bornes avec leur alternative) : par --type etude, par le dossier 03-etudes, ou par « - Etude - » dans le nom", () => {
     const dossierEtudes = join(LECT, "output", "03-etudes"); mkdirSync(dossierEtudes, { recursive: true });

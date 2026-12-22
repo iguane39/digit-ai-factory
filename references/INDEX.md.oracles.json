@@ -1,16 +1,16 @@
 {
   "cible": "c:\\dev\\digit-ai-factory\\references\\INDEX.md",
-  "date_iso": "2026-11-21T11:50:18.362Z",
-  "registre_version": "2.66.0",
+  "date_iso": "2026-12-22T08:33:54.942Z",
+  "registre_version": "2.84.0",
   "profil": "digit-ai",
   "niveau": "note",
   "verdict": "PASS",
   "perimetre": "disque",
   "perimetre_motif": null,
   "resume": {
-    "pass": 3,
+    "pass": 4,
     "fail": 0,
-    "skip": 4,
+    "skip": 3,
     "cache": 0
   },
   "bilan_fichiers": {
@@ -51,8 +51,8 @@
     {
       "domaine": "Traçabilité des affirmations chiffrées",
       "file": "references\\INDEX.md",
-      "verdict": "SKIP",
-      "detail": "aucune affirmation chiffrée hors table détectée"
+      "verdict": "PASS",
+      "detail": "1 constat(s) · 1 affirmation(s) chiffrée(s) contrôlée(s) — toutes sourcées/cohérentes"
     },
     {
       "domaine": "Nommage / convention de livraison",
@@ -71,9 +71,9 @@
   "empreinte": {
     "format": "forge-ops/empreinte@1",
     "release": "references\\INDEX.md",
-    "ts": "2026-11-21T11:50:18.362Z",
+    "ts": "2026-12-22T08:33:54.941Z",
     "fichiers": {
-      "references\\INDEX.md": "25e45bd281f45cd228448e03a7b7186ac20af8c6dd80cb54f5395562c365eab5"
+      "references\\INDEX.md": "a09425bc20dc654123fd715ccbc87736111a02e1bbae461b74e1fe660584657d"
     }
   },
   "empreinte_motif": null,

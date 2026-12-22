@@ -12,7 +12,7 @@
  * CE QUE FAIT L'OUTIL (alerte seulement, jamais blocage) :
  *   --preparer lecteur --demande <fichier ou texte> --livrable <fichier> [--questions <fichier>] [--type <type>] [--sortie <dossier>]
  *        (D-308 (b)) rend la consigne d'un relecteur À L'AVEUGLE : il reçoit les seuls mots du demandeur (cités mot pour mot) et le livrable ; il accomplit l'usage avec le livrable seul,
- *        répond à chaque question à rejouer (`--questions`, une par ligne ; sinon il les relève dans la demande), et dit ce qui lui manque ; seuls les contraintes et les interdits
+ *        répond à chaque question à rejouer (`--questions`, une par ligne ; sinon il les relève dans la demande), dit ce qui lui manque pour agir ET ce qui dessert le message (A7, 22/12/2026) ; seuls les contraintes et les interdits
  *        explicites de la demande se jugent à la lettre. Pour une étude (`--type etude`, ou un livrable dont le dossier est `03-etudes` ou le nom « - Etude - »), il vérifie aussi la réponse et
  *        sa recommandation en tête, ce qu'on peut faire avec le résultat (usages et données) et les bornes retenues avec leur alternative écartée. La consigne est écrite dans `consigne-lecteur.md` ;
  *        un fichier `.env`, de secret ou ignoré par git n'est jamais confié à un lecteur ; les motifs de secret sont caviardés avant l'écriture (TF-2160). Aucune transcription n'est lue.
@@ -92,7 +92,7 @@ import { decouperCommande } from "../oracles/lib-decoupe-commande.mjs";
 let anonymiserTexte = null;
 try { ({ anonymiser: anonymiserTexte } = await import("../todo/anonymiser-entrant.mjs")); } catch { /* dit au refus de --consigner */ }
 
-export const VERSION = "3.0.0";
+export const VERSION = "3.0.1";   // 3.0.1 (22/12/2026, A7) : le point 3 de la consigne du lecteur juge aussi l'effet du message
 const ICI = dirname(fileURLToPath(import.meta.url));
 export const REGISTRE_DEFAUT = join(ICI, "..", "todo", "relectures-intention.jsonl");
 export const REGLES_DEFAUT = join(ICI, "..", "references", "RELECTURE-INTENTION-REGLES.json");
@@ -1248,7 +1248,12 @@ export function gabaritConsigne({ lot, arbre, modele = null, dossierTemporaire =
  * Le fait : le 01/09/2026, une étude a répondu à ses 8 questions écrites et passé ses contrôles de forme ; son destinataire l'a refusée (« cette étude n'explique rien ») parce que personne
  * ne lui avait demandé ce qu'il voulait en faire. Le 20/12/2026, le test d'ISTO 3.0 sur un produit en service (étude 20261220c) a montré qu'une consigne de lecteur à l'aveugle trouve ce qu'un
  * contrôle de forme ne voit pas : la consigne de ce test est le modèle du texte ci-dessous.
- * Le relecteur reçoit les SEULS mots du demandeur et le livrable : il accomplit l'usage avec le livrable seul, répond à chaque question à rejouer, dit ce qui lui manque. Seuls les contraintes
+ * A7 (réponse « A6, A7 » du porteur, 22/12/2026, ISTO 3.1.1) : LE POINT 3 JUGE AUSSI L'EFFET DU MESSAGE. Le fait : le porteur a refusé une diapositive qui présentait la méthode ISTO en s'ouvrant sur un encadré
+ * rouge « Sans ISTO » ; 2 tests du lecteur joués avant la remise n'avaient rien vu, parce que leur consigne jugeait la compréhension du texte et non ce qu'un passage fait au message ; un 3e test, dont la
+ * consigne demandait si un passage dessert la méthode, donne une impression négative ou prend une place trop forte, a répondu sur ce point. Le point 3 dit donc deux choses : ce qui manque pour agir, et ce qui dessert
+ * le message (un passage qui contredit ce que le livrable promeut, ou qui prend une place trop forte par sa position, sa taille ou sa couleur). NON JUGÉ : que le lecteur ait vu la couleur ou la taille d'un passage
+ * quand le livrable est un texte (la consigne le demande, rien ne l'observe) ; que le message promu soit celui que le demandeur voulait.
+ * Le relecteur reçoit les SEULS mots du demandeur et le livrable : il accomplit l'usage avec le livrable seul, répond à chaque question à rejouer, dit ce qui lui manque et ce qui dessert le message. Seuls les contraintes
  * et les interdits explicites se jugent à la lettre. Pour une étude, 3 vérifications de plus : la réponse et sa recommandation en tête, ce qu'on peut faire (usages et données), les bornes
  * avec leur alternative. Avertissement seulement : le résultat est consigné, il ne bloque rien.
  * NON JUGÉ : que le lecteur n'ait lu que le livrable (la consigne le demande, rien ne l'observe) ; que les questions à rejouer soient les bonnes (elles viennent du demandeur ou de la session) ;
@@ -1304,7 +1309,7 @@ export function consigneLecteur({ demande, livrable, questions = null, etude = f
     "1. **Accomplir l'usage avec le livrable seul.** Dis, en 3 lignes au plus, ce que le demandeur voulait pouvoir faire du résultat (décider, choisir, appliquer), le geste ou la décision que tu ferais à sa place, et si le livrable t'a suffi pour le faire.",
     "2. **Répondre à chaque question à rejouer depuis le livrable**, chacune en 1 à 3 lignes, avec la section du livrable qui répond, ou « sans réponse dans le livrable » :",
     ...aRejouer,
-    "3. **Dire ce qui te manque pour agir** : liste courte, chaque manque avec la section concernée.",
+    "3. **Dire ce qui te manque pour agir, et ce qui dessert le message.** Deux listes courtes, chaque ligne avec la section concernée : (a) ce qui te manque pour agir, ou « rien » ; (b) ce qui dessert le message, ou « rien ». Pour (b), dis d'abord en une ligne ce que le livrable promeut ou défend, puis cite chaque passage qui le dessert : un passage qui contredit ce que le livrable promeut, ou qui prend une place trop forte par sa position (ouverture, titre, première image), sa taille ou sa couleur. Juge l'effet de ce passage sur le message, même si tu l'as compris sans peine.",
     ...(etude ? [
       "",
       "Le livrable est une étude : vérifie aussi trois choses, chacune avec la section qui la porte, ou « absente » :",

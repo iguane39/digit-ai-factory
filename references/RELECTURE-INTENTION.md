@@ -1,18 +1,18 @@
 # Relecture d'intention — le test du lecteur
 
-Référentiel versionné (loi n° 4, daté-éditable) — **version 2.0.0, 20/12/2026**. Décision humaine D-308 (b) du 20/12/2026 : ISTO 3.0.0 remplace le référentiel et ses retraits en une campagne. D-309 (a) intègre les amendements du test sur un produit en service. Cette version remplace la 1.3.0 du 16/11/2026, qui décrivait l'essai de relecture d'intention de D-23 (a) du 18/10/2026, sa boucle de correction de D-26 (a) et ses points de relecture. Les versions antérieures restent lisibles dans l'historique git de ce fichier. Porté par la **loi transverse n° 7** (le résultat sert l'intention, pas la lettre).
+Référentiel versionné (loi n° 4, daté-éditable) — **version 2.0.1, 22/12/2026** (A7 du porteur : le test juge aussi l'effet du message ; ISTO 3.1.1). Version 2.0.0 du 20/12/2026, décision humaine D-308 (b) du 20/12/2026 : ISTO 3.0.0 remplace le référentiel et ses retraits en une campagne. D-309 (a) intègre les amendements du test sur un produit en service. Cette version remplace la 1.3.0 du 16/11/2026, qui décrivait l'essai de relecture d'intention de D-23 (a) du 18/10/2026, sa boucle de correction de D-26 (a) et ses points de relecture. Les versions antérieures restent lisibles dans l'historique git de ce fichier. Porté par la **loi transverse n° 7** (le résultat sert l'intention, pas la lettre).
 
 La doctrine vit dans `references\INTENTION.md`, section 4. Ce fichier ne la recopie pas : il décrit l'outil et le registre.
 
 ## Le test du lecteur
 
-Un relecteur qui n'a pas écrit le livrable reçoit les seuls mots du demandeur et le livrable. Il accomplit l'usage avec le livrable seul, répond à chaque question à rejouer et dit ce qui lui manque pour agir. Seuls les contraintes et les interdits explicites se jugent à la lettre : un ajout utile n'est pas une dérive. Pour une étude, il vérifie aussi la réponse et sa recommandation en tête, les usages possibles avec leurs données, et les bornes retenues avec leur alternative écartée.
+Un relecteur qui n'a pas écrit le livrable reçoit les seuls mots du demandeur et le livrable. Il accomplit l'usage avec le livrable seul, répond à chaque question à rejouer et dit ce qui lui manque pour agir. Il dit aussi ce qui dessert le message : un passage qui contredit ce que le livrable promeut, ou qui prend une place trop forte par sa position, sa taille ou sa couleur (A7, 22/12/2026). Seuls les contraintes et les interdits explicites se jugent à la lettre : un ajout utile n'est pas une dérive. Pour une étude, il vérifie aussi la réponse et sa recommandation en tête, les usages possibles avec leurs données, et les bornes retenues avec leur alternative écartée.
 
 Sur un livrable à enjeu, le Trio tient ce rôle (skill `delegue-a-codex-et-gemini`). Quand le dossier porte des données qu'un tiers ne doit pas voir, un agent `relecteur`, en lecture seule, le tient à sa place. Un échec est un défaut à corriger avant remise. Un nouveau test après correction reste possible, il n'est plus exigé.
 
 ## L'outil
 
-`scripts\relecture-intention.mjs` (version 3.0.0), joué au pilot comme chez un produit (`<racine>\digit-ai-factory\scripts\`, racine = `$FORGE_ROOT`, sinon le parent du dépôt).
+`scripts\relecture-intention.mjs` (version 3.0.1), joué au pilot comme chez un produit (`<racine>\digit-ai-factory\scripts\`, racine = `$FORGE_ROOT`, sinon le parent du dépôt).
 
 - `--preparer lecteur --demande <fichier ou texte> --livrable <fichier> [--questions <fichier>] [--type <type>] [--sortie <dossier>]` écrit `consigne-lecteur.md` et l'imprime. La demande est citée mot pour mot. Un chemin `.md` ou `.txt` qui n'existe pas est refusé, jamais pris pour le texte. La description de l'appel est « Test du lecteur ».
 - `--questions` donne les questions à rejouer, une par ligne (20 au plus, puces et numéros ôtés). Sans elle, le lecteur relève les questions dans la demande.
