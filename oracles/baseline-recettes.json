@@ -83,8 +83,8 @@
   "vu_le": "2026-09-16"
  },
  "hook-lexique.mjs": {
-  "cas": 167,
-  "vu_le": "2026-12-20"
+  "cas": 178,
+  "vu_le": "2026-12-22"
  },
  "hook-page-html.mjs": {
   "cas": 34,
@@ -496,16 +496,16 @@
   "vu_le": "2026-12-06"
  },
  "oracles/hook-lexique.test.mjs": {
-  "cas": 50,
-  "vu_le": "2026-12-16"
+  "cas": 51,
+  "vu_le": "2026-12-22"
  },
  "oracles/hook-mutation-en-cours.test.mjs": {
   "cas": 37,
   "vu_le": "2026-11-04"
  },
  "oracles/hook-ouverture.test.mjs": {
-  "cas": 128,
-  "vu_le": "2026-12-16"
+  "cas": 130,
+  "vu_le": "2026-12-22"
  },
  "oracles/hook-publication-hebergee.test.mjs": {
   "cas": 12,
@@ -528,8 +528,8 @@
   "vu_le": "2026-12-20"
  },
  "oracles/hook-restitution-frictions.test.mjs": {
-  "cas": 60,
-  "vu_le": "2026-12-14"
+  "cas": 70,
+  "vu_le": "2026-12-22"
  },
  "oracles/hook-restitution-moyen.test.mjs": {
   "cas": 56,
@@ -1004,9 +1004,8 @@
   "vu_le": "2026-10-12"
  },
  "scripts/relecture-intention.test.mjs": {
-  "cas": 123,
-  "vu_le": "2026-12-20",
-  "baisse_acceptee_le": "2026-12-20"
+  "cas": 124,
+  "vu_le": "2026-12-22"
  },
  "scripts/relever-appelants.test.mjs": {
   "cas": 23,
