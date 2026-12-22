@@ -3718,7 +3718,10 @@ function juger(texte, cheminJuge = null) {
       // TF-2977 (01/12/2026, tri « A2 » du porteur, R-58) : une action `auto_ia` que la réponse du porteur ne lance pas n'est pas à recommander. Le fait : S175 a exigé « Réponse
       // recommandée : A23 » pour une action en `dependance_externe`, qui attend un tiers. Le gabarit dit déjà « une action auto_ia à lancer » : sont exclues les actions d'un motif d'obstacle
       // (`dependance_externe`, `dependance_bloc_3`, `garde_fou`, `gate_gouvernance`) et les actions programmées ; restent les décisions à options et les actions lançables.
-      .filter((g) => /\bauto_ia\b/.test(g) && !/\bprogramm[ée]e\b/i.test(g) && !/\b(?:dependance_externe|dependance_bloc_3|garde_fou|gate_gouvernance)\b/.test(g))
+      // v2.81.0 (22/12/2026, demande du porteur : « fais en sorte que systématiquement, les recommandations de décisions et/ou actions soient proposées à l'utilisateur par défaut ») :
+      // `gate_gouvernance` SORT de l'exclusion. Une action qui n'attend que le GO du porteur est lancée par sa réponse : c'est elle qu'il retape. Le fait : le 22/12/2026, chez un produit,
+      // 2 actions `auto_ia` « à lancer » en `gate_gouvernance` formaient toute la suite du tour, et S175 n'exigeait pas leur ligne. Restent exclus les 3 motifs qui attendent autre chose.
+      .filter((g) => /\bauto_ia\b/.test(g) && !/\bprogramm[ée]e\b/i.test(g) && !/\b(?:dependance_externe|dependance_bloc_3|garde_fou)\b/.test(g))
       .map((g) => (RE_SELECTEUR_A175.exec(g) || [])[1])
       .filter(Boolean);
     const selecteursA8 = new Set(groupes8.map((g) => (RE_SELECTEUR_A175.exec(g) || [])[1]).filter(Boolean));
@@ -8578,7 +8581,11 @@ Aucun écart : la demande a été suivie à la lettre.
     const avecMotif175 = (v, motif) => v.replace("TF-0222 (auto_ia) — regrouper", `TF-0222 (auto_ia) — motif ${motif} : le fournisseur n'a pas répondu — regrouper`);
     const r175h = jouer175("s175-dependance-avec-decision.md", avecMotif175(verte175, "dependance_externe"));
     const r175k = jouer175("s175-auto-ia-sans-motif.md", sansDecision175(verte175));
-    const rMotifs175 = ["dependance_externe", "dependance_bloc_3", "garde_fou", "gate_gouvernance"].map((m) => [m, jouer175(`s175-motif-${m}.md`, sansDecision175(avecMotif175(verte175, m)))]);
+    // v2.81.0 (22/12/2026) — (l) l'action en `gate_gouvernance` n'attend que le GO du porteur : sa réponse la lance, la ligne est exigée (AVERT, A3 attendu). Le rouge d'avant : SANS_OBJET.
+    const rGate175 = jouer175("s175-motif-gate_gouvernance.md", sansDecision175(avecMotif175(verte175, "gate_gouvernance")));
+    if (constat175(rGate175, "S175").statut !== "AVERT" || !/« Réponse recommandée : A3 »/.test(constat175(rGate175, "S175").message || ""))
+      casse.push("S175 (v2.81.0) : une action `auto_ia` en `gate_gouvernance` est lancée par la réponse du porteur → attendu AVERT avec « A3 » : " + String(constat175(rGate175, "S175").statut + " " + (constat175(rGate175, "S175").message || "")).slice(0, 220));
+    const rMotifs175 = ["dependance_externe", "dependance_bloc_3", "garde_fou"].map((m) => [m, jouer175(`s175-motif-${m}.md`, sansDecision175(avecMotif175(verte175, m)))]);
     const rProgrammee175 = jouer175("s175-programmee.md", sansDecision175(verte175.replace("TF-0222 (auto_ia) — regrouper", "TF-0222 (auto_ia), programmée, départ : fin de la recette — regrouper")));
     if (constat175(r175h, "S175").statut !== "AVERT" || !/« Réponse recommandée : 1a »/.test(constat175(r175h, "S175").message || "") || /A3/.test(constat175(r175h, "S175").message || ""))
       casse.push("S175 (TF-2977) : décision posée + action `auto_ia` en `dependance_externe` → attendu AVERT dont la ligne attendue est « 1a » sans A3 : " + String(constat175(r175h, "S175").message || "").slice(0, 240));
