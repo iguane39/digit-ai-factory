@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 837 livrable(s) courant(s), 14 archivé(s), 7 famille(s).
+**État** : 838 livrable(s) courant(s), 14 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -640,6 +640,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Conseil - Flotte d agents analyse critique - 20261018b.md | 20261018b | 11.1 Ko | `04-plans/Digit-AI - Synthese Conseil - Flotte d agents analyse critique - 20261018b.md` |
 | Digit-AI - Synthese Conseil - Format des decisions auto-portantes - 20261017b.md | 20261017b | 10.4 Ko | `04-plans/Digit-AI - Synthese Conseil - Format des decisions auto-portantes - 20261017b.md` |
 | Digit-AI - Synthese Conseil - Integration des competences de clip video - 20261110c.md | 20261110c | 6.3 Ko | `04-plans/Digit-AI - Synthese Conseil - Integration des competences de clip video - 20261110c.md` |
+| Digit-AI - Synthese Conseil - ISTO face a ses 3 objectifs - 20261222f.md | 20261222f | 12.4 Ko | `04-plans/Digit-AI - Synthese Conseil - ISTO face a ses 3 objectifs - 20261222f.md` |
 | Digit-AI - Synthese Conseil - Leviers de progres du Trio - 20261222a.md | 20261222a | 11 Ko | `04-plans/Digit-AI - Synthese Conseil - Leviers de progres du Trio - 20261222a.md` |
 | Digit-AI - Synthese Conseil - Liste des TODOs et retours ouverts - 20261015h.md | 20261015h | 9.1 Ko | `04-plans/Digit-AI - Synthese Conseil - Liste des TODOs et retours ouverts - 20261015h.md` |
 | Digit-AI - Synthese Conseil - Parcours d accueil complete par des exemples - 20261121f.md | 20261121f | 5 Ko | `04-plans/Digit-AI - Synthese Conseil - Parcours d accueil complete par des exemples - 20261121f.md` |
