@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 829 livrable(s) courant(s), 13 archivé(s), 7 famille(s).
+**État** : 831 livrable(s) courant(s), 13 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -269,6 +269,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Hire Your McK pour la Factory - 20261222f.md | 20261222f | 25 Ko | `03-etudes/Digit-AI - Étude - Hire Your McK pour la Factory - 20261222f.md` |
 | Digit-AI - Étude - Huit outils de motion design pour la Factory - 20261102t.md | 20261102t | 25.3 Ko | `03-etudes/Digit-AI - Étude - Huit outils de motion design pour la Factory - 20261102t.md` |
 | Digit-AI - Étude - Intégration des compétences de clip vidéo dans la Factory - 20261110c.md | 20261110c | 12.7 Ko | `03-etudes/Digit-AI - Étude - Intégration des compétences de clip vidéo dans la Factory - 20261110c.md` |
+| Digit-AI - Etude - ISTO 3.0 passe sur le parc des produits - 20261222a.md | 20261222a | 37.3 Ko | `03-etudes/Digit-AI - Etude - ISTO 3.0 passe sur le parc des produits - 20261222a.md` |
 | Digit-AI - Étude - Methode Harness2 pour la Factory - 20261205a.md | 20261205a | 30 Ko | `03-etudes/Digit-AI - Étude - Methode Harness2 pour la Factory - 20261205a.md` |
 | Digit-AI - Étude - Modern Web Guidance pour la Factory - 20261130h.md | 20261130h | 24.6 Ko | `03-etudes/Digit-AI - Étude - Modern Web Guidance pour la Factory - 20261130h.md` |
 | Digit-AI - Étude - Oeil critique global des process - 20261020a.md | 20261020a | 30.6 Ko | `03-etudes/Digit-AI - Étude - Oeil critique global des process - 20261020a.md` |
@@ -604,6 +605,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Prompt - Competences OpenAI et Gemini dans la Factory - 20261103i.md | 20261103i | 16.5 Ko | `04-plans/Digit-AI - Prompt - Competences OpenAI et Gemini dans la Factory - 20261103i.md` |
 | Digit-AI - Prompt - Competences Supabase dans les forges - 20261016b.md | 20261016b | 10 Ko | `04-plans/Digit-AI - Prompt - Competences Supabase dans les forges - 20261016b.md` |
 | Digit-AI - Prompt - Competences Supabase dans les forges - 20261016b.md.boucle.json | — | 3.2 Ko | `04-plans/Digit-AI - Prompt - Competences Supabase dans les forges - 20261016b.md.boucle.json` |
+| Digit-AI - Prompt - Corrections ISTO par produit - 20261222c.md | 20261222c | 31 Ko | `04-plans/Digit-AI - Prompt - Corrections ISTO par produit - 20261222c.md` |
 | Digit-AI - Prompt - Mandat boussole au premier tour et astuces - 20261130d.md | 20261130d | 21.8 Ko | `04-plans/Digit-AI - Prompt - Mandat boussole au premier tour et astuces - 20261130d.md` |
 | Digit-AI - Prompt - Plan de mise a jour des competences - 20261121j.md | 20261121j | 14.5 Ko | `04-plans/Digit-AI - Prompt - Plan de mise a jour des competences - 20261121j.md` |
 | Digit-AI - Prompt - Serie d animations de la Factory - 20261109g.md | 20261109g | 15 Ko | `04-plans/Digit-AI - Prompt - Serie d animations de la Factory - 20261109g.md` |
