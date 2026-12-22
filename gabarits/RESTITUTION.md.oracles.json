@@ -1,16 +1,16 @@
 {
-  "cible": "C:\\dev\\digit-ai-factory\\gabarits\\RESTITUTION.md",
-  "date_iso": "2026-10-21T05:55:05.161Z",
-  "registre_version": "2.45.0",
+  "cible": "c:\\dev\\digit-ai-factory\\gabarits\\RESTITUTION.md",
+  "date_iso": "2026-12-22T08:23:03.679Z",
+  "registre_version": "2.84.0",
   "profil": "digit-ai",
   "niveau": "note",
   "verdict": "FAIL",
   "perimetre": "disque",
   "perimetre_motif": null,
   "resume": {
-    "pass": 4,
-    "fail": 2,
-    "skip": 2,
+    "pass": 5,
+    "fail": 1,
+    "skip": 1,
     "cache": 0
   },
   "bilan_fichiers": {
@@ -46,13 +46,13 @@
       "domaine": "Calculs / chiffres",
       "file": "gabarits\\RESTITUTION.md",
       "verdict": "FAIL",
-      "detail": "2 constat(s) · N2 — compte contradictoire dans le même document : « 7 points » alors que le cardinal réel mesuré est 5 ; N2 — compte contradictoire dans le même document : « Deux points » alors que le cardinal réel mesuré est 5"
+      "detail": "1 constat(s) · N2 — compte contradictoire dans le même document : « 68 points » alors que le cardinal réel mesuré est 5"
     },
     {
       "domaine": "Traçabilité des affirmations chiffrées",
       "file": "gabarits\\RESTITUTION.md",
-      "verdict": "FAIL",
-      "detail": "16 constat(s) · date d'engagement non sourcée : « **Un guide de lancement porte la sortie des portes du jour** (TF-1498, règle **S » ; pourcentage « 3,3 % » non sourcé"
+      "verdict": "PASS",
+      "detail": "12 constat(s) · 14 affirmation(s) chiffrée(s) contrôlée(s) — toutes sourcées/cohérentes (11 avertissement(s)) ; date d'engagement non sourcée : « **Le bloc 0 se clôt par la ligne « Livré : » quand le tour a écrit un livrable p »"
     },
     {
       "domaine": "Nommage / convention de livraison",
@@ -65,21 +65,15 @@
       "file": "gabarits\\RESTITUTION.md",
       "verdict": "PASS",
       "detail": "1 constat(s) · fond : 0 ligne(s) classée(s) confrontée(s) à leur statut (CF1), 0 affirmation(s) absolue(s) tenue(s) (CF2), 1 compte(s) recalculé(s) juste(s) (CF3), 0 bloquant"
-    },
-    {
-      "domaine": "Livrabilité d'une conséquence déclarée",
-      "file": "gabarits\\RESTITUTION.md",
-      "verdict": "SKIP",
-      "detail": "aucune forme de subissance en contexte de repli — hors périmètre"
     }
   ],
   "actions_couverture": [],
   "empreinte": {
     "format": "forge-ops/empreinte@1",
     "release": "gabarits\\RESTITUTION.md",
-    "ts": "2026-10-21T05:55:05.160Z",
+    "ts": "2026-12-22T08:23:03.678Z",
     "fichiers": {
-      "gabarits\\RESTITUTION.md": "b85475c13dbea89549c51855d03cdd11ea6ef2eaaac3c6389a4762897340c1c4"
+      "gabarits\\RESTITUTION.md": "861c6f15a8e8d2c9750c6453ee79df406c35760148c96d4c41f63421ec7ef862"
     }
   },
   "empreinte_motif": null,

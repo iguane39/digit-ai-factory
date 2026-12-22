@@ -29,7 +29,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { racineDuProjet } from "./lib-racine-projet.mjs";
 import { consommerMarqueur, dossierUtilisateur } from "./lib-marqueurs-session.mjs";
-import { reglePoseeParLePorteur } from "./lib-frictions.mjs";
+import { reglePoseeParLePorteur, defautSignale } from "./lib-frictions.mjs";
 
 /** Le lexique, dans l'ordre du noyau. Chaque règle : motif sur le message ENTIER, skill, glose. */
 // Ce qui suit « Trio de » ou « Trio d' » pour en faire un appel : un pronom facultatif (T19, revue 20261217a), puis un infinitif
@@ -212,6 +212,13 @@ export const CONSIGNES = [
     texte: "Ce message POSE UNE RÈGLE. Avant de la ranger, tranche sa PORTÉE (TF-3001, RT-105 de Produit-82, 01/12/2026) : propre à ce produit, ou générique, valable pour la Factory et tous ses produits ? " +
       "Une règle générique part en LOT de retours dans ce tour (`gabarits\\RETOURS-FORGES.md`, ligne « Remontée à la factory » qui nomme le lot) : la mémoire ou le CLAUDE.md du produit seuls ne la remontent pas, " +
       "et « rien de neuf » à la ligne de remontée est faux dès qu'une règle générique a été rangée. Une règle propre au produit se dit telle : « reste au produit, parce que <motif> »." },
+  { regle: "defaut-signale", forme: "défaut signalé par le porteur : réponse en trois parties",
+    reconnait: (m) => defautSignale(m) !== null,
+    texte: "Ce message SIGNALE UN DÉFAUT (A6 du porteur, 22/12/2026, règle S193 de gabarits\\RESTITUTION.md). Ta réponse porte d'office TROIS parties, sans attendre qu'on te les demande : " +
+      "(1) « Origine du défaut : » — mesurée, ouvre la pièce qui répond au lieu de déduire ; (2) « Correction du livrable : » — faite ou proposée, selon le mandat ; " +
+      "(3) « Pour que ça ne se reproduise pas : » — AU MOINS DEUX propositions sur la cause (brief, skill, règle, contrôle), chacune avec « ce que ça change : … ». " +
+      "Corriger le seul livrable est la moitié du travail : le 22/12/2026 le porteur a dû demander lui-même de traiter la cause. Les propositions se donnent, leur mise en œuvre attend l'accord du porteur. " +
+      "Si ce message ne signale en fait aucun défaut, dis-le en une ligne et ne fabrique pas de propositions." },
   { regle: "synchro", forme: "« synchro » : GitHub et Drive",
     reconnait: demandeSynchro,
     texte: "Ce message demande la SYNCHRO, GitHub ET Drive (TF-2795, D-238 (a) du 23/11/2026). Au pilot : " +
@@ -828,6 +835,19 @@ if (ESTLE_POINT_D_ENTREE && process.argv.includes("--self-test")) {
     ["À partir de maintenant, tu lances les agents sans attendre l'accord.", ["portee"]],
     ["Est-ce valable pour tous les produits ?", []],
     ["Lance les tests puis dis-moi ce qui reste", []],
+    // A6 (22/12/2026, S193) — un défaut signalé pose les trois parties. Verts : le message du porteur dit mot pour mot (2e personne, « c'est faux », « pourquoi … pas », « déjà demandé »). Rouges : « non »
+    // seul (réponse à une décision), « recommence » (un ordre), une demande neuve, une question neutre, et un reproche cité ou collé (ce que le message cite n'est pas ce qu'il dit).
+    ["Pourquoi tu n'as pas traité la correction des échanges avec le Trio ?", ["defaut-signale"]],
+    ["C'est faux : la diapositive s'ouvre sur un encadré rouge « Sans ISTO ».", ["defaut-signale"]],
+    ["Tu as oublié de proposer la correction toi-même.", ["defaut-signale"]],
+    ["Je t'avais déjà dit : pas d'encadré rouge.", ["defaut-signale"]],
+    ["Non, ce n'est pas ce que j'avais demandé.", ["defaut-signale"]],
+    ["Non, on garde l'option (b).", []],
+    ["Recommence.", []],
+    ["Refais la diapositive en bleu", []],
+    ["Ajoute une diapositive sur la méthode ISTO", []],
+    ["Pourquoi ce format est-il le défaut ?", []],
+    ["Voici le retour du client :\n> Ce n'est pas ce qu'on avait convenu\nTu peux le résumer ?", []],
   ];
   for (const [msg, attendu] of casConsignes) {
     const obtenu = reconnaitreConsignes(msg).map((c) => c.regle);

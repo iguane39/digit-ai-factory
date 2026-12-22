@@ -16,6 +16,9 @@
  *     retenue et ne refusent jamais, même le blocage armé ; un seul refus Stop, l'échec corrigé sans motif, l'échec d'un autre oracle et la phrase « faux positif » épargnés ;
  *   · TF-3182 (14/12/2026, cas 5 bis à 5 quinquies) : le refus d'un hook personnel du poste (`~/.claude/hooks/…`) n'est pas relevé et n'exige ni retour ni lot ; celui d'un hook du pilot ou de
  *     `forge/hooks/` l'est et l'exige toujours ; un crochet sans chemin lisible reste relevé comme avant (prudence).
+ *   · A6 (22/12/2026, cas 33 à 33 nonies) : S193, un défaut signalé par le porteur reçoit une réponse en trois parties (origine, correction, au moins 2 propositions sur la cause avec leur effet) ; avertissant,
+ *     au pilot comme chez un produit, par le hook de fin de tour (réponse courte comprise) et par --prejuger ; ne refuse jamais, même le blocage des frictions armé ; une demande neuve, « non » seul, « recommence »
+ *     et un reproche cité n'en déclenchent aucune.
  * Joué par oracles/self-tests.mjs (I2).
  */
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, mkdirSync, existsSync } from "node:fs";
@@ -24,7 +27,7 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { releveFrictions, correctionHumaine, commandeLanceOracle, echecDOracle, journaliserFrictions, cheminFrictions, controlerFrictions, controlerPortee,
-  tourDesFrictions, frictionsAvertissantes, declareRienARemonter, declareResteAuProduit, declareRienDeNeuf, motifDeResteAuProduit, retourNommeNonEcrit, RAPPEL_FRICTIONS } from "./lib-frictions.mjs";
+  controlerDefaut, defautSignale, tourDesFrictions, frictionsAvertissantes, declareRienARemonter, declareResteAuProduit, declareRienDeNeuf, motifDeResteAuProduit, retourNommeNonEcrit, RAPPEL_FRICTIONS } from "./lib-frictions.mjs";
 import { analyserTranscript } from "./hook-restitution.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -587,6 +590,80 @@ try {
       { type: "assistant", timestamp: "2026-11-04T09:26:00.000Z", message: { role: "assistant", content: [{ type: "text", text: "Le refus est justifié : la section 3 manquait, je l'ajoute. J'ai raison à tort ou à raison de corriger." }] } }]);
     verifier(neutre.length === 1 && !neutre[0].motive, `32 ter : une phrase qui ne dit pas que l'oracle s'est trompé ne motive rien, obtenu ${JSON.stringify(neutre)}`);
   }
+  // 33 — A6 (22/12/2026, S193) : UN DÉFAUT SIGNALÉ REÇOIT UNE RÉPONSE EN TROIS PARTIES, À DOUBLE SENS. Le message du porteur dit mot pour mot (cas du 22/12 : la diapositive à l'encadré « Sans ISTO »).
+  // ROUGES : la correction seule (la moitié faite), l'origine sans proposition, UNE seule proposition, deux propositions sans « ce que ça change », l'origine absente. VERTS : le remède que le rappel
+  // prescrit (origine, correction, 2 propositions avec leur effet), sous la forme en titres et en liste numérotée. SANS OBJET : une demande neuve, « non » à une décision, « recommence », un reproche cité.
+  {
+    const DEFAUT = "Pourquoi tu n'as pas traité la correction des échanges avec le Trio ? La diapositive s'ouvre sur un encadré rouge « Sans ISTO ».";
+    const ORIGINE = "- Origine du défaut : le brief de la diapositive citait « Sans ISTO » en premier, mesuré sur la ligne 3 du brief du 22/12 ; le test du lecteur n'a pas jugé l'effet du passage.";
+    const CORRECTION_L = "- Correction du livrable : l'encadré passe en dernière position et en gris, la diapositive est regénérée (faite).";
+    const PROPS = "- Pour que ça ne se reproduise pas :\n  - Le brief du skill dit l'effet attendu d'un passage — ce que ça change : un passage qui contredit le message est relevé avant remise.\n"
+      + "  - Le test du lecteur juge aussi ce qui dessert le message — ce que ça change : la consigne du relecteur ne juge plus la seule compréhension.";
+    const TROIS = `${BON}\n${ORIGINE}\n${CORRECTION_L}\n${PROPS}\n`;
+    const SANS_PROP = `${BON}\n${ORIGINE}\n${CORRECTION_L}\n`;
+    const UNE = `${BON}\n${ORIGINE}\n${CORRECTION_L}\n- Pour que ça ne se reproduise pas :\n  - Le brief dit l'effet attendu — ce que ça change : un passage contraire est relevé.\n`;
+    const SANS_EFFET = `${BON}\n${ORIGINE}\n${CORRECTION_L}\n- Pour que ça ne se reproduise pas :\n  - Réécrire le brief du skill.\n  - Ajouter un contrôle de fin de tour.\n`;
+    const SANS_ORIGINE = `${BON}\n${CORRECTION_L}\n${PROPS}\n`;
+    const EN_TITRES = `${BON}\n### Origine du défaut\nle brief citait « Sans ISTO » en premier.\n\n### Correction du livrable\nl'encadré passe en dernière position.\n\n### Pour que ça ne se reproduise pas\n1. Le brief du skill dit l'effet attendu : ce que ça change, un passage contraire est relevé.\n2. Le test du lecteur juge l'effet : ce que ça change, la consigne ne juge plus la seule compréhension.\n`;
+    const c = (humainMsg, texte) => controlerDefaut({ dernierHumain: humainMsg, texte });
+    const rouges = { sansPropositions: c(DEFAUT, SANS_PROP), une: c(DEFAUT, UNE), sansEffet: c(DEFAUT, SANS_EFFET), sansOrigine: c(DEFAUT, SANS_ORIGINE), correctionSeule: c(DEFAUT, BON + "\nJ'ai corrigé la diapositive.\n") };
+    verifier(Object.values(rouges).every((r) => r.verdict === "FAIL" && r.signal?.nom === "pourquoi à la 2e personne")
+      && /propositions sur la cause/.test(rouges.sansPropositions.ecarts[0]) && /n'en porte que 1/.test(rouges.une.ecarts[0]) && /2 proposition\(s\) sans « ce que ça change »/.test(rouges.sansEffet.ecarts[0])
+      && /l'origine du défaut/.test(rouges.sansOrigine.ecarts[0]) && !/la correction du livrable/.test(rouges.sansOrigine.ecarts[0])
+      && /l'origine du défaut/.test(rouges.correctionSeule.ecarts[0]) && /la correction du livrable/.test(rouges.correctionSeule.ecarts[0]) && /propositions sur la cause/.test(rouges.correctionSeule.ecarts[0]),
+      `33 : défaut signalé + réponse sans les trois parties → attendu FAIL qui nomme la partie manquante, obtenu ${JSON.stringify(Object.fromEntries(Object.entries(rouges).map(([k, v]) => [k, v.ecarts[0]?.slice(110, 330) || v.verdict])))}`);
+    const verts = [c(DEFAUT, TROIS), c(DEFAUT, EN_TITRES)];
+    verifier(verts.every((v) => v.verdict === "PASS" && v.ecarts.length === 0), `33 bis : le remède du rappel (origine, correction, 2 propositions avec leur effet), en puces et en titres → attendu PASS, obtenu ${JSON.stringify(verts)}`);
+    const nonDefauts = ["Ajoute une diapositive sur la méthode ISTO", "Non, on garde l'option (b).", "Recommence.", "Refais la diapositive en bleu", "Voici le retour du client :\n> Ce n'est pas ce qu'on avait convenu\nPeux-tu le résumer ?"]
+      .map((m) => c(m, BON));
+    verifier(nonDefauts.every((v) => v.verdict === "SANS_OBJET") && c("", BON).verdict === "SANS_OBJET" && c(DEFAUT, "").verdict === "SANS_OBJET",
+      `33 ter : une demande neuve, « non » à une décision, « recommence », un reproche cité, un message ou un texte vide → attendu SANS_OBJET, obtenu ${JSON.stringify(nonDefauts.map((v) => v.verdict))}`);
+    // Le signal vient du vocabulaire de FRICTIONS, moins deux formes : ce que le contrôle voit et ce qu'il écarte se disent.
+    verifier(defautSignale("Tu as oublié la correction.")?.nom === "tu as oublié" && defautSignale("C'est faux.")?.nom === "c'est faux" && defautSignale("Non.") === null && defautSignale("Recommence, c'est faux.")?.nom === "c'est faux"
+      && defautSignale("Refais-le") === null,
+      "33 quater : « tu as oublié » et « c'est faux » signalent un défaut, « non » seul et « refais-le » non, « recommence » accompagné d'une critique garde la critique");
+    // De bout en bout, par le hook de fin de tour, au pilot ET chez un produit : sans les trois parties → avertissement S193 sans refus ; avec elles → aucun S193 ; message sans défaut → aucun S193.
+    const aS193 = (o) => /S193 — /.test(JSON.stringify(o || {}));
+    for (const [nom, dossier] of [["produit", () => produit()], ["pilot", () => fauxPilot()]]) {
+      const sans = hook(dossier(), [humain(DEFAUT), final(BON)]);
+      const avec = hook(dossier(), [humain(DEFAUT), final(TROIS)]);
+      const neutre = hook(dossier(), [humain("Ajoute une diapositive sur la méthode ISTO"), final(BON)]);
+      verifier(aS193(sans.o) && sans.o?.decision !== "block" && /Origine du défaut/.test(JSON.stringify(sans.o)) && !aS193(avec.o) && !aS193(neutre.o),
+        `33 quinquies (${nom}) : le hook de fin de tour avertit S193 sans refuser quand les trois parties manquent, se tait quand elles sont là ou que le message ne signale aucun défaut, obtenu ${JSON.stringify({ sans: JSON.stringify(sans.o).slice(0, 200), avec: aS193(avec.o), neutre: aS193(neutre.o) })}`);
+    }
+    // Une notification de tâche qui ouvre un segment ne cache pas le message du porteur : le défaut signalé reste le message humain RÉEL du tour.
+    const notif = { type: "user", timestamp: "2026-11-04T09:29:00.000Z", origin: { kind: "task-notification" }, message: { role: "user", content: "<task-notification>agent terminé</task-notification>" } };
+    verifier(aS193(hook(produit(), [humain(DEFAUT), notif, final(BON)]).o), "33 sexies : une notification de tâche entre le message du porteur et la réponse ne masque pas le défaut signalé");
+    // Une réponse COURTE (sans écriture, moins de 250 mots) n'échappe pas : l'avertissement se dit sous la réponse, sans refus, et le journal des hooks le porte.
+    {
+      const journalHooks = join(base, "hooks-journal-s193.jsonl");
+      const envCourt = { ...ENV_PRODUIT, FORGE_HOOKS_JOURNAL: journalHooks };
+      const court = hook(produit(), [humain(DEFAUT), final("J'ai corrigé la diapositive : l'encadré passe en gris.")], { env: envCourt, session: "t-s193-court" });
+      const courtBon = hook(produit(), [humain(DEFAUT), final(`${ORIGINE}\n${CORRECTION_L}\n${PROPS}`)], { env: envCourt, session: "t-s193-court-bon" });
+      const lignes = lireJournal(journalHooks);
+      verifier(/S193 — /.test(String(court.o?.systemMessage || "")) && court.o?.decision !== "block" && !aS193(courtBon.o)
+        && lignes.some((l) => l.session === "t-s193-court" && l.defaut?.verdict === "FAIL" && l.defaut?.reponse_courte === true) && lignes.some((l) => l.session === "t-s193-court-bon" && l.defaut?.verdict === "PASS"),
+        `33 septies : une réponse courte sans les trois parties → S193 sous la réponse, sans refus, au journal ; avec elles → PASS au journal, obtenu ${JSON.stringify({ court: JSON.stringify(court.o).slice(0, 200), courtBon: JSON.stringify(courtBon.o).slice(0, 200), lignes: lignes.length })}`);
+    }
+    // `--prejuger` rend le même constat avant l'affichage : S193 avertit (le brouillon est non affichable tant qu'il n'est pas motivé), le brouillon à trois parties n'a aucun S193, le motif S193 le lève.
+    {
+      const p = produit();
+      const t = join(base, "tour-prejuger-s193.jsonl"); writeFileSync(t, jsonl([humain(DEFAUT), final("Je corrige.")]), "utf8");
+      const bSans = join(base, "brouillon-s193-sans.md"); writeFileSync(bSans, BON, "utf8");
+      const bAvec = join(base, "brouillon-s193-avec.md"); writeFileSync(bAvec, TROIS, "utf8");
+      const pj = (b, ...autres) => { const r = spawnSync(process.execPath, [HOOK, "--prejuger", b, "--transcript", t, ...autres], { encoding: "utf8", cwd: p, env: ENV_PRODUIT }); let o = null; try { o = JSON.parse(r.stdout || "null"); } catch { /* illisible */ } return { code: r.status, o }; };
+      const sans = pj(bSans), avec = pj(bAvec), motive = pj(bSans, "--motif", "S193=le message ne signale pas de défaut");
+      verifier((sans.o?.avertissements || []).some((a) => /^S193 — .{40,}/.test(a)) && (sans.o?.avertissements_sans_motif || []).includes("S193") && sans.o?.defaut?.verdict === "FAIL"
+        && !(avec.o?.avertissements_sans_motif || []).includes("S193") && avec.o?.defaut?.verdict === "PASS"
+        && !(motive.o?.avertissements_sans_motif || []).includes("S193") && (motive.o?.avertissements_motives || []).some((m) => m.code === "S193"),
+        `33 octies : --prejuger → S193 dit avec son message sur le brouillon sans les trois parties, absent du brouillon complet, éteint par son motif ; obtenu ${JSON.stringify({ sans: sans.o?.defaut, avec: avec.o?.defaut, motifs: motive.o?.avertissements_motives })}`);
+    }
+    // S193 n'est PAS bloquante : la règle ne figure pas aux règles bloquantes du hook, et l'armement du blocage des frictions ne la change pas.
+    {
+      const sans = hook(produit(), [humain(DEFAUT), final(BON)], { env: { ...ENV_PRODUIT, FORGE_FRICTIONS_BLOQUANTE: "1" } });
+      verifier(aS193(sans.o) && sans.o?.decision !== "block", "33 nonies : même avec FORGE_FRICTIONS_BLOQUANTE=1, S193 avertit et ne refuse jamais");
+    }
+  }
 } catch (e) { echecs.push(`harnais : ${String(e && e.stack || e).slice(0, 400)}`); }
 finally { try { rmSync(base, { recursive: true, force: true }); } catch { /* toléré */ } }
 
@@ -603,4 +680,5 @@ console.log(`hook-restitution-frictions : ${cas}/${cas} PASS — LES FRICTIONS D
   + "TF-2303 (09/11/2026) : le motif de FRICTIONS (et de S48) est refusé tant que le texte ne cite aucun lot « <projet> - RETOURS - AAAAMMJJx » — le cas du 09/11 — et accepté quand il en cite un ; "
   + "TF-2867 (D-272 (a), 06/12/2026) : au moins deux refus du hook de fin de tour, ou un échec d'oracle suivi d'un motif (--motif sur le même oracle), avertis comme « rien à remonter » après une friction, jamais refusés même le blocage armé, "
   + "un seul refus Stop et l'échec corrigé sans motif épargnés, le préjugement d'un produit (factory.mjs --prejuger) relevé comme un oracle ; "
-  + "TF-3182 (14/12/2026) : le refus d'un hook personnel du poste (~/.claude/hooks/…) n'est plus une friction, le refus d'un hook du pilot ou de forge/hooks/ l'est toujours, un crochet sans chemin lisible reste relevé");
+  + "TF-3182 (14/12/2026) : le refus d'un hook personnel du poste (~/.claude/hooks/…) n'est plus une friction, le refus d'un hook du pilot ou de forge/hooks/ l'est toujours, un crochet sans chemin lisible reste relevé ; "
+  + "A6 (22/12/2026) : S193, le défaut signalé sans origine, correction ni 2 propositions avec leur effet averti sans refus (pilot, produit, réponse courte, --prejuger), le remède du rappel passe, une demande neuve épargnée");

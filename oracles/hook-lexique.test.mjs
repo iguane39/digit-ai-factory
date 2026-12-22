@@ -47,11 +47,12 @@ const jouer = (prompt) => spawnSync(process.execPath, [HOOK], { encoding: "utf8"
 // puis de 128 à 136 le même jour (TF-2848, TF-3001) : « format de sortie » et la règle posée par le porteur, 4 verts et 4 rouges ;
 // puis de 136 à 145 le 15/12/2026 (T10 de la revue « Challenge du Trio par le Trio » 20261215a) : 4 verts et 5 rouges ;
 // puis de 145 à 155 le même jour (V22 de la revue 20261215b) : 4 verts et 6 rouges ;
-// puis de 155 à 167 le 17/12/2026 (T19 de la revue « Challenge du Trio 1.17.0 par le Trio » 20261217a) : 6 verts et 6 rouges.
-check("self-test du hook : 167 cas verts", () => {
+// puis de 155 à 167 le 17/12/2026 (T19 de la revue « Challenge du Trio 1.17.0 par le Trio » 20261217a) : 6 verts et 6 rouges ;
+// puis de 167 à 178 le 22/12/2026 (A6, S193 : un défaut signalé par le porteur pose la réponse en trois parties) : 5 verts et 6 rouges.
+check("self-test du hook : 178 cas verts", () => {
   const r = spawnSync(process.execPath, [HOOK, "--self-test"], { encoding: "utf8" });
   if (r.status !== 0) throw new Error(`exit ${r.status} : ${r.stdout}`);
-  if (!/167 PASS, 0 FAIL/.test(r.stdout)) throw new Error(`compte inattendu : ${r.stdout.split("\n").pop()}`);
+  if (!/178 PASS, 0 FAIL/.test(r.stdout)) throw new Error(`compte inattendu : ${r.stdout.split("\n").pop()}`);
 });
 // TF-2301 — la consigne d'une série d'animations qui cite `forge-audit` dans une liste d'idées ne reçoit plus la route d'audit ;
 // la même liste suivie d'une demande portée par un verbe la reçoit. Joué au point d'entrée réel.
@@ -78,6 +79,16 @@ check("hook — « lance un audit complet du projet » chez un client qui publie
   if (chez.status !== 0 || !/STANDARD D'AUDIT PUBLIÉ PAR LE CLIENT _ClientFictif/.test(chez.stdout) || !/verifier-rapport-audit\.mjs/.test(chez.stdout)) throw new Error(`standard absent : ${chez.stdout}`);
   const libre = lancer(join(parc, "produit-libre"));
   if (libre.status !== 0 || !/\[audit — hook-lexique\]/.test(libre.stdout) || /STANDARD D'AUDIT PUBLIÉ/.test(libre.stdout)) throw new Error(`hors client : ${libre.stdout}`);
+});
+// A6 (22/12/2026, S193) — un défaut signalé, joué au point d'entrée réel : le message du porteur dit mot pour mot reçoit la consigne des trois parties (origine, correction,
+// au moins 2 propositions sur la cause avec ce qu'elles changent) ; sa négation (une décision « non, on garde (b) », une demande neuve, un reproche cité) ne reçoit rien.
+check("hook — un défaut signalé injecte la consigne des trois parties (S193), une décision « non », une demande neuve et un reproche cité n'injectent rien", () => {
+  const oui = jouer("Pourquoi tu n'as pas traité la correction des échanges avec le Trio ? La diapositive s'ouvre sur un encadré rouge.");
+  if (oui.status !== 0 || !/\[defaut-signale — hook-lexique\][^\n]*TROIS parties[^\n]*Origine du défaut[^\n]*Correction du livrable[^\n]*DEUX propositions/.test(oui.stdout)) throw new Error(`consigne absente : ${oui.stdout}`);
+  for (const rouge of ["Non, on garde l'option (b).", "Ajoute une diapositive sur la méthode ISTO", "Voici le retour du client :\n> Ce n'est pas ce qu'on avait convenu"]) {
+    const non = jouer(rouge);
+    if (non.status !== 0 || /defaut-signale/.test(non.stdout)) throw new Error(`« ${rouge} » reçoit la consigne : ${non.stdout}`);
+  }
 });
 // TF-1753 — la question de l'humain, jouée au point d'entrée réel : elle reçoit la consigne
 // d'imitation ; « Demande à la Factory de le faire », délégation explicite, ne reçoit rien.

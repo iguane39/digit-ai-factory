@@ -518,3 +518,85 @@ export function controlerPortee({ dernierHumain = "", texte = "", racine = "", r
   return { applicable: true, verdict: "FAIL",
     ecarts: [`« ${resserrer(ligne, 100)} » alors que le message du porteur pose une règle (« ${extrait} ») et qu'aucun retour n'est consigné depuis : la portée de cette règle n'est pas dite`] };
 }
+
+// ---- S193 (22/12/2026, A6 du porteur) — UN DÉFAUT SIGNALÉ REÇOIT UNE RÉPONSE EN TROIS PARTIES ----------------------------------------------
+//
+// LE FAIT. Le 22/12/2026, le porteur a refusé une diapositive qui présentait la méthode ISTO en s'ouvrant sur un encadré rouge « Sans ISTO ». La session a expliqué l'origine et proposé de
+// corriger la diapositive seulement. Le porteur : « il faut aussi traiter la correction des échanges avec le Trio […]. Et le fait que tu ne proposes pas par toi-même de travailler cette
+// correction ne va pas non plus. Fournis plusieurs propositions pour que ça ne se reproduise pas. » La session avait fait la moitié du travail (l'origine, la correction du livrable) et attendu
+// qu'on lui demande l'autre (la cause).
+// LA RÈGLE (avertissante, jamais bloquante, hors de `BLOQUANTES`). Quand le message du porteur qui ouvre le tour SIGNALE UN DÉFAUT (vocabulaire de `defautSignale`, ci-dessous), la réponse porte
+// trois lignes ou rubriques : (1) « Origine du défaut : » (mesurée) ; (2) « Correction du livrable : » (faite ou proposée selon le mandat) ; (3) « Pour que ça ne se reproduise pas : » suivie d'au
+// moins DEUX propositions sur la cause (brief, skill, règle, contrôle), chacune avec ce qu'elle change (« ce que ça change : … »). Les propositions se donnent sans être demandées ; leur mise en
+// œuvre attend l'accord du porteur. Le hook de lexique pose la consigne à la réception (`hook-lexique.mjs`, entrée `defaut-signale`) ; ce contrôle la juge à la fin du tour.
+// LE SIGNAL part du vocabulaire fermé des corrections que FRICTIONS lit (`VOCABULAIRE_CORRECTION`), moins DEUX formes écartées : « non » en tête (il répond à une question de décision autant qu'il
+// reproche) et « recommence / refais » (un ordre, qui ne dit pas ce qui est défectueux). Les autres formes passent, citation et code retirés comme pour FRICTIONS.
+// NON JUGÉ, dit plutôt que promis : un défaut signalé hors du vocabulaire (« focalise-toi sur… », « la diapo est trop chargée ») ; que le défaut vise un LIVRABLE remis (« pourquoi tu n'as pas lancé les
+// tests ? » reconnaît le signal sans livrable) ; que l'origine soit mesurée, que la correction soit faite, que les propositions portent sur la CAUSE (brief, skill, règle, contrôle) et que « ce que ça
+// change » soit vrai : le contrôle lit des rubriques et un compte, pas leur contenu ; une réponse courte hors restitution n'est jugée que par le chemin dédié du hook de fin de tour.
+const FORMES_DEFAUT_ECARTEES = new Set(["non en tête", "recommence"]);
+/** Le défaut que le message du porteur signale, { nom, extrait } ou null : une forme du vocabulaire de correction de FRICTIONS, hors « non » en tête et « recommence / refais ». */
+export function defautSignale(message) {
+  const t = texteHumainNettoye(message);
+  if (!t.trim() || RELANCE_SEULE.test(t)) return null;
+  for (const { nom, motif } of VOCABULAIRE_CORRECTION) {
+    if (FORMES_DEFAUT_ECARTEES.has(nom)) continue;
+    const m = motif.exec(t);
+    if (!m) continue;
+    const debut = Math.max(0, m.index - 40);
+    return { nom, extrait: resserrer(t.slice(debut, debut + 260)) };
+  }
+  return null;
+}
+// Une rubrique s'ouvre en tête de ligne, après une puce, un numéro, un titre ou du gras : « Origine du défaut : … », « - **Correction du livrable** : … », « ### Propositions ».
+const TETE_DE_RUBRIQUE = String.raw`^[ \t>*•+–—-]*(?:\d+[.)][ \t]+)?(?:#{1,6}[ \t]*)?(?:\*\*|__)?[ \t]*`;
+const reRubrique = (mots) => new RegExp(`${TETE_DE_RUBRIQUE}(?:${mots})(?![\\p{L}\\p{N}_])`, "imu");
+const RUBRIQUE_ORIGINE = reRubrique("origines?");
+const RUBRIQUE_CORRECTION = reRubrique("corrections?");
+const RUBRIQUE_PROPOSITIONS = reRubrique(String.raw`propositions?|pour que (?:[çc]a|cela) ne se reproduise(?:nt)? (?:pas|plus)|pour [ée]viter (?:que|qu['’]|une? r[ée]cidive)|[ée]viter la r[ée]cidive`);
+const ITEM_DE_LISTE = /^([ \t]*)(?:[-*•+–—]|\d+[.)]|\(?[a-z][.)])[ \t]+\S/iu;
+/** Les propositions qui suivent la rubrique : une entrée par puce de tête (les sous-puces et les lignes de suite s'y rattachent), { texte } chacune. Rubrique absente : null. */
+export function propositionsDeLaReponse(texte) {
+  const lignes = String(texte || "").split(/\r?\n/);
+  const debut = lignes.findIndex((l) => RUBRIQUE_PROPOSITIONS.test(l));
+  if (debut < 0) return null;
+  const items = [];
+  let indentRef = null, vide = 0;
+  for (const l of lignes.slice(debut + 1)) {
+    if (/^\s*#{1,6}\s/.test(l) || RUBRIQUE_ORIGINE.test(l) || RUBRIQUE_CORRECTION.test(l)) break;
+    if (!l.trim()) { vide++; if (vide >= 2 && items.length) break; continue; }
+    vide = 0;
+    const it = ITEM_DE_LISTE.exec(l);
+    const indent = it ? it[1].replace(/\t/g, "    ").length : null;
+    if (it && (indentRef === null || indent <= indentRef)) { if (indentRef === null) indentRef = indent; items.push({ texte: l.trim() }); continue; }
+    if (items.length) items[items.length - 1].texte += " " + l.trim();
+    else if (!it) break;   // du texte avant toute puce : la rubrique ne porte pas de liste
+  }
+  return items;
+}
+export const RAPPEL_DEFAUT = "Un défaut signalé par le porteur reçoit une réponse en TROIS parties (gabarits\\RESTITUTION.md, S193) : « Origine du défaut : » (mesurée), « Correction du livrable : » "
+  + "(faite ou proposée selon le mandat), puis « Pour que ça ne se reproduise pas : » avec AU MOINS DEUX propositions sur la cause (brief, skill, règle, contrôle), chacune avec « ce que ça change : … ». "
+  + "Les propositions se donnent sans être demandées ; leur mise en œuvre attend l'accord du porteur. Un message qui ne signale aucun défaut se dit tel par `--prejuger --motif S193=\"<raison>\"`.";
+/**
+ * Le contrôle. `dernierHumain` : le message humain RÉEL qui ouvre le tour ; `texte` : la réponse jugée.
+ * Rend { applicable, verdict: SANS_OBJET | PASS | FAIL, signal, ecarts }. Avertissant : aucun refus.
+ */
+export function controlerDefaut({ dernierHumain = "", texte = "" } = {}) {
+  const sans = (motif) => ({ applicable: false, verdict: "SANS_OBJET", signal: null, ecarts: [], motif });
+  const signal = defautSignale(dernierHumain);
+  if (!signal) return sans("le message du porteur ne signale aucun défaut au vocabulaire de correction (hors « non » en tête et « recommence »)");
+  if (!String(texte || "").trim()) return sans("aucun texte final à juger");
+  const manques = [];
+  if (!RUBRIQUE_ORIGINE.test(texte)) manques.push("l'origine du défaut (une ligne « Origine du défaut : … », mesurée)");
+  if (!RUBRIQUE_CORRECTION.test(texte)) manques.push("la correction du livrable (une ligne « Correction du livrable : … », faite ou proposée selon le mandat)");
+  const props = propositionsDeLaReponse(texte);
+  if (props === null) manques.push("les propositions sur la cause (une rubrique « Pour que ça ne se reproduise pas : » suivie d'au moins 2 puces)");
+  else if (props.length < 2) manques.push(`au moins 2 propositions sur la cause : la rubrique n'en porte que ${props.length}`);
+  else {
+    const sansEffet = props.filter((p) => !/\bchang(?:e|ent|era|erait|eraient|ement)\b/iu.test(p.texte));
+    if (sansEffet.length) manques.push(`${sansEffet.length} proposition(s) sans « ce que ça change » : ${sansEffet.slice(0, 2).map((p) => `« ${resserrer(p.texte, 60)} »`).join(", ")}`);
+  }
+  if (!manques.length) return { applicable: true, verdict: "PASS", signal, ecarts: [] };
+  return { applicable: true, verdict: "FAIL", signal,
+    ecarts: [`le message du porteur signale un défaut (« ${resserrer(signal.extrait, 90)} », forme « ${signal.nom} ») et la réponse ne porte pas : ${manques.join(" ; ")}`] };
+}
