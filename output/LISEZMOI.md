@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 840 livrable(s) courant(s), 14 archivé(s), 7 famille(s).
+**État** : 842 livrable(s) courant(s), 14 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -619,6 +619,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102g.md | 20261102g | 22.1 Ko | `04-plans/Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102g.md` |
 | Digit-AI - Prompt - Suivi des agents toutes les 15 minutes - 20261112e.md | 20261112e | 15.2 Ko | `04-plans/Digit-AI - Prompt - Suivi des agents toutes les 15 minutes - 20261112e.md` |
 | Digit-AI - Prompt - Suivi des agents toutes les 15 minutes - 20261112g.md | 20261112g | 15.3 Ko | `04-plans/Digit-AI - Prompt - Suivi des agents toutes les 15 minutes - 20261112g.md` |
+| Digit-AI - Prompt - SWOT Actions de la Factory - 20261222g.md | 20261222g | 26.8 Ko | `04-plans/Digit-AI - Prompt - SWOT Actions de la Factory - 20261222g.md` |
 | Digit-AI - Prompt - Tri des sujets Claude et IA des favoris TikTok et skill - 20261102c.md | 20261102c | 14.5 Ko | `04-plans/Digit-AI - Prompt - Tri des sujets Claude et IA des favoris TikTok et skill - 20261102c.md` |
 | Digit-AI - Revue - Prompt mise a jour competences passé au crible L99 - 20261121g.md | 20261121g | 39.7 Ko | `04-plans/Digit-AI - Revue - Prompt mise a jour competences passé au crible L99 - 20261121g.md` |
 | Digit-AI - Revue - Prompt mise a jour competences passé au crible L99 - 20261121g.md.boucle.json | — | 15.7 Ko | `04-plans/Digit-AI - Revue - Prompt mise a jour competences passé au crible L99 - 20261121g.md.boucle.json` |
@@ -661,6 +662,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Conseil - Prompt suivi d avancement des agents passe au crible L99 - 20261112f.md | 20261112f | 10.4 Ko | `04-plans/Digit-AI - Synthese Conseil - Prompt suivi d avancement des agents passe au crible L99 - 20261112f.md` |
 | Digit-AI - Synthese Conseil - Prompt suivi des temps et couts passe au crible L99 - 20261104h.md | 20261104h | 9.2 Ko | `04-plans/Digit-AI - Synthese Conseil - Prompt suivi des temps et couts passe au crible L99 - 20261104h.md` |
 | Digit-AI - Synthese Conseil - Prompt Supabase passe au crible L99 - 20261016c.md | 20261016c | 6.5 Ko | `04-plans/Digit-AI - Synthese Conseil - Prompt Supabase passe au crible L99 - 20261016c.md` |
+| Digit-AI - Synthese Conseil - Prompt SWOT de la Factory passe au crible L99 - 20261222h.md | 20261222h | 16.7 Ko | `04-plans/Digit-AI - Synthese Conseil - Prompt SWOT de la Factory passe au crible L99 - 20261222h.md` |
 | Digit-AI - Synthese Conseil - Prompt tri TikTok et skill passe au crible L99 - 20261102d.md | 20261102d | 12.1 Ko | `04-plans/Digit-AI - Synthese Conseil - Prompt tri TikTok et skill passe au crible L99 - 20261102d.md` |
 | Digit-AI - Synthese Conseil - Skill PDF de la Factory - 20261030a.md | 20261030a | 8.7 Ko | `04-plans/Digit-AI - Synthese Conseil - Skill PDF de la Factory - 20261030a.md` |
 | Digit-AI - Synthese Conseil - Sujets traitables maintenant - 20261015k.md | 20261015k | 8.7 Ko | `04-plans/Digit-AI - Synthese Conseil - Sujets traitables maintenant - 20261015k.md` |

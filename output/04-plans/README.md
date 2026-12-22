@@ -36,6 +36,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102g.md` | fichier | 22,1 Ko | Prompt — construire le skill make-it-better et sa page de versions |
 | `Digit-AI - Prompt - Suivi des agents toutes les 15 minutes - 20261112e.md` | fichier | 15,2 Ko | Prompt — Suivi des agents toutes les 15 minutes |
 | `Digit-AI - Prompt - Suivi des agents toutes les 15 minutes - 20261112g.md` | fichier | 15,3 Ko | Prompt — Suivi des agents toutes les 15 minutes |
+| `Digit-AI - Prompt - SWOT Actions de la Factory - 20261222g.md` | fichier | 26,8 Ko | SWOT Actions de la Factory — prompt du diagnostic — 20261222g |
 | `Digit-AI - Prompt - Tri des sujets Claude et IA des favoris TikTok et skill - 20261102c.md` | fichier | 14,5 Ko | markdown |
 | `Digit-AI - Revue - Prompt mise a jour competences passé au crible L99 - 20261121g.md` | fichier | 39,7 Ko | Prompt « plan de mise à jour des compétences » passé au crible L99 |
 | `Digit-AI - Revue - Prompt mise a jour competences passé au crible L99 - 20261121g.md.boucle.json` | fichier | 15,7 Ko | JSON |
@@ -78,6 +79,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Conseil - Prompt suivi d avancement des agents passe au crible L99 - 20261112f.md` | fichier | 10,4 Ko | Synthèse Conseil — prompt « suivi d'avancement des agents » passé au crible L99 (analyse d |
 | `Digit-AI - Synthese Conseil - Prompt suivi des temps et couts passe au crible L99 - 20261104h.md` | fichier | 9,2 Ko | Synthèse Conseil — prompt « suivre temps, délais, charges, jetons et coûts des produits »  |
 | `Digit-AI - Synthese Conseil - Prompt Supabase passe au crible L99 - 20261016c.md` | fichier | 6,5 Ko | Synthèse Conseil — prompt Supabase passé au crible L99, version b déposée (16/10/2026) |
+| `Digit-AI - Synthese Conseil - Prompt SWOT de la Factory passe au crible L99 - 20261222h.md` | fichier | 16,7 Ko | Synthèse Conseil — Prompt SWOT de la Factory passé au crible L99 (22/12/2026) |
 | `Digit-AI - Synthese Conseil - Prompt tri TikTok et skill passe au crible L99 - 20261102d.md` | fichier | 12,1 Ko | Synthèse Conseil — prompt de tri des favoris TikTok et de skill passé au crible L99 (02/11 |
 | `Digit-AI - Synthese Conseil - Skill PDF de la Factory - 20261030a.md` | fichier | 8,7 Ko | Synthèse Conseil — skill PDF de la Factory, étude rendue, 1 décision attendue (30/10/2026) |
 | `Digit-AI - Synthese Conseil - Sujets traitables maintenant - 20261015k.md` | fichier | 8,7 Ko | Synthèse Conseil — 4 sujets traitables tout de suite, 2 sur un mot de vous, le reste atten |
@@ -306,4 +308,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` | fichier | 4,4 Ko | Synthèse Mandat — trois chantiers fusionnés sur quatre : écrits à un tiers rejoués au lieu |
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 
-_285 fichier(s), 4 sous-dossier(s)_
+_287 fichier(s), 4 sous-dossier(s)_
