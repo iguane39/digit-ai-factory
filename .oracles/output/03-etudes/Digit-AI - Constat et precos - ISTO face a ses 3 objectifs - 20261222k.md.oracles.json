@@ -1,0 +1,81 @@
+{
+  "cible": "c:/dev/digit-ai-factory/output/03-etudes/Digit-AI - Constat et precos - ISTO face a ses 3 objectifs - 20261222k.md",
+  "date_iso": "2026-12-22T21:39:11.475Z",
+  "registre_version": "2.84.0",
+  "profil": "digit-ai",
+  "niveau": "diffuse",
+  "verdict": "PASS",
+  "perimetre": "disque",
+  "perimetre_motif": null,
+  "resume": {
+    "pass": 4,
+    "fail": 0,
+    "skip": 3,
+    "cache": 0
+  },
+  "bilan_fichiers": {
+    "jugé": [
+      "..\\..\\..\\..\\..\\dev\\digit-ai-factory\\output\\03-etudes\\Digit-AI - Constat et precos - ISTO face a ses 3 objectifs - 20261222k.md"
+    ],
+    "exempté": [],
+    "délégué": [],
+    "signalé": []
+  },
+  "bilan_complet": true,
+  "exemptions_actives": [],
+  "resultats": [
+    {
+      "domaine": "Lisibilité d'un document (Markdown)",
+      "file": "..\\..\\..\\..\\..\\dev\\digit-ai-factory\\output\\03-etudes\\Digit-AI - Constat et precos - ISTO face a ses 3 objectifs - 20261222k.md",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "domaine": "Format / livraison / versioning",
+      "file": "..\\..\\..\\..\\..\\dev\\digit-ai-factory\\output\\03-etudes\\Digit-AI - Constat et precos - ISTO face a ses 3 objectifs - 20261222k.md",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "domaine": "Sécurité / secrets",
+      "file": "..\\..\\..\\..\\..\\dev\\digit-ai-factory\\output\\03-etudes\\Digit-AI - Constat et precos - ISTO face a ses 3 objectifs - 20261222k.md",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · aucun secret détecté"
+    },
+    {
+      "domaine": "Calculs / chiffres",
+      "file": "..\\..\\..\\..\\..\\dev\\digit-ai-factory\\output\\03-etudes\\Digit-AI - Constat et precos - ISTO face a ses 3 objectifs - 20261222k.md",
+      "verdict": "SKIP",
+      "detail": "tables sans ligne de total de contrôle, aucun effectif annoncé ancré"
+    },
+    {
+      "domaine": "Traçabilité des affirmations chiffrées",
+      "file": "..\\..\\..\\..\\..\\dev\\digit-ai-factory\\output\\03-etudes\\Digit-AI - Constat et precos - ISTO face a ses 3 objectifs - 20261222k.md",
+      "verdict": "SKIP",
+      "detail": "aucune affirmation chiffrée hors table détectée"
+    },
+    {
+      "domaine": "Nommage / convention de livraison",
+      "file": "..\\..\\..\\..\\..\\dev\\digit-ai-factory\\output\\03-etudes\\Digit-AI - Constat et precos - ISTO face a ses 3 objectifs - 20261222k.md",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · nom conforme à la convention du profil"
+    },
+    {
+      "domaine": "Cohérence inter-documents",
+      "file": "..\\..\\..\\..\\..\\dev\\digit-ai-factory\\output\\03-etudes\\Digit-AI - Constat et precos - ISTO face a ses 3 objectifs - 20261222k.md",
+      "verdict": "SKIP",
+      "detail": "rien de jugeable : aucune grandeur commune concordante entre fichiers, et aucun contrôle de fond vérifié"
+    }
+  ],
+  "actions_couverture": [],
+  "empreinte": {
+    "format": "forge-ops/empreinte@1",
+    "release": "..\\..\\..\\..\\..\\dev\\digit-ai-factory\\output\\03-etudes\\Digit-AI - Constat et precos - ISTO face a ses 3 objectifs - 20261222k.md",
+    "ts": "2026-12-22T21:39:11.474Z",
+    "fichiers": {
+      "..\\..\\..\\..\\..\\dev\\digit-ai-factory\\output\\03-etudes\\Digit-AI - Constat et precos - ISTO face a ses 3 objectifs - 20261222k.md": "728e9d4e771057de100f8868c60a7e79ba84d50cd9d8719cd667d31cdfa7dc40"
+    }
+  },
+  "empreinte_motif": null,
+  "verdict_oracles": "PASS"
+}

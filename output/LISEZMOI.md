@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 836 livrable(s) courant(s), 14 archivé(s), 7 famille(s).
+**État** : 837 livrable(s) courant(s), 14 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -242,6 +242,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | 20261021-L99-agent-nocturne-skill-vs-code.md | — | 27.3 Ko | `03-etudes/20261021-L99-agent-nocturne-skill-vs-code.md` |
 | 20261026-comparaison-task-observer-oeil-critique.md | — | 5.3 Ko | `03-etudes/20261026-comparaison-task-observer-oeil-critique.md` |
 | 20261026-L99-oeil-critique-cible-retravaillee.md | — | 22.8 Ko | `03-etudes/20261026-L99-oeil-critique-cible-retravaillee.md` |
+| Digit-AI - Constat et precos - ISTO face a ses 3 objectifs - 20261222k.md | 20261222k | 6.3 Ko | `03-etudes/Digit-AI - Constat et precos - ISTO face a ses 3 objectifs - 20261222k.md` |
 | Digit-AI - Diagnostic Factory - Oeil critique - 20261020b.md | 20261020b | 23.9 Ko | `03-etudes/Digit-AI - Diagnostic Factory - Oeil critique - 20261020b.md` |
 | Digit-AI - Diagnostic Factory - Oeil critique - 20261020c.md | 20261020c | 31.8 Ko | `03-etudes/Digit-AI - Diagnostic Factory - Oeil critique - 20261020c.md` |
 | Digit-AI - Diagnostic Factory - Oeil critique - 20261021a.md | 20261021a | 48.9 Ko | `03-etudes/Digit-AI - Diagnostic Factory - Oeil critique - 20261021a.md` |

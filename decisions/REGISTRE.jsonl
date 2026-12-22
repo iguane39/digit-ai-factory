@@ -404,3 +404,4 @@
 {"type":"decision","n":315,"question":"Une image jointe à un dossier peut-elle encore partir chez Codex ou Gemini sans que la porte des noms l'ait lue ?","date":"2026-12-22","ts":"2026-12-22T07:17:48.937Z","session":"b9be7ae7","session_source":"session_start","origine":"reservation"}
 {"type":"reponse","n":314,"lettres":["b"],"date":"2026-12-22","ts":"2026-12-22T07:31:08.538Z","session":"b9be7ae7","session_source":"heritee_possible","origine":"hook-lexique"}
 {"type":"reponse","n":315,"lettres":["b"],"date":"2026-12-22","ts":"2026-12-22T07:31:08.542Z","session":"b9be7ae7","session_source":"heritee_possible","origine":"hook-lexique"}
+{"type":"decision","n":320,"question":"Complète-t-on ISTO pour qu'il transpose à nouveau une demande en stratégie, tactique et opérations et vérifie le fil dans les 2 sens ?","date":"2026-12-22","ts":"2026-12-22T21:29:51.767Z","session":"fef9d922","session_source":"session_start","origine":"reservation"}

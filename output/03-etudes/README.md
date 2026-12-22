@@ -62,6 +62,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `20261021-L99-agent-nocturne-skill-vs-code.md` | fichier | 27,3 Ko | Analyse L99 — agent nocturne : lancement par un skill et liste de modifications |
 | `20261026-comparaison-task-observer-oeil-critique.md` | fichier | 5,3 Ko | Comparaison — task-observer et œil critique — 20261026 |
 | `20261026-L99-oeil-critique-cible-retravaillee.md` | fichier | 22,8 Ko | Analyse L99 — retravailler la cible d'œil critique avec vos remarques (26/10/2026) |
+| `Digit-AI - Constat et precos - ISTO face a ses 3 objectifs - 20261222k.md` | fichier | 6,3 Ko | ISTO — tenue de ses 3 objectifs : constat et préconisations |
 | `Digit-AI - Diagnostic Factory - Oeil critique - 20261020b.md` | fichier | 23,9 Ko | Diagnostic de la Factory — œil critique (20/10/2026) |
 | `Digit-AI - Diagnostic Factory - Oeil critique - 20261020c.md` | fichier | 31,8 Ko | Diagnostic de la Factory — œil critique, proposition révisée (20/10/2026) |
 | `Digit-AI - Diagnostic Factory - Oeil critique - 20261021a.md` | fichier | 48,9 Ko | Diagnostic de la Factory — œil critique, proposition révisée (21/10/2026) |
@@ -195,4 +196,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md` | fichier | 20,0 Ko | Revue — prompt de tri des sujets TikTok et de skill, passé au crible L99 — 02/11/2026 |
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` | fichier | 9,2 Ko | JSON |
 
-_175 fichier(s), 3 sous-dossier(s)_
+_176 fichier(s), 3 sous-dossier(s)_
