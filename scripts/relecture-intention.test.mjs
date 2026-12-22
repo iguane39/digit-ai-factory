@@ -594,7 +594,7 @@ try {
     if (!/mot pour mot/.test(REGLES_REEL.consigne_relecteur.v1)) throw new Error("la v1 n'est pas gardée");
   });
   check("vert (D-308 (b)) — le référentiel des règles est en 2.0.0 du 2026-12-20 ; T1 (contenu visible ajouté) et A1 (test rétro de l'auteur) en sortent ; E3 et E4 sont ancrées dans INTENTION.md ; consigne_relecteur.v2 dit les retraits et nomme le test du lecteur ; CONSIGNE_V2 ne porte plus les règles de cas", () => {
-    egal(REGLES_REEL.version, "2.0.0", "version"); egal(REGLES_REEL.date, "2026-12-20", "date");
+    egal(REGLES_REEL.version, "2.1.0", "version"); egal(REGLES_REEL.date, "2026-12-22", "date"); // D-312 (a) : X1 demande la capture de l'usage
     if (!/D-308 \(b\)/.test(REGLES_REEL.decision)) throw new Error("la décision du référentiel ne cite pas D-308 (b)");
     if (regle("T1") || regle("A1")) throw new Error("T1 ou A1 subsiste dans le référentiel");
     for (const id of ["E3", "E4"]) if (regle(id).source.fichier !== "references/INTENTION.md") throw new Error(`${id} n'est plus sourcée dans INTENTION.md`);

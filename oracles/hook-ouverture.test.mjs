@@ -947,6 +947,19 @@ if (veut(2214)) {
     const sortie = joueRegistre(decision(90, 0.01), JSON.stringify({ type: "reponse", n: 90, lettres: ["a"], date: il(0).slice(0, 10), ts: il(0), origine: "hook-lexique" }));
     if (/Décisions posées sans réponse consignée/.test(sortie)) throw new Error("la section persiste alors que la réponse est consignée");
   });
+  // D-312 (a) du 22/12/2026 (ISTO 3.1.0, section 2) : UN ACCORD QUI NE VIENT PAS SE RELANCE À 30 JOURS. Rouge : D-91, posée il y a 33 jours sans réponse,
+  // est nommée dans la section des décisions à relancer, et D-90, posée il y a un quart d'heure, n'y est pas. Remède : la réponse consignée la fait disparaître.
+  const sectionRelance = (s) => (s.split("## Décisions à relancer : posées depuis plus de 30 jours sans réponse (ISTO 3.1.0, pilot)")[1] || "").split("\n## ")[0];
+  check("D-312 (a) rouge — une décision du pilot posée il y a 33 jours sans réponse est nommée à relancer, et elle seule, avec la consigne de mise de côté", () => {
+    const l = sectionRelance(joueRegistre(decision(90, 0.01), decision(91, 33)));
+    if (!/1 décision\(s\)/.test(l) || !/D-91 \(posée le \d{4}-\d{2}-\d{2} — Supprime-t-on le réseau vide/.test(l)) throw new Error(`section : ${l.slice(0, 300) || "(absente)"}`);
+    if (/D-90/.test(l)) throw new Error("une décision de moins de 30 jours est nommée à relancer");
+    if (!/mis de côté/.test(l) || !/risque actif/.test(l)) throw new Error("la consigne de relance ne dit ni la mise de côté ni l'exception du risque actif");
+  });
+  check("D-312 (a) remède — la réponse consignée fait disparaître la décision à relancer", () => {
+    const sortie = joueRegistre(decision(91, 33), JSON.stringify({ type: "reponse", n: 91, lettres: ["b"], date: il(0).slice(0, 10), ts: il(0), origine: "hook-lexique" }));
+    if (/Décisions à relancer/.test(sortie)) throw new Error("la section des décisions à relancer persiste alors que la réponse est consignée");
+  });
 }
 
 // ---- D-193 (a) du 10/11/2026, TF-2330 et TF-2333 (RP-07 et RP-10 du produit marketing) : LA SÉANCE DATÉE NOMME SA REVUE À 5 JOURS, ET UN
@@ -974,7 +987,9 @@ if (veut(2330, 2333)) {
       if (!existsSync(f)) throw new Error(`${f} n'est pas né`);
       if (!new RegExp(`^verifie_le: ${AUJ}\\r?$`, "m").test(readFileSync(f, "utf8"))) throw new Error(`en-tête de ${f} non daté du jour`);
     }
-    if (!/2 fichier\(s\) NÉ\(S\) à l'instant[\s\S]*forge\/CALENDRIER\.md — né de gabarits\/CALENDRIER-PRODUIT\.md[\s\S]*forge\/ENGAGEMENTS\.md — né de gabarits\/ENGAGEMENTS-PRODUIT\.md/.test(s0)) throw new Error("naissance non dite au relevé");
+    // D-312 (a) du 22/12/2026 (ISTO 3.1.0) : la capture de l'usage `forge/CAPTURE.md` naît avec eux, de son modèle `gabarits/CAPTURE-PRODUIT.md`.
+    if (!existsSync(join(P, "forge", "CAPTURE.md"))) throw new Error("forge/CAPTURE.md n'est pas né");
+    if (!/3 fichier\(s\) NÉ\(S\) à l'instant[\s\S]*forge\/CALENDRIER\.md — né de gabarits\/CALENDRIER-PRODUIT\.md[\s\S]*forge\/CAPTURE\.md — né de gabarits\/CAPTURE-PRODUIT\.md[\s\S]*forge\/ENGAGEMENTS\.md — né de gabarits\/ENGAGEMENTS-PRODUIT\.md/.test(s0)) throw new Error("naissance non dite au relevé");
     if (/Séances datées|Calendrier des séances mal formé|Engagements des documents remis, NON tenus/.test(s0)) throw new Error("un calendrier et un registre vides font parler l'ouverture");
   });
   // Sur un hook qui ne les fait pas naître (l'état d'avant D-193), le banc pose lui-même les deux fichiers depuis leur modèle : chaque

@@ -89,6 +89,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Étude - Hire Your McK pour la Factory - 20261222f.md` | fichier | 25,0 Ko | Étude d'opportunité — Hire Your McK pour la Factory — 20261222f |
 | `Digit-AI - Étude - Huit outils de motion design pour la Factory - 20261102t.md` | fichier | 25,3 Ko | Étude d'opportunité — huit outils de motion design pour la Factory — 20261102t |
 | `Digit-AI - Étude - Intégration des compétences de clip vidéo dans la Factory - 20261110c.md` | fichier | 12,7 Ko | Étude d'opportunité — Intégration des compétences de clip vidéo dans la Factory — 20261110 |
+| `Digit-AI - Etude - ISTO 3.0 passe sur le parc des produits - 20261222a.md` | fichier | 37,3 Ko | ISTO 3.0 passé sur le parc des produits — 20261222a |
 | `Digit-AI - Étude - Methode Harness2 pour la Factory - 20261205a.md` | fichier | 30,0 Ko | Étude d'opportunité — méthode Harness² pour la Factory — 20261205a |
 | `Digit-AI - Étude - Modern Web Guidance pour la Factory - 20261130h.md` | fichier | 24,6 Ko | Étude d'opportunité — Modern Web Guidance pour la Factory — 20261130h |
 | `Digit-AI - Étude - Oeil critique global des process - 20261020a.md` | fichier | 30,6 Ko | Étude — un œil critique global sur les process de la Factory, des forges et des produits ( |
@@ -191,4 +192,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md` | fichier | 20,0 Ko | Revue — prompt de tri des sujets TikTok et de skill, passé au crible L99 — 02/11/2026 |
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` | fichier | 9,2 Ko | JSON |
 
-_171 fichier(s), 3 sous-dossier(s)_
+_172 fichier(s), 3 sous-dossier(s)_

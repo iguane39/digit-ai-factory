@@ -3297,7 +3297,7 @@ else {
   }
   if (existsSync(fCascade)) {
     let cascade = null;
-    const NB = "AVERTISSEMENT, non bloquant (annexe d'ISTO 3.0.0, D-308 (b)) : ";
+    const NB = "AVERTISSEMENT, non bloquant (outil de forge-conception, hors d'ISTO depuis la 3.1.0, D-312 (a)) : ";
     try { cascade = JSON.parse(readFileSync(fCascade, "utf8")); } catch (e) {
       ok("R-60", REL_CASCADE, `${NB}cascade illisible (${e.message.slice(0, 80)}) — elle n'est pas jugée, le run se clôt`);
     }
@@ -3320,14 +3320,10 @@ else {
       }
     }
   } else if (referentiel) {
-    if (anterieur) {
-      so("R-60", `aucune cascade, produit ouvert ${premierOpen ? `le ${premierOpen}` : "sans run_open daté"}, avant l'entrée de la règle le ${ENTREE_R60}`);
-      antecedences.push(`R-60 (TF-1678) : produit à ${referentiel.length} exigence(s) sans cascade, ouvert avant le ${ENTREE_R60} — la cascade s'écrit à son prochain run de version (references\\INTENTION.md), elle n'est pas exigée ici`);
-    } else {
-      ok("R-60", REL_CASCADE, `AVERTISSEMENT, non bloquant (annexe d'ISTO 3.0.0, D-308 (b)) : produit à ${referentiel.length} exigence(s), ouvert le ${premierOpen}, sans cascade : `
-        + "l'intention, les stratégies et les tactiques qui fondent ces exigences ne sont écrites nulle part. La cascade est l'annexe de la conception d'un produit : "
-        + "l'écrire au gabarit gabarits\\CASCADE-ISTO.json, puis la juger par oracle-cascade-isto (references\\INTENTION.md, annexe) ; le run se clôt sans elle");
-    }
+    // D-312 (a) du 22/12/2026 (ISTO 3.1.0) : LA CASCADE N'EST PLUS UNE PIÈCE D'ISTO. Le passage d'ISTO 3.0 sur 12 produits n'en a trouvé qu'une, et chez
+    // Produit-12 elle n'avait rien bloqué de faux ni rien vu ; la capture de l'usage vit désormais dans `forge/CAPTURE.md`. R-60 ne demande donc plus
+    // d'écrire une cascade : un produit sans cascade rend SANS_OBJET, quelle que soit la date de son ouverture. Une cascade présente reste jugée, en avertissement.
+    so("R-60", `aucune cascade, produit à ${referentiel.length} exigence(s) : elle n'est plus demandée depuis ISTO 3.1.0 (D-312 (a)) ; la capture de l'usage vit dans forge/CAPTURE.md`);
   } else {
     so("R-60", "aucun référentiel d'exigences : aucun produit conçu dont la cascade serait due");
   }

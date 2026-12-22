@@ -60,7 +60,8 @@ for (const a of CONTRAT47.artefacts) {
 }
 // TF-3106 : le calendrier et le registre des engagements portent des dates d'en-tête que le contrat DÉCLARE à instancier
 // (`date: AAAA-MM-JJ`). Un produit les date à sa naissance ; la verte aussi, sans quoi elle prouverait conforme un gabarit brut.
-for (const rel of ["forge/CALENDRIER.md", "forge/ENGAGEMENTS.md"]) {
+// D-312 (a) du 22/12/2026 : la capture de l'usage `forge/CAPTURE.md` porte les mêmes dates à instancier.
+for (const rel of ["forge/CALENDRIER.md", "forge/ENGAGEMENTS.md", "forge/CAPTURE.md"]) {
   const p = join(verte, ...rel.split("/"));
   if (existsSync(p)) writeFileSync(p, readFileSync(p, "utf8").replace(/^(date|verifie_le): AAAA-MM-JJ/gm, "$1: 2026-12-07"));
 }
@@ -3855,8 +3856,10 @@ check("R-60 rattachement multiple : une exigence citée sous 2 tactiques n'avert
   const d = projet60("2026-10-15T09:00:00Z", multiple);
   try { const f = r60(d); if (f?.statut !== "PASS" || /AVERTISSEMENT/.test(f.message)) throw new Error(JSON.stringify(f)); } finally { rmSync(d, { recursive: true, force: true }); }
 });
-attendu60NonBloquant("R-60 rouge non bloquant : produit ouvert après l'entrée de la règle, exigences sans cascade → avertissement, jamais FAIL", projet60("2026-10-15T09:00:00Z", null), /sans cascade/);
-attendu60("R-60 antériorité : produit ouvert avant le 2026-10-14, sans cascade → SANS_OBJET nommé", projet60("2026-09-05T09:00:00Z", null), "SANS_OBJET", /avant l'entrée/);
+// D-312 (a) du 22/12/2026 (ISTO 3.1.0) : la cascade n'est plus une pièce d'ISTO, R-60 ne demande plus d'en écrire une. Les 2 cas « sans cascade »
+// (après l'entrée de la règle : avertissement ; avant : SANS_OBJET d'antériorité) rendent désormais le même SANS_OBJET, qui renvoie à la capture.
+attendu60("R-60 D-312 (a) : produit ouvert après l'entrée de la règle, exigences sans cascade → SANS_OBJET, la cascade n'est plus demandée", projet60("2026-10-15T09:00:00Z", null), "SANS_OBJET", /n'est plus demandée[\s\S]*forge\/CAPTURE\.md/);
+attendu60("R-60 D-312 (a) : produit ouvert avant le 2026-10-14, sans cascade → même SANS_OBJET", projet60("2026-09-05T09:00:00Z", null), "SANS_OBJET", /n'est plus demandée/);
 attendu60("R-60 antériorité : cascade au format du produit, ouverte avant le format commun → SANS_OBJET nommé", projet60("2026-09-05T09:00:00Z", { projet: "x", version: "1.1.0" }), "SANS_OBJET", /format du produit/);
 attendu60NonBloquant("R-60 rouge non bloquant : cascade à un autre format chez un produit ouvert après l'entrée → avertissement nommant F1, jamais FAIL", projet60("2026-10-15T09:00:00Z", { projet: "x", version: "1.1.0" }), /F1/);
 check("R-60 cascade en JSON cassé : avertissement, le run se clôt (jamais FAIL)", () => {
@@ -3867,13 +3870,16 @@ check("R-60 cascade en JSON cassé : avertissement, le run se clôt (jamais FAIL
     if (f?.statut !== "PASS" || !/AVERTISSEMENT, non bloquant.*illisible/.test(f.message)) throw new Error(JSON.stringify(f));
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
-check("R-60 remède joué : la cascade écrite au gabarit commun lève l'avertissement d'un produit sans cascade (TF-1013)", () => {
+// D-312 (a) du 22/12/2026 : le remède « écrire la cascade au gabarit commun » (TF-1013) n'est plus prescrit, puisqu'un produit sans cascade n'avertit plus.
+// Ce qui reste à prouver : une cascade qu'on ajoute est jugée, et une cascade verte rend R-60 muette.
+check("R-60 D-312 (a) : sans cascade, R-60 ne prescrit plus d'en écrire une ; une cascade ajoutée reste jugée et, verte, rend R-60 muette", () => {
   const d = projet60("2026-10-15T09:00:00Z", null);
   try {
-    if (!/AVERTISSEMENT/.test(r60(d)?.message ?? "")) throw new Error("le cas de départ n'avertit pas");
+    const f0 = r60(d);
+    if (f0?.statut !== "SANS_OBJET" || /AVERTISSEMENT|CASCADE-ISTO\.json/.test(f0.message)) throw new Error(`le cas sans cascade prescrit encore une cascade : ${JSON.stringify(f0)}`);
     writeFileSync(join(d, "forge", "etapes", "conception", "cascade", "CASCADE.json"), JSON.stringify(cascadeVerte()), "utf8");
     const f = r60(d);
-    if (f?.statut !== "PASS" || /AVERTISSEMENT/.test(f.message)) throw new Error(`le remède prescrit ne rend pas R-60 muette : ${JSON.stringify(f)}`);
+    if (f?.statut !== "PASS" || /AVERTISSEMENT/.test(f.message)) throw new Error(`une cascade verte ajoutée ne rend pas R-60 muette : ${JSON.stringify(f)}`);
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
 

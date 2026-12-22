@@ -187,7 +187,7 @@ l'ouverture (socle créé depuis l'état constaté, `.env.example` reconstruit a
 
 **Valider** : `node <pilot>\oracles\oracle-conformite-projet.mjs <projet>` → PASS exigé avant
 l'étape 2 ; rejouer l'oracle avant `run_close` — **un FAIL R-20 (socle incomplet) bloque la
-clôture** (TF-0086 : un run s'était clos à 1 fichier sur 5 sans signal). **R-60** (la cascade du produit, annexe d'ISTO 3.0, TF-1678) n'est plus bloquante depuis D-308 (b) du 20/12/2026 : elle avertit. Nommage : tout livrable copié dans
+clôture** (TF-0086 : un run s'était clos à 1 fichier sur 5 sans signal). **R-60** (la cascade du produit, TF-1678) n'est plus bloquante depuis D-308 (b) du 20/12/2026, et la cascade n'est plus demandée depuis D-312 (a) du 22/12/2026 (ISTO 3.1.0) : une cascade présente se juge en avertissement, la capture de l'usage vit dans `forge\CAPTURE.md`. Nommage : tout livrable copié dans
 `output\`/`docs\` porte `<Projet> - <Objet> - AAAAMMJJ<indice>` — **le nom du projet prime
 sur l'émetteur** (Q3-bis, décision humaine du 09/08) ; un livrable remplacé migre dans `old\`
 du même dossier — **versionné** (C1 tranché le 13/08, TF-0150 ; l'ancien libellé « jamais

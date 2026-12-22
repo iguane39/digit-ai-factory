@@ -413,6 +413,26 @@ if (iPilot >= 0 && existsSync(join(process.cwd(), "forge", "ledger.jsonl"))) {
   } catch (e) { lignes.push("", `- décisions sans réponse : NON relevées (${String(e.message).slice(0, 160)})`); }
 }
 
+// ISTO 3.1.0, section 2 (D-312 (a) du 22/12/2026) — UN ACCORD QUI NE VIENT PAS SE RELANCE À 30 JOURS. Le fait : au passage d'ISTO 3.0 sur les 12 produits
+// construits d'un poste, 9 avaient une décision bloquante sans réponse depuis plus d'un mois (un GO attendu depuis le 15/08, une interface ouverte sans clé
+// depuis le 22/09), et le relevé ci-dessus, borné à 14 jours, ne les nommait plus. Ce relevé-ci nomme les décisions posées depuis plus de 30 jours sans
+// réponse : chacune se repose, ou le travail qui en dépend se déclare « mis de côté » au ledger ; sauf risque actif, qui la fait reposer à chaque ouverture.
+// Limite dite (celle de `decisionsSansReponse`) : une réponse consignée sans son numéro compte comme absente ; le relevé avertit, il ne bloque jamais.
+const SEUIL_RELANCE_JOURS = 30;
+const aRelancer = (liste, maintenant = Date.now()) => liste.filter((d) => Number.isFinite(Date.parse(d.ts)) && maintenant - Date.parse(d.ts) > SEUIL_RELANCE_JOURS * 86400000);
+const ligneRelance = (d) => `${d.n} (posée le ${String(d.ts).slice(0, 10)}${d.seq != null ? `, seq ${d.seq}` : ""}${d.question ? ` — ${d.question.slice(0, 70)}` : ""})`;
+const CONSIGNE_RELANCE = "Pour chacune : la reposer en entier au bloc 3, ou déclarer « mis de côté » le travail qui en dépend (ISTO 3.1.0, section 2, `references/INTENTION.md`) ; "
+  + "une décision dont l'absence laisse un risque actif (sécurité, dépense, donnée personnelle) se repose à chaque ouverture.";
+if (iPilot >= 0 && existsSync(join(process.cwd(), "forge", "ledger.jsonl"))) {
+  try {
+    const { decisionsSansReponse } = await import(pathToFileURL(join(ICI, "lib-decisions.mjs")).href);
+    const vieilles = aRelancer(decisionsSansReponse(process.cwd(), { fenetreJours: 3650 }));
+    if (vieilles.length)
+      lignes.push("", `## Décisions à relancer : posées depuis plus de ${SEUIL_RELANCE_JOURS} jours sans réponse (ISTO 3.1.0)`,
+        `- **${vieilles.length} décision(s)** de \`forge/ledger.jsonl\`, les plus anciennes d'abord : ${vieilles.slice(0, 8).map(ligneRelance).join(" ; ")}${vieilles.length > 8 ? ` (+${vieilles.length - 8})` : ""}. ` + CONSIGNE_RELANCE);
+  } catch (e) { lignes.push("", `- décisions à relancer : NON relevées (${String(e.message).slice(0, 160)})`); }
+}
+
 // TF-2214 (16/11/2026), suite — AU PILOT AUSSI, LES DÉCISIONS POSÉES SANS RÉPONSE SE SIGNALENT À L'OUVERTURE. Le registre `decisions/REGISTRE.jsonl` ne consignait
 // jamais une réponse ; `hook-lexique.mjs` écrit désormais la lettre du porteur (entrée `reponse`). Chaque D-N réservée depuis 14 jours au plus (et depuis l'entrée en service de
 // cet écrivain, le 16/11/2026) sans réponse consignée est dite ici ; le bloc 3 de la restitution suivante la rappelle (S93). Lecture seule.
@@ -425,6 +445,13 @@ if (iPilot < 0) {
         `- **${ouvertes.length} décision(s)** de \`decisions/REGISTRE.jsonl\`, réservée(s) depuis 14 jours au plus : ${ouvertes.slice(0, 8).map((d) => `${d.n} (posée le ${String(d.ts).slice(0, 10)}${d.question ? ` — ${d.question.slice(0, 70)}` : ""})`).join(" ; ")}${ouvertes.length > 8 ? ` (+${ouvertes.length - 8})` : ""}. `
         + "Repose chacune EN ENTIER au bloc 3 de la prochaine restitution (format B, options et lien vers son fichier, S93) : la lettre du porteur, collée au numéro (« 223a »), la consigne seule au registre ; une décision sans réponse ni rappel laisse courir ce qu'elle devait arrêter.");
   } catch (e) { lignes.push("", `- décisions du pilot sans réponse : NON relevées (${String(e.message).slice(0, 160)})`); }
+  try {
+    const { decisionsPiloteSansReponse } = await import(pathToFileURL(join(ICI, "lib-decisions.mjs")).href);
+    const vieilles = aRelancer(decisionsPiloteSansReponse({ fenetreJours: 3650, ...(process.env.FORGE_REGISTRE_DECISIONS_PILOT ? { fichier: process.env.FORGE_REGISTRE_DECISIONS_PILOT } : {}) }));
+    if (vieilles.length)
+      lignes.push("", `## Décisions à relancer : posées depuis plus de ${SEUIL_RELANCE_JOURS} jours sans réponse (ISTO 3.1.0, pilot)`,
+        `- **${vieilles.length} décision(s)** de \`decisions/REGISTRE.jsonl\`, les plus anciennes d'abord : ${vieilles.slice(0, 8).map(ligneRelance).join(" ; ")}${vieilles.length > 8 ? ` (+${vieilles.length - 8})` : ""}. ` + CONSIGNE_RELANCE);
+  } catch (e) { lignes.push("", `- décisions du pilot à relancer : NON relevées (${String(e.message).slice(0, 160)})`); }
 }
 
 // D-193 (a) du 10/11/2026, TF-2330 (RP-07 du produit marketing, lot 20261109b, ledger seq 693) — UNE SÉANCE DATÉE NOMME SA REVUE DE

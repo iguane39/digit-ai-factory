@@ -1,8 +1,8 @@
 {
   "schema": "pilot/relecture-intention-regles@1",
-  "version": "2.0.0",
-  "date": "2026-12-20",
-  "decision": "D-308 (b) du 20/12/2026 (ISTO 3.0.0, `references/INTENTION.md`) : le référentiel garde les règles applicables au type de travail ; la règle du contenu visible ajouté (T1) en sort avec les règles de cas du relecteur, et les sources de E3, E4 et A1, ancrées dans la version 2.1.0 d'ISTO, sont reprises ou retirées. Première version : D-26 (a) du 18/10/2026, les règles applicables au type de travail, premier ajout au relecteur d'intention.",
+  "version": "2.1.0",
+  "date": "2026-12-22",
+  "decision": "D-308 (b) du 20/12/2026 (ISTO 3.0.0, `references/INTENTION.md`) : le référentiel garde les règles applicables au type de travail ; la règle du contenu visible ajouté (T1) en sort avec les règles de cas du relecteur, et les sources de E3, E4 et A1, ancrées dans la version 2.1.0 d'ISTO, sont reprises ou retirées. Première version : D-26 (a) du 18/10/2026, les règles applicables au type de travail, premier ajout au relecteur d'intention. Version 2.1.0, D-312 (a) du 22/12/2026 (ISTO 3.1.0) : X1 demande la capture de l'usage du produit, la cascade devient facultative.",
   "consigne_relecteur": {
     "v1": "Consigne stricte, champ consignes.stricte de output/03-etudes/20261018-mesure-relecteur-d-intention.json : gardée mot pour mot comme base de la version 2.",
     "v2": "Du 2026-10-18, décision humaine D-26 (a) : la v1 complétée de trois règles — un contenu visible ajouté sans demande est un écart majeur, les règles applicables au type de travail, celles de ce référentiel, sont fournies au relecteur et s'appliquent même si la demande ne les nomme pas, chaque écart porte sa nature (hors_demande ou choix_humain). Du 2026-11-16, TF-2659 : une règle de plus, la recommandation d'une décision se juge contre la phrase du porteur (qui agit, avec quel outil). Du 2026-12-20, D-308 (b) (ISTO 3.0.0) : les règles de cas sortent de la consigne — le contenu visible ajouté sans demande, le livrable corrigé d'un challenge (TF-3134), les 2 options développées et la capacité nouvelle d'une suite de formation (TF-3153) — et le test du lecteur (`--preparer lecteur`) les remplace. Texte : CONSIGNE_V2 de scripts/relecture-intention.mjs."
@@ -388,11 +388,11 @@
     "exigences": [
       {
         "id": "X1",
-        "regle": "Un produit qui a un référentiel d'exigences tient sa cascade (forge\\etapes\\conception\\cascade\\CASCADE.json, format pilot/cascade-isto@1), écrite à la conception et rejouée avant run_close.",
+        "regle": "Un produit qui a un référentiel d'exigences tient sa capture de l'usage (forge\\CAPTURE.md, ISTO 3.1.0) ; une cascade, facultative depuis D-312 (a) du 22/12/2026, se rejoue avant run_close quand il en tient une.",
         "source": {
           "fichier": "REGLES-PROJET.md",
-          "ligne": 1780,
-          "ancre": "**Un produit qui a un référentiel d'exigences tient sa cascade**"
+          "ligne": 1794,
+          "ancre": "**Un produit qui a un référentiel d'exigences tient sa capture de l'usage**"
         },
         "fait": "TF-1678 : chez Produit-12 le 02/10/2026, 99 exigences, 8 besoins, 0 stratégie et 0 tactique écrites ; l'humain : « ça aurait dû être fait suite directement à ma demande, et devra être fait pour les autres futurs produits »."
       },

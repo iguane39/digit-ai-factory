@@ -1,6 +1,6 @@
 # Règles projet — DÉCIDÉES le 2026-08-06
 
-*Dernière révision de R-60 : 2026-12-20 (ISTO 3.0.0, D-308 (b)) — la cascade ISTO d'un produit devient une annexe non bloquante. Les révisions des autres règles sont datées dans leur section.*
+*Dernière révision de R-60 : 2026-12-22 (ISTO 3.1.0, D-312 (a)) — la cascade n'est plus une pièce d'ISTO : un produit tient sa capture, la cascade devient facultative. Les révisions des autres règles sont datées dans leur section.*
 
 **Les 17 règles sont adoptées** (décision humaine du 06/08). Arbitrages des conflits :
 C1 = `old\` (minuscule — graphie D-15) autorisé pour les livrables et **VERSIONNÉ**
@@ -1784,11 +1784,17 @@ produit, non bloquante tant que son usage n'est pas mesuré. Le texte ci-dessous
 qui a changé : les points 1 et 2 disent « avertit » là où ils disaient « bloque », le point 3 ajoute le
 rattachement multiple, le point 5 retire la ratification tracée (I2), retirée avec les 20 règles de l'oracle.
 
+**R-60, révisée le 22/12/2026 (ISTO 3.1.0, D-312 (a)) : la cascade devient facultative.** Le passage d'ISTO 3.0 sur
+les 12 produits construits d'un poste n'a trouvé qu'une cascade, et chez Produit-12 elle n'avait rien bloqué de faux ni
+rien vu (`output\03-etudes\Digit-AI - Etude - ISTO 3.0 passe sur le parc des produits - 20261222a.md`). ISTO 3.1.0 la
+retire de ses pièces et met à sa place la capture de l'usage, `forge\CAPTURE.md`. Ce qui change : le point 1 ne demande
+plus de cascade, et le point 4 ne la reporte plus au run de version suivant.
+
 **R-60.**
-1. **Un produit qui a un référentiel d'exigences tient sa cascade** dans
-   `forge\etapes\conception\cascade\CASCADE.json`, au format `pilot/cascade-isto@1` (gabarit
-   `gabarits\CASCADE-ISTO.json`), à l'étape de conception de son run d'ouverture, et la met à
-   jour à chaque run de version. Une cascade absente est signalée, elle ne bloque rien.
+1. **Un produit qui a un référentiel d'exigences tient sa capture de l'usage** dans `forge\CAPTURE.md` (ISTO 3.1.0,
+   section 1). Il peut aussi tenir une cascade dans `forge\etapes\conception\cascade\CASCADE.json`, au format
+   `pilot/cascade-isto@1` (gabarit `gabarits\CASCADE-ISTO.json`), outil de forge-conception. Une cascade absente rend
+   SANS_OBJET : elle n'est plus demandée.
 2. **Avant `run_close`, la source est rejouée par `oracles\oracle-cascade-isto.mjs`** avec le référentiel
    d'exigences. Il ne juge que l'orphelin (une exigence ou une opération rattachée à aucune tactique) et la
    promesse non tenue (une tactique ou une stratégie qu'aucune opération ne réalise), en **avertissement** : la
@@ -1798,8 +1804,8 @@ rattachement multiple, le point 5 retire la ratification tracée (I2), retirée 
    « Orphelins et promesses non tenues » est lue de l'oracle.
 4. **L'antériorité est déclarée, jamais rattrapée en silence.** Un produit dont le premier
    `run_open` précède le 2026-10-14, jour où le format commun a été publié, n'est pas accusé : sa
-   cascade absente, ou écrite à son propre format, est nommée au `non_juge` et s'écrit au prochain
-   run de version. Mesuré le 14/10/2026 sur les 7 produits du poste qui ont un référentiel
+   cascade écrite à son propre format est nommée au `non_juge`. Depuis le 22/12/2026, une cascade
+   absente n'est plus attendue, quelle que soit la date d'ouverture. Mesuré le 14/10/2026 sur les 7 produits du poste qui ont un référentiel
    d'exigences : 1 cascade au format du produit et 6 absentes, tous antérieurs, 0 accusé.
 5. **Ce que R-60 ne juge pas** : que l'intention citée soit la vraie, qu'une tactique serve
    réellement sa stratégie, que la cascade soit bien formée (indicateurs, justifications, historique,
