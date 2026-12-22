@@ -18,7 +18,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 |---|---|---|---|
 | [`2026-08\`](2026-08/README.md) | dossier (42 fichiers) | — | Livrables de la famille `03-etudes\` du mois clos 2026-08, classés par `node scripts\ranger-dossiers.mjs` ; le mois en cours reste à la racine de la famille, où… |
 | [`2026-09\`](2026-09/README.md) | dossier (49 fichiers) | — | Livrables de la famille `03-etudes\` du mois clos 2026-09, classés par `node scripts\ranger-dossiers.mjs` ; le mois en cours reste à la racine de la famille, où… |
-| [`old\`](old/README.md) | dossier (4 fichiers) | — | Versions remplacées des livrables de `output/03-etudes/`, déplacées ici à la sortie de leur version suivante (règle 7 de `REGLES-PROJET.md`). Versionnées ; à li… |
+| [`old\`](old/README.md) | dossier (5 fichiers) | — | Versions remplacées des livrables de `output/03-etudes/`, déplacées ici à la sortie de leur version suivante (règle 7 de `REGLES-PROJET.md`). Versionnées ; à li… |
 | `20261001-etude-opportunite-rsi-et-ssl.md` | fichier | 30,0 Ko | Étude d'opportunité — auto-amélioration récursive (RSI) et apprentissage auto-supervisé (S |
 | `20261001-etude-opportunite-saut-opus-5-5.md` | fichier | 37,1 Ko | Étude d'opportunité — Le passage d'Opus 5 à Opus 5.5 : que changer dans la Factory et ses  |
 | `20261001-etude-opportunite-textes-affiches.md` | fichier | 18,2 Ko | Étude d'opportunité — grammaire d'écran des textes affichés en session — 20261001c |
@@ -86,6 +86,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Étude - Étape de revue de code par un seul agent - 20261103k.md` | fichier | 13,0 Ko | Étude d'opportunité — Étape de revue de code par un seul agent — 20261103k |
 | `Digit-AI - Étude - Familles de tests du front - 20261202b.md` | fichier | 8,0 Ko | Familles de tests du front : ce que la Factory exerce, ce qu'elle a gagné le 02/12/2026, c |
 | `Digit-AI - Étude - Fiche d entreprise dans ChatGPT pour la Factory - 20261130i.md` | fichier | 23,3 Ko | Étude d'opportunité — fiche d'entreprise dans ChatGPT pour digit-ai-forge-seo-geo — 202611 |
+| `Digit-AI - Étude - Hire Your McK pour la Factory - 20261222f.md` | fichier | 25,0 Ko | Étude d'opportunité — Hire Your McK pour la Factory — 20261222f |
 | `Digit-AI - Étude - Huit outils de motion design pour la Factory - 20261102t.md` | fichier | 25,3 Ko | Étude d'opportunité — huit outils de motion design pour la Factory — 20261102t |
 | `Digit-AI - Étude - Intégration des compétences de clip vidéo dans la Factory - 20261110c.md` | fichier | 12,7 Ko | Étude d'opportunité — Intégration des compétences de clip vidéo dans la Factory — 20261110 |
 | `Digit-AI - Étude - Methode Harness2 pour la Factory - 20261205a.md` | fichier | 30,0 Ko | Étude d'opportunité — méthode Harness² pour la Factory — 20261205a |
@@ -113,7 +114,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109c.md` | fichier | 10,3 Ko | Tri des sujets Claude et IA des favoris TikTok — 20261109c |
 | `Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130j.md` | fichier | 21,3 Ko | Tri des sujets Claude et IA des favoris TikTok — 20261130j |
 | `Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214d.md` | fichier | 14,5 Ko | Tri des sujets Claude et IA des favoris TikTok — 20261214d |
-| `Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222d.md` | fichier | 12,6 Ko | Tri des sujets Claude et IA des favoris TikTok — 20261222d |
+| `Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222h.md` | fichier | 15,3 Ko | Tri des sujets Claude et IA des favoris TikTok — 20261222h |
 | `Digit-AI - Étude - Video Make it better cent fois - 20261102b.md` | fichier | 15,5 Ko | Étude — une vidéo où Claude reçoit 100 fois la consigne « fais mieux » |
 | `Digit-AI - Fiche - Actions A-2 et A-3 detaillees - 20261105b.md` | fichier | 4,5 Ko | Actions A-2 et A-3 de la synthèse du 05/11 : constat et préconisations |
 | `Digit-AI - Fiche - Oeil critique actions pour tenir les 8 demandes - 20261029c.md` | fichier | 5,5 Ko | Œil critique : 4 actions pour tenir les 8 demandes (29/10/2026) |
@@ -124,9 +125,11 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Inventaire - Protections GitHub des depots publics - 20261028a.md` | fichier | 5,1 Ko | Inventaire — protections GitHub des 14 dépôts publics de la Factory (28/10/2026) |
 | `Digit-AI - Note - Codex et Gemini en ligne de commande installes et configures - 20261121d.md` | fichier | 11,0 Ko | Codex et Gemini en ligne de commande : installés et configurés |
 | `Digit-AI - Note - Conseiller Fable 5.2, plan imposé et rejeu de Sonnet 5.5 - 20261201a.md` | fichier | 6,5 Ko | Note — conseiller Fable 5.2, plan imposé et rejeu de Sonnet 5.5 — 20261201a |
+| `Digit-AI - Note - Essai d agent-desktop sur PowerPoint - 20261222e.md` | fichier | 3,7 Ko | Essai d'agent-desktop sur PowerPoint — 20261222e |
 | `Digit-AI - Note - Essai de Fable 5.2 en conseiller de Sonnet 5.5 - 20261130l.md` | fichier | 4,8 Ko | Note — essai de Fable 5.2 en conseiller de Sonnet 5.5 — 20261130l |
 | `Digit-AI - Note - Essai de MarkItDown sur 3 entrants bureautiques - 20261103a.md` | fichier | 6,0 Ko | Digit-AI - Note : essai de MarkItDown sur 3 entrants bureautiques |
 | `Digit-AI - Note - Essai des regles i-have-adhd contre nos regles d ecriture - 20261102g.md` | fichier | 3,9 Ko | Essai — les 10 règles du skill i-have-adhd contre nos règles d'écriture — 20261102g |
+| `Digit-AI - Note - Essai des skills Wondel.ai sur une page critiquee - 20261222g.md` | fichier | 11,7 Ko | Essai des skills Wondel.ai sur une page critiquée — 20261222g |
 | `Digit-AI - Note - Essai du skill logo-design-skill sur un produit en construction - 20261103b.md` | fichier | 6,3 Ko | Digit-AI - Note : essai du skill logo-design-skill sur un produit en construction |
 | `Digit-AI - Note - Essai dur de Fable 5.2 en conseiller de Sonnet 5.5 - 20261130m.md` | fichier | 6,8 Ko | Note — essai dur de Fable 5.2 en conseiller de Sonnet 5.5 — 20261130m |
 | `Digit-AI - Note - Essai Harness2 sur digit-ai-pdf - 20261205b.md` | fichier | 5,8 Ko | Note — essai Harness² sur `digit-ai-pdf` — 20261205b |
@@ -188,4 +191,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md` | fichier | 20,0 Ko | Revue — prompt de tri des sujets TikTok et de skill, passé au crible L99 — 02/11/2026 |
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` | fichier | 9,2 Ko | JSON |
 
-_168 fichier(s), 3 sous-dossier(s)_
+_171 fichier(s), 3 sous-dossier(s)_
