@@ -1,0 +1,1035 @@
+{
+ "schema": "l99-boucle@1",
+ "prompt": "SWOT Actions de la Factory et de ses forges — demande du porteur du 22/12/2026",
+ "arbitre": {
+  "rubrique": "couches.md Ch1, 6 dimensions /100, plafond 40 pour tout bloquant",
+  "arret": "0 bloquant et 0 majeur",
+  "seuil_score": null,
+  "gain_min": 3,
+  "borne": 3,
+  "garde_longueur": 0.15,
+  "retenue": "union_recomptee",
+  "verification_cloture": true,
+  "rejet_regression": true,
+  "recompte_notes": true,
+  "reprise_unique": true,
+  "score_de_passe": "moyenne",
+  "bruit_tolere": "mesure",
+  "arret_atteignable": true,
+  "garde_cumulee": 0.3,
+  "jugement_apparie": true,
+  "fiche_premisses": "completee",
+  "garde_livrable": true,
+  "type_relecteur": "relecteur"
+ },
+ "arbitre_fige_le": "2026-12-22T22:20:14+01:00",
+ "livrables": [
+  {
+   "livrable": "output/03-etudes/Digit-AI - Diagnostic - SWOT Actions de la Factory - <jour><indice>.md",
+   "sujets": [
+    "SWOT",
+    "revue d'écosystème"
+   ]
+  },
+  {
+   "livrable": "output/03-etudes/Digit-AI - Diagnostic - SWOT Actions de la Factory - <jour><indice>.html",
+   "sujets": [
+    "SWOT",
+    "revue d'écosystème"
+   ]
+  }
+ ],
+ "fiche_premisses": [
+  {
+   "objet": "existence du livrable que le prompt écrit, part variable du nom ignorée : fichiers de output/03-etudes dont le nom porte « Digit-AI - Diagnostic - SWOT Actions de la Factory »",
+   "commande": "find \"output/03-etudes\" -type f -not -path \"*/.git/*\" -not -path \"*/node_modules/*\" | grep -i -F -- \"Digit-AI - Diagnostic - SWOT Actions de la Factory\"",
+   "dossier": "C:/dev/digit-ai-factory",
+   "sortie": "(sortie vide)",
+   "heure": "2026-12-22T22:18:32+01:00",
+   "passe": 1,
+   "livrable": "output/03-etudes/Digit-AI - Diagnostic - SWOT Actions de la Factory - <jour><indice>.md",
+   "garde": "existence",
+   "etat": "absent"
+  },
+  {
+   "objet": "livrables voisins par le nom : fichiers de output/03-etudes dont le nom porte l'objet « SWOT Actions de la Factory »",
+   "commande": "find \"output/03-etudes\" -type f -not -path \"*/.git/*\" -not -path \"*/node_modules/*\" | grep -i -F -- \"SWOT Actions de la Factory\"",
+   "dossier": "C:/dev/digit-ai-factory",
+   "sortie": "(sortie vide)",
+   "heure": "2026-12-22T22:18:32+01:00",
+   "passe": 1,
+   "livrable": "output/03-etudes/Digit-AI - Diagnostic - SWOT Actions de la Factory - <jour><indice>.md",
+   "garde": "voisins",
+   "etat": "absent"
+  },
+  {
+   "objet": "livrables voisins par le contenu : fichiers de output/03-etudes qui citent « SWOT »",
+   "commande": "grep -r -l -i -F --exclude-dir=.git --exclude-dir=node_modules -- \"SWOT\" \"output/03-etudes\"",
+   "dossier": "C:/dev/digit-ai-factory",
+   "sortie": "output/03-etudes/20261018-etude-opportunite-tableau-de-bord-pilotage.md",
+   "heure": "2026-12-22T22:18:32+01:00",
+   "passe": 1,
+   "livrable": "output/03-etudes/Digit-AI - Diagnostic - SWOT Actions de la Factory - <jour><indice>.md",
+   "garde": "voisins",
+   "etat": "present"
+  },
+  {
+   "objet": "livrables voisins par le contenu : fichiers de output/03-etudes qui citent « revue d'écosystème »",
+   "commande": "grep -r -l -i -F --exclude-dir=.git --exclude-dir=node_modules -- \"revue d'écosystème\" \"output/03-etudes\"",
+   "dossier": "C:/dev/digit-ai-factory",
+   "sortie": "(sortie vide)",
+   "heure": "2026-12-22T22:18:32+01:00",
+   "passe": 1,
+   "livrable": "output/03-etudes/Digit-AI - Diagnostic - SWOT Actions de la Factory - <jour><indice>.md",
+   "garde": "voisins",
+   "etat": "absent"
+  },
+  {
+   "objet": "existence du livrable que le prompt écrit, part variable du nom ignorée : fichiers de output/03-etudes dont le nom porte « Digit-AI - Diagnostic - SWOT Actions de la Factory »",
+   "commande": "find \"output/03-etudes\" -type f -not -path \"*/.git/*\" -not -path \"*/node_modules/*\" | grep -i -F -- \"Digit-AI - Diagnostic - SWOT Actions de la Factory\"",
+   "dossier": "C:/dev/digit-ai-factory",
+   "sortie": "(sortie vide)",
+   "heure": "2026-12-22T22:18:32+01:00",
+   "passe": 1,
+   "livrable": "output/03-etudes/Digit-AI - Diagnostic - SWOT Actions de la Factory - <jour><indice>.html",
+   "garde": "existence",
+   "etat": "absent"
+  },
+  {
+   "objet": "livrables voisins par le nom : fichiers de output/03-etudes dont le nom porte l'objet « SWOT Actions de la Factory »",
+   "commande": "find \"output/03-etudes\" -type f -not -path \"*/.git/*\" -not -path \"*/node_modules/*\" | grep -i -F -- \"SWOT Actions de la Factory\"",
+   "dossier": "C:/dev/digit-ai-factory",
+   "sortie": "(sortie vide)",
+   "heure": "2026-12-22T22:18:32+01:00",
+   "passe": 1,
+   "livrable": "output/03-etudes/Digit-AI - Diagnostic - SWOT Actions de la Factory - <jour><indice>.html",
+   "garde": "voisins",
+   "etat": "absent"
+  },
+  {
+   "objet": "livrables voisins par le contenu : fichiers de output/03-etudes qui citent « SWOT »",
+   "commande": "grep -r -l -i -F --exclude-dir=.git --exclude-dir=node_modules -- \"SWOT\" \"output/03-etudes\"",
+   "dossier": "C:/dev/digit-ai-factory",
+   "sortie": "output/03-etudes/20261018-etude-opportunite-tableau-de-bord-pilotage.md",
+   "heure": "2026-12-22T22:18:32+01:00",
+   "passe": 1,
+   "livrable": "output/03-etudes/Digit-AI - Diagnostic - SWOT Actions de la Factory - <jour><indice>.html",
+   "garde": "voisins",
+   "etat": "present"
+  },
+  {
+   "objet": "livrables voisins par le contenu : fichiers de output/03-etudes qui citent « revue d'écosystème »",
+   "commande": "grep -r -l -i -F --exclude-dir=.git --exclude-dir=node_modules -- \"revue d'écosystème\" \"output/03-etudes\"",
+   "dossier": "C:/dev/digit-ai-factory",
+   "sortie": "(sortie vide)",
+   "heure": "2026-12-22T22:18:32+01:00",
+   "passe": 1,
+   "livrable": "output/03-etudes/Digit-AI - Diagnostic - SWOT Actions de la Factory - <jour><indice>.html",
+   "garde": "voisins",
+   "etat": "absent"
+  },
+  {
+   "objet": "les 14 dépôts (pilot et 13 forges) sont lisibles sur ce poste",
+   "commande": "for r in digit-ai-factory digit-ai-forge-conception digit-ai-forge-design digit-ai-forge-development digit-ai-forge-tests digit-ai-forge-agents digit-ai-forge-seo-geo digit-ai-forge-organization digit-ai-forge-audit digit-ai-forge-ops digit-ai-forge-data digit-ai-forge-agents-security digit-ai-forge-observability digit-ai-forge-websec; do echo \"$r $(git -C ../$r rev-parse --short HEAD 2>&1) $(git -C ../$r log -1 --format=%cs 2>/dev/null)\"; done",
+   "sortie": "digit-ai-factory aca371d8 2026-12-22\ndigit-ai-forge-conception f7ce3a6 2026-12-20\ndigit-ai-forge-design 5ead29b 2026-12-18\ndigit-ai-forge-development 25b47bd 2026-12-05\ndigit-ai-forge-tests 31b0c7a 2026-12-18\ndigit-ai-forge-agents 922bd55 2026-12-20\ndigit-ai-forge-seo-geo adddd0a 2026-12-14\ndigit-ai-forge-organization 8772869 2026-11-12\ndigit-ai-forge-audit 8452f09 2026-12-18\ndigit-ai-forge-ops 5053429 2026-12-16\ndigit-ai-forge-data 70c6c50 2026-12-14\ndigit-ai-forge-agents-security 4b15afe 2026-12-01\ndigit-ai-forge-observability 0c417b7 2026-11-22\ndigit-ai-forge-websec 5600571 2026-12-01\n[code de retour 0]",
+   "heure": "2026-12-22T22:18:16+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "le pilot est à jour sur origin, et bootstrap.mjs existe",
+   "commande": "git status -sb | head -1; git rev-list --left-right --count HEAD...origin/main; ls bootstrap.mjs CLAUDE.md",
+   "sortie": "## main...origin/main\n0\t0\nCLAUDE.md\nbootstrap.mjs\n[code de retour 0]",
+   "heure": "2026-12-22T22:18:16+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "les références que le prompt cite existent au pilot",
+   "commande": "ls references/INTENTION.md references/RUN-MANDAT.md references/TODO-FORGE.md references/PRODUITS.md gabarits/RESTITUTION.md REGLES-PROJET.md veille/MODE-VEILLE.md references/MODELES-EN-SERVICE.json references/MODELES-TIERS.json decisions/REGISTRE.jsonl todo/TODO.jsonl; ls -d todo/observabilite output/06-travaux-confies veille fiches",
+   "sortie": "REGLES-PROJET.md\ndecisions/REGISTRE.jsonl\ngabarits/RESTITUTION.md\nreferences/INTENTION.md\nreferences/MODELES-EN-SERVICE.json\nreferences/MODELES-TIERS.json\nreferences/PRODUITS.md\nreferences/RUN-MANDAT.md\nreferences/TODO-FORGE.md\ntodo/TODO.jsonl\nveille/MODE-VEILLE.md\nfiches\noutput/06-travaux-confies\ntodo/observabilite\nveille\n[code de retour 0]",
+   "heure": "2026-12-22T22:18:16+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "les fiches de forge : leur nombre et leur date de dernière mise à jour",
+   "commande": "ls fiches/*.md | wc -l; grep -h -o -E \"dernière mise à jour : [0-9-]+\" fiches/*.md | sort | uniq -c",
+   "sortie": "14\n     13 dernière mise à jour : 2026-08-19\n      1 dernière mise à jour : 2026-09-22\n[code de retour 0]",
+   "heure": "2026-12-22T22:18:16+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "les 4 documents cités au contexte et à l'étape 2 existent",
+   "commande": "ls -la \"output/01-revues-et-propositions/Digit-AI - Revue Forge - Écosystème - 20260819a.md\" \"output/03-etudes/Digit-AI - Etude - Leviers de progres du Trio - 20261222c.md\" \"output/03-etudes/Digit-AI - Note - Essai du prompt ambitieux sur un script du pilot - 20261222j.md\" \"output/03-etudes/Digit-AI - Etude - ISTO 3.0 passe sur le parc des produits - 20261222a.md\" | cut -c30-",
+   "sortie": "40 Aug 27 11:33 output/01-revues-et-propositions/Digit-AI - Revue Forge - Écosystème - 20260819a.md\n76 Dec 22 21:57 output/03-etudes/Digit-AI - Etude - ISTO 3.0 passe sur le parc des produits - 20261222a.md\n16 Dec 22 21:57 output/03-etudes/Digit-AI - Etude - Leviers de progres du Trio - 20261222c.md\n65 Dec 22 21:57 output/03-etudes/Digit-AI - Note - Essai du prompt ambitieux sur un script du pilot - 20261222j.md\n[code de retour 0]",
+   "heure": "2026-12-22T22:18:16+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "ce que l'étude des leviers du Trio dit de la cible « 100x » et des 4 cibles",
+   "commande": "grep -n -E \"ni atteignable ni mesurable|4 cibles|améliorer par 100x\" \"output/03-etudes/Digit-AI - Etude - Leviers de progres du Trio - 20261222c.md\" | cut -c1-260",
+   "sortie": "10:avec le Trio pour améliorer par 100x les performances et la qualité des réponses du Trio sur chaque demande future. »\n26:Un facteur 100 n'est ni atteignable ni mesurable. Les 3 membres le disent chacun de son côté, et aucune des 14 sources\n52:Je propose de remplacer la cible « 100x » par 4 cibles que le bilan du Trio peut dire atteintes ou ratées :\n[code de retour 0]",
+   "heure": "2026-12-22T22:18:16+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "ce que la note de l'essai du prompt ambitieux mesure",
+   "commande": "grep -n -E \"13,6 fois|5,2 fois|100 fois meilleur\" \"output/03-etudes/Digit-AI - Note - Essai du prompt ambitieux sur un script du pilot - 20261222j.md\" | cut -c1-260",
+   "sortie": "15:| « Rends ce script plus rapide » | 1 979 ms | 5,2 fois | 1 |\n16:| « Rends ce script 10 fois plus rapide » | 761 ms | 13,6 fois | 2 |\n22:Recommandation : pour une demande d'accélération, écrire la cible en chiffre. Cela ne coûte rien et ne demande ni outil ni skill. L'essai ne dit rien d'une demande sans mesure, comme « 100 fois meilleur ». Ne pas en tirer de règle écrite : c'est un\n[code de retour 0]",
+   "heure": "2026-12-22T22:18:16+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "le registre : nombre de sujets créés et origine par motifs sur les champs demandeur et source (classement approché, exclusif)",
+   "commande": "node \"C:/Users/iguan/AppData/Local/Temp/claude/s/242270815944/scratchpad/origines-registre.mjs\" todo/TODO.jsonl | head -19",
+   "sortie": "lignes 10632, illisibles 0, evenements {\"creation\":2538,\"ingestion\":1468,\"maj\":6626}\nsujets (creations) 2538\n--- origine (classement exclusif par motifs sur demandeur + source)\n 1521   59.9 %  retour d un produit (lot ou ledger)\n  472   18.6 %  agent ou campagne (constat en passant)\n  219    8.6 %  session du pilot (constat en passant, recette, oracle)\n  195    7.7 %  demande directe du porteur\n   56    2.2 %  veille et etudes (proposition externe)\n   31    1.2 %  audit\n   24    0.9 %  oeil critique (analyse des echanges du poste)\n   18    0.7 %  autre ou non classe\n    2    0.1 %  observabilite (derive mesuree entre runs)\n--- statut courant\n 2340  corrige\n   82  en_cours\n   47  ecarte\n   41  decide\n   28  candidat\n--- par mois (creations)\n[code de retour 0]",
+   "heure": "2026-12-22T22:18:16+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "aucun SWOT de la Factory n'est encore rangé sous output",
+   "commande": "git ls-files output | grep -i swot | wc -l; grep -c -i swot ../digit-ai-forge-agents/.claude/skills/quality-oracles/references/registre-oracles.md",
+   "sortie": "0\n0\n[code de retour 1]",
+   "heure": "2026-12-22T22:18:17+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "les 6 capteurs nommés à l'étape 2 et les scripts des autres étapes existent",
+   "commande": "ls scripts/premier-coup-juste.mjs scripts/mesurer-refus-fin-de-tour.mjs scripts/revue-goulots.mjs scripts/indicateurs-agents.mjs scripts/relever-contexte-sessions.mjs scripts/relever-flotte.mjs todo/revue-hebdo.mjs todo/generer-recidives.mjs todo/journaliser.mjs scripts/allouer-indice.mjs scripts/relecture-intention.mjs oracles/hook-restitution.mjs oracles/oracle-ecriture.mjs",
+   "sortie": "oracles/hook-restitution.mjs\noracles/oracle-ecriture.mjs\nscripts/allouer-indice.mjs\nscripts/indicateurs-agents.mjs\nscripts/mesurer-refus-fin-de-tour.mjs\nscripts/premier-coup-juste.mjs\nscripts/relecture-intention.mjs\nscripts/relever-contexte-sessions.mjs\nscripts/relever-flotte.mjs\nscripts/revue-goulots.mjs\ntodo/generer-recidives.mjs\ntodo/journaliser.mjs\ntodo/revue-hebdo.mjs\n[code de retour 0]",
+   "heure": "2026-12-22T22:18:17+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "lesquels des 6 capteurs portent une écriture de fichier dans leur code",
+   "commande": "grep -l -E \"writeFileSync|appendFileSync\" scripts/premier-coup-juste.mjs scripts/mesurer-refus-fin-de-tour.mjs scripts/revue-goulots.mjs scripts/indicateurs-agents.mjs scripts/relever-contexte-sessions.mjs scripts/relever-flotte.mjs; echo \"(fin de liste)\"",
+   "sortie": "scripts/indicateurs-agents.mjs\nscripts/relever-flotte.mjs\n(fin de liste)\n[code de retour 0]",
+   "heure": "2026-12-22T22:18:17+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "les skills et les types d'agent nommés existent",
+   "commande": "ls ~/.claude/skills | grep -E \"^(oeil-critique|tri-de-sujets|write-an-oracle|digit-ai-page-html|quality-oracles)$\"; ls .claude/agents/explorateur.md .claude/agents/relecteur.md",
+   "sortie": "digit-ai-page-html\noeil-critique\nquality-oracles\ntri-de-sujets\nwrite-an-oracle\n.claude/agents/explorateur.md\n.claude/agents/relecteur.md\n[code de retour 0]",
+   "heure": "2026-12-22T22:18:17+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "l'usage de l'écrivain du registre et de l'allocateur d'indice",
+   "commande": "grep -n -m1 \"node todo\" todo/journaliser.mjs | cut -c1-200; node scripts/allouer-indice.mjs --dossier output/03-etudes --prefixe \"Digit-AI - Diagnostic - SWOT Actions de la Factory - \" --jour $(date +%Y%m%d) --extension .md",
+   "sortie": "21: *   node todo\\journaliser.mjs --fichier <evenements.json> [--registre <TODO.jsonl>] [--essai]\nk\n[code de retour 0]",
+   "heure": "2026-12-22T22:18:17+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "le type « Diagnostic » figure au registre des types de forge-organization",
+   "commande": "grep -c '\"Diagnostic\"' ../digit-ai-forge-organization/registre-types.json",
+   "sortie": "1\n[code de retour 0]",
+   "heure": "2026-12-22T22:18:17+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "les contrôles de forme du socle et la critique d'implémentation existent",
+   "commande": "ls ../digit-ai-forge-agents/.claude/skills/digit-ai-page-html/scripts/check_markdown.py ../digit-ai-forge-agents/.claude/skills/digit-ai-page-html/scripts/check_html.py ../digit-ai-forge-agents/.claude/skills/digit-ai-page-html/scripts/render_page.py ../digit-ai-forge-agents/.claude/skills/quality-oracles/scripts/oracle-filtres-tableau.mjs ../digit-ai-forge-design/oracles/run-oracles-design.mjs",
+   "sortie": "../digit-ai-forge-agents/.claude/skills/digit-ai-page-html/scripts/check_html.py\n../digit-ai-forge-agents/.claude/skills/digit-ai-page-html/scripts/check_markdown.py\n../digit-ai-forge-agents/.claude/skills/digit-ai-page-html/scripts/render_page.py\n../digit-ai-forge-agents/.claude/skills/quality-oracles/scripts/oracle-filtres-tableau.mjs\n../digit-ai-forge-design/oracles/run-oracles-design.mjs\n[code de retour 0]",
+   "heure": "2026-12-22T22:18:17+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "les règles de socle L4 et G1 à G6",
+   "commande": "grep -n -m1 -o \"L4 « filtre, tri et recherche »\" ../digit-ai-forge-agents/.claude/skills/digit-ai-page-html/SKILL.md; grep -n -m1 -o \"juge le \\*\\*câblage G1–G6\\*\\*\" ../digit-ai-forge-agents/.claude/skills/digit-ai-page-html/references/composant-filtres-tableau.md; sed -n 2p ../digit-ai-forge-agents/.claude/skills/quality-oracles/scripts/oracle-filtres-tableau.mjs",
+   "sortie": "532:L4 « filtre, tri et recherche »\n124:juge le **câblage G1–G6**\n/* Oracle — Filtres de colonne sur les tableaux de donnees (checklist G1-G6).\n[code de retour 0]",
+   "heure": "2026-12-22T22:18:17+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "les règles R-4, R-25, R-58 et R-59 du pilot",
+   "commande": "grep -n -E \"^\\| (4|25) \\|\" REGLES-PROJET.md | cut -c1-150; grep -n -E \"^## A[MN]\\. R-5[89]\" REGLES-PROJET.md | cut -c1-190",
+   "sortie": "46:| 4 | Tout livrable documentaire est nommé `<Projet> - <Objet> - AAAAMMJJ<indice>.<ext>` — **le nom du PROJET prime sur l'émetteur** (Q3-bis tr\n48:| 25 | Le `<Type>` du nom de tout livrable daté (2ᵉ segment, 1ᵉʳ mot) **figure au registre des types** (`registre-types.json` d'organization,\n1699:## AM. R-58 — seules les décisions qui reviennent à l'humain lui sont posées ; les autres s'exécutent et se rendent pour information (décision humaine du 01/10/2026)\n1745:## AN. R-59 — une déduction ne se publie pas comme un fait, une citation se vérifie au texte brut (campagne du 12/10/2026, TF-1581, TF-1582)\n[code de retour 0]",
+   "heure": "2026-12-22T22:18:18+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "les pas 2 et 5 de RUN-MANDAT que le prompt invoque",
+   "commande": "grep -n -E \"Domaine sans oracle|se remet AUSSI en page HTML\" references/RUN-MANDAT.md | cut -c1-230",
+   "sortie": "67:   ses gates ; HTML : `check_html.py` + `render_page.py` — R-32). Domaine sans oracle →\n89:   **Toute proposition remise à un humain se remet AUSSI en page HTML autoportante**\n[code de retour 0]",
+   "heure": "2026-12-22T22:18:18+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "le seuil d'étude d'opportunité et la formule du score du registre",
+   "commande": "grep -n -A2 -m1 \"Étude d'opportunité (TF-0155)\" references/TODO-FORGE.md | cut -c1-200; grep -n -m1 \"gain × preuve\" todo/generer-vue.mjs | cut -c1-160",
+   "sortie": "357:**Étude d'opportunité (TF-0155)** : avant de passer en `decide` un candidat qui **crée un\n358-objet durable** (R-31), **touche ≥ 3 forges ou le noyau**, ou **porte un gain ≥ 3 avec une\n359-preuve ≤ 2**, l'instruire via `gabarits\\ETUDE-OPPORTUNITE.md` (livrable :\n59:Score = gain × preuve (×2 payé en run réel) ÷ effort.\n[code de retour 0]",
+   "heure": "2026-12-22T22:18:18+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "le test du lecteur et son outil, à la section 4 d'INTENTION.md",
+   "commande": "grep -n -E \"^## 4\\. |preparer lecteur|le Trio tient le rôle\" references/INTENTION.md | cut -c1-260",
+   "sortie": "86:## 4. Le test du lecteur, avant remise\n98:le Trio tient le rôle du relecteur, sauf quand le dossier porte des données qu'un tiers ne doit pas voir : un agent\n110:Outil : `node scripts/relecture-intention.mjs --preparer lecteur --demande <f> --livrable <f> [--questions <f>]` rend la\n[code de retour 0]",
+   "heure": "2026-12-22T22:18:18+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "la table des pseudonymes existe (son contenu n'est pas affiché) et le nombre de journaux de produits joignables",
+   "commande": "ls ../_confidentiel/tables/produits-pseudonymes.json; ls -d ../*/forge/ledger.jsonl ../*/*/forge/ledger.jsonl 2>/dev/null | wc -l",
+   "sortie": "../_confidentiel/tables/produits-pseudonymes.json\n34\n[code de retour 0]",
+   "heure": "2026-12-22T22:18:18+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "la documentation de Claude Code répond en ligne (code HTTP)",
+   "commande": "curl -s -L -o /dev/null -w \"%{http_code} %{url_effective}\" --max-time 20 https://docs.claude.com/en/docs/claude-code/overview",
+   "sortie": "200 https://code.claude.com/docs/en/overview\n[code de retour 0]",
+   "heure": "2026-12-22T22:18:20+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "le pilot n'a ni dossier forge ni ledger (cadre du mandat)",
+   "commande": "ls -d forge 2>&1 | head -1; ls forge/ledger.jsonl 2>&1 | head -1; grep -n -m1 \"Ledger dès l'ouverture\" references/RUN-MANDAT.md | cut -c1-120",
+   "sortie": "ls: cannot access 'forge': No such file or directory\nls: cannot access 'forge/ledger.jsonl': No such file or directory\n47:2. **Ledger dès l'ouverture** : `run_open` avec `versions_forges` (objet non vide, R-19) et,\n[code de retour 0]",
+   "heure": "2026-12-22T22:34:07+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "où le skill write-an-oracle écrit un oracle, et ce qu'il produit",
+   "commande": "sed -n '21,27p;32,40p' ~/.claude/skills/write-an-oracle/SKILL.md | cut -c1-230; ls ../digit-ai-forge-agents/.claude/skills/quality-oracles/references/registre-oracles.json ../digit-ai-forge-agents/.claude/skills/quality-oracles/references/registre-oracles.md ../digit-ai-forge-agents/.claude/skills/write-an-oracle/scripts/scaffold-oracle.mjs",
+   "sortie": "```bash\nnode scripts/scaffold-oracle.mjs --nom mon-domaine --domaine \"Libellé du domaine\" --ext \".md,.html\"\n```\n\n**Où cela s'écrit, et nulle part ailleurs.** Sans `--skilldir`, le scaffolder vise la **source\nversionnée** voisine — `digit-ai-forge-agents/.claude/skills/quality-oracles`. Viser la copie\ninstallée sous `~/.claude/skills/` est **refusé** (exit 2, aucune écriture, la source nommée dans\nProduit, en une commande, dans le skill `quality-oracles` visé :\n1. `scripts/oracle-<nom>.mjs` — squelette CLI : contrat JSON commun pré-câblé, exit 0/1/2,\n   `non_juge` obligatoire, sortie localisante `fichier:ligne`, et un **contrôle-marqueur**\n   (le mot `DEFAUT` = échec) à remplacer par les vrais contrôles du domaine.\n2. `fixtures/<nom>-red.*` (contient `DEFAUT` → FAIL d'office), `fixtures/<nom>-green.*`\n   (PASS d'office) et `fixtures/<nom>-autre-categorie.*` : le **même contenu défectueux rangé sous une autre\n   catégorie** (autre pilier, autre type, autre dossier), qui doit rendre le verdict de la rouge (R11, TF-2635). Le\n   manifest le déclare (`autre_categorie`, `attendu_autre_categorie`) et la recette de `quality-oracles` le rejoue.\n   La porte fixtures du self-test reste verte de bout en bout.\n../digit-ai-forge-agents/.claude/skills/quality-oracles/references/registre-oracles.json\n../digit-ai-forge-agents/.claude/skills/quality-oracles/references/registre-oracles.md\n../digit […tronqué]\n[code de retour 0]",
+   "heure": "2026-12-22T22:34:07+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "les champs que todo/oracle-todo.mjs exige d'un événement de création, et le contrôle de la classe",
+   "commande": "sed -n '210,219p' todo/oracle-todo.mjs | cut -c1-210; grep -n -m1 -o \"absente de todo/CLASSES.json\" todo/oracle-todo.mjs",
+   "sortie": "if (!e.id || !/^TF-\\d{4}$/.test(e.id)) { ko(\"R2\", `${ou}:${e.ligne}`, `id invalide : ${e.id}`); continue; }\n    if (e.ev === \"creation\") {\n      if (etats.has(e.id)) { ko(\"R2\", e.id, \"seconde creation pour le même id\"); continue; }\n      for (const champ of [\"titre\", \"contenu\", \"demandeur\", \"source\", \"date_demande\"])\n        if (!e[champ]) ko(\"R4\", e.id, `creation sans ${champ}`);\n      if (!Array.isArray(e.forges_cibles_initiales) || !e.forges_cibles_initiales.length)\n        ko(\"R4\", e.id, \"creation sans forges_cibles_initiales\");\n      if (!e.score || [e.score.gain, e.score.preuve, e.score.effort, e.score.valeur].some((v) => typeof v !== \"number\"))\n        ko(\"R4\", e.id, \"creation sans score complet {gain, preuve, effort, valeur}\");\n      if (e.statut !== \"candidat\") ko(\"R4\", e.id, `creation en statut ${e.statut} — tout entre en candidat`);\n226:absente de todo/CLASSES.json\n[code de retour 0]",
+   "heure": "2026-12-22T22:34:07+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "les échelles du score observées sur les créations du registre (valeur:nombre de sujets)",
+   "commande": "node \"C:/Users/iguan/AppData/Local/Temp/claude/s/242270815944/scratchpad/l99/echelles.mjs\" todo/TODO.jsonl",
+   "sortie": "creations avec score : 2538\ngain -> 1:107 2:650 3:1135 4:493 5:153\npreuve -> 1:391 2:81 3:386 4:603 5:1077\neffort -> 1:961 2:935 3:629 4:13\n[code de retour 0]",
+   "heure": "2026-12-22T22:34:07+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "les pièces de l'enregistrement et de la publication existent : régénération des index, garde pre-push et sa porte des noms, 2 tables de noms",
+   "commande": "ls scripts/readme-dossiers.mjs scripts/verifier-avance-publication.mjs .git/hooks/pre-push ../_confidentiel/tables/noms-interdits.json ../_confidentiel/tables/produits-pseudonymes.json; grep -c -i \"nom-client-publie\" .git/hooks/pre-push",
+   "sortie": "../_confidentiel/tables/noms-interdits.json\n../_confidentiel/tables/produits-pseudonymes.json\n.git/hooks/pre-push\nscripts/readme-dossiers.mjs\nscripts/verifier-avance-publication.mjs\n4\n[code de retour 0]",
+   "heure": "2026-12-22T22:34:07+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "le point 6 de R-38 : GO permanent de push pour les forges et le pilot",
+   "commande": "grep -n -A6 \"GO permanent de push pour les forges et le pilot\" REGLES-PROJET.md | cut -c1-250",
+   "sortie": "804:6. **GO permanent de push pour les forges et le pilot (D-53 (b) et D-54 (b), 03/10/2026).**\n805-   Le dépôt d'une **forge** (les 13 `digit-ai-forge-*`) et celui du **pilot**\n806-   (`digit-ai-factory`) se poussent sans GO humain par envoi : la session déclare\n807-   `FORGE_PUSH_GO=\"D-53 (b) du 03/10\"` (forge) ou `\"D-54 (b) du 03/10\"` (pilot), et la\n808-   garde pre-push du dépôt juge seule. Restent exigés : la garde rend PASS (porte des noms\n809-   comprise), l'envoi part sous le seul compte de `references\\IDENTITE-PUBLICATION.json`\n810-   (décision humaine D-175 du 05/11/2026, mot pour mot : « Seule l'identité de l'utilisateur de la\n[code de retour 0]",
+   "heure": "2026-12-22T22:34:07+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "où se lisent les derniers verdicts de recette sans rien rejouer : journal de la porte de version stable et cliquet des recettes",
+   "commande": "ls ../_stable/journal.jsonl oracles/baseline-recettes.json; grep -c \"\" ../_stable/journal.jsonl; grep -o '\"geste\":\"[a-z_]*\"' ../_stable/journal.jsonl | sort | uniq -c; tail -n 3 ../_stable/journal.jsonl | cut -c1-200",
+   "sortie": "../_stable/journal.jsonl\noracles/baseline-recettes.json\n18\n      4 \"geste\":\"bascule\"\n      1 \"geste\":\"echec\"\n      7 \"geste\":\"porte_rouge\"\n      4 \"geste\":\"publication\"\n      2 \"geste\":\"purge\"\n{\"ts\":\"2026-12-18T18:17:09.669Z\",\"geste\":\"publication\",\"version\":\"stable-20261218a\",\"shas\":{\"digit-ai-factory\":\"c8a28a808994e7d46436d2035dd2434373975e2a\",\"digit-ai-forge-conception\":\"1c38b927ef924672e\n{\"ts\":\"2026-12-18T18:20:00.765Z\",\"geste\":\"bascule\",\"de\":\"stable-20261208a\",\"vers\":\"stable-20261218a\"}\n{\"ts\":\"2026-12-18T18:20:11.584Z\",\"geste\":\"purge\",\"retirees\":[\"stable-20261203a\"],\"gardees\":[\"stable-20261218a\",\"stable-20261208a\"],\"defauts\":[]}\n[code de retour 0]",
+   "heure": "2026-12-22T22:34:08+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "le Trio est-il configuré sur ce poste (état rendu par le lanceur des agents tiers, sans rien lancer)",
+   "commande": "node ~/.claude/skills/delegue-a-codex-et-gemini/scripts/agent-tiers.mjs etat | grep -E '\"verdict\"|\"disponible\"|\"codex\"|\"antigravity\"' | head -8",
+   "sortie": "\"verdict\": \"PRET\",\n  \"codex\": {\n   \"disponible\": true,\n  \"antigravity\": {\n   \"disponible\": true,\n  \"codex\",\n  \"antigravity\"\n[code de retour 0]",
+   "heure": "2026-12-22T22:34:08+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "l'adresse de la documentation de Claude Code que l'étape 0 nomme répond (code HTTP)",
+   "commande": "curl -s -L -o /dev/null -w \"%{http_code} %{url_effective}\" --max-time 20 https://code.claude.com/docs",
+   "sortie": "200 https://code.claude.com/docs/en/overview\n[code de retour 0]",
+   "heure": "2026-12-22T22:34:08+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "ce que la section 2 d'INTENTION.md dit de l'accord du porteur sur un travail à enjeu",
+   "commande": "sed -n '43p;60p;62,63p;66,67p' references/INTENTION.md | cut -c1-300",
+   "sortie": "Une pièce déduite qui change le livrable ou le périmètre se pose en question avant le travail qui en dépend.\n| Travail à enjeu : plus de 30 minutes, livrable pour un tiers, dépense, produit | les 4 pièces et un squelette du livrable (plan, extrait, maquette grossière) vont au porteur ; le travail qui en dépend attend son accord |\nLa liste des cas à enjeu est un indice, pas un critère : une demande claire, dont aucune pièce déduite ne change le\nlivrable, n'attend pas d'accord. Pour un produit, l'accord porte aussi sur la capture des utilisateurs : le porteur la\nL'accord se trace : sa citation et sa date dans la restitution, ou la décision qui le porte au ledger. Tant qu'il manque,\nseuls avancent les travaux réversibles déjà couverts par le mandat.\n[code de retour 0]",
+   "heure": "2026-12-22T22:34:08+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "la restitution : ligne Usage du bloc 1 et sélecteurs A-N du bloc 8",
+   "commande": "grep -n -m1 -o \"la ligne .Usage : <qui agit avec le résultat, pour faire quoi juste après>.\" gabarits/RESTITUTION.md; grep -n -m1 -o \"Une action porte \\*\\*.A-N.\\*\\*\" gabarits/RESTITUTION.md",
+   "sortie": "82:la ligne `Usage : <qui agit avec le résultat, pour faire quoi juste après>`\n342:Une action porte **`A-N`**\n[code de retour 0]",
+   "heure": "2026-12-22T22:34:09+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "git commit --only est l'usage prescrit pour n'enregistrer que ses chemins dans un arbre partagé (état de l'arbre du pilot au moment du relevé)",
+   "commande": "git status --short | wc -l; git status --short | cut -c1-60 | head -12",
+   "sortie": "11\n M decisions/REGISTRE.jsonl\n M gabarits/HERITAGE.json\n M gabarits/RESTITUTION-HISTORIQUE.md\n M gabarits/RESTITUTION.md\n M oracles/hook-ouverture.mjs\n M oracles/hook-restitution.mjs\n M oracles/oracle-synthese.mjs\n M output/LISEZMOI.md\n M todo/HERITAGE-RELEVES.jsonl\n M todo/observabilite/couts-pilot-Dell-XPS-16.jsonl\n M todo/observabilite/fiches-agents.jsonl\n[code de retour 0]",
+   "heure": "2026-12-22T22:34:09+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "l'écrivain du registre exige une classe ou la nature « opportunite », jamais les deux ni aucune, et refuse un ts",
+   "commande": "sed -n '154p;163p;186,191p' todo/journaliser.mjs | cut -c1-220; sed -n '14p' todo/journaliser.mjs | cut -c1-120",
+   "sortie": "export const NATURES = new Set([\"opportunite\"]);\n  // sont donc mutuellement exclusifs : l'un ou l'autre, jamais les deux, jamais aucun.\n    return `création ${evenement.id || \"(sans id)\"} SANS classe — toute création désigne une clé de ` +\n      `${CLASSES_PATH} (${cles.size} clés, champ \"cle\" du tableau \"classes\" ; elles se rangent en familles, ` +\n      `qui ne sont PAS des clés : ${[...familles].join(\", \")}). Si aucune ne ` +\n      `convient, porter \"classe\": \"${CLE_A_CREER}\" avec \"classe_proposee\": {\"cle\", \"famille\", \"libelle\"} — ` +\n      \"la classe se crée dans le référentiel, datée et sourcée, jamais au fil d'un événement. Et si l'item \" +\n      `n'est PAS un défaut — une opportunité à construire —, porter \"nature\": \"opportunite\" et aucune classe`;\n * Ce qu'il refuse, et pourquoi : un événement qui porte déjà un `ts`. Accepter « sauf si tu\n[code de retour 0]",
+   "heure": "2026-12-22T22:34:09+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "les numéros de sujet se suivent : dernier numéro pris au registre, et règle des ids séquentiels",
+   "commande": "grep -o '\"id\":\"TF-[0-9]*\"' todo/TODO.jsonl | sort -u | tail -1; sed -n '50,52p' references/TODO-FORGE.md | cut -c1-200",
+   "sortie": "\"id\":\"TF-3327\"\nTF-0481). Le préflight de `ingerer-lot.mjs` fait `git fetch` puis compare `HEAD..origin/main`\nsur les deux registres, et REFUSE l'ingestion si le distant a avancé — sinon les ids séquentiels\nrepartiraient du mauvais maximum. C'est juste, et ça reste. **Depuis TF-1003 (14/09/2026), il juge\n[code de retour 0]",
+   "heure": "2026-12-22T22:34:09+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "git commit --only refuse un fichier neuf non suivi, et l'accepte après git add (essai dans un dépôt jetable hors du parc)",
+   "commande": "cd \"C:/Users/iguan/AppData/Local/Temp/claude/s/242270815944/scratchpad/essai-git-2\" && echo c > neuf2.txt && git commit --only -m essai -- neuf2.txt 2>&1 | head -1; git add -- neuf2.txt && git commit -q --only -m essai -- neuf2.txt; echo \"après git add : exit $?\"",
+   "sortie": "error: pathspec 'neuf2.txt' did not match any file(s) known to git\naprès git add : exit 0\n\n[stderr] warning: in the working copy of 'neuf2.txt', LF will be replaced by CRLF the next time Git touches it\nwarning: in the working copy of 'neuf2.txt', LF will be replaced by CRLF the next time Git touches it\nwarning: in the working copy of 'neuf2.txt', LF will be replaced by CRLF the next time Git touches it\n[code de retour 0]",
+   "heure": "2026-12-22T22:34:09+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "la régénération des index se borne à un dossier par l'option --racines",
+   "commande": "sed -n '31,34p' scripts/readme-dossiers.mjs | cut -c1-230",
+   "sortie": "*   --racines    la PORTÉE : les dossiers parcourus, séparés par des virgules ou des espaces (défaut : input,output).\n *                Pour ré-indexer UN dossier : `--racines output/<dossier>`. Sans l'option, tout input\\ et output\\ est\n *                parcouru, et des README sans rapport avec le dossier visé se créent ou se modifient (TF-2517, rapporté par le ledger seq 640 du\n *                02/11/2026 : 6 créés, 2 modifiés). Toutes les racines passées sont traitées ; `--racines` sans valeur, ou\n[code de retour 0]",
+   "heure": "2026-12-22T22:34:09+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "les dépôts qui portent une CI hébergée (dossier .github/workflows), et le fichier de l'identité de publication",
+   "commande": "for r in . ../digit-ai-forge-*; do n=$(ls \"$r/.github/workflows\" 2>/dev/null | wc -l); [ \"$n\" -gt 0 ] && echo \"$(basename $(cd $r && pwd)) : $n workflow(s)\"; done; ls references/IDENTITE-PUBLICATION.json",
+   "sortie": "digit-ai-factory : 2 workflow(s)\ndigit-ai-forge-audit : 1 workflow(s)\ndigit-ai-forge-development : 1 workflow(s)\nreferences/IDENTITE-PUBLICATION.json\n[code de retour 0]",
+   "heure": "2026-12-22T22:34:10+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "les fichiers de détail de la porte de version stable, qui nomment les recettes rouges d'une version",
+   "commande": "ls ../_stable | grep -c \"rouges.json\"; ls ../_stable | grep \"rouges.json\" | tail -3",
+   "sortie": "3\nporte-stable-20261208a-rouges.json\nporte-stable-20261217a-rouges.json\nporte-stable-20261218a-rouges.json\n[code de retour 0]",
+   "heure": "2026-12-22T22:34:10+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "les mandats que le pilot mène chez lui se rendent sous output, sans dossier forge ni ledger",
+   "commande": "git ls-files output/04-plans | grep -c \"Synthese Mandat\"; ls -d forge 2>&1 | head -1; sed -n '9p;11,12p' references/RUN-MANDAT.md | cut -c1-170; grep -n -o \"La session s'ouvre chez le produit,\" CLAUDE.md",
+   "sortie": "513\nls: cannot access 'forge': No such file or directory\n## Ce que le socle exige quand même (invariant, jamais négocié)\n1. **Socle du RUN complet** : `input\\`/`output\\`/`docs\\`/`forge\\`, git local dès\n   l'ouverture — et TOUT ce que le mandat produit est conforme (nommage R-4 des\n53:La session s'ouvre chez le produit,\n[code de retour 0]",
+   "heure": "2026-12-22T22:43:46+01:00",
+   "passe": 3
+  },
+  {
+   "objet": "ce que bootstrap --pull fait devant des modifications locales : il les tolère tant qu'elles ne touchent pas les fichiers mis à jour, sinon il rend un défaut avec ce remède",
+   "commande": "sed -n '258p;282p' bootstrap.mjs | cut -c1-230",
+   "sortie": "\"git status dans le dépôt, résoudre (stash/commit), relancer --pull\");\n      ligne(\"avert\", `${phrase} (le pull --ff-only les tolère tant qu'elles ne touchent pas les fichiers mis à jour)`);\n[code de retour 0]",
+   "heure": "2026-12-22T22:43:46+01:00",
+   "passe": 3
+  },
+  {
+   "objet": "la commande qui dit si l'origine a avancé, et l'état de gh sur ce poste (code de retour seul, sans afficher le compte)",
+   "commande": "git fetch --quiet; git rev-list --count HEAD..origin/main; gh auth status >/dev/null 2>&1; echo \"gh auth status : code $?\"",
+   "sortie": "0\ngh auth status : code 0\n[code de retour 0]",
+   "heure": "2026-12-22T22:43:53+01:00",
+   "passe": 3
+  },
+  {
+   "objet": "le registre et ses vues portent-ils des lignes non enregistrées d'une autre session au moment du relevé",
+   "commande": "git status --short todo/ | cut -c1-70; echo \"(fin)\"",
+   "sortie": "M todo/HERITAGE-RELEVES.jsonl\n M todo/observabilite/couts-pilot-Dell-XPS-16.jsonl\n M todo/observabilite/fiches-agents.jsonl\n(fin)\n[code de retour 0]",
+   "heure": "2026-12-22T22:43:53+01:00",
+   "passe": 3
+  },
+  {
+   "objet": "l'outil de renumérotation d'un sujet existe, et dit à quoi il sert",
+   "commande": "ls todo/renumeroter.mjs; sed -n '3p' todo/renumeroter.mjs | cut -c1-140",
+   "sortie": "todo/renumeroter.mjs\n * renumeroter.mjs — renumérote un id TF qui a COLLISIONNÉ avec une autre session (TF-0481).\n[code de retour 0]",
+   "heure": "2026-12-22T22:43:54+01:00",
+   "passe": 3
+  },
+  {
+   "objet": "le registre porte-t-il des lignes non enregistrées au moment du relevé (commande que l'étape 5 prescrit)",
+   "commande": "git status --short todo/TODO.jsonl | wc -l",
+   "sortie": "0\n[code de retour 0]",
+   "heure": "2026-12-22T22:43:54+01:00",
+   "passe": 3
+  }
+ ],
+ "passes": [
+  {
+   "n": 1,
+   "fichier": "prompt-p1.md",
+   "mots": 3053,
+   "relecteur": {
+    "agent": "relecteur-p1-a et relecteur-p1-b",
+    "type": "relecteur",
+    "aveugle": true,
+    "interdits": [
+     "analyse",
+     "journal",
+     "autres fichiers du dossier de travail"
+    ],
+    "fiche_remise": "consigne",
+    "appels_outil": [
+     23,
+     25
+    ]
+   },
+   "scores_relecteurs": [
+    80,
+    80
+   ],
+   "score_mesure": 80,
+   "defauts": [
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-a"
+     ],
+     "citation": "le tableau « 100 fois » ; le tableau des mesures ; les entrées hors matrice.",
+     "defaut": "l'ordre du document ne donne aucune place à la grille des 14 dépôts, à la boucle d'amélioration ni à l'inventaire des mécanismes",
+     "recompte": {
+      "commande": "grep -n -o \"Ordre du document : .*\" prompt-p1.md ; grep -n -o \"les 14 dépôts ont leur ligne de grille\" prompt-p1.md",
+      "resultat": "l.86 : 6 parties, aucune pour la grille ; l.99 : le contrat 4 exige pourtant une ligne de grille par dépôt"
+     },
+     "statut": "retenu"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-a"
+     ],
+     "citation": "Ordre du document : une ouverture de 3 phrases au plus, qui dit ce que le porteur peut décider avec lui",
+     "defaut": "aucune section de bornes et de limites, que le test du lecteur attend d'une étude",
+     "recompte": {
+      "commande": "sed -n '101,102p' references/INTENTION.md ; grep -o -i \"bornes\\? \" prompt-p1.md | wc -l",
+      "resultat": "INTENTION l.101-102 : « les bornes retenues avec leur alternative » ; 0 occurrence dans le prompt hors « un exemple, pas une borne »"
+     },
+     "statut": "retenu"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-a",
+      "relecteur-p1-b"
+     ],
+     "citation": "Plus ancienne, elle se rejoue si elle dure moins de 10 minutes ; sinon elle s'écrit « non rejouée ».",
+     "defaut": "le rejeu d'une recette contredit la lecture seule des agents explorateur, peut écrire dans une forge, et sa durée n'est pas connue d'avance",
+     "recompte": {
+      "commande": "grep -n -o \"elle se rejoue si elle dure moins de 10 minutes\" prompt-p1.md ; sed -n 3p .claude/agents/explorateur.md",
+      "resultat": "l.50 du prompt ; description de l'agent : « n'écrit rien et n'arbitre rien »"
+     },
+     "statut": "retenu"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-a"
+     ],
+     "citation": "aucune sans valeur de départ ni verdict",
+     "defaut": "le contrat 5 exige une valeur de départ que le verdict « non mesurable, capteur à créer » de l'étape 6 permet d'omettre",
+     "recompte": {
+      "commande": "grep -n -o \"aucune sans valeur de départ ni verdict\" prompt-p1.md ; grep -n -o \"« non mesurable, capteur à créer »\" prompt-p1.md",
+      "resultat": "l.100 et l.81 : les deux phrases coexistent"
+     },
+     "statut": "retenu"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-a",
+      "relecteur-p1-b"
+     ],
+     "citation": "est joué après la dernière écriture de la page",
+     "defaut": "le contrat 10 demande que les contrôles soient joués, sans code de sortie attendu ; un exit 2 (contrôle non joué) passerait",
+     "recompte": {
+      "commande": "sed -n 4p ../digit-ai-forge-agents/.claude/skills/quality-oracles/scripts/oracle-filtres-tableau.mjs ; sed -n 17p ../digit-ai-forge-design/oracles/run-oracles-design.mjs",
+      "resultat": "« exit 0 PASS / 1 FAIL / 2 INCONCLUSIF (usage) ou SKIP (saisie non jouee, G14) » ; « exit 0 = PASS, 1 = FAIL, 2 = indéterminé »"
+     },
+     "statut": "retenu"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-a",
+      "relecteur-p1-b"
+     ],
+     "citation": "Usage (déduit) : le porteur choisit dans la liste les actions à lancer et leur ordre",
+     "defaut": "le prompt ne dit pas si la session attend l'accord du porteur sur la capture, que la méthode exige pour un travail à enjeu, ou produit en entier",
+     "recompte": {
+      "commande": "sed -n '43p;60p' references/INTENTION.md ; grep -n -o \"Si le porteur corrige l'usage déduit[^.]*\" prompt-p1.md",
+      "resultat": "l.43 : une pièce déduite se pose en question avant le travail ; l.60 : le travail à enjeu attend l'accord ; l.24 du prompt ne tranche pas"
+     },
+     "statut": "retenu"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-a",
+      "relecteur-p1-b"
+     ],
+     "citation": "Chaque action `neuve` entre au registre en `candidat` par `node todo/journaliser.mjs --fichier <événements.json>`.",
+     "defaut": "rien sur l'enregistrement git ni la publication, ni sur les champs d'un événement de création",
+     "recompte": {
+      "commande": "grep -c -i -E \"commit|push|git fetch\" prompt-p1.md ; sed -n '213,219p' todo/oracle-todo.mjs",
+      "resultat": "1 seule ligne du prompt cite un de ces mots (le commit cité dans la demande d'indice n'en fait pas partie) ; oracle-todo exige titre, contenu, demandeur, source, date_demande, forges_cibles_initiales, score, statut candidat"
+     },
+     "statut": "retenu"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-a"
+     ],
+     "citation": "score du registre : gain, preuve, effort, et gain × preuve ÷ effort ;",
+     "defaut": "ni échelle du score, ni passage de l'effort en mots à l'effort chiffré : deux sessions donneront deux ordres",
+     "recompte": {
+      "commande": "grep -n -o \"effort : complexité (simple, moyen, complexe, très complexe)\" prompt-p1.md ; node echelles.mjs todo/TODO.jsonl",
+      "resultat": "l.73 : effort en mots ; au registre, effort chiffré de 1 à 3 pour 2 525 créations sur 2 538"
+     },
+     "statut": "retenu"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-b"
+     ],
+     "citation": "la recherche des noms de `c:\\dev\\_confidentiel\\tables\\produits-pseudonymes.json` dans les fichiers écrits ne rend rien.",
+     "defaut": "le contrôle des noms réels ne couvre que la table des produits, alors que le périmètre interdit aussi les noms de clients et de personnes",
+     "recompte": {
+      "commande": "grep -n -o \"aucun nom réel de produit, de client ou de personne\" prompt-p1.md ; ls ../_confidentiel/tables | grep -c \"noms-interdits.json\"",
+      "resultat": "l.29 : l'interdit vise 3 familles de noms ; une seconde table, noms-interdits.json, existe et n'est pas citée"
+     },
+     "statut": "retenu"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-b"
+     ],
+     "citation": "Le nombre d'actions `neuve` égale le nombre de créations que ce mandat a écrites au registre.",
+     "defaut": "un constat en passant, que le noyau fait entrer en candidat, casse l'égalité ; le pilot n'est pas contrôlé",
+     "recompte": {
+      "commande": "grep -n -o \"constat en passant → candidat\" CLAUDE.md ; grep -n -o \"relevés après l'étape 0 puis à la fin sur les 13 forges\" prompt-p1.md",
+      "resultat": "CLAUDE.md l.86 : « constat en passant → candidat » ; l.102 du prompt : le contrôle ne porte que sur les 13 forges"
+     },
+     "statut": "retenu"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-b"
+     ],
+     "citation": "ÉTAPE 1 — Cadrer la preuve avant de produire (`references/RUN-MANDAT.md`, pas 2)",
+     "defaut": "RUN-MANDAT suppose un ledger et un dossier forge que le pilot n'a pas ; le lieu des verdicts n'est pas dit",
+     "recompte": {
+      "commande": "ls -d forge ; grep -n -E \"Ledger dès l'ouverture|verdicts au ledger|journal d'oracles sous\" references/RUN-MANDAT.md",
+      "resultat": "forge : absent au pilot ; RUN-MANDAT l.47, l.85 et l.87 supposent un ledger et forge\\oracles\\"
+     },
+     "statut": "retenu"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-b",
+      "relecteur-p1-a"
+     ],
+     "citation": "en définir un au standard du skill `write-an-oracle`, avec une fixture rouge et une verte, puis le remonter au registre.",
+     "defaut": "lieu de l'oracle non dit, « registre » ambigu, et le standard exige une 3e fixture dite autre catégorie",
+     "recompte": {
+      "commande": "sed -n '25,26p;36,37p' ~/.claude/skills/write-an-oracle/SKILL.md",
+      "resultat": "le scaffolder vise la source versionnée digit-ai-forge-agents/.claude/skills/quality-oracles ; il produit 3 fixtures : red, green et autre-categorie"
+     },
+     "statut": "retenu"
+    }
+   ],
+   "majeurs_clos": 0,
+   "rejetee": false,
+   "decision": "continuer"
+  },
+  {
+   "n": 2,
+   "fichier": "prompt-p2.md",
+   "mots": 3864,
+   "fiche_complement": 18,
+   "relecteur": {
+    "agent": "relecteur-p2-a et relecteur-p2-b",
+    "type": "relecteur",
+    "aveugle": true,
+    "interdits": [
+     "analyse",
+     "journal",
+     "lot de l'autre relecteur"
+    ],
+    "fiche_remise": "consigne",
+    "appels_outil": [
+     8,
+     13
+    ]
+   },
+   "verification_cloture": {
+    "agent": "verificateur-p2",
+    "note": false,
+    "clotures": 12,
+    "defauts_crees": 9,
+    "detail_clotures": [
+     {
+      "defaut": "ordre du document incomplet",
+      "citation": "5. la grille des 14 dépôts (étape 2, point b) ;"
+     },
+     {
+      "defaut": "pas de section de bornes",
+      "citation": "8. bornes et limites : ce qui n'a pas été mesuré, ce qui ne vaut que pour ce poste"
+     },
+     {
+      "defaut": "rejeu des preuves",
+      "citation": "Une preuve se lit, elle ne se rejoue pas."
+     },
+     {
+      "defaut": "contrat 5 contradictoire",
+      "citation": "ou « non mesuré », le capteur qui manque et le verdict « non mesurable, capteur à créer »"
+     },
+     {
+      "defaut": "contrat 10 sans verdict",
+      "citation": "Forme, chaque contrôle rendant exit 0"
+     },
+     {
+      "defaut": "accord du porteur non tranché",
+      "citation": "ce lancement vaut son accord sur cette capture et sur le plan de la section « Format de sortie »"
+     },
+     {
+      "defaut": "enregistrement et publication absents",
+      "citation": "5. L'enregistrement. `git fetch` d'abord."
+     },
+     {
+      "defaut": "échelle du score",
+      "citation": "gain et preuve de 1 à 5, effort de 1 à 3, valeur = gain × preuve ÷ effort"
+     },
+     {
+      "defaut": "contrôle des noms trop étroit",
+      "citation": "La recherche des noms des 2 tables de `c:\\dev\\_confidentiel\\tables\\`"
+     },
+     {
+      "defaut": "égalité du contrat 7 fragile",
+      "citation": "les constats en passant se comptent à part, chacun avec son motif"
+     },
+     {
+      "defaut": "RUN-MANDAT suppose un ledger",
+      "citation": "Il se mène au pilot, qui n'a ni dossier `forge\\` ni ledger : n'en crée pas."
+     },
+     {
+      "defaut": "lieu de l'oracle et sens de « registre »",
+      "citation": "dans la source versionnée du skill `quality-oracles`"
+     }
+    ],
+    "detail_defauts_crees": [
+     {
+      "gravite": "bloquant",
+      "defaut": "la classe d'une création présentée comme facultative, alors que l'écrivain du registre exige une classe ou la nature « opportunite »",
+      "sort": "corrige"
+     },
+     {
+      "gravite": "majeur",
+      "defaut": "le champ id exigé sans dire comment prendre le numéro suivant, ni que l'événement ne porte pas de ts",
+      "sort": "corrige"
+     },
+     {
+      "gravite": "majeur",
+      "defaut": "git commit --only prescrit sur des fichiers neufs, qu'il refuse sans git add préalable",
+      "sort": "corrige"
+     },
+     {
+      "gravite": "majeur",
+      "defaut": "le point 6 de R-38 cité sans sa variable FORGE_PUSH_GO ni l'identité de publication",
+      "sort": "corrige"
+     },
+     {
+      "gravite": "majeur",
+      "defaut": "readme-dossiers.mjs prescrit sans --racines, ce qui régénère tous les index",
+      "sort": "corrige"
+     },
+     {
+      "gravite": "majeur",
+      "defaut": "« aucun self-test ne se rejoue » contredit la recette que l'oracle neuf de l'étape 1 doit jouer",
+      "sort": "corrige"
+     },
+     {
+      "gravite": "mineur",
+      "defaut": "les sources de preuves citées ne portent pas de verdict par dépôt",
+      "sort": "corrige"
+     },
+     {
+      "gravite": "mineur",
+      "defaut": "la formule du score n'est pas contrôlée par l'oracle du registre",
+      "sort": "laisse, sans effet sur l'exécution"
+     },
+     {
+      "gravite": "mineur",
+      "defaut": "fichiers .bak du scaffolder, ignorés par git : aucun écart",
+      "sort": "sans objet"
+     }
+    ]
+   },
+   "notes_reprises": [
+    {
+     "note": "l'écrivain du registre refuse une création sans classe, sauf nature « opportunite » sans classe",
+     "recompte": {
+      "commande": "sed -n '154p;163p;186,191p' todo/journaliser.mjs",
+      "resultat": "NATURES = [\"opportunite\"] ; classe et nature « mutuellement exclusifs : l'un ou l'autre, jamais les deux, jamais aucun »"
+     }
+    },
+    {
+     "note": "aucun allocateur de numéro dans l'écrivain du registre ; les ids sont séquentiels",
+     "recompte": {
+      "commande": "grep -n -i -E \"prochainId|padStart\\(4\" todo/journaliser.mjs ; sed -n '50,52p' references/TODO-FORGE.md",
+      "resultat": "aucune ligne dans journaliser.mjs ; TODO-FORGE l.51 : « les ids séquentiels repartiraient du mauvais maximum »"
+     }
+    },
+    {
+     "note": "git commit --only refuse un fichier neuf non suivi",
+     "recompte": {
+      "commande": "dans un dépôt jetable : git commit --only -m essai -- neuf.txt ; git add -- neuf.txt ; git commit --only -m essai -- neuf.txt",
+      "resultat": "« error: pathspec 'neuf.txt' did not match any file(s) known to git », puis code 0 après git add"
+     }
+    },
+    {
+     "note": "le point 6 de R-38 exige la variable FORGE_PUSH_GO et le compte de l'identité de publication",
+     "recompte": {
+      "commande": "grep -n -A6 \"GO permanent de push pour les forges et le pilot\" REGLES-PROJET.md",
+      "resultat": "l.804-810 : « la session déclare FORGE_PUSH_GO=… », « l'envoi part sous le seul compte de references\\IDENTITE-PUBLICATION.json »"
+     }
+    },
+    {
+     "note": "sans --racines, readme-dossiers.mjs parcourt tout input et output",
+     "recompte": {
+      "commande": "sed -n '31,34p' scripts/readme-dossiers.mjs",
+      "resultat": "« Pour ré-indexer UN dossier : --racines output/<dossier>. Sans l'option, tout input\\ et output\\ est parcouru »"
+     }
+    },
+    {
+     "note": "le standard write-an-oracle produit 3 fixtures et fait rejouer le self-test de quality-oracles",
+     "recompte": {
+      "commande": "sed -n '36,37p;64p' ~/.claude/skills/write-an-oracle/SKILL.md",
+      "resultat": "fixtures -red, -green et -autre-categorie ; « Relancer node quality-oracles/scripts/self-test.mjs : doit rester PASS »"
+     }
+    },
+    {
+     "note": "le journal de la porte stable et le cliquet des recettes ne portent pas de verdict par dépôt",
+     "recompte": {
+      "commande": "grep -o '\"geste\":\"[a-z_]*\"' ../_stable/journal.jsonl | sort | uniq -c ; head -c 400 oracles/baseline-recettes.json",
+      "resultat": "18 gestes : porte_rouge 7, publication 4, bascule 4, purge 2, echec 1 ; le cliquet porte des cas et une date de vue, sans verdict"
+     }
+    }
+   ],
+   "jugement_apparie": {
+    "presentation": "sans_etiquette",
+    "relecteurs": [
+     {
+      "agent": "relecteur-p2-a",
+      "ordre": "gardee_en_premier",
+      "prefere": "corrigee",
+      "note_gardee": 69,
+      "note_corrigee": 86
+     },
+     {
+      "agent": "relecteur-p2-b",
+      "ordre": "corrigee_en_premier",
+      "prefere": "corrigee",
+      "note_gardee": 67,
+      "note_corrigee": 90
+     }
+    ],
+    "verdict": "corrigee"
+   },
+   "scores_relecteurs": [
+    86,
+    90
+   ],
+   "score_mesure": 88,
+   "defauts": [
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p2-a"
+     ],
+     "citation": "Les `id` se suivent : après un `git fetch`, prends les numéros `TF-nnnn` qui suivent le dernier du registre.",
+     "defaut": "git fetch ne met pas à jour le registre local : si l'origine a reçu des créations, les numéros pris entrent en collision et l'envoi est refusé",
+     "recompte": {
+      "commande": "sed -n '49,52p' references/TODO-FORGE.md ; grep -n -o \"prends les numéros .TF-nnnn. qui suivent le dernier du registre\" prompt-p2.md",
+      "resultat": "TODO-FORGE l.50-52 : après git fetch, si le distant a avancé, « les ids séquentiels repartiraient du mauvais maximum » ; le prompt ne met pas le pilot à niveau avant de prendre les numéros"
+     },
+     "statut": "retenu",
+     "origine": "correction"
+    }
+   ],
+   "majeurs_clos": 12,
+   "rejetee": false,
+   "decision": "continuer"
+  },
+  {
+   "n": 3,
+   "fichier": "prompt-p3.md",
+   "mots": 4108,
+   "motif_depassement": "les ajouts portent l'enregistrement et la publication dans un arbre partagé, les champs d'une création au registre et le plan en 9 sections, que 13 majeurs exigeaient",
+   "fiche_complement": 6,
+   "relecteur": {
+    "agent": "relecteur-p3-a et relecteur-p3-b",
+    "type": "relecteur",
+    "aveugle": true,
+    "interdits": [
+     "analyse",
+     "journal",
+     "lot de l'autre relecteur"
+    ],
+    "fiche_remise": "consigne",
+    "appels_outil": [
+     17,
+     11
+    ]
+   },
+   "verification_cloture": {
+    "agent": "verificateur-p3",
+    "note": false,
+    "clotures": 1,
+    "defauts_crees": 3,
+    "detail_clotures": [
+     {
+      "defaut": "numéros de sujet pris sur un registre local périmé",
+      "citation": "`git fetch`, puis `git pull --ff-only` si `git rev-list --count HEAD..origin/main` ne rend pas 0, puis les numéros `TF-nnnn`"
+     }
+    ],
+    "detail_defauts_crees": [
+     {
+      "gravite": "majeur",
+      "defaut": "« laisse ce fichier hors de ton commit » contredisait l'étape 5, le livrable 3 et le contrat 7 : des candidats écrits en local mais jamais publiés",
+      "sort": "corrige : dans 2 cas nommés, on n'écrit pas au registre et la restitution le dit"
+     },
+     {
+      "gravite": "mineur",
+      "defaut": "git pull --ff-only sans repli quand il est refusé",
+      "sort": "corrige : pull refusé, on n'écrit pas au registre"
+     },
+     {
+      "gravite": "mineur",
+      "defaut": "rebase et renumérotation prescrits sans leur outil, sur un registre écrit en ajout seul",
+      "sort": "corrige : ne rien forcer ni réécrire, s'arrêter et le dire ; l'outil todo/renumeroter.mjs est nommé comme un geste à part"
+     }
+    ]
+   },
+   "notes_reprises": [
+    {
+     "note": "l'accord du porteur se trace par sa date dans la restitution",
+     "recompte": {
+      "commande": "sed -n '66p' references/INTENTION.md",
+      "resultat": "« L'accord se trace : sa citation et sa date dans la restitution, ou la décision qui le porte au ledger. »"
+     }
+    },
+    {
+     "note": "le socle de RUN-MANDAT est dit invariant, alors que le pilot mène ses mandats sans lui",
+     "recompte": {
+      "commande": "sed -n '9p;11p' references/RUN-MANDAT.md ; git ls-files output/04-plans | grep -c \"Synthese Mandat\" ; ls -d forge",
+      "resultat": "l.9 « invariant, jamais négocié » ; 513 synthèses de mandat sous output/04-plans ; forge : absent au pilot"
+     }
+    },
+    {
+     "note": "le remède de bootstrap devant un pull impossible ne doit pas toucher le travail d'une autre session",
+     "recompte": {
+      "commande": "sed -n '258p;282p' bootstrap.mjs",
+      "resultat": "l.258 « git status dans le dépôt, résoudre (stash/commit), relancer --pull » ; l.282 : les modifications locales sont tolérées tant qu'elles ne touchent pas les fichiers mis à jour"
+     }
+    },
+    {
+     "note": "la lecture de la CI hébergée suppose gh déjà connecté",
+     "recompte": {
+      "commande": "gh auth status >/dev/null 2>&1; echo $?",
+      "resultat": "code 0 sur ce poste ; la commande lit l'état sans ouvrir de connexion"
+     }
+    },
+    {
+     "note": "13 créations du registre portent un effort de 4",
+     "recompte": {
+      "commande": "node echelles.mjs todo/TODO.jsonl",
+      "resultat": "effort -> 1:961 2:935 3:629 4:13"
+     }
+    },
+    {
+     "note": "un envoi refusé parce que l'origine a avancé n'est pas un refus de la garde ; un outil de renumérotation existe",
+     "recompte": {
+      "commande": "ls todo/renumeroter.mjs ; sed -n '3p' todo/renumeroter.mjs",
+      "resultat": "présent : « renumérote un id TF qui a COLLISIONNÉ avec une autre session (TF-0481) »"
+     }
+    },
+    {
+     "note": "le registre peut porter des lignes non enregistrées d'une autre session",
+     "recompte": {
+      "commande": "git status --short todo/ ; git status --short todo/TODO.jsonl | wc -l",
+      "resultat": "4 fichiers de todo/ modifiés par d'autres sessions à 22:43 ; 0 ligne pour TODO.jsonl à cette heure"
+     }
+    }
+   ],
+   "jugement_apparie": {
+    "presentation": "sans_etiquette",
+    "relecteurs": [
+     {
+      "agent": "relecteur-p3-a",
+      "ordre": "gardee_en_premier",
+      "prefere": "corrigee",
+      "note_gardee": 83,
+      "note_corrigee": 89
+     },
+     {
+      "agent": "relecteur-p3-b",
+      "ordre": "corrigee_en_premier",
+      "prefere": "corrigee",
+      "note_gardee": 83,
+      "note_corrigee": 90
+     }
+    ],
+    "verdict": "corrigee"
+   },
+   "scores_relecteurs": [
+    89,
+    90
+   ],
+   "score_mesure": 89.5,
+   "defauts": [],
+   "majeurs_clos": 1,
+   "rejetee": false,
+   "decision": "arreter"
+  }
+ ],
+ "hors_boucle": {
+  "fichier": "prompt-livre.md",
+  "relu_a_l_aveugle": false,
+  "retouches": [
+   {
+    "retouche": "saut de ligne rétabli entre les livrables 5 et 6",
+    "source": "mineur du relecteur-p3-b",
+    "recompte": {
+     "commande": "grep -n -o \"s'il y est né\\..\\{0,20\\}\" prompt-p3.md",
+     "resultat": "l.104 : « s'il y est né.6. La publication »"
+    }
+   },
+   {
+    "retouche": "les vues du registre ne s'enregistrent pas : git les ignore, elles se régénèrent",
+    "source": "mineur des 2 relecteurs de la passe 3",
+    "recompte": {
+     "commande": "git check-ignore -v todo/TODO.md todo/TODO.html ; sed -n '10,12p;26p' references/TODO-FORGE.md",
+     "resultat": ".gitignore l.60-61 ignore TODO.md et TODO.html ; TODO-FORGE l.10 : « Les vues ne sont plus versionnées » ; l.26 : commandes de régénération"
+    }
+   },
+   {
+    "retouche": "le brouillon de la restitution et le fichier d'événements s'écrivent dans le dossier temporaire de la session",
+    "source": "mineur du relecteur-p3-b",
+    "recompte": {
+     "commande": "grep -c \"dossier temporaire\" prompt-p3.md",
+     "resultat": "0 : le lieu de ces 2 fichiers n'était pas dit, alors que le contrat 7 borne les changements du pilot"
+    }
+   }
+  ]
+ },
+ "arret": {
+  "passe": 3,
+  "raison": "zero_majeur"
+ },
+ "score_affiche": {
+  "valeur": 89.5,
+  "nature": "mesure"
+ }
+}

@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 838 livrable(s) courant(s), 14 archivé(s), 7 famille(s).
+**État** : 840 livrable(s) courant(s), 14 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -370,6 +370,8 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Revue - Prompt suivi d avancement des agents passe au crible L99 - 20261112a.md.boucle.json | — | 11.8 Ko | `03-etudes/Digit-AI - Revue - Prompt suivi d avancement des agents passe au crible L99 - 20261112a.md.boucle.json` |
 | Digit-AI - Revue - Prompt suivi des temps et couts des produits passe au crible L99 - 20261104c.md | 20261104c | 35.7 Ko | `03-etudes/Digit-AI - Revue - Prompt suivi des temps et couts des produits passe au crible L99 - 20261104c.md` |
 | Digit-AI - Revue - Prompt suivi des temps et couts des produits passe au crible L99 - 20261104c.md.boucle.json | — | 12.8 Ko | `03-etudes/Digit-AI - Revue - Prompt suivi des temps et couts des produits passe au crible L99 - 20261104c.md.boucle.json` |
+| Digit-AI - Revue - Prompt SWOT de la Factory passé au crible L99 - 20261222l.md | 20261222l | 61.2 Ko | `03-etudes/Digit-AI - Revue - Prompt SWOT de la Factory passé au crible L99 - 20261222l.md` |
+| Digit-AI - Revue - Prompt SWOT de la Factory passé au crible L99 - 20261222l.md.boucle.json | — | 60.2 Ko | `03-etudes/Digit-AI - Revue - Prompt SWOT de la Factory passé au crible L99 - 20261222l.md.boucle.json` |
 | Digit-AI - Revue - Prompt tests du front passé au crible L99 - 20261202a.md | 20261202a | 32.9 Ko | `03-etudes/Digit-AI - Revue - Prompt tests du front passé au crible L99 - 20261202a.md` |
 | Digit-AI - Revue - Prompt tests du front passé au crible L99 - 20261202a.md.boucle.json | — | 16.8 Ko | `03-etudes/Digit-AI - Revue - Prompt tests du front passé au crible L99 - 20261202a.md.boucle.json` |
 | Digit-AI - Revue - Prompt textes du clip ingénierie logicielle passé au crible L99 - 20261110b.md | 20261110b | 25.7 Ko | `03-etudes/Digit-AI - Revue - Prompt textes du clip ingénierie logicielle passé au crible L99 - 20261110b.md` |
