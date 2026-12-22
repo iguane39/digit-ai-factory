@@ -447,8 +447,10 @@ export function instancierPoses(cible, lecture, poses, { pilot = PILOT, quand, t
   };
   const posee = (rel) => poses.includes(rel);
   if (posee("CLAUDE.md")) ecrire("CLAUDE.md", (t) => instancierClaude(t, lecture, { pilot, quand, type }));
-  for (const rel of ["forge/CALENDRIER.md", "forge/ENGAGEMENTS.md"]) {
-    if (posee(rel)) ecrire(rel, (t) => instancierNaissance(t, quand));
+  // Tout fichier que le contrat fait naître de son modèle (`naissance: si_absent`, la règle du hameçon d'ouverture) prend
+  // la date d'adoption, et non une liste écrite ici : forge/CAPTURE.md (ISTO 3.1.0, D-312 (a)) gardait ses AAAA-MM-JJ.
+  for (const a of contratHeritage(pilot)) {
+    if (a.naissance === "si_absent" && a.mode !== "copie_conforme" && posee(a.cible)) ecrire(a.cible, (t) => instancierNaissance(t, quand));
   }
   if (posee("forge/travaux/ECARTS-ASSUMES.md")) ecrire("forge/travaux/ECARTS-ASSUMES.md", (t) => t.replaceAll("<produit>", () => nomDuProjet(lecture)));
   return faits;
