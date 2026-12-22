@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 833 livrable(s) courant(s), 14 archivé(s), 7 famille(s).
+**État** : 836 livrable(s) courant(s), 14 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -312,6 +312,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Note - Essai de MarkItDown sur 3 entrants bureautiques - 20261103a.md | 20261103a | 6 Ko | `03-etudes/Digit-AI - Note - Essai de MarkItDown sur 3 entrants bureautiques - 20261103a.md` |
 | Digit-AI - Note - Essai des regles i-have-adhd contre nos regles d ecriture - 20261102g.md | 20261102g | 3.9 Ko | `03-etudes/Digit-AI - Note - Essai des regles i-have-adhd contre nos regles d ecriture - 20261102g.md` |
 | Digit-AI - Note - Essai des skills Wondel.ai sur une page critiquee - 20261222g.md | 20261222g | 11.7 Ko | `03-etudes/Digit-AI - Note - Essai des skills Wondel.ai sur une page critiquee - 20261222g.md` |
+| Digit-AI - Note - Essai du prompt ambitieux sur un script du pilot - 20261222j.md | 20261222j | 5.1 Ko | `03-etudes/Digit-AI - Note - Essai du prompt ambitieux sur un script du pilot - 20261222j.md` |
 | Digit-AI - Note - Essai du skill logo-design-skill sur un produit en construction - 20261103b.md | 20261103b | 6.3 Ko | `03-etudes/Digit-AI - Note - Essai du skill logo-design-skill sur un produit en construction - 20261103b.md` |
 | Digit-AI - Note - Essai dur de Fable 5.2 en conseiller de Sonnet 5.5 - 20261130m.md | 20261130m | 6.8 Ko | `03-etudes/Digit-AI - Note - Essai dur de Fable 5.2 en conseiller de Sonnet 5.5 - 20261130m.md` |
 | Digit-AI - Note - Essai Harness2 sur digit-ai-pdf - 20261205b.md | 20261205b | 5.8 Ko | `03-etudes/Digit-AI - Note - Essai Harness2 sur digit-ai-pdf - 20261205b.md` |
@@ -328,6 +329,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Note - Refine de Prime Agent compare a oeil-critique - 20261102r.md | 20261102r | 9.1 Ko | `03-etudes/Digit-AI - Note - Refine de Prime Agent compare a oeil-critique - 20261102r.md` |
 | Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121o.md | 20261121o | 4.9 Ko | `03-etudes/Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121o.md` |
 | Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121q.md | 20261121q | 5.2 Ko | `03-etudes/Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121q.md` |
+| Digit-AI - Note - Second essai des skills Wondel.ai sur une page critiquee - 20261222i.md | 20261222i | 11.2 Ko | `03-etudes/Digit-AI - Note - Second essai des skills Wondel.ai sur une page critiquee - 20261222i.md` |
 | Digit-AI - Note - Second essai Harness2 sur digit-ai-page-html - 20261206a.md | 20261206a | 6.2 Ko | `03-etudes/Digit-AI - Note - Second essai Harness2 sur digit-ai-page-html - 20261206a.md` |
 | Digit-AI - Proposition - ISTO 3.0 projet de referentiel - 20261220b.md | 20261220b | 7.4 Ko | `03-etudes/Digit-AI - Proposition - ISTO 3.0 projet de referentiel - 20261220b.md` |
 | Digit-AI - Proposition - ISTO 3.0 projet de referentiel - 20261220d.md | 20261220d | 7.7 Ko | `03-etudes/Digit-AI - Proposition - ISTO 3.0 projet de referentiel - 20261220d.md` |
@@ -702,6 +704,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Campagne TODOs et retours - 20261015f.md | 20261015f | 4.4 Ko | `04-plans/Digit-AI - Synthese Mandat - Campagne TODOs et retours - 20261015f.md` |
 | Digit-AI - Synthese Mandat - Campagne TODOs et retours - 20261015g.md | 20261015g | 7.1 Ko | `04-plans/Digit-AI - Synthese Mandat - Campagne TODOs et retours - 20261015g.md` |
 | Digit-AI - Synthese Mandat - Cible oeil critique retravaillee - 20261026e.md | 20261026e | 11 Ko | `04-plans/Digit-AI - Synthese Mandat - Cible oeil critique retravaillee - 20261026e.md` |
+| Digit-AI - Synthese Mandat - Classeur de sources construit et essais du 22-12 - 20261222e.md | 20261222e | 11.5 Ko | `04-plans/Digit-AI - Synthese Mandat - Classeur de sources construit et essais du 22-12 - 20261222e.md` |
 | Digit-AI - Synthese Mandat - Commande publiee verte et reprise reseau - 20261013i.md | 20261013i | 7.1 Ko | `04-plans/Digit-AI - Synthese Mandat - Commande publiee verte et reprise reseau - 20261013i.md` |
 | Digit-AI - Synthese Mandat - Competences Cloudflare GitHub Supabase construites - 20261028a.md | 20261028a | 10.2 Ko | `04-plans/Digit-AI - Synthese Mandat - Competences Cloudflare GitHub Supabase construites - 20261028a.md` |
 | Digit-AI - Synthese Mandat - Competences OpenAI et Gemini construites - 20261103r.md | 20261103r | 8.9 Ko | `04-plans/Digit-AI - Synthese Mandat - Competences OpenAI et Gemini construites - 20261103r.md` |

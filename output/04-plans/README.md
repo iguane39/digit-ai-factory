@@ -124,6 +124,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Campagne TODOs et retours - 20261015f.md` | fichier | 4,4 Ko | Synthèse Mandat — vos trois décisions appliquées, pilot publié, campagne du 15/10 close (1 |
 | `Digit-AI - Synthese Mandat - Campagne TODOs et retours - 20261015g.md` | fichier | 7,1 Ko | Synthèse Mandat — reprise entre postes câblée, 3 sujets clos, publication du pilot à décid |
 | `Digit-AI - Synthese Mandat - Cible oeil critique retravaillee - 20261026e.md` | fichier | 11,0 Ko | Synthèse Mandat — cible d'œil critique retravaillée : diagnostic 20261026a produit (26/10/ |
+| `Digit-AI - Synthese Mandat - Classeur de sources construit et essais du 22-12 - 20261222e.md` | fichier | 11,5 Ko | Synthèse Mandat — classeur de sources construit et essais du 22/12 (22/12/2026) |
 | `Digit-AI - Synthese Mandat - Commande publiee verte et reprise reseau - 20261013i.md` | fichier | 7,1 Ko | Synthèse Mandat — commande d'installation publiée et verte sur poste neuf, reprise réseau  |
 | `Digit-AI - Synthese Mandat - Competences Cloudflare GitHub Supabase construites - 20261028a.md` | fichier | 10,2 Ko | Synthèse Mandat — compétences Cloudflare, GitHub et Supabase construites dans 6 forges et  |
 | `Digit-AI - Synthese Mandat - Competences OpenAI et Gemini construites - 20261103r.md` | fichier | 8,9 Ko | Synthèse Mandat — compétences OpenAI et Gemini construites dans 3 forges et au pilot, D-16 |
@@ -304,4 +305,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` | fichier | 4,4 Ko | Synthèse Mandat — trois chantiers fusionnés sur quatre : écrits à un tiers rejoués au lieu |
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 
-_283 fichier(s), 4 sous-dossier(s)_
+_284 fichier(s), 4 sous-dossier(s)_

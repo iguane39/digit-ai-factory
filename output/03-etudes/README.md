@@ -132,6 +132,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Note - Essai de MarkItDown sur 3 entrants bureautiques - 20261103a.md` | fichier | 6,0 Ko | Digit-AI - Note : essai de MarkItDown sur 3 entrants bureautiques |
 | `Digit-AI - Note - Essai des regles i-have-adhd contre nos regles d ecriture - 20261102g.md` | fichier | 3,9 Ko | Essai — les 10 règles du skill i-have-adhd contre nos règles d'écriture — 20261102g |
 | `Digit-AI - Note - Essai des skills Wondel.ai sur une page critiquee - 20261222g.md` | fichier | 11,7 Ko | Essai des skills Wondel.ai sur une page critiquée — 20261222g |
+| `Digit-AI - Note - Essai du prompt ambitieux sur un script du pilot - 20261222j.md` | fichier | 5,1 Ko | Essai du prompt ambitieux sur un script du pilot — 20261222j |
 | `Digit-AI - Note - Essai du skill logo-design-skill sur un produit en construction - 20261103b.md` | fichier | 6,3 Ko | Digit-AI - Note : essai du skill logo-design-skill sur un produit en construction |
 | `Digit-AI - Note - Essai dur de Fable 5.2 en conseiller de Sonnet 5.5 - 20261130m.md` | fichier | 6,8 Ko | Note — essai dur de Fable 5.2 en conseiller de Sonnet 5.5 — 20261130m |
 | `Digit-AI - Note - Essai Harness2 sur digit-ai-pdf - 20261205b.md` | fichier | 5,8 Ko | Note — essai Harness² sur `digit-ai-pdf` — 20261205b |
@@ -148,6 +149,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Note - Refine de Prime Agent compare a oeil-critique - 20261102r.md` | fichier | 9,1 Ko | Refine de Prime Agent contre oeil-critique — 20261102r |
 | `Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121o.md` | fichier | 4,9 Ko | Relais de Claude, Codex et Antigravity |
 | `Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121q.md` | fichier | 5,2 Ko | Relais de Claude, Codex et Antigravity |
+| `Digit-AI - Note - Second essai des skills Wondel.ai sur une page critiquee - 20261222i.md` | fichier | 11,2 Ko | Second essai des skills Wondel.ai sur une page critiquée — 20261222i |
 | `Digit-AI - Note - Second essai Harness2 sur digit-ai-page-html - 20261206a.md` | fichier | 6,2 Ko | Note — second essai Harness² sur `digit-ai-page-html` — 20261206a |
 | `Digit-AI - Proposition - ISTO 3.0 projet de referentiel - 20261220b.md` | fichier | 7,4 Ko | ISTO 3.0 — projet de référentiel — 20261220b |
 | `Digit-AI - Proposition - ISTO 3.0 projet de referentiel - 20261220d.md` | fichier | 7,7 Ko | ISTO 3.0 — projet de référentiel amendé — 20261220d |
@@ -193,4 +195,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md` | fichier | 20,0 Ko | Revue — prompt de tri des sujets TikTok et de skill, passé au crible L99 — 02/11/2026 |
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` | fichier | 9,2 Ko | JSON |
 
-_173 fichier(s), 3 sous-dossier(s)_
+_175 fichier(s), 3 sous-dossier(s)_
