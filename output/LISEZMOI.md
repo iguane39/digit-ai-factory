@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 831 livrable(s) courant(s), 13 archivé(s), 7 famille(s).
+**État** : 833 livrable(s) courant(s), 14 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -270,6 +270,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Huit outils de motion design pour la Factory - 20261102t.md | 20261102t | 25.3 Ko | `03-etudes/Digit-AI - Étude - Huit outils de motion design pour la Factory - 20261102t.md` |
 | Digit-AI - Étude - Intégration des compétences de clip vidéo dans la Factory - 20261110c.md | 20261110c | 12.7 Ko | `03-etudes/Digit-AI - Étude - Intégration des compétences de clip vidéo dans la Factory - 20261110c.md` |
 | Digit-AI - Etude - ISTO 3.0 passe sur le parc des produits - 20261222a.md | 20261222a | 37.3 Ko | `03-etudes/Digit-AI - Etude - ISTO 3.0 passe sur le parc des produits - 20261222a.md` |
+| Digit-AI - Etude - Leviers de progres du Trio - 20261222c.md | 20261222c | 21.2 Ko | `03-etudes/Digit-AI - Etude - Leviers de progres du Trio - 20261222c.md` |
 | Digit-AI - Étude - Methode Harness2 pour la Factory - 20261205a.md | 20261205a | 30 Ko | `03-etudes/Digit-AI - Étude - Methode Harness2 pour la Factory - 20261205a.md` |
 | Digit-AI - Étude - Modern Web Guidance pour la Factory - 20261130h.md | 20261130h | 24.6 Ko | `03-etudes/Digit-AI - Étude - Modern Web Guidance pour la Factory - 20261130h.md` |
 | Digit-AI - Étude - Oeil critique global des process - 20261020a.md | 20261020a | 30.6 Ko | `03-etudes/Digit-AI - Étude - Oeil critique global des process - 20261020a.md` |
@@ -372,6 +373,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md | 20261102a | 20 Ko | `03-etudes/Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md` |
 | Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json | — | 9.2 Ko | `03-etudes/Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` |
 | Digit-AI - Étude - Acces des tiers du Trio au projet - 20261216a.md *(archivé)* | 20261216a | 20.9 Ko | `03-etudes/old/Digit-AI - Étude - Acces des tiers du Trio au projet - 20261216a.md` |
+| Digit-AI - Etude - Leviers de progres du Trio - 20261222b.md *(archivé)* | 20261222b | 20.2 Ko | `03-etudes/old/Digit-AI - Etude - Leviers de progres du Trio - 20261222b.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109a.md *(archivé)* | 20261109a | 7.1 Ko | `03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109a.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130e.md *(archivé)* | 20261130e | 18.1 Ko | `03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130e.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md *(archivé)* | 20261214a | 12.9 Ko | `03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md` |
@@ -635,6 +637,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Conseil - Flotte d agents analyse critique - 20261018b.md | 20261018b | 11.1 Ko | `04-plans/Digit-AI - Synthese Conseil - Flotte d agents analyse critique - 20261018b.md` |
 | Digit-AI - Synthese Conseil - Format des decisions auto-portantes - 20261017b.md | 20261017b | 10.4 Ko | `04-plans/Digit-AI - Synthese Conseil - Format des decisions auto-portantes - 20261017b.md` |
 | Digit-AI - Synthese Conseil - Integration des competences de clip video - 20261110c.md | 20261110c | 6.3 Ko | `04-plans/Digit-AI - Synthese Conseil - Integration des competences de clip video - 20261110c.md` |
+| Digit-AI - Synthese Conseil - Leviers de progres du Trio - 20261222a.md | 20261222a | 11 Ko | `04-plans/Digit-AI - Synthese Conseil - Leviers de progres du Trio - 20261222a.md` |
 | Digit-AI - Synthese Conseil - Liste des TODOs et retours ouverts - 20261015h.md | 20261015h | 9.1 Ko | `04-plans/Digit-AI - Synthese Conseil - Liste des TODOs et retours ouverts - 20261015h.md` |
 | Digit-AI - Synthese Conseil - Parcours d accueil complete par des exemples - 20261121f.md | 20261121f | 5 Ko | `04-plans/Digit-AI - Synthese Conseil - Parcours d accueil complete par des exemples - 20261121f.md` |
 | Digit-AI - Synthese Conseil - Parcours d accueil des nouveaux utilisateurs - 20261121d.md | 20261121d | 7.4 Ko | `04-plans/Digit-AI - Synthese Conseil - Parcours d accueil des nouveaux utilisateurs - 20261121d.md` |

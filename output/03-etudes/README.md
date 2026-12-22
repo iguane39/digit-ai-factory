@@ -18,7 +18,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 |---|---|---|---|
 | [`2026-08\`](2026-08/README.md) | dossier (42 fichiers) | — | Livrables de la famille `03-etudes\` du mois clos 2026-08, classés par `node scripts\ranger-dossiers.mjs` ; le mois en cours reste à la racine de la famille, où… |
 | [`2026-09\`](2026-09/README.md) | dossier (49 fichiers) | — | Livrables de la famille `03-etudes\` du mois clos 2026-09, classés par `node scripts\ranger-dossiers.mjs` ; le mois en cours reste à la racine de la famille, où… |
-| [`old\`](old/README.md) | dossier (5 fichiers) | — | Versions remplacées des livrables de `output/03-etudes/`, déplacées ici à la sortie de leur version suivante (règle 7 de `REGLES-PROJET.md`). Versionnées ; à li… |
+| [`old\`](old/README.md) | dossier (6 fichiers) | — | Versions remplacées des livrables de `output/03-etudes/`, déplacées ici à la sortie de leur version suivante (règle 7 de `REGLES-PROJET.md`). Versionnées ; à li… |
 | `20261001-etude-opportunite-rsi-et-ssl.md` | fichier | 30,0 Ko | Étude d'opportunité — auto-amélioration récursive (RSI) et apprentissage auto-supervisé (S |
 | `20261001-etude-opportunite-saut-opus-5-5.md` | fichier | 37,1 Ko | Étude d'opportunité — Le passage d'Opus 5 à Opus 5.5 : que changer dans la Factory et ses  |
 | `20261001-etude-opportunite-textes-affiches.md` | fichier | 18,2 Ko | Étude d'opportunité — grammaire d'écran des textes affichés en session — 20261001c |
@@ -90,6 +90,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Étude - Huit outils de motion design pour la Factory - 20261102t.md` | fichier | 25,3 Ko | Étude d'opportunité — huit outils de motion design pour la Factory — 20261102t |
 | `Digit-AI - Étude - Intégration des compétences de clip vidéo dans la Factory - 20261110c.md` | fichier | 12,7 Ko | Étude d'opportunité — Intégration des compétences de clip vidéo dans la Factory — 20261110 |
 | `Digit-AI - Etude - ISTO 3.0 passe sur le parc des produits - 20261222a.md` | fichier | 37,3 Ko | ISTO 3.0 passé sur le parc des produits — 20261222a |
+| `Digit-AI - Etude - Leviers de progres du Trio - 20261222c.md` | fichier | 21,2 Ko | Leviers de progrès du Trio — 20261222c |
 | `Digit-AI - Étude - Methode Harness2 pour la Factory - 20261205a.md` | fichier | 30,0 Ko | Étude d'opportunité — méthode Harness² pour la Factory — 20261205a |
 | `Digit-AI - Étude - Modern Web Guidance pour la Factory - 20261130h.md` | fichier | 24,6 Ko | Étude d'opportunité — Modern Web Guidance pour la Factory — 20261130h |
 | `Digit-AI - Étude - Oeil critique global des process - 20261020a.md` | fichier | 30,6 Ko | Étude — un œil critique global sur les process de la Factory, des forges et des produits ( |
@@ -192,4 +193,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md` | fichier | 20,0 Ko | Revue — prompt de tri des sujets TikTok et de skill, passé au crible L99 — 02/11/2026 |
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` | fichier | 9,2 Ko | JSON |
 
-_172 fichier(s), 3 sous-dossier(s)_
+_173 fichier(s), 3 sous-dossier(s)_

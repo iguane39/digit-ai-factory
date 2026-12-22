@@ -59,6 +59,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Conseil - Flotte d agents analyse critique - 20261018b.md` | fichier | 11,1 Ko | Synthèse Conseil — la flotte d'agents tient par ses gardes, pas par sa définition : 15 éca |
 | `Digit-AI - Synthese Conseil - Format des decisions auto-portantes - 20261017b.md` | fichier | 10,4 Ko | Synthèse Conseil — trois formats pour qu'une décision se comprenne et se tranche sans rien |
 | `Digit-AI - Synthese Conseil - Integration des competences de clip video - 20261110c.md` | fichier | 6,3 Ko | Synthèse Conseil — Intégration des compétences de clip vidéo dans la Factory (10/11/2026,  |
+| `Digit-AI - Synthese Conseil - Leviers de progres du Trio - 20261222a.md` | fichier | 11,0 Ko | Synthèse Conseil — leviers de progrès du Trio (22/12/2026) |
 | `Digit-AI - Synthese Conseil - Liste des TODOs et retours ouverts - 20261015h.md` | fichier | 9,1 Ko | Synthèse Conseil — 41 sujets ouverts au registre publié, aucun retour en attente (15/10/20 |
 | `Digit-AI - Synthese Conseil - Parcours d accueil complete par des exemples - 20261121f.md` | fichier | 5,0 Ko | Synthèse Conseil — parcours d'accueil des nouveaux utilisateurs, étude complétée par des e |
 | `Digit-AI - Synthese Conseil - Parcours d accueil des nouveaux utilisateurs - 20261121d.md` | fichier | 7,4 Ko | Synthèse Conseil — parcours d'accueil des nouveaux utilisateurs de la Factory, 21/11/2026 |
@@ -303,4 +304,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` | fichier | 4,4 Ko | Synthèse Mandat — trois chantiers fusionnés sur quatre : écrits à un tiers rejoués au lieu |
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 
-_282 fichier(s), 4 sous-dossier(s)_
+_283 fichier(s), 4 sous-dossier(s)_

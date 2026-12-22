@@ -17,9 +17,10 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | Élément | Type | Taille | Titre / nature |
 |---|---|---|---|
 | `Digit-AI - Étude - Acces des tiers du Trio au projet - 20261216a.md` | fichier | 20,9 Ko | Étude d'opportunité — accès de Codex et de Gemini au projet dans le Trio — 20261216a |
+| `Digit-AI - Etude - Leviers de progres du Trio - 20261222b.md` | fichier | 20,2 Ko | Leviers de progrès du Trio — 20261222b |
 | `Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261109a.md` | fichier | 7,1 Ko | Tri des sujets Claude et IA des favoris TikTok — 20261109a |
 | `Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130e.md` | fichier | 18,1 Ko | Tri des sujets Claude et IA des favoris TikTok — 20261130e |
 | `Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md` | fichier | 12,9 Ko | Tri des sujets Claude et IA des favoris TikTok — 20261214a |
 | `Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222d.md` | fichier | 12,6 Ko | Tri des sujets Claude et IA des favoris TikTok — 20261222d |
 
-_5 fichier(s), 0 sous-dossier(s)_
+_6 fichier(s), 0 sous-dossier(s)_
