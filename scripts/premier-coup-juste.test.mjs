@@ -11,6 +11,9 @@
  *   COÛT  : un mois sans fiche se dit « non relevé » ; seuls verificateur et relecteur s'additionnent ; le rattachement
  *           au test du lecteur est dit impossible ;
  *   LIGNE : exit 0 et JSON lisible, exit 1 sur une source absente, exit 2 sur un usage faux, aucune écriture dans la racine.
+ *   CAPTURES (ISTO 3.2, vague A) : sans message gardé, une ligne le dit et la mesure existante est inchangée ; avec des captures, la
+ *           clé `captures` porte les comptes de `scripts\capture.mjs --releve` ; le dossier de l'utilisateur se désigne par
+ *           `--utilisateur`, et le vrai `~/.digit-ai` n'est jamais lu (FORGE_UTILISATEUR_DIR jetable pour toutes les commandes).
  * Joué par `oracles\self-tests.mjs` (recette des scripts).
  */
 import { mkdtempSync, mkdirSync, writeFileSync, readdirSync, rmSync, statSync } from "node:fs";
@@ -21,7 +24,11 @@ import { fileURLToPath } from "node:url";
 import {
   normaliser, classerRetour, lireRestitutions, lireRetours, lireRelectures, mesurer, plageDeMois, coutParMois, formaterTexte,
 } from "./premier-coup-juste.mjs";
+import { releve as releveCaptures } from "./capture.mjs";
+import { garderMessage } from "../oracles/hook-lexique.mjs";
 
+// ISTO 3.2 : la mesure lit aussi le dossier de l'utilisateur ; sous recette, un dossier jetable et vide, jamais le vrai `~/.digit-ai`.
+process.env.FORGE_UTILISATEUR_DIR = mkdtempSync(join(tmpdir(), "premier-coup-juste-u-"));
 const SCRIPT = fileURLToPath(new URL("./premier-coup-juste.mjs", import.meta.url));
 let pass = 0, fail = 0;
 const check = (nom, fn) => { try { fn(); console.log(`  [PASS] ${nom}`); pass++; } catch (e) { console.error(`  [FAIL] ${nom} — ${e.message}`); fail++; } };
@@ -196,6 +203,71 @@ check("lecture seule : la racine lue est identique après toutes les commandes",
   lancer("--json", "--cout");
   egal(avant(R), a);
   if (!statSync(R).isDirectory()) throw new Error("racine disparue");
+});
+
+// ───────────────────────── les captures d'ISTO 3.2 (vague A) ─────────────────────────
+const VIDE = mkdtempSync(join(T, "utilisateur-vide-"));
+check("ROUGE — sans aucun message gardé : une ligne le dit, la clé captures le porte, et la mesure existante est inchangée", () => {
+  const p = lancer("--json", "--utilisateur", VIDE);
+  egal(p.status, 0, p.stderr);
+  const j = JSON.parse(p.stdout);
+  const { retours, ...attendu } = mesurer({ racine: R });
+  egal({ depuis: j.depuis, jusqua: j.jusqua, mois: j.mois }, { depuis: attendu.depuis, jusqua: attendu.jusqua, mois: attendu.mois }, "mesure existante");
+  egal(Object.keys(j), ["version", "depuis", "jusqua", "mois", "captures"]);
+  egal(j.captures.messages_gardes, 0);
+  if (!/aucun message gardé/.test(j.captures.ligne)) throw new Error(`ligne : ${j.captures.ligne}`);
+  const t = lancer("--utilisateur", VIDE);
+  egal(t.status, 0, t.stderr);
+  if (!t.stdout.startsWith(formaterTexte(mesurer({ racine: R })))) throw new Error("le texte de la mesure existante a changé");
+  const ajout = t.stdout.slice(formaterTexte(mesurer({ racine: R })).length).trim().split("\n");
+  egal(ajout.length, 1, `une seule ligne ajoutée : ${JSON.stringify(ajout)}`);
+  if (!/^Captures \(ISTO 3\.2\) : aucun message gardé/.test(ajout[0])) throw new Error(ajout[0]);
+});
+// Un poste fabriqué : 10 tours de travail en novembre 2026, une capture chacun, 8 à l'heure, 2 en retard, 1 entièrement déduite.
+const U = mkdtempSync(join(T, "utilisateur-"));
+{
+  const session = "11cccccc-0000-4000-8000-000000000001";
+  const ECRIT = "C:\\dev\\projet-essai\\src\\page.js";
+  const jour = (i) => new Date(`2026-11-${String(5 + i).padStart(2, "0")}T10:00:00.000Z`);
+  const t = join(U, "transcripts", `${session}.jsonl`);
+  mkdirSync(join(U, "transcripts"), { recursive: true });
+  const entrees = [];
+  for (let i = 0; i < 10; i++) {
+    entrees.push({ type: "user", timestamp: new Date(jour(i).getTime() - 650).toISOString(), entrypoint: "cli", message: { role: "user", content: `demande ${i}` } });
+    entrees.push({ type: "assistant", timestamp: new Date(jour(i).getTime() + 120000).toISOString(), message: { id: `r${i}`, role: "assistant", content: [{ type: "tool_use", id: `w${i}`, name: "Write", input: { file_path: ECRIT, content: "x" } }] } });
+  }
+  writeFileSync(t, entrees.map((e) => JSON.stringify(e)).join("\n") + "\n");
+  const captures = [];
+  for (let i = 0; i < 10; i++) {
+    const j = garderMessage({ message: `demande ${i}`, sessionId: session, transcript: t, projet: "C:\\dev\\projet-essai", env: { FORGE_UTILISATEUR_DIR: U }, maintenant: jour(i) }).id;
+    captures.push({ v: 1, id: `C-11cccccc-${i + 1}`, ts: new Date(jour(i).getTime() + 60000).toISOString(), message: j, session, revision_de: null, entierement_deduite: i === 0, ordre: i < 8 ? "a_l_heure" : "en_retard" });
+  }
+  mkdirSync(join(U, "captures", "captures"), { recursive: true });
+  writeFileSync(join(U, "captures", "captures", `${session}.jsonl`), captures.map((c) => JSON.stringify(c)).join("\n") + "\n");
+}
+check("VERT — avec des captures, la clé captures porte les comptes de capture.mjs --releve, et quelques lignes lisibles les rendent", () => {
+  const p = lancer("--json", "--utilisateur", U);
+  egal(p.status, 0, p.stderr);
+  const j = JSON.parse(p.stdout);
+  egal(j.captures, JSON.parse(JSON.stringify(releveCaptures(U))), "les comptes du relevé des captures");
+  const nov = j.captures.mois.find((m) => m.mois === "2026-11");
+  egal([nov.tours_de_travail, nov.captures, nov.a_l_heure, nov.en_retard, nov.entierement_deduites, nov.taux_a_l_heure_captures, nov.seuil], [10, 10, 8, 2, 1, 0.8, "tenu"]);
+  const { retours, ...attendu } = mesurer({ racine: R });
+  egal(j.mois, attendu.mois, "la mesure existante ne bouge pas quand des captures existent");
+  const t = lancer("--utilisateur", U);
+  egal(t.status, 0, t.stderr);
+  if (!/Captures \(ISTO 3\.2/.test(t.stdout) || !/8 captures sur 10/.test(t.stdout) || !/2026-11[^\n]* tenu/.test(t.stdout)) throw new Error(t.stdout.split("\n").slice(-6).join(" | "));
+});
+check("VERT — sans --utilisateur, le dossier de l'utilisateur est FORGE_UTILISATEUR_DIR (ici jetable et vide) ; --utilisateur sans valeur → exit 2", () => {
+  const p = lancer("--json");
+  egal(p.status, 0, p.stderr);
+  egal(JSON.parse(p.stdout).captures.messages_gardes, 0);
+  egal(lancer("--utilisateur").status, 2);
+});
+check("lecture seule : le dossier de l'utilisateur lu est identique après les commandes", () => {
+  const a = avant(U);
+  lancer("--json", "--utilisateur", U); lancer("--utilisateur", U);
+  egal(avant(U), a);
 });
 
 rmSync(T, { recursive: true, force: true });
