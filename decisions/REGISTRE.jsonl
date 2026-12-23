@@ -407,3 +407,4 @@
 {"type":"decision","n":320,"question":"Complète-t-on ISTO pour qu'il transpose à nouveau une demande en stratégie, tactique et opérations et vérifie le fil dans les 2 sens ?","date":"2026-12-22","ts":"2026-12-22T21:29:51.767Z","session":"fef9d922","session_source":"session_start","origine":"reservation"}
 {"type":"reponse","n":320,"lettres":["a"],"date":"2026-12-23","ts":"2026-12-23T06:10:53.964Z","session":"fef9d922","session_source":"heritee_possible","origine":"hook-lexique"}
 {"type":"decision","n":321,"question":"Validez-vous le texte d'ISTO 3.2 pour qu'il s'applique au pilot et à forge-conception ?","date":"2026-12-23","ts":"2026-12-23T07:16:01.911Z","session":"fef9d922","session_source":"session_start","origine":"reservation"}
+{"type":"reponse","n":321,"lettres":["a"],"date":"2026-12-23","ts":"2026-12-23T08:09:22.816Z","session":"fef9d922","session_source":"heritee_possible","origine":"hook-lexique"}
