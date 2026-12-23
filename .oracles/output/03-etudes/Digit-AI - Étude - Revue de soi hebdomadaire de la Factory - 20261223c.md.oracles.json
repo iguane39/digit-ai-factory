@@ -1,6 +1,6 @@
 {
   "cible": "C:\\dev\\digit-ai-factory\\output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.md",
-  "date_iso": "2026-12-23T16:14:11.464Z",
+  "date_iso": "2026-12-23T16:59:31.017Z",
   "registre_version": "2.85.0",
   "profil": "digit-ai",
   "niveau": "diffuse",
@@ -52,7 +52,7 @@
       "domaine": "Traçabilité des affirmations chiffrées",
       "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.md",
       "verdict": "PASS",
-      "detail": "2 constat(s) · 9 affirmation(s) chiffrée(s) contrôlée(s) — toutes sourcées/cohérentes (1 avertissement(s)) ; nombre « 01471 » non sourcé"
+      "detail": "2 constat(s) · 8 affirmation(s) chiffrée(s) contrôlée(s) — toutes sourcées/cohérentes (1 avertissement(s)) ; nombre « 01471 » non sourcé"
     },
     {
       "domaine": "Nommage / convention de livraison",
@@ -64,16 +64,16 @@
       "domaine": "Cohérence inter-documents",
       "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.md",
       "verdict": "PASS",
-      "detail": "2 constat(s) · CF1 contradiction intra-ligne : la ligne « Seuil d'arrêt » est classée par section « Les bornes retenues », et son propre texte porte « ecarte », contraire connu du statut : « …mpter que les candidats `ecarte` » ; fond : 8 ligne(s) classée(s) confrontée(s) à leur statut (CF1), 0 affirmation(s) absolue(s) tenue(s) (CF2), 0 compte(s) recalculé(s) juste(s) (CF3), 0 bloquant"
+      "detail": "2 constat(s) · CF1 contradiction intra-ligne : la ligne « Seuil d'arrêt » est classée par section « Les bornes retenues », et son propre texte porte « ecarte », contraire connu du statut : « …, « tranché » retenu ou `ecarte` » ; fond : 11 ligne(s) classée(s) confrontée(s) à leur statut (CF1), 0 affirmation(s) absolue(s) tenue(s) (CF2), 0 compte(s) recalculé(s) juste(s) (CF3), 0 bloquant"
     }
   ],
   "actions_couverture": [],
   "empreinte": {
     "format": "forge-ops/empreinte@1",
     "release": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.md",
-    "ts": "2026-12-23T16:14:11.464Z",
+    "ts": "2026-12-23T16:59:31.015Z",
     "fichiers": {
-      "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.md": "be50b30abcb15c1175e4fc032ce5d778e8d4fbe281c7796a6e5a569d52f1642d"
+      "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.md": "9429b4a63d57f6665599dabf5d2eff48195aa7d362078ae3b9dab0a77c87c945"
     }
   },
   "empreinte_motif": null,

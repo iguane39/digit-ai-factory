@@ -10,19 +10,21 @@ verifie_le: 2026-12-23
 
 ## La réponse et sa recommandation
 
-> Oui, la Factory peut chercher elle-même ses améliorations, à condition de rester bornée et de ne rien appliquer. Aujourd'hui, 2,2 % de ses sujets naissent de sa propre observation : 12 sur 538 en 30 jours (source : M-29). M-29 est une mesure du diagnostic « SWOT Actions de la Factory », recomptée sur le registre.
+> Oui, la Factory peut chercher elle-même ses améliorations, à condition de rester bornée et de ne rien appliquer. Aujourd'hui, 2,2 % de ses sujets naissent de sa propre observation : 12 sur 538 en 30 jours (source : M-29).
 
-Je recommande O3 (l'option 3 de la section 4), de complexité moyen et de durée moyen, livrée en 2 temps :
+M-29 est une mesure du diagnostic « SWOT Actions de la Factory », recomptée sur le registre au commit `9bb66252`. Le diagnostic comptait 11 sur 501 le matin.
 
-- Temps 1, à décider maintenant : créer `scripts/revue-de-soi.mjs` (`ACT-15`, l'action 15 du diagnostic ; sujet TF-3346 du registre). Il joue les capteurs existants, soit les scripts de mesure, et applique des règles écrites, sans appel de modèle.
-- Temps 2, à décider à part (`ACT-17`, une dépense) : planifier chaque lundi un tour de modèle. Il est plafonné à 2 millions de jetons et suit 4 revues d'essai.
+Je recommande O3 (l'option 3 de la section 4), de complexité moyen et de durée moyen, livrée en 2 temps. La décision d'aujourd'hui porte sur le premier, qui est l'option O2 :
+
+- Temps 1, à décider maintenant, soit O2 : créer `scripts/revue-de-soi.mjs` (`ACT-15`, l'action 15 du diagnostic ; sujet TF-3346 du registre). Il joue les capteurs existants, soit les scripts de mesure, et applique des règles écrites, sans appel de modèle.
+- Temps 2, à décider à part (`ACT-17`, une dépense), soit le passage à O3 : planifier chaque lundi un tour de modèle. Il est plafonné à 2 millions de jetons. Il suit 4 revues d'essai du script et 1 tour de modèle joué à la main.
 
 ## Seuil de déclenchement (à vérifier AVANT d'écrire)
 
 > Le seuil est franchi par 2 critères sur 3 de `gabarits/ETUDE-OPPORTUNITE.md`.
 
 - Objet durable créé : oui, un script du pilot et sa table de règles (R-31, la règle des objets durables, `REGLES-PROJET.md` ligne 445).
-- Forges touchées : 14 dépôts lus, donc plus de 3 forges.
+- Forges touchées : 14 dépôts lus, soit le pilot et ses 13 forges, donc plus de 3 forges.
 - Gain de 3 ou plus avec une preuve de 2 ou moins : non, le gain vaut 5 et la preuve 3.
 
 ## Capture de la demande
@@ -47,10 +49,10 @@ Une fiche de décision est le bloc de champs que la revue hebdomadaire affiche :
 | Ce qu'on peut faire | Avec quelles données | Pour quel usage | Quel intérêt |
 |---|---|---|---|
 | Relever chaque lundi l'état de la Factory, daté et comparé à la semaine d'avant | sorties des capteurs : refus de fin de tour, indicateurs d'agents, goulots de décision, premier coup juste, revues datées | savoir en une page ce qui a dérivé, sans lancer 6 commandes | 15 mécanismes d'observation existent et aucun ne les lit ensemble (diagnostic, section 6, manque 2) |
-| Transformer un seuil franchi en candidat, avec sa mesure et sa fiche de décision | registre, preuves datées des 14 dépôts, échéances de revue, table de règles écrites | inscrire sans demande une correction : preuve d'une forge trop vieille, revue due, récidive qui monte | cible du diagnostic : de 11 à 40 sujets par 30 jours, estimée |
-| Chercher des fonctionnalités nouvelles dans les gestes que les produits répètent à la main | journaux des produits pseudonymisés, journaux de frictions, retours consignés | proposer une fonction à une forge ou à la Factory | 19 sujets de nature « opportunité » sur 501 en 30 jours, dont 49 sur 101 demandés par le porteur depuis l'origine (M-30) |
+| Transformer un seuil franchi en candidat, avec sa mesure et sa fiche de décision | registre, preuves datées des 14 dépôts, échéances de revue, table de règles écrites | inscrire sans demande une correction : preuve d'une forge trop vieille, revue due, récidive qui monte | cible du diagnostic : de 11 à 40 sujets par 30 jours, estimée (base du matin : 11 sur 501) |
+| Chercher des fonctionnalités nouvelles dans les gestes que les produits répètent à la main | journaux des produits pseudonymisés, journaux de frictions, retours consignés | proposer une fonction à une forge ou à la Factory | 19 sujets de nature « opportunité » sur 501 en 30 jours. Depuis l'origine, 49 sujets de cette nature sur 101 viennent d'une demande du porteur (M-30, relevé du matin) |
 | Lire ce que la plateforme vient d'ouvrir | dépôts de `veille/` alimentés par `ACT-19` (la veille hebdomadaire du diagnostic), journal des versions de Claude Code | proposer d'adopter une fonction, comme les tâches planifiées | dernier dépôt de veille vieux de 64 jours (M-41) |
-| Préparer des propositions pour un produit | candidats portant un `destinataire_produit` | remettre au porteur un lot à porter chez le produit (`ACT-18`, le lot hebdomadaire de propositions) | 6 sujets clos sur 49 adressés à un produit (M-36, recompté) |
+| Désigner le produit qu'une proposition concerne | candidats portant un `destinataire_produit` | alimenter le lot hebdomadaire de propositions, que `ACT-18` compose et remet ; la revue de soi ne prépare pas ce lot | 6 sujets clos sur 49 adressés à un produit (M-36, recompté) |
 | Mesurer sa propre utilité | statut de chaque candidat 30 jours après sa création | reconduire la revue ou l'arrêter | un seuil écrit d'avance : 1 candidat retenu sur 2 |
 
 ## Les bornes retenues
@@ -59,13 +61,18 @@ Une fiche de décision est le bloc de champs que la revue hebdomadaire affiche :
 
 > **Exemple de lecture** : la ligne « Plafond de candidats par revue » retient 5 et écarte 3 et 7. Le plafond de 5 existe déjà à l'œil critique.
 
+Le tableau n'est pas trié. La colonne « Raison » cite la mesure ou la règle qui a tranché.
+
 | Borne (nombre, profondeur, périmètre) | Valeur retenue | Alternative écartée | Raison |
 |---|---|---|---|
 | Cadence | 1 revue par semaine, le lundi | une revue quotidienne ; une revue mensuelle | La quotidienne puiserait 7 fois plus dans le quota partagé (diagnostic, section 8). La mensuelle laisserait 4 semaines de dérive entre deux relevés. |
 | Plafond de candidats par revue | 5 | 3 ; 7 | 5 est le plafond des pistes d'agents de l'œil critique (skill, ligne 53). 7 est la valeur par défaut de `--max` dans la revue hebdomadaire : la revue de soi la saturerait seule. 3 coupe la recherche de fonctionnalités. |
-| Seuil d'arrêt | arrêt si moins de 1 candidat sur 2 est retenu à 30 jours ; « retenu » veut dire statut `decide`, `en_cours` ou `corrige` | ne compter que les candidats `ecarte` | Le registre n'écarte que 47 sujets sur 2 577 (1,8 %). Il en écarte 1 sur 80 parmi ceux de l'œil critique et de la veille (classement approché). Un seuil sur les seuls écartés ne se déclencherait presque jamais. Un candidat sans réponse compte contre la revue. |
-| Revues d'essai avant la planification | 4, jouées à la main ou à l'ouverture | 2 ; 8 | 4 est la taille de la série de l'œil critique, close le 16/12/2026 (D-294, la décision du porteur qui l'a fixée). 8 retarderait la décision de 8 semaines. |
-| Plafond de jetons par tour de modèle | 2 millions | aucun plafond ; 1 million | Sans plafond, la boucle évolutive de l'étude du 01/10/2026 consomme sans « plafond naturel ». 1 million serait sous la mesure de l'œil critique : 1,08 million pour 8 agents (skill, ligne 159, rapporté). |
+| Seuil d'arrêt | arrêt si moins de 1 candidat tranché sur 2 est retenu à 30 jours ; « retenu » veut dire statut `decide`, `en_cours` ou `corrige`, « tranché » retenu ou `ecarte` | ne compter que les candidats `ecarte` ; compter contre la revue un candidat sans réponse | Le registre n'écarte que 47 sujets sur 2 577 (1,8 %) : un seuil sur les seuls écartés ne se déclencherait presque jamais. Un candidat sans réponse mesure le débit de décision, pas la revue : 62 candidats attendent aujourd'hui, 0 est prêt. Leur part se rend à côté du seuil. |
+| Revues d'essai avant la planification | 4, jouées à la main ou à l'ouverture | 2 ; 8 | 4 est la taille de la série de l'œil critique, close le 16/12/2026 (D-294, la décision du porteur qui l'a fixée). 2 ne montre pas une tendance. 8 retarderait la décision de 4 semaines de plus. |
+| Essai du tour de modèle avant sa planification | 1 tour joué à la main, dans la session de la 4e revue d'essai, sous le plafond | aucun essai ; 4 tours | Les 4 revues d'essai jouent le script seul : elles ne mesurent ni l'apport ni les jetons d'un tour de modèle. Sans essai, le temps 2 se déciderait sur une estimation. 4 tours coûteraient 7,7 millions de jetons avant toute décision. |
+| Pause du tour de modèle | après 2 revues de soi de suite sans aucun candidat tranché | lier la pause à la revue hebdomadaire ; attendre 4 revues | La revue hebdomadaire n'a plus de dossier depuis le 02/11/2026 : liée à elle, la pause tomberait dès le premier lundi. 4 revues laisseraient 20 candidats sans réponse. |
+| Relevés avant un candidat d'indicateur | seuil franchi sur 2 relevés de suite | 1 relevé ; 3 relevés | 1 relevé inscrirait le pic d'une seule semaine. 3 relevés laisseraient 3 semaines un seuil franchi sans sujet. |
+| Plafond de jetons par tour de modèle | 2 millions ; le tour s'arrête au plafond et rend ce qu'il a trouvé | aucun plafond ; 1 million | Sans plafond, la boucle évolutive de l'étude du 01/10/2026 consomme sans « plafond naturel ». 1 million serait sous la mesure de l'œil critique du 23/12/2026 : 1,12 million de jetons pour ses 8 agents d'analyse (mesuré). L'estimation d'un tour vaut 1,9 million : 1 tour sur 2 peut toucher le plafond. Le moyen de couper un tour au plafond n'est pas établi : le tour d'essai le prouve, ou le temps 2 attend. |
 | Ce que la revue lit | registre, preuves, fiches d'agents, journaux des produits pseudonymisés | les transcriptions de session | 3 capteurs sur 6 tombent sur une transcription de 1 551 Mo (M-44), et les transcriptions ne quittent pas leur poste (skill, ligne 98). L'œil critique les lit déjà. |
 | Lieu d'exécution | le poste | le nuage | Une tâche du nuage part d'un clone du dépôt. Elle ne voit aucun fichier local (documentation, 23/12/2026) : ni journaux des produits, ni fiches d'agents. |
 | Fenêtre de lecture | 30 jours glissants | 7 jours ; 90 jours | Le canal stable compte 4 publications en 30 jours (M-20). La règle des refus a changé le 16/12/2026 : 90 jours mêleraient 2 régimes (diagnostic, section 8). |
@@ -172,22 +179,46 @@ Base des pourcentages :
 |---|---|---|---|---|---|
 | O0 | Réfutée. La boucle corrige en 1 jour médian (M-31), mais 2,2 % des sujets naissent de l'auto-observation (source : M-29). Aucun des 15 mécanismes n'écrit seul au registre (M-37, recompté). La revue hebdomadaire n'a plus de dossier depuis le 02/11/2026 : 58 candidats sur 62 sont sans fiche (`hook-ouverture.mjs` lignes 916 à 918). | rien | 0 | sans objet | sans objet |
 | O1 | `scripts/revue-de-soi.mjs` joue les capteurs et rend un relevé daté, comparé à la semaine d'avant. Exclut tout candidat. | le script, sa recette à double sens, 1 relevé daté par semaine | 0 appel de modèle par construction ; la session qui lit le relevé relit 69 548 jetons en médiane à sa première réponse (M-09, mesuré) | part des constats du relevé repris en sujet | supprimer le script et sa ligne d'ouverture ; rien n'est écrit au registre |
-| O2 | O1, plus 5 candidats au plus, tirés d'une table de règles datée (`references/REVUE-DE-SOI.json`). `todo/journaliser.mjs` les inscrit, avec une clé contre le doublon entre les 2 postes. Exclut les fonctionnalités nouvelles, qui demandent de lire un texte. | O1, la table de règles, des candidats au registre | comme O1 : 0 appel de modèle | plafond de 5. Fiche de décision exigée, ressort humain ou non compris (R-58, point 3). Arrêt sous 1 candidat retenu sur 2 | écarter les candidats (statut `ecarte`, le registre garde l'historique) et retirer l'écriture du script |
-| O3 | O2, plus un tour de modèle chaque lundi par une tâche planifiée du poste. Il lit aussi les journaux des produits et `veille/`, et se met en pause si la revue hebdomadaire n'est pas tenue 2 semaines de suite. Exclut les lundis où le poste est éteint. | O2, une tâche planifiée du poste | environ 1,9 million, estimé. Base : médiane d'un explorateur (1 519 153) plus médiane d'un relecteur (393 635), fiches du 15/11 au 21/12/2026, cache relu compris. Plafond : 2 millions | O2, plus un budget relevé au journal des coûts | mettre la tâche en pause (réglage « Status » de la documentation) et supprimer son dossier |
+| O2 | O1, plus 5 candidats au plus, tirés d'une table de règles datée (`references/REVUE-DE-SOI.json`). `todo/journaliser.mjs` les inscrit, avec une clé contre le doublon entre les 2 postes. Chaque règle porte le modèle de sa fiche de décision, que le script remplit : aucun candidat ne naît sans fiche. Exclut les fonctionnalités nouvelles, qui demandent de lire un texte. | O1, la table de règles, des candidats au registre | comme O1 : 0 appel de modèle | plafond de 5. Fiche de décision exigée, ressort humain ou non compris (R-58, point 3). Arrêt sous 1 candidat tranché retenu sur 2 | écarter les candidats (statut `ecarte`, le registre garde l'historique) et retirer l'écriture du script |
+| O3 | O2, plus un tour de modèle chaque lundi par une tâche planifiée du poste. Il lit aussi les journaux des produits et `veille/`, et se met en pause après 2 revues de soi de suite sans aucun candidat tranché. Exclut les lundis où le poste est éteint. | O2, une tâche planifiée du poste | environ 1,9 million, estimé. Base : médiane d'un explorateur (1 519 153) plus médiane d'un relecteur (393 635), fiches du 15/11 au 21/12/2026, cache relu compris. Plafond : 2 millions | O2, plus un budget relevé au journal des coûts | mettre la tâche en pause (réglage « Status » de la documentation) et supprimer son dossier |
 | O4 | O3 dans le nuage, sur un clone du dépôt, avec écriture sur une branche `claude/` que le porteur fusionne. Exclut les journaux des produits, les fiches d'agents et les transcriptions. | O3 dans le nuage : une tâche du compte, un environnement | environ 1,9 million, estimé sur la même base ; puisé dans l'abonnement partagé | O3, plus la protection de la branche `claude/` | désactiver la tâche ; une fusion déjà faite se renverse par un commit |
 
 Compris : un explorateur et un relecteur par lundi, cache relu compris. Non compris : le temps de décision du porteur et la remise aux produits (`ACT-18`). Conséquence : 4 tours font environ 7,7 millions de jetons, soit 2,7 % de la session du 12/10/2026 (source : calcul ci-dessous).
 
 Calcul : 4 × 1 912 788 ÷ 281 134 169. La session du 12/10/2026 a relu 281 134 169 jetons (source : `jetons.total`, ligne 1 de `todo/observabilite/couts-pilot-Dell-XPS-16.jsonl`).
 
+Ce calcul ne dit pas la part du quota : l'abonnement ne publie pas son quota en jetons. Une session rend la part consommée sur 7 jours, dans le champ `seven_day.utilization` (relevé le 02/11/2026, non rejoué). Le tour d'essai relève cette part avant et après lui. Repère mesuré : l'œil critique du 23/12/2026 a consommé 1,12 million de jetons pour ses 8 agents d'analyse.
+
 ## 5. Verdict
 
 > Le verdict retient une option, dit ce que le porteur décide et date sa revue.
 
 - **Option retenue** : O3, livrée en 2 temps.
-- **Ce que vous décidez** : le temps 1 maintenant, créer le script, qui n'appelle aucun modèle mais écrit au registre. Le temps 2 à part, planifier (`ACT-17`, une dépense), après 4 revues d'essai et 1 candidat retenu sur 2 au moins.
-- **Pourquoi O3 et non O2** : seul un tour de modèle lit un texte. L'œil critique en lit un : il a donné 16 des 120 sujets « opportunité » du registre (recompté au départ 9bb66252, classement approché).
-- **Coût** : complexité moyen · durée moyen. Jetons : temps 1, aucun appel de modèle ; temps 2, 1,9 million estimé par tour, plafonné à 2 millions. Dette : une table de règles, une tâche planifiée.
+- **Ce que vous décidez** : aujourd'hui, le temps 1, qui est l'option O2. Il crée le script, qui n'appelle aucun modèle mais écrit au registre. Le temps 2, le passage à O3, se décide à part (`ACT-17`, une dépense), aux conditions de la section 6.
+- **Pourquoi O3 et non O2** : une règle écrite compte et compare, sans lire le sens d'un texte. Une fonctionnalité nouvelle se cherche dans un texte : journal de produit, friction, dépôt de veille.
+- **Coût** : complexité moyen · durée moyen. Jetons : aucun appel de modèle au temps 1. Un tour de modèle en coûte 1,9 million estimé, plafonné à 2 millions. Dette : une table de règles, une tâche planifiée.
 - **Candidature(s) émise(s)** : aucune, cette étude n'écrit pas au registre. TF-3346 passe en `decide` sur votre réponse ; TF-3348 (`ACT-17`) reste en `candidat` jusqu'à la revue du temps 1.
-- **Plan de revue** : 2027-02-22. Trois faits seront relevés. La part des sujets nés de la Factory : 2,2 % au départ (source : M-29). La part des candidats retenus. Les jetons.
-- **Test du lecteur** : non joué par l'agent rédacteur, qui ne relit pas sa propre étude. La session le joue avant la remise, par le Trio (Claude, Codex et Gemini) ou un agent `relecteur`, avec `scripts/relecture-intention.mjs --preparer lecteur`. Résultat : à consigner ici.
+- **Plan de revue** : 2027-02-22, si la première revue d'essai se joue le 28/12/2026. Sinon, le premier lundi qui suit de 30 jours la 4e revue.
+- **Test du lecteur** : joué le 23/12/2026 par 3 lecteurs qui n'ont pas écrit l'étude : un agent `relecteur` de Claude, Codex et Gemini. Verdict : « réussi » pour les 3 ; tous décident le seul temps 1. Leurs 15 remarques distinctes sont reprises dans cette version.
+
+## 6. Conditions du temps 2
+
+> Le temps 2 se décide quand les 6 conditions du tableau sont tenues. Chaque ligne dit la condition et ce qui la prouve.
+
+| Condition | Preuve attendue à la revue du plan |
+|---|---|
+| 4 revues d'essai du script sont jouées | 4 relevés datés, dont les candidats ont tous 30 jours |
+| 1 candidat tranché sur 2 au moins est retenu | part calculée sur les seuls candidats tranchés ; sans candidat tranché, elle ne se calcule pas et le temps 2 attend |
+| 1 tour de modèle est joué à la main, sous le plafond | ses jetons, la part de quota avant et après lui, ses candidats comptés à part |
+| Un tour se coupe au plafond | moyen prouvé pendant le tour d'essai |
+| La consigne du tour dit ce qu'est une fonctionnalité nouvelle | consigne jugée avec le tour d'essai |
+| `veille/` est alimentée par `ACT-19` (sujet TF-3350) | un dépôt de veille plus récent que le 20/10/2026 |
+
+La revue du plan relève 4 faits :
+
+- la part des sujets nés de la Factory, 2,2 % au départ (source : M-29) ;
+- la part des candidats tranchés retenus ;
+- la part des candidats restés sans réponse ;
+- les jetons et la part de quota du tour d'essai.
+
+L'œil critique donne un indice de l'apport d'un modèle, pas une preuve. Il lit par un modèle et a donné 16 des 120 sujets « opportunité » du registre. Il lit les échanges, que la revue de soi ne lit pas. Les 120 sont comptés au commit `9bb66252` : les 101 du matin, plus 19 créés le 23/12/2026 par le diagnostic (classement approché).
