@@ -1,0 +1,81 @@
+{
+  "cible": "output/04-plans/Digit-AI - Synthese Mandat - Campagne ISTO 3.2 vague A - 20261223c.md",
+  "date_iso": "2026-12-23T12:18:15.814Z",
+  "registre_version": "2.85.0",
+  "profil": "digit-ai",
+  "niveau": "diffuse",
+  "verdict": "PASS",
+  "perimetre": "disque",
+  "perimetre_motif": null,
+  "resume": {
+    "pass": 6,
+    "fail": 0,
+    "skip": 1,
+    "cache": 0
+  },
+  "bilan_fichiers": {
+    "jugé": [
+      "output\\04-plans\\Digit-AI - Synthese Mandat - Campagne ISTO 3.2 vague A - 20261223c.md"
+    ],
+    "exempté": [],
+    "délégué": [],
+    "signalé": []
+  },
+  "bilan_complet": true,
+  "exemptions_actives": [],
+  "resultats": [
+    {
+      "domaine": "Lisibilité d'un document (Markdown)",
+      "file": "output\\04-plans\\Digit-AI - Synthese Mandat - Campagne ISTO 3.2 vague A - 20261223c.md",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "domaine": "Format / livraison / versioning",
+      "file": "output\\04-plans\\Digit-AI - Synthese Mandat - Campagne ISTO 3.2 vague A - 20261223c.md",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "domaine": "Sécurité / secrets",
+      "file": "output\\04-plans\\Digit-AI - Synthese Mandat - Campagne ISTO 3.2 vague A - 20261223c.md",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · aucun secret détecté"
+    },
+    {
+      "domaine": "Calculs / chiffres",
+      "file": "output\\04-plans\\Digit-AI - Synthese Mandat - Campagne ISTO 3.2 vague A - 20261223c.md",
+      "verdict": "SKIP",
+      "detail": "tables sans ligne de total de contrôle, aucun effectif annoncé ancré"
+    },
+    {
+      "domaine": "Traçabilité des affirmations chiffrées",
+      "file": "output\\04-plans\\Digit-AI - Synthese Mandat - Campagne ISTO 3.2 vague A - 20261223c.md",
+      "verdict": "PASS",
+      "detail": "7 constat(s) · 8 affirmation(s) chiffrée(s) contrôlée(s) — toutes sourcées/cohérentes (6 avertissement(s)) ; pourcentage « 98,8 % » non sourcé"
+    },
+    {
+      "domaine": "Nommage / convention de livraison",
+      "file": "output\\04-plans\\Digit-AI - Synthese Mandat - Campagne ISTO 3.2 vague A - 20261223c.md",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · nom conforme à la convention du profil"
+    },
+    {
+      "domaine": "Cohérence inter-documents",
+      "file": "output\\04-plans\\Digit-AI - Synthese Mandat - Campagne ISTO 3.2 vague A - 20261223c.md",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · fond : 3 ligne(s) classée(s) confrontée(s) à leur statut (CF1), 0 affirmation(s) absolue(s) tenue(s) (CF2), 0 compte(s) recalculé(s) juste(s) (CF3), 0 bloquant"
+    }
+  ],
+  "actions_couverture": [],
+  "empreinte": {
+    "format": "forge-ops/empreinte@1",
+    "release": "output\\04-plans\\Digit-AI - Synthese Mandat - Campagne ISTO 3.2 vague A - 20261223c.md",
+    "ts": "2026-12-23T12:18:15.814Z",
+    "fichiers": {
+      "output\\04-plans\\Digit-AI - Synthese Mandat - Campagne ISTO 3.2 vague A - 20261223c.md": "859ed1cbfc506c8532b315b3552a901c40f6e8eda4f3bd4187373646a38528e5"
+    }
+  },
+  "empreinte_motif": null,
+  "verdict_oracles": "PASS"
+}
