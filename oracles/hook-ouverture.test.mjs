@@ -24,6 +24,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { creerFiltre, conclureFiltre } from "./lib-filtre-cas.mjs";
 import { retirer } from "./hook-ecriture.mjs";
+import { dateLocale, lignesEssaiNocturne } from "../scripts/lib-essai-nocturne.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const hook = join(ICI, "hook-ouverture.mjs");
@@ -74,6 +75,9 @@ process.env.FORGE_TRACE_WORKFLOWS = join(TABLES, "workflows-heberges.json");
 // lire le vrai `gh` ni écrire le vrai registre : la lecture est coupée pour tous les passages ci-dessous, et seul le banc dédié (fin de fichier) la rétablit, sur un faux `gh`
 // et un registre jetable.
 process.env.FORGE_SANS_RECETTE_HEBERGEE = "1";
+// TF-3337 : l'ouverture du pilot lit aussi l'essai nocturne de la porte de version stable (le journal du canal stable du poste, et `schtasks /Query`, lecture seule). Ce banc ne doit JAMAIS lire le vrai
+// journal ni le vrai planificateur : la lecture est coupée pour tous les passages ci-dessous, et seul le banc dédié (fin de fichier) la rétablit, sur un faux `schtasks` et une racine du poste jetable.
+process.env.FORGE_SANS_ESSAI_NOCTURNE = "1";
 // TF-2067 : une recette n'écrit pas le registre du dépôt qui la joue. L'ouverture du pilot écrit, dans des fichiers SUIVIS, le passage
 // hebdomadaire des récidives (todo/observabilite/snapshots-recidives.jsonl et RECIDIVES.json, dès que le dernier relevé a 7 jours) et le journal
 // d'héritage (todo/HERITAGE-RELEVES.jsonl). Les deux sont coupés ici, une fois pour tout le fichier, et non appel par appel : le passage
@@ -2126,6 +2130,174 @@ if (veut(3334)) {
   }
 }
 
+// ---- TF-3337 (ACT-06, 23/12/2026) : l'ouverture du pilot lit l'essai nocturne de la porte de version stable, et n'appelle le porteur que sur porte verte -----------------------------
+// Le fait : une publication de version stable garde le porteur 197 minutes devant la porte (mesuré le 23/12/2026). Une tâche planifiée du poste joue l'essai chaque nuit ; l'ouverture lit son journal.
+// Le banc ne touche ni au vrai journal du canal stable ni au vrai planificateur : la racine du poste est jetable (`FORGE_RACINE_POSTE`), `schtasks` est un faux script (`FORGE_SCHTASKS_SCRIPT`) qui
+// dit « posée » ou « absente » selon `FAUX_TACHE`. Les 4 lignes de la demande se jouent par `--essai-nocturne-seul` (les seules lignes de la section, sans tirage) ; le câblage dans l'ouverture entière,
+// et son absence chez un produit, se jouent une fois chacun.
+if (veut(3337)) {
+  const racine = mkdtempSync(join(tmpdir(), "ouverture-essai-nocturne-"));
+  const cwd = mkdtempSync(join(tmpdir(), "ouverture-essai-nocturne-cwd-"));
+  const canal = join(racine, "_stable"), journal = join(canal, "journal.jsonl"), verrou = join(canal, "essai-nocturne.verrou"), faux = join(racine, "faux-schtasks.mjs");
+  mkdirSync(canal, { recursive: true });
+  writeFileSync(faux, [
+    'if (process.env.FAUX_TACHE !== "posee") { console.error("Erreur : Le fichier spécifié est introuvable."); process.exit(1); }',
+    'const c = new Array(28).fill("N/A"); c[0] = "POSTE"; c[1] = "\\\\DigitAI-EssaiNocturneVersionStable"; c[2] = "24/12/2026 03:00:00"; c[3] = "Prêt"; c[8] = "conhost.exe --headless \\"node.exe\\" \\"lancer-essai-nocturne.mjs\\""; c[14] = "POSTE\\\\session";',
+    'console.log(c.map((x) => \'"\' + String(x).replace(/"/g, \'""\') + \'"\').join(","));',
+  ].join(NL) + NL, "utf8");
+  const SORTIE = join(canal, "essai-nocturne-20261224-0300.log");
+  const H = 3600000;
+  const essai = (ageH, verdict = "vert", extra = {}) => ({ ts: new Date(Date.now() - ageH * H).toISOString(), geste: "essai_nocturne", nocturne: true, verdict, duree_s: 4800, candidat: "stable-20261224a", echecs: 3, p1: true, p2: verdict === "vert", code_sortie: verdict === "vert" ? 0 : 1, sortie: SORTIE, commande: "publier-version-stable.mjs --essai", ...extra });
+  const poserJournal = (...lignes) => writeFileSync(journal, lignes.map((l) => JSON.stringify(l)).join(NL) + (lignes.length ? NL : ""), "utf8");
+  const SECTION = "## Essai nocturne de la version stable";
+  const section = (out) => { const i = out.indexOf(SECTION); return i < 0 ? "" : out.slice(i).split(/\n## /)[0]; };
+  const puces = (out) => section(out).split(NL).filter((l) => l.startsWith("- "));
+  const env = { ...process.env, FORGE_RACINE_POSTE: racine, FORGE_SCHTASKS_SCRIPT: faux, FAUX_TACHE: "posee" };
+  const seule = (extra = {}) => execFileSync(process.execPath, [hook, "--essai-nocturne-seul"], { cwd, encoding: "utf8", timeout: delaiSousCharge(60000), env: { ...env, ...extra } });
+  try {
+    // ---- LIGNE 1 : le dernier essai est vert et son candidat n'est pas publié → la version peut se publier ----
+    const e5 = essai(5);
+    poserJournal(e5);
+    const vert = seule();
+    check("TF-3337 rouge — dernier essai vert, candidat non publié : UNE ligne, « la version peut se publier », le candidat, ses 3 échecs connus, la date, et le GO du porteur demandé par la session (pas par la porte)", () => {
+      const p = puces(vert);
+      if (p.length !== 1) throw new Error(`${p.length} ligne(s), 1 attendue : ${section(vert)}`);
+      const l = p[0];
+      if (!/dernier essai nocturne \*\*vert\*\*/.test(l) || !l.includes("**la version peut se publier**")) throw new Error(l);
+      if (!l.includes("`stable-20261224a`") || !l.includes("3 échec(s)") || !l.includes("80 min") || !l.includes(dateLocale(e5.ts))) throw new Error(`candidat, échecs, durée ou date manquent : ${l}`);
+      if (!/la session demande le GO au porteur/.test(l) || !l.includes("publier-version-stable.mjs --publier")) throw new Error(`le GO ou la commande manquent : ${l}`);
+      if (/rouge|aucune tâche/.test(l)) throw new Error(l);
+    });
+    mkdirSync(join(canal, "stable-20261224a"), { recursive: true });
+    const publieDossier = seule();
+    check("TF-3337 vert — le même essai vert dont le candidat est DÉJÀ publié (version tirée sous `_stable`) : la ligne le dit, « rien à publier », jamais « peut se publier »", () => {
+      const p = puces(publieDossier);
+      if (p.length !== 1 || !/déjà publié, rien à publier/.test(p[0]) || /peut se publier/.test(p[0])) throw new Error(section(publieDossier));
+    });
+    rmSync(join(canal, "stable-20261224a"), { recursive: true, force: true });
+    const pilotJetable = join(racine, "digit-ai-factory");
+    mkdirSync(pilotJetable, { recursive: true });
+    const git = (...a) => spawnSync("git", ["-c", "user.email=r@e", "-c", "user.name=recette", ...a], { cwd: pilotJetable, encoding: "utf8", windowsHide: true });
+    git("init", "-q", "-b", "main"); writeFileSync(join(pilotJetable, "bootstrap.mjs"), "// preuve\n", "utf8"); git("add", "-A"); git("commit", "-q", "-m", "v1"); git("tag", "stable-20261224a");
+    const publieTag = seule();
+    check("TF-3337 vert — le candidat publié connu par le TAG du pilot (aucune version tirée) : « rien à publier » aussi", () => {
+      const p = puces(publieTag);
+      if (p.length !== 1 || !/déjà publié, rien à publier/.test(p[0])) throw new Error(`${section(publieTag)} ; tags : ${git("tag", "--list").stdout}`);
+    });
+    rmSync(pilotJetable, { recursive: true, force: true });
+
+    // ---- LIGNE 2 : le dernier essai est rouge → la ligne s'adresse à la session, le porteur n'est pas appelé ----
+    poserJournal(essai(30), essai(5, "rouge", { echecs: 4 }));
+    const rouge = seule();
+    check("TF-3337 rouge — dernier essai rouge (après un vert de la veille) : la ligne s'adresse à la session, dit les 4 échecs et le fichier de sortie, « le porteur n'est pas appelé », aucun « peut se publier »", () => {
+      const p = puces(rouge);
+      if (p.length !== 1) throw new Error(`${p.length} ligne(s), 1 attendue : ${section(rouge)}`);
+      const l = p[0];
+      if (!/dernier essai nocturne \*\*rouge\*\*/.test(l) || !l.includes("4 échec(s)") || !l.includes("`stable-20261224a`")) throw new Error(l);
+      if (!l.includes("à la session de lire la sortie entière") || !l.includes(SORTIE.replace(/\\/g, "/")) || !l.includes("le porteur n'est pas appelé")) throw new Error(`la session, le fichier ou le porteur manquent : ${l}`);
+      if (/peut se publier/.test(l)) throw new Error(l);
+    });
+    poserJournal(essai(30, "rouge", { echecs: 6 }), essai(5));
+    const apresRouge = seule();
+    check("TF-3337 vert — c'est le DERNIER essai qui compte : un rouge d'avant-hier suivi d'un vert d'hier dit « peut se publier »", () => {
+      const p = puces(apresRouge);
+      if (p.length !== 1 || !p[0].includes("**la version peut se publier**")) throw new Error(section(apresRouge));
+    });
+    poserJournal(essai(5, "coupe", { echecs: null }));
+    const coupe = seule();
+    poserJournal(essai(5, "erreur", { echecs: null, candidat: null }));
+    const erreur = seule();
+    check("TF-3337 rouge — un essai COUPÉ à la durée maximale ou NON JOUÉ (erreur du lanceur) n'est jamais lu comme vert : la ligne le dit, s'adresse à la session, ne dit pas « peut se publier »", () => {
+      const a = puces(coupe)[0] || "", b = puces(erreur)[0] || "";
+      if (!/\*\*coupé\*\* à la durée maximale/.test(a) || !a.includes("le porteur n'est pas appelé") || /peut se publier/.test(a)) throw new Error(a || section(coupe));
+      if (!/\*\*non joué\*\* \(erreur du lanceur\)/.test(b) || !b.includes("nombre d'échecs non lu") || !b.includes("`inconnu`") || /peut se publier/.test(b)) throw new Error(b || section(erreur));
+    });
+
+    // ---- LIGNE 3 : la tâche existe et aucun essai depuis 2 nuits ----
+    const e60 = essai(60);
+    poserJournal(e60);
+    const muet = seule();
+    poserJournal(essai(40));
+    const nonMuet = seule();
+    check("TF-3337 rouge — la tâche existe et le dernier essai a 60 heures : « aucun essai nocturne depuis 2 nuits », la date du dernier essai, la commande d'état ; le vieux vert n'est PAS dit publiable", () => {
+      const p = puces(muet);
+      if (p.length !== 1 || !/aucun essai nocturne depuis 2 nuits ou plus/.test(p[0]) || !p[0].includes("alors que la tâche existe") || !p[0].includes(dateLocale(e60.ts))) throw new Error(section(muet));
+      if (!p[0].includes("installer-essai-nocturne.mjs --etat") || /peut se publier/.test(p[0])) throw new Error(p[0]);
+    });
+    check("TF-3337 vert — à 40 heures (une seule nuit manquée) la ligne ne dit pas « 2 nuits » : l'essai vert se lit normalement", () => {
+      const p = puces(nonMuet);
+      if (p.length !== 1 || /depuis 2 nuits/.test(p[0]) || !p[0].includes("**la version peut se publier**")) throw new Error(section(nonMuet));
+    });
+    poserJournal();
+    const sansJournal = seule();
+    poserJournal({ ts: new Date(Date.now() - 5 * H).toISOString(), geste: "tache_nocturne_posee", heure: "03:00", remplacee: false });
+    const poseeAujourdhui = seule();
+    poserJournal({ ts: new Date(Date.now() - 60 * H).toISOString(), geste: "tache_nocturne_posee", heure: "03:00", remplacee: false });
+    const poseeVieille = seule();
+    check("TF-3337 — tâche posée il y a 5 heures et aucun essai : une ligne plate qui l'attend, jamais l'alerte des 2 nuits ; posée il y a 60 heures sans essai, ou jamais posée sans essai : l'alerte", () => {
+      const a = puces(poseeAujourdhui);
+      if (a.length !== 1 || !/tâche d'essai nocturne posée le/.test(a[0]) || /depuis 2 nuits/.test(a[0])) throw new Error(section(poseeAujourdhui));
+      for (const [nom, s] of [["posée il y a 60 h", poseeVieille], ["sans pose ni essai", sansJournal]]) {
+        const p = puces(s);
+        if (p.length !== 1 || !/aucun essai nocturne depuis 2 nuits ou plus/.test(p[0]) || !/aucun essai au journal|dernier essai le/.test(p[0])) throw new Error(`${nom} : ${section(s)}`);
+      }
+    });
+    poserJournal(essai(60));
+    writeFileSync(verrou, JSON.stringify({ pid: process.pid, debut: new Date(Date.now() - 2 * H).toISOString(), duree_max_min: 180 }), "utf8");
+    const enCours = seule();
+    rmSync(verrou, { force: true });
+    check("TF-3337 vert — un essai qui TOURNE (verrou tenu par un PID vivant) n'est pas une nuit manquée : « un essai nocturne tourne », pas l'alerte des 2 nuits", () => {
+      const p = puces(enCours);
+      if (p.length !== 1 || !/un essai nocturne tourne depuis le/.test(p[0]) || /depuis 2 nuits/.test(p[0])) throw new Error(section(enCours));
+    });
+
+    // ---- LIGNE 4 : aucune tâche posée → la commande qui la pose ----
+    poserJournal();
+    const sansTache = seule({ FAUX_TACHE: "absente" });
+    poserJournal(essai(5));
+    const sansTacheAvecEssai = seule({ FAUX_TACHE: "absente" });
+    check("TF-3337 rouge — aucune tâche posée : UNE ligne qui dit la commande exacte qui la pose (depuis le pilot), ce que la tâche fait, sans alerte des 2 nuits", () => {
+      const p = puces(sansTache);
+      const commande = `node ${join(PILOT, "scripts", "installer-essai-nocturne.mjs").replace(/\\/g, "/")} --poser`;
+      if (p.length !== 1 || !p[0].includes("**aucune tâche d'essai nocturne posée sur ce poste**") || !p[0].includes(`\`${commande}\``) || !p[0].includes("une exécution par nuit")) throw new Error(`${commande} ; ${section(sansTache)}`);
+      if (/depuis 2 nuits/.test(p[0])) throw new Error(p[0]);
+    });
+    check("TF-3337 vert — sans tâche mais avec un essai nocturne vert d'il y a 5 heures : la ligne de la tâche ET celle de l'essai, chacune une fois", () => {
+      const p = puces(sansTacheAvecEssai);
+      if (p.length !== 2 || !p[0].includes("aucune tâche d'essai nocturne posée") || !p[1].includes("**la version peut se publier**")) throw new Error(section(sansTacheAvecEssai));
+    });
+    poserJournal({ ...essai(5), nocturne: undefined });
+    const joueAMain = seule();
+    check("TF-3337 vert — un essai joué à la main (sans `nocturne: true`) ne compte pas comme un essai nocturne : jamais « peut se publier » sur lui, la tâche posée reste dite muette", () => {
+      const p = puces(joueAMain);
+      if (p.length !== 1 || /peut se publier|dernier essai nocturne/.test(p[0]) || !/aucun essai nocturne depuis 2 nuits ou plus/.test(p[0])) throw new Error(section(joueAMain));
+    });
+    check("TF-3337 — une tâche dont `schtasks` est absent du poste se dit « NON relevée (≠ absente) », jamais « absente » (la commande de pose n'est pas proposée à tort)", () => {
+      const l = lignesEssaiNocturne({ tache: { etat: "illisible", motif: "schtasks absent du poste" }, essais: [], pose: null, publiees: new Set(), enCours: null, commandePose: "POSE", commandeEtat: "ETAT" });
+      if (l.length !== 1 || !l[0].includes("NON relevée (≠ absente) : schtasks absent du poste") || l[0].includes("POSE") || !l[0].includes("ETAT")) throw new Error(JSON.stringify(l));
+    });
+
+    // ---- CÂBLAGE : l'ouverture ENTIÈRE du pilot porte la section, une fois ; chez un produit (--pilot) elle n'est ni lue ni dite ----
+    poserJournal(essai(5));
+    const base = { ...env, FORGE_SANS_OBSERVATION: "1", FORGE_ROOT: racineParcTest, FORGE_DELAI_RELEVE_FLOTTE_S: "3", FORGE_SANS_ESSAI_NOCTURNE: undefined };
+    const entiere = execFileSync(process.execPath, [hook, "--sans-bootstrap", "--sans-readme"], { cwd, encoding: "utf8", timeout: delaiSousCharge(240000), env: base });
+    const produit = execFileSync(process.execPath, [hook, "--sans-bootstrap", "--sans-readme", "--pilot", PILOT], { cwd, encoding: "utf8", timeout: delaiSousCharge(120000), env: base });
+    const coupee = execFileSync(process.execPath, [hook, "--sans-bootstrap", "--sans-readme"], { cwd, encoding: "utf8", timeout: delaiSousCharge(240000), env: { ...base, FORGE_SANS_ESSAI_NOCTURNE: "1" } });
+    check("TF-3337 — l'ouverture ENTIÈRE du pilot porte la section une seule fois, avec la ligne de l'essai vert, avant les skills installés", () => {
+      if (entiere.split(SECTION).length !== 2) throw new Error(`${entiere.split(SECTION).length - 1} occurrence(s) de la section`);
+      if (!/dernier essai nocturne \*\*vert\*\*/.test(section(entiere)) || !section(entiere).includes("**la version peut se publier**")) throw new Error(section(entiere));
+      if (!(entiere.indexOf(SECTION) < entiere.indexOf("## Skills installés"))) throw new Error("la section ne précède pas « Skills installés »");
+    });
+    check("TF-3337 vert — chez un produit (--pilot) la section n'est ni lue ni dite ; FORGE_SANS_ESSAI_NOCTURNE=1 la coupe aussi chez le pilot", () => {
+      if (produit.includes(SECTION) || /essai nocturne/i.test(produit)) throw new Error("la section paraît chez un produit");
+      if (coupee.includes(SECTION)) throw new Error("FORGE_SANS_ESSAI_NOCTURNE=1 ne coupe pas la section");
+    });
+  } finally {
+    rmSync(racine, { recursive: true, force: true });
+    rmSync(cwd, { recursive: true, force: true });
+  }
+}
+
 if (filtre.actif) { const c = conclureFiltre("hook-ouverture", filtre, fail ? [`${fail} contrôle(s) en échec (lignes [FAIL] ci-dessus)`] : []); (c.code === 0 ? console.log : console.error)(c.ligne); process.exit(c.code); }
-console.log(`${NL}Recette hook d'ouverture (.env local, TF-0869 ; consommateurs, TF-2048 ; rejeu hebdomadaire, D-135 ; journal d'héritage, TF-2067 ; workflows hébergés en échec, TF-2442 ; recette hébergée du pilot, TF-3333 ; rappel de l'œil critique, TF-3334) : ${pass} PASS, ${fail} FAIL`);
+console.log(`${NL}Recette hook d'ouverture (.env local, TF-0869 ; consommateurs, TF-2048 ; rejeu hebdomadaire, D-135 ; journal d'héritage, TF-2067 ; workflows hébergés en échec, TF-2442 ; recette hébergée du pilot, TF-3333 ; rappel de l'œil critique, TF-3334 ; essai nocturne de la porte de version stable, TF-3337) : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

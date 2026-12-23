@@ -148,7 +148,9 @@ try {
     // TF-3222 : `oracles/lib-mobilisation.mjs` (importé par `oracle-synthese.mjs`, donc par le juge de restitution) résout la racine du poste par `scripts/lib-canal-stable.mjs`.
     "scripts/lib-canal-stable.mjs",
     // TF-3250 : le hook des coûts, copié avec oracles/, importe `scripts/relever-couts.mjs` ; le juge de la copie l'a nommé.
-    "scripts/relever-couts.mjs"]) {
+    "scripts/relever-couts.mjs",
+    // TF-3337 : `oracles/hook-ouverture.mjs` lit l'essai nocturne de la porte de version stable par `scripts/lib-essai-nocturne.mjs` (qui importe `lib-canal-stable.mjs` et `lib-parc.mjs`, déjà copiés) ; le juge de la copie l'a nommé.
+    "scripts/lib-essai-nocturne.mjs"]) {
     mkdirSync(join(copie, dirname(f)), { recursive: true });
     copyFileSync(join(PILOT, f), join(copie, f));
   }
