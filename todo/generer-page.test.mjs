@@ -31,6 +31,16 @@ const item = (id, contenu, titre = `titre de ${id}`) => JSON.stringify({ ev: "cr
 // L'octet nul est écrit en ÉCHAPPEMENT JSON, comme dans le registre réel : jamais en octet brut
 // dans une source, sans quoi la recette porterait elle-même le défaut qu'elle garde.
 const NUL = String.fromCharCode(0);
+// Les BORNES de check_html (RE_LITTERAL pour L11, RE_GABARIT pour L14), que l'émetteur ne suivait
+// pas : un littéral ou un motif entre crochets, un marqueur qui porte une espace, un marqueur
+// collé à un mot. Sondé le 23/12/2026 sur une page jetable : check_html dénonçait chacun de ces
+// textes, et l'émetteur n'en mettait aucun en <code>. Aucun n'est encore au registre ; le premier
+// qui y entrera ne doit pas rougir la page.
+const BORNES = "le tableau rend [null], la liste [None, None], un index tab[null], un motif [${valeur}], "
+  + "un marqueur [ref: une chose] puis un autre [c:id]x";
+const BORNES_ATTENDUES = ["le tableau rend [<code>null</code>],", "la liste [<code>None</code>, <code>None</code>],",
+  "un index tab[<code>null</code>],", "un motif [<code>${valeur}</code>],", "un marqueur <code>[ref: une chose]</code> puis",
+  "un autre <code>[c:id]</code>x"];
 const source = join(T, "TODO.jsonl"), sortie = join(T, "TODO.html");
 writeFileSync(source, [item("TF-9001", `un sas d'arrivee input${NUL}-retours_arrivee, ignore par git`),
   item("TF-9002", "un contenu ordinaire, sans rien de particulier"),
@@ -40,7 +50,8 @@ writeFileSync(source, [item("TF-9001", `un sas d'arrivee input${NUL}-retours_arr
   // un contenu (TF-3393) puis dans le titre du sujet qui le signale. La page ne fuit rien : elle
   // cite, et la citation appartient à <code>, comme « None ».
   item("TF-9005", "le rapport rend 36 mentions [object Object]. La suite de la phrase ne change pas",
-    "la page affiche « [object Object] » pour un sujet")].join("\n") + "\n", "utf8");
+    "la page affiche « [object Object] » pour un sujet"),
+  item("TF-9007", BORNES)].join("\n") + "\n", "utf8");
 const r = spawnSync(process.execPath, [join(ICI, "generer-page.mjs")], { encoding: "utf8",
   env: { ...process.env, TODO_PAGE_SOURCE: source, TODO_PAGE_ARCHIVE: join(T, "vide.jsonl"), TODO_PAGE_SORTIE: sortie } });
 
@@ -67,6 +78,7 @@ try {
     if (html.split("<code>None</code>").join("").includes("None")) throw new Error("un « None » nu subsiste dans la page");
   });
   const OBJET = "[object Object]", OBJET_CITE = `<code>${OBJET}</code>`;
+  let archive = null;
   check("L11 (TF-3423) — « [object Object] » cité dans un contenu ou dans un titre est rendu en <code>", () => {
     if (!html.includes(`36 mentions ${OBJET_CITE}. La suite`)) throw new Error("le littéral cité dans un contenu n'est pas en <code> : check_html L11 le prendra pour une fuite");
     if (!html.includes(`<h3 class="card-titre">la page affiche « ${OBJET_CITE} » pour un sujet</h3>`)) throw new Error("le littéral cité dans un titre n'est pas en <code>");
@@ -79,12 +91,25 @@ try {
     writeFileSync(arc, [item("TF-9006", "le rapport rend 36 mentions [object Object]. La suite de la phrase ne change pas",
       "la page affiche « [object Object] » pour un sujet"),
       JSON.stringify({ ev: "maj", ts: "2026-09-10T11:00:00Z", id: "TF-9006", statut: "ecarte", motif_ecart: "fixture de recette" }),
-      JSON.stringify({ ev: "maj", ts: "2026-09-10T12:00:00Z", id: "TF-9006", statut: "archive" })].join("\n") + "\n", "utf8");
+      JSON.stringify({ ev: "maj", ts: "2026-09-10T12:00:00Z", id: "TF-9006", statut: "archive" }),
+      item("TF-9008", `${BORNES} ; et une balise citée : <td>None</td>`),
+      JSON.stringify({ ev: "maj", ts: "2026-09-10T11:00:00Z", id: "TF-9008", statut: "ecarte", motif_ecart: "fixture de recette" }),
+      JSON.stringify({ ev: "maj", ts: "2026-09-10T12:00:00Z", id: "TF-9008", statut: "archive" })].join("\n") + "\n", "utf8");
     const ra = spawnSync(process.execPath, [join(ICI, "generer-archive.mjs"), arc, pageArc], { encoding: "utf8" });
     if (ra.status !== 0) throw new Error(`generer-archive exit ${ra.status} : ${(ra.stderr || ra.stdout).slice(0, 300)}`);
-    const h = readFileSync(pageArc, "utf8");
-    if (!h.includes(`<h3 class="card-titre">la page affiche « ${OBJET_CITE} » pour un sujet</h3>`)) throw new Error("le littéral cité dans un titre d'archive n'est pas en <code>");
-    if (h.split(OBJET_CITE).join("").includes(OBJET)) throw new Error("un « [object Object] » nu subsiste dans la page d'archive");
+    archive = readFileSync(pageArc, "utf8");
+    if (!archive.includes(`<h3 class="card-titre">la page affiche « ${OBJET_CITE} » pour un sujet</h3>`)) throw new Error("le littéral cité dans un titre d'archive n'est pas en <code>");
+    if (archive.split(OBJET_CITE).join("").includes(OBJET)) throw new Error("un « [object Object] » nu subsiste dans la page d'archive");
+  });
+  check("L11 et L14 — les bornes de check_html sont suivies : crochets, marqueur à espace, marqueur collé à un mot", () => {
+    const manquants = BORNES_ATTENDUES.filter((a) => !html.includes(a));
+    if (manquants.length) throw new Error(`${manquants.length} forme(s) sur ${BORNES_ATTENDUES.length} ne sont pas en <code> dans la page : ${manquants.join(" | ")}`);
+  });
+  check("L11 et L14 — la page des sujets clos suit les mêmes bornes, balise citée comprise (TF-1018)", () => {
+    if (!archive) throw new Error("la page d'archive n'a pas été générée par le cas précédent");
+    const attendues = [...BORNES_ATTENDUES, "&lt;td&gt;<code>None</code>&lt;/td&gt;"];
+    const manquants = attendues.filter((a) => !archive.includes(a));
+    if (manquants.length) throw new Error(`${manquants.length} forme(s) sur ${attendues.length} ne sont pas en <code> dans la page d'archive : ${manquants.join(" | ")}`);
   });
   check("la page réelle n'est pas touchée par la recette", () => {
     if (sortie === join(ICI, "TODO.html")) throw new Error("la recette écrit la page réelle");

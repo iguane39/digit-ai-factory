@@ -53,14 +53,19 @@ const esc = (s) => String(s ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt
 // producteur. Le registre décrit des défauts, donc il CITE la plomberie qu'il dénonce.
 // Repris tel quel de generer-page.mjs (même corpus, mêmes citations) — et appliqué AUSSI aux
 // titres : c'est un titre non traité (« None » dans TF-0309) qui fait échouer TODO.html à L11.
+//
+// TF-3423 (23/12/2026) : les 2 motifs sont ceux de generer-page.mjs, qui dit d'où viennent leurs
+// bornes (celles de check_html, RE_LITTERAL et RE_GABARIT, lues sur le texte échappé). Cette
+// copie avait dérivé : elle n'avait reçu ni la balise citée de TF-1018 ni « [object Object] ».
+// `generer-page.test.mjs` juge désormais les 2 pages sur les mêmes textes.
+const BORD_GAUCHE = "(^|[\\s(\\[«:;,—–-])";
+const BORD_DROIT = "(?=$|[\\s)\\]».;,:!?—–-]|&lt;)";
+const RE_LITTERAL_CITE = new RegExp(`${BORD_GAUCHE}(null|NULL|None|NONE|undefined|NaN|nil|\\[object Object\\])${BORD_DROIT}`, "g");
+const RE_GABARIT_CITE = new RegExp(`${BORD_GAUCHE}(\\[[a-zA-Z]{1,6}:[^\\]\\n]{1,48}\\]|%\\([\\w-]{1,24}\\)[sdifr]|%[sdifr]\\b|lorem ipsum`
+  + `|(?:\\{\\{[^}\\n]{0,40}\\}\\}|\\$\\{[^}\\n]{0,40}\\})${BORD_DROIT})`, "gi");
 const escLit = (s) => esc(s)
-  .replace(
-    // TF-3423 (23/12/2026) : « [object Object] » rejoint la liste, comme dans generer-page.mjs.
-    /(^|[\s(«:;,—–-])(null|NULL|None|NONE|undefined|NaN|nil|\[object Object\])(?=$|[\s)».;,:!?—–-])/g,
-    "$1<code>$2</code>")
-  .replace(
-    /(^|[\s(«:;,—–-])(\[[a-zA-Z]{1,6}:[^\]\s]{1,48}\]|\{\{[^}\n]{0,40}\}\}|\$\{[^}\n]{0,40}\}|%\([\w-]{1,24}\)[sdifr]|%[sdifr]|lorem ipsum)(?=$|[\s)».;,:!?—–-])/gi,
-    "$1<code>$2</code>");
+  .replace(RE_LITTERAL_CITE, "$1<code>$2</code>")
+  .replace(RE_GABARIT_CITE, "$1<code>$2</code>");
 
 // L12 — une énumération « clé — valeur » enchaînée par des points-virgules n'est PAS une phrase :
 // c'est une liste que la prose refuse d'assumer, et le lecteur ne peut ni comparer ni repérer la

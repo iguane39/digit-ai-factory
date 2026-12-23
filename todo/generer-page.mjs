@@ -63,19 +63,29 @@ const esc = (s) => String(s ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u0
 // forge-data a tranchée le 14/08 (TF-0160, vérifiée sur 213 chiffres) — une mention n'est
 // pas une fuite. Corriger l'ÉMETTEUR plutôt qu'exempter la page : une exemption globale
 // aurait aussi couvert une vraie fuite le jour où il y en aurait une.
+//
+// L'ÉMETTEUR SUIT LES MOTIFS DE L'ORACLE (TF-3423, 23/12/2026). Ses 2 motifs étaient une copie à
+// la main, plus étroite, de ceux de check_html (RE_LITTERAL pour L11, RE_GABARIT pour L14). Le
+// registre a cité « [object Object] » pour la première fois le 23/12 (TF-3393, retour d'un
+// produit) : l'oracle le dénonçait, l'émetteur ne le connaissait pas, la page est passée au
+// rouge sur 3 mentions. Sondé le même jour sur une page jetable : un littéral ou un motif entre
+// crochets (« [null] », « [${x}] »), un marqueur qui porte une espace (« [ref: une chose] ») et
+// un marqueur collé à un mot (« [c:id]x ») rougissaient de la même façon. Les bornes ci-dessous
+// sont celles de l'oracle, lues sur le texte ÉCHAPPÉ :
+//   · à gauche, « [ » ; le « > » de l'oracle s'écrit « &gt; », qui finit par « ; », déjà admis ;
+//   · à droite, « ] », et « &lt; » pour le « < » de l'oracle (TF-1018, une balise citée) ;
+//   · un marqueur `[x:…]`, un `%(nom)s`, un `%s` et « lorem ipsum » n'ont PAS de borne droite
+//     chez l'oracle, donc pas ici ; `{{…}}` et `${…}` en ont une, la même que les littéraux.
+// `generer-archive.mjs` porte les 2 mêmes motifs ; `generer-page.test.mjs` juge les 2 pages sur
+// les mêmes textes, pour qu'une copie ne dérive plus de l'autre.
+const BORD_GAUCHE = "(^|[\\s(\\[«:;,—–-])";
+const BORD_DROIT = "(?=$|[\\s)\\]».;,:!?—–-]|&lt;)";
+const RE_LITTERAL_CITE = new RegExp(`${BORD_GAUCHE}(null|NULL|None|NONE|undefined|NaN|nil|\\[object Object\\])${BORD_DROIT}`, "g");
+const RE_GABARIT_CITE = new RegExp(`${BORD_GAUCHE}(\\[[a-zA-Z]{1,6}:[^\\]\\n]{1,48}\\]|%\\([\\w-]{1,24}\\)[sdifr]|%[sdifr]\\b|lorem ipsum`
+  + `|(?:\\{\\{[^}\\n]{0,40}\\}\\}|\\$\\{[^}\\n]{0,40}\\})${BORD_DROIT})`, "gi");
 const escLit = (s) => esc(s)
-  .replace(
-    // TF-1018 : « &lt; » suit le jeton quand le registre cite une balise (« <td>None</td> ») — check_html
-    // L11 lit « < » comme une fin de jeton, l'émetteur doit donc la reconnaître aussi.
-    // TF-3423 (23/12/2026) : « [object Object] » rejoint la liste. check_html le dénonce depuis
-    // toujours (RE_LITTERAL), l'émetteur ne le connaissait pas : le registre l'a cité pour la
-    // première fois le 23/12 (TF-3393, retour d'un produit), et la page est passée au rouge sur
-    // 3 mentions. La liste suit celle de l'oracle, jeton pour jeton.
-    /(^|[\s(«:;,—–-])(null|NULL|None|NONE|undefined|NaN|nil|\[object Object\])(?=$|[\s)».;,:!?—–-]|&lt;)/g,
-    "$1<code>$2</code>")
-  .replace(
-    /(^|[\s(«:;,—–-])(\[[a-zA-Z]{1,6}:[^\]\s]{1,48}\]|\{\{[^}\n]{0,40}\}\}|\$\{[^}\n]{0,40}\}|%\([\w-]{1,24}\)[sdifr]|%[sdifr]|lorem ipsum)(?=$|[\s)».;,:!?—–-])/gi,
-    "$1<code>$2</code>")
+  .replace(RE_LITTERAL_CITE, "$1<code>$2</code>")
+  .replace(RE_GABARIT_CITE, "$1<code>$2</code>")
   // L1 (01/10/2026) : une EMPREINTE abrégée (« lot_sha 7eb55384… ») n'est pas un texte coupé — le
   // registre l'écrit ainsi, la page ne tronque rien. Seule une suite hexadécimale de 7 à 64 signes
   // suivie de « … » est marquée, jamais une phrase : une vraie coupe reste dénoncée par L1.
