@@ -289,7 +289,11 @@ export function formaterTexteCaptures(captures) {
 
 const pct = (x) => (x === null ? "n/d" : `${(x * 100).toFixed(1)} %`);
 
-export function formaterTexte(res, cout = null) {
+/**
+ * Le relevé en texte. `captures` (le relevé de `capture.mjs`, ou { erreur }) se place avec les indicateurs, avant le détail des
+ * reprises : test du lecteur du 23/12/2026, le bloc qui porte le seuil ne se lit pas sous le détail. Sans lui, le texte est celui d'avant.
+ */
+export function formaterTexte(res, cout = null, captures = null) {
   const L = [];
   L.push(`Premier coup juste — ${res.depuis} à ${res.jusqua} (premier-coup-juste ${res.version})`);
   L.push("");
@@ -301,6 +305,7 @@ export function formaterTexte(res, cout = null) {
   L.push("");
   L.push("SÉRIE B (« tours relus ») : tours de fin de relecture d'intention, tous projets, depuis le 18/10/2026 ; elle dépend de l'instrument que ISTO 3.0 réduit.");
   L.push("Repris = retours du registre classés par une règle de MOTS-CLÉS (voir l'en-tête du script) : tendance, pas taux absolu. Un mois sans remis ou à repris supérieur aux remis rend n/d.");
+  if (captures) { L.push(""); L.push(formaterTexteCaptures(captures)); }
   for (const m of res.mois) {
     if (!m.reprises.length) continue;
     L.push("");
@@ -342,9 +347,8 @@ if (lanceEnDirect) {
     const { retours, ...sortie } = res;
     if (args.includes("--json")) console.log(JSON.stringify({ ...sortie, ...(cout ? { cout } : {}), ...(rep ? { reperes: rep } : {}), captures }, null, 2));
     else {
-      console.log(formaterTexte(res, cout));
+      console.log(formaterTexte(res, cout, captures));
       if (rep) { console.log("\nRepères"); for (const r of rep) console.log(`  ${r.id}  ${r.classe}${r.regle ? ` [${r.regle}: ${r.indices.join(", ")}]` : ""}`); }
-      console.log(`\n${formaterTexteCaptures(captures)}`);
     }
     process.exit(0);
   } catch (e) { console.error(`premier-coup-juste : ${e.message}`); process.exit(1); }

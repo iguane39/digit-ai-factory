@@ -525,7 +525,12 @@ export function compterTours(liste) {
   const ordre = (o) => captures.filter((x) => x.ordre === o).length;
   const aLHeure = ordre("a_l_heure");
   const travailALHeure = travail.filter((x) => x.ordre === "a_l_heure").length;
+  const travailEnRetard = travail.filter((x) => x.ordre === "en_retard").length;
+  const travailSansCapture = travail.filter((x) => !x.capture).length;
   return {
+    // Les tours de travail par état de leur capture : les 4 comptes font le total des tours de travail.
+    travail_a_l_heure: travailALHeure, travail_en_retard: travailEnRetard, travail_sans_capture: travailSansCapture,
+    travail_ordre_indetermine: travail.length - travailALHeure - travailEnRetard - travailSansCapture,
     tours: liste.length, tours_de_travail: travail.length, tours_indetermines: liste.filter((x) => x.a_ecrit === null || x.interactif === null).length,
     captures: captures.length, revisions: liste.reduce((s, x) => s + (x.revisions || 0), 0),
     a_l_heure: aLHeure, en_retard: ordre("en_retard"), indeterminees: ordre("indetermine"), entierement_deduites: captures.filter((x) => x.entierement_deduite).length,
@@ -550,12 +555,18 @@ const pct = (x) => (x === null || x === undefined ? "n/d" : `${(x * 100).toFixed
 /** Le relevé en lignes lisibles. */
 export function formaterReleve(r) {
   if (!r.messages_gardes) return `Captures (ISTO 3.2) : ${r.ligne}.`;
-  const L = [`Captures (ISTO 3.2, capture ${r.version}) — ${r.depuis} à ${r.jusqua} — seuil « ${SEUIL.regle} », compté sur les tours de travail, jugé dès ${SEUIL.minimum} tours de travail.`];
-  L.push("mois     tours  de travail  indéterminés  captures  révisions  à l'heure  en retard  indéterminées  déduites  taux/captures  taux/travail  seuil");
-  for (const m of [...r.mois, { mois: "total  ", ...r.total }]) {
-    L.push(`${m.mois}  ${String(m.tours).padStart(5)}  ${String(m.tours_de_travail).padStart(10)}  ${String(m.tours_indetermines).padStart(12)}  ${String(m.captures).padStart(8)}  ${String(m.revisions).padStart(9)}  ${String(m.a_l_heure).padStart(9)}  ${String(m.en_retard).padStart(9)}  ${String(m.indeterminees).padStart(13)}  ${String(m.entierement_deduites).padStart(8)}  ${pct(m.taux_a_l_heure_captures).padStart(13)}  ${pct(m.taux_a_l_heure_tours_de_travail).padStart(12)}  ${m.seuil}`);
-  }
-  L.push("Tour de travail : tour d'une session interactive qui a écrit. Taux/travail : part des tours de travail dont la capture est à l'heure. Indéterminé : trace incomplète (transcription absente, illisible, ou plus longue que la fenêtre de 16 Mo).");
+  // Test du lecteur du 23/12/2026 : chaque colonne se nomme en entier et compte les TOURS DE TRAVAIL, la base du seuil ; les 4 états
+  // de capture font le total des tours de travail. Les comptes par capture restent dans le JSON.
+  const L = [`Captures (ISTO 3.2, capture ${r.version}) — ${r.depuis} à ${r.jusqua}`,
+    `Seuil : « ${SEUIL.regle} », compté sur les tours de travail, jugé dès ${SEUIL.minimum} tours de travail.`];
+  const COLONNES = [["mois", (m) => m.mois], ["tours de travail", (m) => m.tours_de_travail], ["capture à l'heure", (m) => m.travail_a_l_heure], ["capture en retard", (m) => m.travail_en_retard],
+    ["capture à l'ordre indéterminé", (m) => m.travail_ordre_indetermine], ["sans capture", (m) => m.travail_sans_capture], ["taux à l'heure", (m) => pct(m.taux_a_l_heure_tours_de_travail)], ["seuil", (m) => m.seuil],
+    ["captures entièrement déduites", (m) => m.entierement_deduites], ["tours non jugés", (m) => m.tours_indetermines]];
+  const rangs = [COLONNES.map(([titre]) => titre), ...[...r.mois, { mois: "total", ...r.total }].map((m) => COLONNES.map(([, valeur]) => String(valeur(m))))];
+  const largeurs = COLONNES.map((_, k) => Math.max(...rangs.map((rang) => rang[k].length)));
+  for (const rang of rangs) L.push(rang.map((cellule, k) => (k === 0 ? cellule.padEnd(largeurs[k]) : cellule.padStart(largeurs[k]))).join(" | "));
+  L.push(`Tours avec une capture : ${r.total.captures} ; révisions : ${r.total.revisions}.`);
+  L.push("Tour de travail : tour d'une session interactive qui a écrit. Taux à l'heure : part des tours de travail dont la capture précède la première écriture. Tour non jugé : trace incomplète (transcription absente, illisible, ou plus longue que la fenêtre de 16 Mo).");
   return L.join("\n");
 }
 
@@ -601,7 +612,7 @@ if (lanceEnDirect) {
   try {
     if (v["--gabarit"]) {
       console.log(JSON.stringify(gabarit(), null, 2));
-      console.error("capture : une pièce porte { texte, citations }. « citations » : les mots exacts du message du demandeur qui fondent la pièce ; sans citation retrouvée dans le message gardé, la pièce est marquée déduite. « marque » ne se déclare que pour relayee ou proxy. « accord.attendu » : true quand le travail attend l'accord du demandeur avant de commencer. Une partie prenante : { qui, texte, citations, marque? }.");
+      console.error("capture : les 4 pièces sont usage (qui agit avec le résultat, pour faire quoi), succes (à quoi le demandeur verra que c'est bon), forme (ce qu'il reçoit) et questions (celles qu'il a posées, ou poserait en lisant). Une pièce porte { texte, citations }. « citations » : les mots exacts du message du demandeur qui fondent la pièce ; sans citation retrouvée dans le message gardé, la pièce est marquée déduite. « marque » ne se déclare que pour relayee ou proxy. « accord.attendu » : true quand le travail attend l'accord du demandeur avant de commencer. Une partie prenante : { qui, texte, citations, marque? }.");
     } else if (v["--poser"]) {
       const r = poserCapture({ dir, fichier: v["--poser"], jeton: v["--message"], suite: v["--suite"] || null });
       if (r.code) sortir(r.code, r.erreur);

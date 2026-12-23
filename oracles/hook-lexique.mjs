@@ -602,6 +602,7 @@ export function garderMessage({ message, sessionId = "", transcript = "", projet
 /** La ligne de rappel de la capture, une seule, avec la commande exécutable telle quelle depuis le projet. Pure. */
 export function ligneRappelCapture(jeton, { pilot = PILOT_DU_HOOK, suite = null } = {}) {
   return "[isto] Tour de travail ? Avant ta première écriture, affiche la capture en 5 lignes (usage, critère de succès, forme du livrable, questions à rejouer, accord attendu ou non), "
+    + "chaque pièce citée dans les mots exacts du demandeur ou marquée « déduite », "
     + `puis enregistre-la : node "${join(pilot, "scripts", "capture.mjs")}" --poser <fichier.json de ton dossier temporaire> --message ${jeton} (modèle du fichier : --gabarit). `
     + `Un tour qui n'écrit rien en est dispensé.${suite ? ` Suite d'un travail déjà capturé : --suite ${suite}.` : ""}`;
 }

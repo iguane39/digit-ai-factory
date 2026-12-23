@@ -218,10 +218,16 @@ check("ROUGE — sans aucun message gardé : une ligne le dit, la clé captures 
   if (!/aucun message gardé/.test(j.captures.ligne)) throw new Error(`ligne : ${j.captures.ligne}`);
   const t = lancer("--utilisateur", VIDE);
   egal(t.status, 0, t.stderr);
-  if (!t.stdout.startsWith(formaterTexte(mesurer({ racine: R })))) throw new Error("le texte de la mesure existante a changé");
-  const ajout = t.stdout.slice(formaterTexte(mesurer({ racine: R })).length).trim().split("\n");
-  egal(ajout.length, 1, `une seule ligne ajoutée : ${JSON.stringify(ajout)}`);
-  if (!/^Captures \(ISTO 3\.2\) : aucun message gardé/.test(ajout[0])) throw new Error(ajout[0]);
+  // Test du lecteur du 23/12/2026 : le bloc des captures se lit avec les indicateurs, avant le détail des reprises ; retiré, le texte est celui d'avant.
+  const sans = formaterTexte(mesurer({ racine: R })).split("\n");
+  const avec = t.stdout.replace(/\r?\n$/, "").split("\n");
+  const i = avec.findIndex((l) => /^Captures \(ISTO 3\.2\) : aucun message gardé/.test(l));
+  if (i < 1) throw new Error(`ligne des captures absente : ${avec.slice(-3).join(" | ")}`);
+  egal(avec.filter((l) => /^Captures \(ISTO 3\.2\)/.test(l)).length, 1, "une seule ligne ajoutée");
+  egal([...avec.slice(0, i - 1), ...avec.slice(i + 1)], sans, "le texte de la mesure existante a changé");
+  const reprises = avec.findIndex((l) => /^Reprises de /.test(l));
+  if (reprises < 0) throw new Error("la recette attend au moins un mois avec des reprises");
+  if (i > reprises) throw new Error("le bloc des captures arrive après le détail des reprises");
 });
 // Un poste fabriqué : 10 tours de travail en novembre 2026, une capture chacun, 8 à l'heure, 2 en retard, 1 entièrement déduite.
 const U = mkdtempSync(join(T, "utilisateur-"));

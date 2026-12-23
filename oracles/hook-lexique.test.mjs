@@ -594,7 +594,7 @@ check("hook — « 48b » dans une session du pilot consigne la réponse de D-48
 {
   const PILOT_ISTO = join(dirname(HOOK), "..");
   const COMMANDE = `node "${join(PILOT_ISTO, "scripts", "capture.mjs")}"`;
-  const rappelAttendu = (jeton, suite = null) => `[isto] Tour de travail ? Avant ta première écriture, affiche la capture en 5 lignes (usage, critère de succès, forme du livrable, questions à rejouer, accord attendu ou non), puis enregistre-la : ${COMMANDE} --poser <fichier.json de ton dossier temporaire> --message ${jeton} (modèle du fichier : --gabarit). Un tour qui n'écrit rien en est dispensé.${suite ? ` Suite d'un travail déjà capturé : --suite ${suite}.` : ""}`;
+  const rappelAttendu = (jeton, suite = null) => `[isto] Tour de travail ? Avant ta première écriture, affiche la capture en 5 lignes (usage, critère de succès, forme du livrable, questions à rejouer, accord attendu ou non), chaque pièce citée dans les mots exacts du demandeur ou marquée « déduite », puis enregistre-la : ${COMMANDE} --poser <fichier.json de ton dossier temporaire> --message ${jeton} (modèle du fichier : --gabarit). Un tour qui n'écrit rien en est dispensé.${suite ? ` Suite d'un travail déjà capturé : --suite ${suite}.` : ""}`;
   const vraiesCaptures = join(homedir(), ".digit-ai", "captures");
   const etatReel = () => { try { return JSON.stringify(readdirSync(vraiesCaptures, { recursive: true }).sort()); } catch { return "absent"; } };
   const reelAvant = etatReel();

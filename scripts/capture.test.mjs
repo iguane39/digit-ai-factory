@@ -371,6 +371,7 @@ check("VERT — relevé mensuel : tours de travail, captures, à l'heure, en ret
   const [oct, nov, dec] = r.mois;
   egal([oct.tours, oct.tours_de_travail, oct.tours_indetermines, oct.captures, oct.revisions, oct.a_l_heure, oct.en_retard, oct.indeterminees, oct.entierement_deduites], [10, 10, 0, 10, 1, 8, 2, 0, 1]);
   egal([oct.taux_a_l_heure_captures, oct.taux_a_l_heure_tours_de_travail, oct.seuil], [0.8, 0.8, "tenu"]);
+  egal([oct.travail_a_l_heure, oct.travail_en_retard, oct.travail_ordre_indetermine, oct.travail_sans_capture], [8, 2, 0, 0], "les tours de travail d'octobre, par état de leur capture");
   egal([nov.a_l_heure, nov.taux_a_l_heure_captures, nov.seuil], [7, 0.7, "non tenu"]);
   egal([dec.captures, dec.seuil], [3, "indéterminé"]);
   egal([r.total.captures, r.total.a_l_heure, r.total.seuil], [23, 18, "non tenu"]);
@@ -398,6 +399,17 @@ check("ROUGE — le seuil se compte sur les tours de travail : 10 captures à l'
   const [jan, fev] = C.releve(P.U).mois;
   egal([jan.tours_de_travail, jan.captures, jan.a_l_heure, jan.taux_a_l_heure_captures, jan.taux_a_l_heure_tours_de_travail, jan.seuil], [20, 10, 10, 1, 0.5, "non tenu"]);
   egal([fev.tours_de_travail, fev.captures, fev.taux_a_l_heure_tours_de_travail, fev.seuil], [9, 9, 1, "indéterminé"]);
+  egal([jan.travail_a_l_heure, jan.travail_en_retard, jan.travail_ordre_indetermine, jan.travail_sans_capture], [10, 0, 0, 10], "les 20 tours de travail de janvier, par état de leur capture");
+});
+check("VERT — le relevé en texte nomme ses colonnes en entier, et chaque ligne compte les tours de travail par état de leur capture (test du lecteur du 23/12/2026)", () => {
+  const lignes = C.formaterReleve(C.releve(posteDeReleve().U)).split("\n");
+  vrai(/^Seuil : « 8 captures sur 10 précèdent la première écriture », compté sur les tours de travail, jugé dès 10 tours de travail\.$/.test(lignes[1]), lignes[1]);
+  const cellules = (l) => l.split("|").map((x) => x.trim());
+  egal(cellules(lignes[2]), ["mois", "tours de travail", "capture à l'heure", "capture en retard", "capture à l'ordre indéterminé", "sans capture", "taux à l'heure", "seuil", "captures entièrement déduites", "tours non jugés"]);
+  egal(cellules(lignes[3]), ["2026-10", "10", "8", "2", "0", "0", "80.0 %", "tenu", "1", "0"]);
+  egal(cellules(lignes[4]).slice(0, 8), ["2026-11", "10", "7", "3", "0", "0", "70.0 %", "non tenu"]);
+  egal(cellules(lignes[6])[0], "total");
+  vrai(lignes.some((l) => /^Tours avec une capture : 23 ; révisions : 3\./.test(l)), lignes.slice(-3).join(" | "));
 });
 check("VERT — relevé : --depuis et --jusqua bornent la plage ; un tour d'une session non interactive n'est pas un tour de travail", () => {
   const P = posteDeReleve();
