@@ -14,12 +14,14 @@
  *      (d) clone d'AVANT un renommage, origin à l'ancien nom, reconnu par la table d'alias ·
  *      (e) pierre tombale (PERIME.md) déclarée comme telle et non comme un accident ·
  *      (f) dépôt de l'écosystème hors liste, avec son propre origin, jamais vérifié ;
- *   4. preuve de point d'entrée absente → DÉFAUT, exit 1 ; restaurée → exit 0.
+ *   4. preuve de point d'entrée absente → DÉFAUT, exit 1 ; restaurée → exit 0 ;
+ *   5. outils attendus par les forges (ACT-07, TF-3338), sur un chemin fabriqué : outil présent, aucune ligne ;
+ *      outil absent, une ligne [avert] sans toucher au verdict ; référentiel absent, illisible ou invalide, une ligne le dit.
  * Le pilot courant et les skills du poste ne sont JAMAIS touchés (--sans-pilot --sans-skills).
  *
  * Joué par oracles/self-tests.mjs (invariant I2 : tout *.test.mjs du dépôt est joué).
  */
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, renameSync, unlinkSync, readdirSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, renameSync, unlinkSync, readdirSync, chmodSync } from "node:fs";
 import { join, dirname, basename } from "node:path";
 import { tmpdir } from "node:os";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -425,6 +427,81 @@ try {
     if (r.status === 2 && /usage : node bootstrap\.mjs --rebatir/.test(r.stderr || "")) echecs.push("TF-1282 : un dépôt RÉEL est pris pour un nom manquant — l'aiguillage refuse ce qu'il doit déléguer");
     else if (!/rebatir|rebâtir|clone|sauvegarde/i.test(sortie)) echecs.push(`TF-1282 : \`--rebatir <dépôt> --essai\` ne montre aucune trace du délégué scripts\\rebatir-clone.mjs — ${sortie.split("\n").slice(0, 3).join(" | ").slice(0, 300)}`);
   }
+
+  // ── ACT-07 (TF-3338) — LES OUTILS QU'UNE FORGE ATTEND ET QUE LE POSTE N'A PAS SE DISENT À L'OUVERTURE ──────────
+  //
+  // Le 23/12/2026, 5 outils attendus par 4 forges (jq, semgrep, zap, osv-scanner, conftest) manquaient au chemin du
+  // poste et rien ne le disait : l'absence se découvrait quand un contrôle se taisait. `bootstrap.mjs` lit
+  // `references/OUTILS-ATTENDUS.json` et dit en une ligne [avert] chaque outil absent. Les deux sens sur un chemin
+  // FABRIQUÉ (`BOOTSTRAP_OUTILS_CHEMIN` remplace PATH pour ce seul relevé : git, node et gh gardent le leur) :
+  // outil présent, aucune ligne ; outil absent, la ligne paraît ; référentiel absent ou illisible, une ligne le dit
+  // et rien ne tombe. Un outil absent n'est PAS un défaut : « Poste prêt », exit 0, et le compte des avertissements
+  // affichés reste celui des lignes [avert] à l'écran.
+  {
+    const fakeBin = join(base, "bin-outils"); mkdirSync(fakeBin);
+    const enWin = process.platform === "win32";
+    const fichierOutil = (nom) => { const f = join(fakeBin, enWin ? `${nom}.exe` : nom); writeFileSync(f, "x\n"); if (!enWin) chmodSync(f, 0o755); };
+    fichierOutil("outil-test-present");
+    const videOutils = join(base, "chemin-vide-outils"); mkdirSync(videOutils);
+    const forge = (nom) => ({ nom: "forge-factice", fondements: [{ fichier: "x.md", ligne: 1, contient: nom }] });
+    const outil = (nom) => ({ nom, executables: [nom], attente: "appelee", forges: [forge(nom)], consequence: `un contrôle de ${nom} se tait`, repli: null, installation: null });
+    const referentiel = (noms, revue = "2099-01-01") => JSON.stringify({ schema: "pilot/outils-attendus@1", version: "1.0.0", date: "2026-12-23", verifie_le: "2026-12-23", revue_prevue: revue, outils: noms.map(outil) });
+    const posé = (nom, contenu) => { const f = join(base, nom); writeFileSync(f, contenu); return f; };
+    const lancerOutils = (env) => spawnSync(process.execPath, [BOOTSTRAP, "--racine", racine, "--sans-pilot", "--sans-skills"],
+      { encoding: "utf8", env: { ...process.env, BOOTSTRAP_SOURCE: bare, BOOTSTRAP_RELANCE: "1", ...env } });
+    const lignesAvert = (r) => (r.stdout || "").split(/\r?\n/).filter((l) => /^\[avert\]/.test(l));
+    const verifie = (nom, condition, detail = "") => { joues += 1; if (!condition) echecs.push(`ACT-07 ${nom}${detail ? ` — ${detail}` : ""}`); };
+    const compteJuste = (nom, r) => {
+      const m = /\((\d+) avertissement\(s\) non bloquant\(s\)/.exec(r.stdout || "");
+      verifie(`${nom} : le compte des avertissements est celui des lignes [avert] affichées`, Boolean(m) && Number(m[1]) === lignesAvert(r).length, `bilan ${m ? m[1] : "absent"}, lignes ${lignesAvert(r).length}`);
+    };
+
+    // ROUGE puis VERT sur le même relevé : un outil présent ne dit rien, un outil absent est nommé
+    const refMixte = posé("ref-mixte.json", referentiel(["outil-test-present", "outil-test-absent"]));
+    const mixte = lancerOutils({ BOOTSTRAP_OUTILS_REFERENTIEL: refMixte, BOOTSTRAP_OUTILS_CHEMIN: fakeBin });
+    attendre("ACT-07 outil absent : le poste reste prêt (un outil absent n'est pas un défaut du poste)", mixte, 0, /Poste prêt/);
+    verifie("rouge : l'outil absent est nommé en une ligne [avert], avec sa forge et sa conséquence", lignesAvert(mixte).filter((l) => /outil absent du chemin : outil-test-absent — attendu par forge-factice ; sans lui : un contrôle de outil-test-absent se tait/.test(l)).length === 1);
+    verifie("vert : l'outil présent au chemin ne produit aucune ligne [avert]", !lignesAvert(mixte).some((l) => l.includes("outil-test-present")));
+    verifie("vert : le verdict du poste ne porte aucun défaut", !/\[DEFAUT\]/.test(mixte.stdout || "") && !/Poste NON prêt/.test(mixte.stdout || ""));
+    compteJuste("outil absent", mixte);
+
+    // tous présents : la ligne [ok] seule, aucune ligne d'outil absent, et une revue prévue passée est dite
+    fichierOutil("outil-test-second");
+    const refPerime = posé("ref-perime.json", referentiel(["outil-test-present", "outil-test-second"], "2026-01-01"));
+    const tous = lancerOutils({ BOOTSTRAP_OUTILS_REFERENTIEL: refPerime, BOOTSTRAP_OUTILS_CHEMIN: fakeBin });
+    attendre("ACT-07 tous présents : poste prêt", tous, 0, /Poste prêt/);
+    verifie("vert : aucun outil absent n'est nommé", !lignesAvert(tous).some((l) => /outil absent du chemin/.test(l)));
+    verifie("vert : une ligne [ok] dit 2/2 outils présents", /\[ok\] outils attendus par les forges — 2\/2 présents/.test(tous.stdout || ""));
+    verifie("rouge : une revue prévue passée (2026-01-01) se dit en [avert], sans rien bloquer", lignesAvert(tous).filter((l) => /référentiel des outils attendus à relire — revue prévue le 2026-01-01/.test(l)).length === 1);
+    verifie("vert : une revue prévue à venir (2099-01-01) ne dit rien", !lignesAvert(mixte).some((l) => /à relire/.test(l)));
+    compteJuste("tous présents", tous);
+
+    // référentiel absent, illisible, invalide : une ligne le dit, rien ne tombe
+    const absent = lancerOutils({ BOOTSTRAP_OUTILS_REFERENTIEL: join(base, "n-existe-pas.json"), BOOTSTRAP_OUTILS_CHEMIN: fakeBin });
+    attendre("ACT-07 référentiel absent : poste prêt", absent, 0, /Poste prêt/);
+    verifie("rouge : le référentiel absent se dit en [avert]", lignesAvert(absent).filter((l) => /outils attendus par les forges NON relevés — référentiel absent/.test(l)).length === 1);
+    compteJuste("référentiel absent", absent);
+    const illisible = lancerOutils({ BOOTSTRAP_OUTILS_REFERENTIEL: posé("ref-casse.json", "{ pas du json"), BOOTSTRAP_OUTILS_CHEMIN: fakeBin });
+    attendre("ACT-07 référentiel illisible : poste prêt", illisible, 0, /Poste prêt/);
+    verifie("rouge : le référentiel illisible se dit en [avert]", lignesAvert(illisible).filter((l) => /NON relevés — référentiel illisible/.test(l)).length === 1);
+    const invalide = lancerOutils({ BOOTSTRAP_OUTILS_REFERENTIEL: posé("ref-invalide.json", JSON.stringify({ schema: "pilot/outils-attendus@1", outils: [{ nom: "x" }] })), BOOTSTRAP_OUTILS_CHEMIN: fakeBin });
+    attendre("ACT-07 référentiel invalide : poste prêt", invalide, 0, /Poste prêt/);
+    verifie("rouge : le référentiel invalide se dit en [avert], défauts nommés", lignesAvert(invalide).filter((l) => /NON relevés — référentiel invalide : .*(executables|date)/.test(l)).length === 1);
+
+    // LA PREUVE DE FIN : le vrai référentiel, sur un chemin sans aucun des 5 outils, les nomme tous les 5
+    const reel = lancerOutils({ BOOTSTRAP_OUTILS_CHEMIN: videOutils });
+    attendre("ACT-07 vrai référentiel, chemin vide : poste prêt malgré 5 outils absents", reel, 0, /Poste prêt/);
+    for (const nom of ["jq", "semgrep", "zap", "osv-scanner", "conftest"]) {
+      verifie(`preuve de fin : l'ouverture nomme ${nom}`, lignesAvert(reel).filter((l) => l.startsWith(`[avert] outil absent du chemin : ${nom} — attendu par digit-ai-forge-`)).length === 1);
+    }
+    compteJuste("vrai référentiel", reel);
+    // le même relevé, avec les 5 outils posés au chemin fabriqué : plus aucune ligne d'outil
+    for (const nom of ["jq", "semgrep", "zap-baseline.py", "osv-scanner", "conftest"]) {
+      const f = join(fakeBin, nom.includes(".") ? nom : (enWin ? `${nom}.exe` : nom)); writeFileSync(f, "x\n"); if (!enWin) chmodSync(f, 0o755);
+    }
+    const equipe = lancerOutils({ BOOTSTRAP_OUTILS_CHEMIN: fakeBin });
+    verifie("vert : les 5 outils posés au chemin, aucun n'est nommé absent", !lignesAvert(equipe).some((l) => /outil absent du chemin/.test(l)), lignesAvert(equipe).filter((l) => /outil absent/.test(l)).map((l) => l.slice(0, 60)).join(" | "));
+  }
 } catch (err) {
   echecs.push(`harnais : ${String(err).slice(0, 300)}`);
 } finally {
@@ -434,4 +511,4 @@ try {
 if (echecs.length) { console.error("bootstrap : FAIL\n  - " + echecs.join("\n  - ")); process.exit(1); }
 // La ligne de résumé ne dit JAMAIS avoir joué ce qu'elle n'a pas joué (TF-1434) : sur un poste sans
 // le contrôle de forge-agents, elle annonçait encore le frontmatter « jugé avant sa propagation ».
-console.log(`bootstrap : ${joues}/${joues}${nonJoues ? ` (+${nonJoues} NON JOUÉ(S) sur ce poste, déclaré(s) plus haut)` : ""} — vierge clone ${FORGES.length}/${FORGES.length}, cas rouge : retard refusé puis résorbé par --pull, alias renommé sans doublon, second clone et répertoire non versionné DÉCLARÉS sans être effacés (TF-0525), puits de redirection raté déclaré avec sa CAUSE et un fichier ordinaire muet (TF-0598), clone d'AVANT un renommage reconnu par sa table d'alias (TF-0533), cas rouge : preuve absente refusée puis restaurée, ${nonJoues ? "frontmatter d'un skill NON jugé sur ce poste (TF-1337, 5 bis non joué : contrôle de forge-agents absent)" : "frontmatter d'un skill jugé avant sa propagation (TF-1337 : une description de 1 100 caractères refusée, son dépôt nommé, la même source corrigée propagée)"}`);
+console.log(`bootstrap : ${joues}/${joues}${nonJoues ? ` (+${nonJoues} NON JOUÉ(S) sur ce poste, déclaré(s) plus haut)` : ""} — vierge clone ${FORGES.length}/${FORGES.length}, cas rouge : retard refusé puis résorbé par --pull, alias renommé sans doublon, second clone et répertoire non versionné DÉCLARÉS sans être effacés (TF-0525), puits de redirection raté déclaré avec sa CAUSE et un fichier ordinaire muet (TF-0598), clone d'AVANT un renommage reconnu par sa table d'alias (TF-0533), cas rouge : preuve absente refusée puis restaurée, ${nonJoues ? "frontmatter d'un skill NON jugé sur ce poste (TF-1337, 5 bis non joué : contrôle de forge-agents absent)" : "frontmatter d'un skill jugé avant sa propagation (TF-1337 : une description de 1 100 caractères refusée, son dépôt nommé, la même source corrigée propagée)"}, outils attendus par les forges (ACT-07) : un outil absent est nommé en [avert] sans toucher au verdict, un outil présent ne dit rien, référentiel absent, illisible ou invalide dit en une ligne, les 5 outils de la preuve de fin nommés sur un chemin vide`);
