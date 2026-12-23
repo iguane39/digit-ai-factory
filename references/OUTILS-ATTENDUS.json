@@ -1,0 +1,117 @@
+{
+  "schema": "pilot/outils-attendus@1",
+  "version": "1.0.0",
+  "date": "2026-12-23",
+  "verifie_le": "2026-12-23",
+  "revue_prevue": "2027-03-23",
+  "pourquoi": "Loi transverse n° 4 : les outils qu'une forge attend sur le poste sont une donnée volatile, datée et sourcée, jamais une liste en dur dans bootstrap.mjs. Le 23/12/2026, 5 outils attendus par 4 forges manquaient au chemin de ce poste (mesure M-69 du diagnostic) et rien ne le disait à l'ouverture : l'absence se découvrait quand un contrôle se taisait ou rendait SKIP. bootstrap.mjs lit ce fichier à chaque exécution et dit en une ligne [avert] chaque outil attendu et absent du chemin. Un outil absent n'est pas un défaut du poste : le verdict « Poste prêt » ne change pas.",
+  "decision": "ACT-07 (TF-3338) du diagnostic output/03-etudes/Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.md, mesure M-69 ; demande du porteur du 23/12/2026 : « exécute les actions 1 à 10 ».",
+  "regle": "Une attente n'entre ici que si elle se retrouve dans la forge qui la porte : chaque outil cite, pour chaque forge, le fichier et la ligne qui la fondent, sous le chemin de la forge. `node scripts/lib-outils-attendus.mjs --verifier-sources` relit chaque ligne citée et refuse celle qui ne contient plus le mot attendu : une ligne qui a bougé est la preuve que le fichier est à relire. Le référentiel porte des exécutables attendus sur le chemin, pas des paquets Python ni des images Docker : une image ne figure que comme voie de repli ou d'installation. La présence se lit par parcours du chemin (PATH, avec les extensions de PATHEXT sous Windows), sans lancer de processus. Une attente `appelee` est un appel que la forge fait ; une attente `a_envelopper` est un outil que la forge dit attendre pour pouvoir l'appeler, sans l'appeler encore. Relire ce fichier, c'est relire chaque ligne citée dans la forge, puis écrire ici `verifie_le` et une nouvelle `revue_prevue`.",
+  "sources": [
+    { "forge": "digit-ai-forge-agents", "commit_lu": "3dfc8a7", "lu_le": "2026-12-23", "note": "lecture seule, arbre de travail du poste" },
+    { "forge": "digit-ai-forge-tests", "commit_lu": "31b0c7a", "lu_le": "2026-12-23", "note": "lecture seule, arbre de travail du poste" },
+    { "forge": "digit-ai-forge-websec", "commit_lu": "5600571", "lu_le": "2026-12-23", "note": "lecture seule, arbre de travail du poste" },
+    { "forge": "digit-ai-forge-audit", "commit_lu": "8452f09", "lu_le": "2026-12-23", "note": "lecture seule, arbre de travail du poste" }
+  ],
+  "outils": [
+    {
+      "nom": "jq",
+      "executables": ["jq"],
+      "attente": "appelee",
+      "forges": [
+        {
+          "nom": "digit-ai-forge-agents",
+          "fondements": [
+            { "fichier": ".queue/gates/common.sh", "ligne": 4, "contient": "jq" },
+            { "fichier": ".queue/gates/common.sh", "ligne": 91, "contient": "require_jq" },
+            { "fichier": ".queue/gates/g0-budget.sh", "ligne": 36, "contient": "jq indisponible" },
+            { "fichier": ".queue/gates/g1-block-direct.sh", "ligne": 17, "contient": "require_jq" },
+            { "fichier": ".queue/gates/g1-count-task.sh", "ligne": 15, "contient": "require_jq" },
+            { "fichier": ".queue/gates/g2-require-receipt.sh", "ligne": 19, "contient": "require_jq" },
+            { "fichier": ".queue/gates/g3-outcome.sh", "ligne": 22, "contient": "require_jq" }
+          ]
+        }
+      ],
+      "consequence": "les 4 gates de file refusent l'appel par prudence (exit 2) : G0 pour un ticket à budget plafonné, G1, G2 et G3 pour un ticket parallel",
+      "repli": null,
+      "installation": null
+    },
+    {
+      "nom": "semgrep",
+      "executables": ["semgrep"],
+      "attente": "appelee",
+      "forges": [
+        {
+          "nom": "digit-ai-forge-agents",
+          "fondements": [
+            { "fichier": ".claude/skills/quality-oracles/scripts/oracle-sast.mjs", "ligne": 3, "contient": "semgrep" },
+            { "fichier": ".claude/skills/quality-oracles/scripts/oracle-sast.mjs", "ligne": 123, "contient": "semgrep" },
+            { "fichier": ".claude/skills/quality-oracles/scripts/bootstrap.mjs", "ligne": 21, "contient": "semgrep" }
+          ]
+        },
+        {
+          "nom": "digit-ai-forge-tests",
+          "fondements": [
+            { "fichier": "forge_tests/adaptateurs/securite.py", "ligne": 55, "contient": "semgrep" }
+          ]
+        }
+      ],
+      "consequence": "oracle-sast juge sur ses seules règles intégrées (couverture moindre) quand uvx et Docker ne le remplacent pas, et le volet sécurité de forge-tests en hérite",
+      "repli": "uvx semgrep, puis l'image Docker semgrep/semgrep:1.140.0 si elle est déjà sur le poste",
+      "installation": "pip install --user semgrep (forge-agents : node .claude/skills/quality-oracles/scripts/bootstrap.mjs --install)"
+    },
+    {
+      "nom": "zap",
+      "executables": ["zap-baseline.py", "zap-full-scan.py", "zap-api-scan.py", "zap.sh", "zap.bat"],
+      "attente": "appelee",
+      "forges": [
+        {
+          "nom": "digit-ai-forge-websec",
+          "fondements": [
+            { "fichier": "oracles/oracle-dast.mjs", "ligne": 778, "contient": "zap-baseline.py" },
+            { "fichier": "oracles/oracle-dast.mjs", "ligne": 805, "contient": "ZAP absent" }
+          ]
+        }
+      ],
+      "consequence": "oracle-dast rend SKIP motivé (DAST-SKIP) : aucun balayage dynamique, aucun verdict",
+      "repli": "l'image Docker de ZAP, épinglée par la forge, si elle est déjà sur le poste",
+      "installation": "installer ZAP, ou docker pull ghcr.io/zaproxy/zaproxy@sha256:781a2bdaea47324e7bab583e2263f21d257b0aee61ed51521a5be45f5f5081ef (forge-websec, oracle-dast.mjs:746 et :805)"
+    },
+    {
+      "nom": "osv-scanner",
+      "executables": ["osv-scanner"],
+      "attente": "a_envelopper",
+      "forges": [
+        {
+          "nom": "digit-ai-forge-websec",
+          "fondements": [
+            { "fichier": "oracles/oracle-sca.mjs", "ligne": 15, "contient": "osv-scanner" },
+            { "fichier": "README.md", "ligne": 518, "contient": "osv-scanner" }
+          ]
+        }
+      ],
+      "consequence": "l'audit de dépendances multi-écosystème n'existe pas : oracle-sca ne l'enveloppe pas en v0, faute de poste équipé pour le prouver par fixture",
+      "repli": null,
+      "installation": null
+    },
+    {
+      "nom": "conftest",
+      "executables": ["conftest"],
+      "attente": "appelee",
+      "forges": [
+        {
+          "nom": "digit-ai-forge-audit",
+          "fondements": [
+            { "fichier": "profiles/policy-as-code/README.md", "ligne": 34, "contient": "conftest" },
+            { "fichier": "profiles/policy-as-code/README.md", "ligne": 40, "contient": "conftest" },
+            { "fichier": "profiles/policy-as-code/bindings.json", "ligne": 9, "contient": "conftest" },
+            { "fichier": "README.md", "ligne": 38, "contient": "conftest" }
+          ]
+        }
+      ],
+      "consequence": "le profil policy-as-code (démonstrateur, statut expérimental) ne se rejoue pas en direct ; la forge le joue par Docker",
+      "repli": "docker run openpolicyagent/conftest (forge-audit, profiles/policy-as-code/README.md, lignes 43 et 44)",
+      "installation": null
+    }
+  ]
+}

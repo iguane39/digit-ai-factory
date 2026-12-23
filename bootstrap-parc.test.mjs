@@ -28,7 +28,9 @@
 //   3. répertoire NON versionné portant un nom de l'écosystème ;
 //   4. dépôt hors liste avec SON PROPRE origin — ni forge, ni clone, ni mise de côté ;
 //   5. LIEN SYMBOLIQUE — invisible à `isDirectory()` comme à `isFile()` (TF-0631) ;
-//   6. puits de redirection raté (`null`) — le versant fichiers (TF-0598).
+//   6. puits de redirection raté (`null`) — le versant fichiers (TF-0598) ;
+//   7. outils attendus par les forges (ACT-07, TF-3338), sur un chemin fabriqué : les 5 nommés sur un chemin vide,
+//      aucun nommé sur un chemin qui les porte.
 //
 // Joué par oracles/self-tests.mjs (invariant I2 : tout `*.test.mjs` du dépôt est joué).
 
@@ -121,10 +123,22 @@ try {
   // -- CAS 6 : un puits de redirection raté ----------------------------------------------------
   writeFileSync(join(parc, "null"), "corps d'une réponse qu'on croyait jeter\n", "utf8");
 
+  // -- CAS 7 (ACT-07, TF-3338) : les outils attendus par les forges, sur un chemin FABRIQUÉ ----------
+  // `BOOTSTRAP_OUTILS_CHEMIN` remplace PATH pour ce seul relevé (git et node gardent le leur). Un chemin vide
+  // doit faire nommer les 5 outils du référentiel dans le rapport du parc ; un chemin qui les porte tous, aucun.
+  const cheminVide = join(base, "chemin-vide"), cheminEquipe = join(base, "chemin-equipe");
+  mkdirSync(cheminVide); mkdirSync(cheminEquipe);
+  const OUTILS_ATTENDUS = ["jq", "semgrep", "zap", "osv-scanner", "conftest"];
+  for (const f of ["jq", "semgrep", "zap-baseline.py", "osv-scanner", "conftest"]) {
+    const nom = f.includes(".") || process.platform !== "win32" ? f : `${f}.exe`;
+    writeFileSync(join(cheminEquipe, nom), "x\n", { mode: 0o755 });
+  }
+
   // -- exécution, sans réseau et sans toucher au vrai poste ------------------------------------
-  const r = spawnSync(process.execPath,
+  const jouer = (cheminOutils) => spawnSync(process.execPath,
     [BOOTSTRAP, "--racine", parc, "--sans-pilot", "--sans-skills"],
-    { encoding: "utf8", env: { ...process.env, BOOTSTRAP_SOURCE: dépôtsNus } });
+    { encoding: "utf8", env: { ...process.env, BOOTSTRAP_SOURCE: dépôtsNus, BOOTSTRAP_OUTILS_CHEMIN: cheminOutils } });
+  const r = jouer(cheminVide);
   const rapport = r.stdout || "";
 
   // -- les six jugements ------------------------------------------------------------------------
@@ -166,6 +180,17 @@ try {
     /^\[avert\]/.test(l) && /digit-ai-factory —/.test(l));
   if (faussePositive.length)
     echecs.push(`BORNE : le dépôt normal est déclaré suspect — « ${faussePositive[0].slice(0, 140)} »`);
+
+  // -- CAS 7 ROUGE : chemin sans aucun des 5 outils, chacun est nommé en une ligne [avert] -----------------
+  for (const outil of OUTILS_ATTENDUS) {
+    const l7 = rapport.split("\n").filter((l) => l.startsWith(`[avert] outil absent du chemin : ${outil} — attendu par digit-ai-forge-`));
+    if (l7.length !== 1) echecs.push(`CAS 7 (outil attendu absent) : ${outil} est nommé ${l7.length} fois, attendu 1 — le parc ne dit pas ce que le poste n'a pas`);
+  }
+  // -- CAS 7 VERT : chemin qui porte les 5 outils, aucune ligne d'outil absent ----------------------------
+  const rapportEquipe = jouer(cheminEquipe).stdout || "";
+  const faux7 = rapportEquipe.split("\n").filter((l) => /outil absent du chemin/.test(l));
+  if (faux7.length) echecs.push(`CAS 7 (borne) : un outil présent au chemin est déclaré absent — « ${faux7[0].slice(0, 140)} »`);
+  if (!/\[ok\] outils attendus par les forges — 5\/5 présents/.test(rapportEquipe)) echecs.push("CAS 7 (borne) : chemin équipé, mais la ligne [ok] « 5/5 présents » est absente");
 } catch (err) {
   echecs.push(`harnais : ${String(err).slice(0, 400)}`);
 } finally {
@@ -177,11 +202,11 @@ if (echecs.length) {
   console.error("bootstrap — balayage du parc (TF-0629) : FAIL\n  - " + echecs.join("\n  - "));
   process.exit(1);
 }
-// SEPT cas quand tout est jouable : les six branches plus la borne. Le compte SOUSTRAIT ce qui
-// n'a pas pu etre joue, et la ligne NON JUGE le nomme juste au-dessus : un cas absent ne se
+// NEUF cas quand tout est jouable : les six branches, la borne, et les deux sens du cas 7 (ACT-07). Le compte
+// SOUSTRAIT ce qui n'a pas pu etre joue, et la ligne NON JUGE le nomme juste au-dessus : un cas absent ne se
 // confond jamais avec un cas vert.
-const TOTAL = 7;
+const TOTAL = 9;
 const joues = TOTAL - nonJuge.length;
 const couvert = ["second clone par alias (avec son retard)", "mise de cote", "non versionne",
-  "hors liste", ...(nonJuge.length ? [] : ["lien symbolique"]), "puits rate"].join(", ");
-console.log(`bootstrap - balayage du parc (TF-0629) : ${joues}/${TOTAL} - cas rouges (parc fautif déclaré) : ${couvert} ; borne verte : le dépôt normal n'est pas accusé`);
+  "hors liste", ...(nonJuge.length ? [] : ["lien symbolique"]), "puits rate", "outils attendus absents nommés (5 sur 5)"].join(", ");
+console.log(`bootstrap - balayage du parc (TF-0629) : ${joues}/${TOTAL} - cas rouges (parc fautif déclaré) : ${couvert} ; bornes vertes : le dépôt normal n'est pas accusé, un outil présent au chemin n'est pas déclaré absent`);

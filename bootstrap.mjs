@@ -29,6 +29,8 @@
 //        FORGE_SKILLS_INSTALLES  dossier des skills installés (prioritaire — voie des recettes)
 //        CLAUDE_CONFIG_DIR      racine de configuration que le HARNAIS charge (défaut ~/.claude)
 //                               résolution unique : scripts/lib-config-installee.mjs (TF-0995)
+//        BOOTSTRAP_OUTILS_REFERENTIEL  autre référentiel des outils attendus (défaut references/OUTILS-ATTENDUS.json) — voie des recettes
+//        BOOTSTRAP_OUTILS_CHEMIN       chemin de recherche des outils attendus, à la place de PATH — voie des recettes
 //
 // Sans --pull, le poste est seulement MESURÉ : un dépôt en retard est un DÉFAUT dont le
 // remède est nommé (--pull). Un skill installé en écart est un DÉFAUT dont le remède est
@@ -53,6 +55,7 @@ const SOURCE = (process.env.BOOTSTRAP_SOURCE || "https://github.com/iguane39").r
 // balayages du parc les lisent là, au lieu de juger un dossier à la forme de son nom.
 import { FORGES, PRODUITS_DE_L_ECOSYSTEME, PILOT, ALIAS_PILOT, CANAL, ACCES_REFUSE } from "./scripts/lib-parc.mjs";
 import { lireCourante } from "./scripts/lib-canal-stable.mjs";
+import { lireReferentiel, releverOutils, revuePerimee, phraseOutilAbsent } from "./scripts/lib-outils-attendus.mjs";
 
 const args = process.argv.slice(2);
 // --rebatir <dépôt> (D-12 a, 07/09/2026, TF-0877) : quand un dépôt rend « DIVERGÉ » parce que son
@@ -851,6 +854,35 @@ else {
       else if (r.status === 2) ligne("avert", `amorçage au poste — ${lignes.join(" · ").slice(0, 200)}`);
       else defaut(`amorçage au poste — ${lignes.filter((x) => x.startsWith("[FAIL]")).join(" · ").slice(0, 300)}`,
         pull ? "corriger le settings.json du poste à la main, puis rejouer" : "node bootstrap.mjs --pull (pose l'entrée si elle manque)");
+    }
+  }
+}
+
+// 6 bis. Les outils qu'une forge attend sur le poste (ACT-07, TF-3338, 23/12/2026) -------------
+// Mesuré le 23/12/2026 : 5 outils attendus par 4 forges (jq, semgrep, zap, osv-scanner, conftest) manquaient au
+// chemin, et rien ne le disait à l'ouverture : l'absence se découvrait quand un contrôle se taisait ou rendait SKIP.
+// Le référentiel daté `references/OUTILS-ATTENDUS.json` les liste (forge, fichier et ligne qui fondent l'attente,
+// conséquence, repli) ; ce bloc le lit à chaque exécution, avec ou sans --pull, et dit en une ligne [avert] chaque
+// outil absent du chemin. UN OUTIL ABSENT N'EST PAS UN DÉFAUT DU POSTE : jamais `defaut()`, le verdict ne change pas,
+// et `ligne("avert", …)` tient le compte des avertissements affichés. Un référentiel absent, illisible ou invalide
+// se dit sur une ligne, sans rien faire tomber. La présence se lit au chemin sans lancer de processus.
+{
+  const lu = lireReferentiel();
+  if (lu.etat !== "ok") {
+    ligne("avert", `outils attendus par les forges NON relevés — référentiel ${lu.etat} : ${lu.detail}`);
+    averts.push("référentiel des outils attendus");
+  } else {
+    try {
+      const { presents, absents } = releverOutils(lu.referentiel);
+      for (const o of absents) { ligne("avert", phraseOutilAbsent(o)); averts.push(`outil absent : ${o.nom}`); }
+      if (!absents.length) ligne("ok", `outils attendus par les forges — ${presents.length}/${presents.length} présents au chemin (references/OUTILS-ATTENDUS.json, vérifié le ${lu.referentiel.verifie_le})`);
+      if (revuePerimee(lu.referentiel)) {
+        ligne("avert", `référentiel des outils attendus à relire — revue prévue le ${lu.referentiel.revue_prevue}, dernière vérification le ${lu.referentiel.verifie_le} : node scripts/lib-outils-attendus.mjs --verifier-sources relit chaque ligne citée dans les forges`);
+        averts.push("référentiel des outils attendus périmé");
+      }
+    } catch (e) {
+      ligne("avert", `outils attendus par les forges NON relevés — lecture du chemin impossible : ${String((e && e.message) || e).slice(0, 160)}`);
+      averts.push("lecture du chemin des outils attendus");
     }
   }
 }
