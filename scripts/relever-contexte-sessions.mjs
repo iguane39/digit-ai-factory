@@ -34,6 +34,10 @@
  * 419, il rappelle les deux questions de revue d'une description (REVUE_DESCRIPTION). Indicateur seul : il n'entre pas
  * dans le verdict.
  *
+ * LA LECTURE (TF-3332, 23/12/2026). Chaque transcription se lit en flux (`scripts/lib-lecture-flux.mjs`), une ligne à la fois, jamais en une chaîne :
+ * une transcription de plus de 512 Mo se lit en entier. Le relevé dit combien de transcriptions il a lues et nomme chaque fichier non lu par son
+ * identifiant de session et sa taille (`lectures` du JSON, ligne « ATTENTION » du texte).
+ *
  * NON JUGÉ : la latence (les horodatages mêlent le temps des outils et celui de l'humain) ; le nombre de tâches
  * closes (un tour n'est pas une tâche) ; les transcriptions hors de la fenêtre ; l'effet d'une description courte sur
  * le déclenchement du skill ; la part des descriptions réellement chargée dans un sous-agent ; les skills des plugins
@@ -48,8 +52,9 @@ import { basename, dirname, join, resolve } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { dedupliquerParReponse } from "../oracles/lib-usage-transcription.mjs";
+import { lireLignes, noterSaut, lignesDesSauts, resumeLectures } from "./lib-lecture-flux.mjs";
 
-export const VERSION = "1.1.0";
+export const VERSION = "1.2.0";   // 1.2.0 (23/12/2026, TF-3332) : chaque transcription se lit en flux ; un fichier non lu est nommé (session, taille), jamais sauté en silence
 const ICI = dirname(fileURLToPath(import.meta.url));
 const REF_DEFAUT = join(ICI, "..", "references", "MODELES-EN-SERVICE.json");
 const SEUIL_SECOURS = 400000;
@@ -90,27 +95,46 @@ const estTourHumain = (o) => {
   return !!t && !/^Stop hook feedback:/.test(t) && !/^<(local-command|command-name|command-message|task-notification)/.test(t);
 };
 
-/** Une transcription (texte JSONL) → { reponses: [{ id, contexte, sortie, effort, modele, tour }], tours }. Pur. */
-export function lireTranscription(jsonl) {
+/**
+ * Le lecteur d'une transcription, ligne par ligne : `ligne(texte)` en réduit une, `fin()` rend { reponses, tours }.
+ * TF-3332 : il ne garde que la réduction de chaque réponse, de sorte qu'une transcription de plus de 512 Mo se lit en flux.
+ */
+function lecteurTranscription() {
   const lignesUsage = [];
   let tour = 0;
-  for (const ligne of String(jsonl).split("\n")) {
-    if (!ligne.trim()) continue;
-    let o; try { o = JSON.parse(ligne); } catch { continue; }
-    if (estTourHumain(o)) { tour++; continue; }
-    if (o.type !== "assistant" || !o.message || !o.message.usage) continue;
-    const u = o.message.usage;
-    if (String(o.message.model || "").startsWith("<")) continue;
-    lignesUsage.push({
-      id: o.message.id || null, tour,
-      contexte: (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0),
-      sortie: u.output_tokens || 0,
-      effort: o.effort || null,
-      modele: o.message.model || null,
-    });
-  }
-  // TF-3128 : la dernière ligne de chaque `message.id` porte l'usage final (lib-usage-transcription.mjs) ; une ligne sans identifiant reste seule.
-  return { reponses: dedupliquerParReponse(lignesUsage, (l) => l.id), tours: tour };
+  return {
+    ligne(ligne) {
+      if (!ligne.trim()) return;
+      let o; try { o = JSON.parse(ligne); } catch { return; }
+      if (estTourHumain(o)) { tour++; return; }
+      if (o.type !== "assistant" || !o.message || !o.message.usage) return;
+      const u = o.message.usage;
+      if (String(o.message.model || "").startsWith("<")) return;
+      lignesUsage.push({
+        id: o.message.id || null, tour,
+        contexte: (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0),
+        sortie: u.output_tokens || 0,
+        effort: o.effort || null,
+        modele: o.message.model || null,
+      });
+    },
+    // TF-3128 : la dernière ligne de chaque `message.id` porte l'usage final (lib-usage-transcription.mjs) ; une ligne sans identifiant reste seule.
+    fin: () => ({ reponses: dedupliquerParReponse(lignesUsage, (l) => l.id), tours: tour }),
+  };
+}
+
+/** Une transcription (texte JSONL) → { reponses: [{ id, contexte, sortie, effort, modele, tour }], tours }. Pur. */
+export function lireTranscription(jsonl) {
+  const lecteur = lecteurTranscription();
+  for (const ligne of String(jsonl).split("\n")) lecteur.ligne(ligne);
+  return lecteur.fin();
+}
+
+/** Une transcription lue en flux depuis son fichier → { reponses, tours, lecture } ; `lecture` est le bilan de `lireLignes` (erreur, lignes trop longues). */
+export function lireTranscriptionFichier(fichier) {
+  const lecteur = lecteurTranscription();
+  const lecture = lireLignes(fichier, (ligne) => lecteur.ligne(ligne));
+  return { ...lecteur.fin(), lecture };
 }
 
 const quantile = (xs, q) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(q * (s.length - 1) + 0.5))]; };
@@ -126,7 +150,7 @@ export function releverSession(nom, lu, seuil) {
   return {
     session: nom, reponses: r.length, tours: lu.tours,
     ouverture: r.length ? r[0].contexte : null,
-    contexte_max: r.length ? Math.max(...r.map((x) => x.contexte)) : null,
+    contexte_max: r.length ? r.reduce((m, x) => (x.contexte > m ? x.contexte : m), 0) : null,   // TF-3332 : pas d'étalement en arguments, qui déborde la pile au-delà de ~120 000 réponses
     relu_total: relu,
     relu_moyen_par_tour: parTour.size ? Math.round(relu / parTour.size) : null,
     reponses_au_dela_du_seuil: r.filter((x) => x.contexte > seuil).length,
@@ -290,23 +314,27 @@ export function executer(argv, env = process.env) {
   const sessions = [];
   const agents = [];
   const contextes = [];
+  const lectures = { lues: 0, sautes: [], lignes_trop_longues: 0 };
   for (const d of dossiers) for (const t of transcriptions(d)) {
     let st; try { st = statSync(t.fichier); } catch { continue; }
     if (st.mtimeMs < limite) continue;
-    const lu = lireTranscription(readFileSync(t.fichier, "utf8"));
+    const lu = lireTranscriptionFichier(t.fichier);   // TF-3332 : en flux, jamais en une chaîne
+    lectures.lignes_trop_longues += lu.lecture.lignes_trop_longues;
+    if (lu.lecture.erreur) { noterSaut(lectures.sautes, t.fichier, lu.lecture.erreur, st.size); continue; }
+    lectures.lues++;
     if (!lu.reponses.length) continue;
     const nom = `${basename(d)}/${t.sous_agent ? `${basename(dirname(dirname(t.fichier))).slice(0, 8)}/${basename(t.fichier, ".jsonl")}` : basename(t.fichier, ".jsonl").slice(0, 8)}`;
     const r = releverSession(nom, lu, seuil);
     r.date = new Date(st.mtimeMs).toISOString().slice(0, 10);
     (t.sous_agent ? agents : sessions).push(r);
-    if (!t.sous_agent) contextes.push(...lu.reponses.map((x) => x.contexte));
+    if (!t.sous_agent) for (const x of lu.reponses) contextes.push(x.contexte);
   }
   const ensemble = synthese(sessions, contextes, seuil);
   const corpusSkills = (a.skills.length ? a.skills : dossiersSkillsParDefaut(env)).map((d) => {
     const lu = lireDescriptions(d);
     return { dossier: d, nom: `${basename(dirname(d))}/${basename(d)}`, ...syntheseDescriptions(lu.skills), illisibles: lu.illisibles };
   }).filter((c) => c.skills || c.illisibles.length);
-  const rapport = { outil: "relever-contexte-sessions", version: VERSION, fenetre_jours: a.jours, seuil_provenance: provenance, dossiers: dossiers.length, ensemble, sessions: sessions.sort((x, y) => y.contexte_max - x.contexte_max), sous_agents: { nombre: agents.length, au_dela_du_seuil: agents.filter((x) => x.reponses_au_dela_du_seuil).length }, descriptions_de_skills: { reference: REFERENCE_DESCRIPTIONS, questions_de_revue: REVUE_DESCRIPTION, corpus: corpusSkills }, non_juge: ["la latence", "le nombre de tâches closes : un tour n'est pas une tâche", "les transcriptions hors de la fenêtre", "l'effet d'une description courte sur le déclenchement d'un skill", "la part des descriptions réellement chargée dans un sous-agent", "les skills des plugins et des projets : seuls les dossiers skills des profils sont lus"] };
+  const rapport = { outil: "relever-contexte-sessions", version: VERSION, fenetre_jours: a.jours, seuil_provenance: provenance, dossiers: dossiers.length, lectures: { transcriptions_lues: lectures.lues, ...resumeLectures(lectures) }, ensemble, sessions: sessions.sort((x, y) => y.contexte_max - x.contexte_max), sous_agents: { nombre: agents.length, au_dela_du_seuil: agents.filter((x) => x.reponses_au_dela_du_seuil).length }, descriptions_de_skills: { reference: REFERENCE_DESCRIPTIONS, questions_de_revue: REVUE_DESCRIPTION, corpus: corpusSkills }, non_juge: ["la latence", "le nombre de tâches closes : un tour n'est pas une tâche", "les transcriptions hors de la fenêtre", "l'effet d'une description courte sur le déclenchement d'un skill", "la part des descriptions réellement chargée dans un sous-agent", "les skills des plugins et des projets : seuls les dossiers skills des profils sont lus"] };
   if (a.json) return { code: 0, sortie: JSON.stringify(rapport, null, 1), rapport };
   const k = (n) => (n === null ? "—" : `${Math.round(n / 1000)} k`);
   const lignes = [
@@ -317,6 +345,8 @@ export function executer(argv, env = process.env) {
   for (const s of rapport.sessions.filter((x) => x.reponses_au_dela_du_seuil).slice(0, 15)) lignes.push(`  [AVERT] ${s.session} (${s.date}) : ${s.tours} tour(s), ${s.reponses} réponse(s), ouverture ${k(s.ouverture)}, max ${k(s.contexte_max)}, ${k(s.relu_moyen_par_tour)} relus par tour, ${s.reponses_au_dela_du_seuil} réponse(s) au-delà`);
   const restantes = rapport.sessions.filter((x) => x.reponses_au_dela_du_seuil).length - 15;
   if (restantes > 0) lignes.push(`  … et ${restantes} autre(s) session(s) au-delà du seuil (liste complète : --json)`);
+  lignes.push(`  transcriptions lues en flux : ${lectures.lues}, sautées : ${lectures.sautes.length}`);
+  lignes.push(...lignesDesSauts(lectures));
   lignes.push(...lignesDescriptions(corpusSkills));
   return { code: 0, sortie: lignes.join("\n"), rapport };
 }

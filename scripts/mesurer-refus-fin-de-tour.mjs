@@ -17,12 +17,17 @@
  *   · `autre` : le reste.
  * Le rythme se rend en refus par 7 jours sur la période, à comparer à la référence (78, le 05/11/2026).
  *
+ * LA LECTURE (TF-3332, 23/12/2026). Chaque transcription se lit en flux (`scripts/lib-lecture-flux.mjs`) : une transcription de plus de 512 Mo, que
+ * `readFileSync` ne peut pas rendre en chaîne, se lit en entier. Un fichier qui ne se lit pas n'est plus sauté en silence : le relevé dit combien de
+ * transcriptions il a lues et nomme chaque fichier sauté par son identifiant de session et sa taille, jamais par le dossier du projet.
+ *
  * Exit : 0 relevé rendu ; 2 option invalide.
  */
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dossiersParDefaut } from "./relever-contexte-sessions.mjs";
+import { lireLignes, noterSaut, identifiantDeTranscription, lignesDesSauts, resumeLectures } from "./lib-lecture-flux.mjs";
 
 export const REFERENCE_PAR_SEMAINE = 78;
 const SEUIL_MOTS = 250;
@@ -47,25 +52,32 @@ export function formeDuRefus(texte) {
   return "autre";
 }
 
-/** Les refus distincts entre deux instants ISO (fin exclue), sur une liste de dossiers de projet. */
-export function relever(dossiers, depuisIso, jusquIso) {
+/**
+ * Les refus distincts entre deux instants ISO (fin exclue), sur une liste de dossiers de projet.
+ * TF-3332 : chaque transcription se lit en flux (`lib-lecture-flux.mjs`) ; un fichier qui ne se lit pas est nommé dans `lectures.sautes`
+ * (session et taille), jamais sauté en silence, et ses refus ne comptent pas.
+ */
+export function relever(dossiers, depuisIso, jusquIso, lectures = { lues: 0, sautes: [], lignes_trop_longues: 0 }) {
   const refus = new Map();
   for (const d of dossiers) for (const { fichier, sous_agent } of transcriptions(d)) {
-    let texte; try { texte = readFileSync(fichier, "utf8"); } catch { continue; }
-    for (const ligne of texte.split("\n")) {
-      if (!ligne.includes('"hook_blocking_error"') || !ligne.includes('"Stop"')) continue;
-      let r; try { r = JSON.parse(ligne); } catch { continue; }
+    const trouves = [];
+    const lecture = lireLignes(fichier, (ligne) => {
+      let r; try { r = JSON.parse(ligne); } catch { return; }
       const a = r.attachment || {};
-      if (a.type !== "hook_blocking_error" || a.hookEvent !== "Stop") continue;
+      if (a.type !== "hook_blocking_error" || a.hookEvent !== "Stop") return;
       const ts = r.timestamp || "";
-      if (ts < depuisIso || ts >= jusquIso) continue;
+      if (ts < depuisIso || ts >= jusquIso) return;
       const be = a.blockingError;
       const t = typeof be === "object" && be ? String(be.blockingError || "") : String(be || "");
       const regles = [...new Set([...t.matchAll(REGLE)].map((x) => `S${x[1]}`))].sort();
-      if (!regles.length) continue;
+      if (!regles.length) return;
       const cle = `${a.toolUseID}|${ts}|${t.slice(0, 200)}`;
-      if (!refus.has(cle)) refus.set(cle, { ts, projet: d.split(/[\\/]/).pop(), sous_agent, regles, forme: formeDuRefus(t) });
-    }
+      trouves.push([cle, { ts, projet: d.split(/[\\/]/).pop(), sous_agent, regles, forme: formeDuRefus(t) }]);
+    }, { contient: ['"hook_blocking_error"', '"Stop"'] });
+    lectures.lignes_trop_longues += lecture.lignes_trop_longues;
+    if (lecture.erreur) { noterSaut(lectures.sautes, fichier, lecture.erreur); continue; }
+    lectures.lues++;
+    for (const [cle, refusLu] of trouves) if (!refus.has(cle)) refus.set(cle, refusLu);
   }
   return [...refus.values()].sort((x, y) => x.ts.localeCompare(y.ts));
 }
@@ -76,19 +88,22 @@ export function relever(dossiers, depuisIso, jusquIso) {
  * le hook de restitution ne juge pas). Dénominateur du taux de refus (TF-1947, 03/12/2026) : un nombre de refus par
  * semaine ne dit rien tant qu'on ignore combien de fins de tour ont été jugées.
  */
-export function compterFinsDeTour(dossiers, depuisIso, jusquIso) {
+export function compterFinsDeTour(dossiers, depuisIso, jusquIso, lectures = { lues: 0, sautes: [], lignes_trop_longues: 0 }) {
   const vues = new Set();
+  const dejaNommes = new Set(lectures.sautes.map((s) => s.session));
   for (const d of dossiers) for (const { fichier, sous_agent } of transcriptions(d)) {
     if (sous_agent) continue;
-    let texte; try { texte = readFileSync(fichier, "utf8"); } catch { continue; }
-    for (const ligne of texte.split("\n")) {
-      if (!ligne.includes('"stop_hook_summary"')) continue;
-      let r; try { r = JSON.parse(ligne); } catch { continue; }
-      if (r.subtype !== "stop_hook_summary") continue;
+    const trouvees = [];
+    const lecture = lireLignes(fichier, (ligne) => {
+      let r; try { r = JSON.parse(ligne); } catch { return; }
+      if (r.subtype !== "stop_hook_summary") return;
       const ts = r.timestamp || "";
-      if (ts < depuisIso || ts >= jusquIso) continue;
-      vues.add(`${r.uuid || ""}|${ts}`);
-    }
+      if (ts < depuisIso || ts >= jusquIso) return;
+      trouvees.push(`${r.uuid || ""}|${ts}`);
+    }, { contient: ['"stop_hook_summary"'] });
+    // Cette passe relit les fichiers de la précédente : leurs lignes trop longues et leurs lectures y sont déjà comptées, seul un saut nouveau s'ajoute.
+    if (lecture.erreur) { if (!dejaNommes.has(identifiantDeTranscription(fichier))) noterSaut(lectures.sautes, fichier, lecture.erreur); continue; }
+    for (const v of trouvees) vues.add(v);
   }
   return vues.size;
 }
@@ -126,9 +141,10 @@ export function executer(argv, env = process.env, maintenant = new Date()) {
   const jours = (Date.parse(jusquIso) - Date.parse(depuisIso)) / 86400000;
   if (!(jours > 0)) return { code: 2, sortie: "mesurer-refus-fin-de-tour : la période est vide" };
   const dossiers = a.transcripts.length ? a.transcripts.map((d) => resolve(d)) : dossiersParDefaut(env);
-  const refus = relever(dossiers, depuisIso, jusquIso);
+  const lectures = { lues: 0, sautes: [], lignes_trop_longues: 0 };
+  const refus = relever(dossiers, depuisIso, jusquIso, lectures);
   const parSemaine = Math.round((refus.length / jours) * 7 * 10) / 10;
-  const fins = compterFinsDeTour(dossiers, depuisIso, jusquIso);
+  const fins = compterFinsDeTour(dossiers, depuisIso, jusquIso, lectures);
   const refusDeSession = refus.filter((x) => !x.sous_agent).length;
   const taux = fins > 0 ? Math.round((refusDeSession / fins) * 1000) / 10 : null;
   const rapport = {
@@ -139,6 +155,7 @@ export function executer(argv, env = process.env, maintenant = new Date()) {
     par_forme: compter(refus, (x) => x.forme), par_jour: compter(refus, (x) => x.ts.slice(0, 10)),
     par_regle: compter(refus, (x) => x.regles), par_projet: compter(refus, (x) => x.projet),
     sous_agents: refus.filter((x) => x.sous_agent).length,
+    lectures: { transcriptions_lues: lectures.lues, ...resumeLectures(lectures) },
     non_juge: ["la justesse de chaque refus", "les postes et profils absents de ce poste", "les jours UTC de par_jour, qui ne suivent pas l'heure de Paris"],
   };
   if (a.json) return { code: 0, sortie: JSON.stringify(rapport, null, 2) };
@@ -149,6 +166,8 @@ export function executer(argv, env = process.env, maintenant = new Date()) {
     `Par forme : ${Object.entries(rapport.par_forme).map(([k, v]) => `${k} ${v}`).join(", ") || "aucun"}`,
     `Par jour (UTC) : ${Object.entries(rapport.par_jour).map(([k, v]) => `${k} ${v}`).join(", ") || "aucun"}`,
     `Dans des sous-agents : ${rapport.sous_agents}`,
+    `Transcriptions lues en flux : ${lectures.lues}, sautées : ${lectures.sautes.length}`,
+    ...lignesDesSauts(lectures),
   ];
   return { code: 0, sortie: lignes.join("\n") };
 }

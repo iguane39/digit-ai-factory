@@ -78,5 +78,19 @@ check("taux (03/12/2026) — les fins de tour jugées de session font le dénomi
   if (vide.fins_de_tour_jugees !== 0 || vide.taux_de_refus_pct !== null) throw new Error(`sans fin relevée : ${vide.fins_de_tour_jugees}, ${vide.taux_de_refus_pct}`);
 });
 
+check("flux (TF-3332) — une transcription illisible est nommée par sa session et sa taille, jamais sautée en silence ni par le dossier du projet ; les autres se comptent", () => {
+  const R = join(T, "projects", "c--dev-projet-au-nom-reel-banc");
+  mkdirSync(join(R, "s3", "subagents", "agent-illisible.jsonl"), { recursive: true });   // un dossier au nom d'une transcription : l'ouverture en lecture échoue
+  writeFileSync(join(R, "s3.jsonl"), refus("m", "2026-11-06T10:00:00.000Z", "tour de travail (2 écriture(s), 3 commande(s)).") + "\n");
+  const args = ["--transcripts", R, "--depuis", "2026-11-05", "--jusqu-au", "2026-11-12"];
+  const j = JSON.parse(executer([...args, "--json"]).sortie);
+  if (j.refus !== 1 || j.lectures.transcriptions_lues !== 1 || j.lectures.fichiers_sautes !== 1 || j.lectures.sautes[0].session !== "s3/agent-illisible") throw new Error(JSON.stringify([j.refus, j.lectures]));
+  const t = executer(args).sortie;
+  if (!/Transcriptions lues en flux : 1, sautées : 1\n\s+ATTENTION — 1 transcription\(s\) non lue\(s\) en entier, absente\(s\) du relevé :\n\s+session s3\/agent-illisible · /.test(t)) throw new Error(t);
+  if (/projet-au-nom-reel-banc/.test(t + JSON.stringify(j.lectures))) throw new Error("le dossier du projet sort dans le relevé");
+  const net = executer(["--transcripts", P, "--depuis", "2026-11-05", "--jusqu-au", "2026-11-12"]).sortie;
+  if (/non lue\(s\)/.test(net)) throw new Error(`un saut est dit à tort : ${net}`);
+});
+
 console.log(`\nRecette mesurer-refus-fin-de-tour (TF-1947, A-1) : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

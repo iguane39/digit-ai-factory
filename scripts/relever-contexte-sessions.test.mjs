@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { lireTranscription, executer, descriptionDe, dossiersSkillsParDefaut } from "./relever-contexte-sessions.mjs";
+import { lireTranscription, executer, descriptionDe, dossiersSkillsParDefaut, releverSession } from "./relever-contexte-sessions.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 let pass = 0, fail = 0;
@@ -62,6 +62,22 @@ try {
   });
   check("borne : une option inconnue rend 2", () => {
     if (executer(["--inconnue"]).code !== 2) throw new Error("pas 2");
+  });
+  check("flux (TF-3332) : une session de 300 000 réponses se relève, son contexte maximal s'obtient sans étaler les réponses en arguments", () => {
+    const reponses = Array.from({ length: 300000 }, (_, i) => ({ id: `m${i}`, tour: 1, contexte: 1000 + (i % 7000), sortie: 1, effort: null, modele: "claude-sonnet-5-5" }));
+    const s = releverSession("grosse", { reponses, tours: 1 }, 5000);
+    if (s.reponses !== 300000 || s.contexte_max !== 7999 || s.reponses_au_dela_du_seuil !== reponses.filter((x) => x.contexte > 5000).length) throw new Error(JSON.stringify(s));
+    if (releverSession("vide", { reponses: [], tours: 0 }, 5000).contexte_max !== null) throw new Error("une session vide doit rendre null");
+  });
+  check("flux (TF-3332) : une transcription illisible est nommée par sa session, jamais sautée en silence ni par le dossier du projet ; les autres se lisent", () => {
+    const autre = join(T, "projects", "c--dev-projet-au-nom-reel-banc");
+    mkdirSync(join(autre, "cccccccc-3", "subagents", "agent-illisible.jsonl"), { recursive: true });   // un dossier au nom d'une transcription : l'ouverture en lecture échoue
+    writeFileSync(join(autre, "cccccccc-3.jsonl"), courte + "\n");
+    const { rapport: r, sortie } = executer(["--transcripts", autre, "--referentiel", ref, "--seuil", "2000000", "--skills", join(T, "n-existe-pas")]);
+    if (r.lectures.transcriptions_lues !== 1 || r.lectures.fichiers_sautes !== 1 || r.lectures.sautes[0].session !== "cccccccc-3/agent-illisible") throw new Error(JSON.stringify(r.lectures));
+    if (r.ensemble.sessions !== 1 || r.ensemble.reponses !== 4) throw new Error(`la session lisible n'est plus relevée : ${JSON.stringify(r.ensemble)}`);
+    if (!/transcriptions lues en flux : 1, sautées : 1\n\s+ATTENTION — 1 transcription\(s\) non lue\(s\) en entier, absente\(s\) du relevé :\n\s+session cccccccc-3\/agent-illisible · /.test(sortie)) throw new Error(sortie);
+    if (/projet-au-nom-reel-banc/.test(sortie + JSON.stringify(r.lectures))) throw new Error("le dossier du projet sort dans le relevé");
   });
 
   // TF-1934 (D-48 (a) du 19/10/2026) — les descriptions de skills : cumul, moyenne, maximum, part au-dessus de 419 caractères.
