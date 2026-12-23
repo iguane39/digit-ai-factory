@@ -107,7 +107,8 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Étude - Plan multi-agents Claude Codex Antigravity - 20261121r.md.banc.json` | fichier | 6,4 Ko | JSON |
 | `Digit-AI - Étude - Preuve de chaque affirmation ajoutée par une correction - 20261115a.md` | fichier | 11,7 Ko | Étude d'opportunité — Preuve de chaque affirmation ajoutée par une correction — 20261115a |
 | `Digit-AI - Étude - Relecteurs a angle distinct - 20261122b.md` | fichier | 31,7 Ko | Étude d'opportunité — Relecteurs à angle distinct — 20261122b |
-| `Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.md` | fichier | 27,2 Ko | Étude d'opportunité — Revue de soi hebdomadaire de la Factory — 20261223c |
+| `Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.html` | fichier | 129,8 Ko | Digit-AI — Étude d'opportunité — Revue de soi hebdomadaire de la Factory — 20261223c — 202 |
+| `Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.md` | fichier | 26,8 Ko | Étude d'opportunité — Revue de soi hebdomadaire de la Factory — 20261223c |
 | `Digit-AI - Étude - Securite par defaut de bout en bout - 20261106a.json` | fichier | 19,2 Ko | JSON |
 | `Digit-AI - Étude - Securite par defaut de bout en bout - 20261106a.md` | fichier | 98,4 Ko | Étude — Sécurité par défaut de bout en bout — 20261106a |
 | `Digit-AI - Étude - Serveur MCP livré avec chaque produit - 20261130k.md` | fichier | 20,8 Ko | Étude d'opportunité — Serveur MCP livré avec chaque produit — 20261130k |
@@ -204,4 +205,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` | fichier | 9,2 Ko | JSON |
 | `REVUE.md` | fichier | 10,1 Ko | Revue de lecture — Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html — 2 |
 
-_184 fichier(s), 3 sous-dossier(s)_
+_185 fichier(s), 3 sous-dossier(s)_

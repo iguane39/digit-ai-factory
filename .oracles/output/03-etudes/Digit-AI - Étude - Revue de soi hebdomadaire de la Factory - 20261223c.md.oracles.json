@@ -1,6 +1,6 @@
 {
   "cible": "C:\\dev\\digit-ai-factory\\output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.md",
-  "date_iso": "2026-12-23T15:36:34.432Z",
+  "date_iso": "2026-12-23T16:14:11.464Z",
   "registre_version": "2.85.0",
   "profil": "digit-ai",
   "niveau": "diffuse",
@@ -71,9 +71,9 @@
   "empreinte": {
     "format": "forge-ops/empreinte@1",
     "release": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.md",
-    "ts": "2026-12-23T15:36:34.431Z",
+    "ts": "2026-12-23T16:14:11.464Z",
     "fichiers": {
-      "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.md": "baa16489a16c9fa72e17fc6ac1b8968f4b7196855ee2e86ebdc486f4b7cc8772"
+      "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.md": "be50b30abcb15c1175e4fc032ce5d778e8d4fbe281c7796a6e5a569d52f1642d"
     }
   },
   "empreinte_motif": null,
