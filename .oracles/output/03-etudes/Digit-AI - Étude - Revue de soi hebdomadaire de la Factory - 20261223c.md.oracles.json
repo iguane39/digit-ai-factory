@@ -1,0 +1,81 @@
+{
+  "cible": "C:\\dev\\digit-ai-factory\\output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.md",
+  "date_iso": "2026-12-23T16:14:11.464Z",
+  "registre_version": "2.85.0",
+  "profil": "digit-ai",
+  "niveau": "diffuse",
+  "verdict": "PASS",
+  "perimetre": "disque",
+  "perimetre_motif": null,
+  "resume": {
+    "pass": 7,
+    "fail": 0,
+    "skip": 0,
+    "cache": 0
+  },
+  "bilan_fichiers": {
+    "jugé": [
+      "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.md"
+    ],
+    "exempté": [],
+    "délégué": [],
+    "signalé": []
+  },
+  "bilan_complet": true,
+  "exemptions_actives": [],
+  "resultats": [
+    {
+      "domaine": "Lisibilité d'un document (Markdown)",
+      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.md",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "domaine": "Format / livraison / versioning",
+      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.md",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "domaine": "Sécurité / secrets",
+      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.md",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · aucun secret détecté"
+    },
+    {
+      "domaine": "Calculs / chiffres",
+      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.md",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · 0 total(aux) de colonne vérifié(s) par re-somme + 0 effectif(s) annoncé(s) rapproché(s) de leur cardinal réel + 1/1 mesure(s) publiée(s) portant leur dénominateur et leurs unités + 0 indicateur(s) à valeur unique, 0 écart"
+    },
+    {
+      "domaine": "Traçabilité des affirmations chiffrées",
+      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.md",
+      "verdict": "PASS",
+      "detail": "2 constat(s) · 9 affirmation(s) chiffrée(s) contrôlée(s) — toutes sourcées/cohérentes (1 avertissement(s)) ; nombre « 01471 » non sourcé"
+    },
+    {
+      "domaine": "Nommage / convention de livraison",
+      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.md",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · nom conforme à la convention du profil"
+    },
+    {
+      "domaine": "Cohérence inter-documents",
+      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.md",
+      "verdict": "PASS",
+      "detail": "2 constat(s) · CF1 contradiction intra-ligne : la ligne « Seuil d'arrêt » est classée par section « Les bornes retenues », et son propre texte porte « ecarte », contraire connu du statut : « …mpter que les candidats `ecarte` » ; fond : 8 ligne(s) classée(s) confrontée(s) à leur statut (CF1), 0 affirmation(s) absolue(s) tenue(s) (CF2), 0 compte(s) recalculé(s) juste(s) (CF3), 0 bloquant"
+    }
+  ],
+  "actions_couverture": [],
+  "empreinte": {
+    "format": "forge-ops/empreinte@1",
+    "release": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.md",
+    "ts": "2026-12-23T16:14:11.464Z",
+    "fichiers": {
+      "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.md": "be50b30abcb15c1175e4fc032ce5d778e8d4fbe281c7796a6e5a569d52f1642d"
+    }
+  },
+  "empreinte_motif": null,
+  "verdict_oracles": "PASS"
+}
