@@ -22,13 +22,18 @@
  * pas l'analyse de prompt. Un message qui matche plusieurs règles reçoit plusieurs lignes,
  * dans l'ordre du lexique — l'agent tranche, le hook ne choisit pas à sa place.
  *
+ * ISTO 3.2, vague A (D-321 (a) du 23/12/2026) : dans un projet qui porte le référentiel ISTO, le hook garde aussi le message humain
+ * du tour, mot pour mot, dans le dossier de l'utilisateur du poste, et ajoute une ligne qui rappelle la capture à enregistrer
+ * (`garderMessage`, plus bas). Cette garde n'écrit dans aucun dépôt et ne bloque jamais.
+ *
  * Usage : stdin JSON → stdout (contexte ajouté) ; `--self-test` : 4 cas positifs, 3 négatifs.
  */
-import { readFileSync, existsSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, appendFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
 import { racineDuProjet } from "./lib-racine-projet.mjs";
-import { consommerMarqueur, dossierUtilisateur } from "./lib-marqueurs-session.mjs";
+import { consommerMarqueur, dossierUtilisateur, nomSur } from "./lib-marqueurs-session.mjs";
 import { reglePoseeParLePorteur, defautSignale } from "./lib-frictions.mjs";
 
 /** Le lexique, dans l'ordre du noyau. Chaque règle : motif sur le message ENTIER, skill, glose. */
@@ -499,6 +504,84 @@ export function referentielNiveaux(dossier) {
 /** La doctrine des niveaux est-elle en service dans ce dossier ? Là où son texte existe. */
 export function niveauxEnService(dossier) {
   return referentielNiveaux(dossier) !== null;
+}
+
+/**
+ * ISTO 3.2, VAGUE A — LE MESSAGE DU TOUR EST GARDÉ, LA CAPTURE EST RAPPELÉE (D-321 (a) du 23/12/2026 ; règle « Capturer avant de
+ * produire », section 1 de `references/INTENTION.md`).
+ *
+ * LE FAIT. La règle existe depuis ISTO 3.0 : la capture s'écrit à la réception de la demande, avant la première écriture du tour, avec
+ * son heure et la demande mot pour mot. Aucun mécanisme ne la portait : rien ne gardait la demande, et rien ne disait si la capture
+ * avait précédé l'écriture. Le projet validé le 23/12/2026 confie ce geste au hook de réception : « il garde le message du tour et
+ * rappelle la capture à écrire ; il ne lit pas la demande à la place de la session ».
+ *
+ * LA RÈGLE. Pour un message humain (`estMessageHumain`) d'un projet qui porte le référentiel ISTO (`referentielIsto`), et seulement
+ * quand l'entrée du hook porte un `session_id` ou un `transcript_path`, une ligne `{ v: 1, id, ts, session, transcript, projet,
+ * message }` s'ajoute à `<dossier de l'utilisateur>/captures/messages/<session>.jsonl`. `message` est le texte reçu, sans nettoyage ;
+ * `id` vaut `M-<8 premiers caractères de la session>-<rang>`. Puis une seule ligne de rappel porte ce jeton et la commande de capture
+ * du pilot qui exécute ce hook (`ligneRappelCapture`). Aucun tri du message, aucun jugement : une question reçoit le même rappel.
+ *
+ * BORNES. Une garde impossible (dossier de l'utilisateur non inscriptible, identifiant de session inutilisable) est avalée : une note
+ * sur stderr, aucun rappel, exit 0 inchangé. Sous `FORGE_SANS_OBSERVATION=1`, la règle des recettes du dépôt (rien ne s'écrit), rien
+ * n'est gardé ni rappelé. Aucun import lourd : `fs` et `path` seuls. Les messages gardés ont la sensibilité d'une transcription.
+ */
+const PILOT_DU_HOOK = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+/** Le référentiel ISTO que porte ce dossier : celui du pilot, celui hérité par un produit, ou null (comme `referentielNiveaux`). */
+export function referentielIsto(dossier) {
+  for (const rel of [["references", "INTENTION.md"], ["forge", "INTENTION.md"]]) {
+    try { if (dossier && existsSync(join(dossier, ...rel))) return rel.join("\\"); } catch { /* illisible : suivant */ }
+  }
+  return null;
+}
+
+/** La session d'une entrée du hook : son `session_id`, à défaut le nom de sa transcription ; null si aucun n'est un nom de fichier sûr. */
+export function sessionDeLEntree(sessionId, transcript) {
+  return nomSur(sessionId) || nomSur(basename(String(transcript || "")).replace(/\.jsonl$/i, "")) || null;
+}
+
+/** Les lignes déjà écrites dans un fichier JSONL, comptées sur les octets sans décoder ; 0 pour un fichier absent. */
+function lignesDejaPresentes(fichier) {
+  let b;
+  try { b = readFileSync(fichier); } catch (e) { if (e?.code === "ENOENT") return 0; throw e; }
+  let n = 0;
+  for (let i = b.indexOf(10); i >= 0; i = b.indexOf(10, i + 1)) n++;
+  return b.length && b[b.length - 1] !== 10 ? n + 1 : n;
+}
+
+/** L'identifiant de la dernière capture enregistrée pour la session, ou null (aucune, ou fichier illisible). */
+function derniereCaptureDe(dir, session) {
+  try {
+    const lignes = readFileSync(join(dir, "captures", "captures", `${session}.jsonl`), "utf8").split("\n").filter((l) => l.trim());
+    for (let i = lignes.length - 1; i >= 0; i--) {
+      try { const id = JSON.parse(lignes[i]).id; if (typeof id === "string" && id) return id; } catch { /* ligne illisible : la précédente */ }
+    }
+  } catch { /* aucune capture pour cette session */ }
+  return null;
+}
+
+/**
+ * Garde le message du tour : une ligne ajoutée au fichier de la session. Rend { id, rang, fichier, session, suite } (`suite` : la dernière
+ * capture de la session, ou null), ou null quand la session n'a pas de nom sûr. Lève quand le dossier ne s'écrit pas : l'appelant avale.
+ */
+export function garderMessage({ message, sessionId = "", transcript = "", projet = "", env = process.env, maintenant = new Date() }) {
+  const session = sessionDeLEntree(sessionId, transcript);
+  if (!session) return null;
+  const dir = dossierUtilisateur(env);
+  const dossier = join(dir, "captures", "messages");
+  mkdirSync(dossier, { recursive: true });
+  const fichier = join(dossier, `${session}.jsonl`);
+  const rang = lignesDejaPresentes(fichier) + 1;
+  const id = `M-${session.slice(0, 8)}-${rang}`;
+  appendFileSync(fichier, JSON.stringify({ v: 1, id, ts: maintenant.toISOString(), session, transcript: String(transcript || ""), projet: String(projet || ""), message: String(message ?? "") }) + "\n", "utf8");
+  return { id, rang, fichier, session, suite: derniereCaptureDe(dir, session) };
+}
+
+/** La ligne de rappel de la capture, une seule, avec la commande exécutable telle quelle depuis le projet. Pure. */
+export function ligneRappelCapture(jeton, { pilot = PILOT_DU_HOOK, suite = null } = {}) {
+  return "[isto] Tour de travail ? Avant ta première écriture, affiche la capture en 5 lignes (usage, critère de succès, forme du livrable, questions à rejouer, accord attendu ou non), "
+    + `puis enregistre-la : node "${join(pilot, "scripts", "capture.mjs")}" --poser <fichier.json de ton dossier temporaire> --message ${jeton} (modèle du fichier : --gabarit). `
+    + `Un tour qui n'écrit rien en est dispensé.${suite ? ` Suite d'un travail déjà capturé : --suite ${suite}.` : ""}`;
 }
 
 /** Le texte injecté pour un niveau demandé — une ligne, ou rien. `ref` : le référentiel du dossier. */
@@ -1040,6 +1123,17 @@ if (process.argv[1] && /hook-lexique\.mjs$/.test(process.argv[1]) && !process.ar
   dossier = racineDuProjet(dossier || process.cwd());
   const lignes = [];
   const humain = estMessageHumain(message);
+  // ISTO 3.2, vague A (D-321 (a)) : le message du tour gardé et la capture rappelée, avant toute autre lecture ; une garde impossible se tait.
+  let rappelCapture = "";
+  if (humain && (sessionId || transcript) && process.env.FORGE_SANS_OBSERVATION !== "1") {
+    try {
+      if (referentielIsto(dossier)) {
+        const g = garderMessage({ message, sessionId, transcript, projet: dossier });
+        if (g) rappelCapture = ligneRappelCapture(g.id, { suite: g.suite });
+        else process.stderr.write("[hook-lexique] capture non gardée : identifiant de session inutilisable\n");
+      }
+    } catch (e) { process.stderr.write(`[hook-lexique] capture non gardée : ${String(e?.code || e?.message || e).slice(0, 160)}\n`); }
+  }
   let noteSkill = Promise.resolve();
   // TF-2144 : le standard d'audit du client, lu dans son projet commun, SEULEMENT pour une demande d'audit ; asynchrone (import paresseux).
   (humain ? standardPourLeMessage(message, dossier) : Promise.resolve(null))
@@ -1079,6 +1173,7 @@ if (process.argv[1] && /hook-lexique\.mjs$/.test(process.argv[1]) && !process.ar
     })
     .then((lettre) => {
       if (lettre) lignes.push(lettre);
+      if (rappelCapture) lignes.push(rappelCapture);
       if (lignes.length) process.stdout.write(lignes.join("\n") + "\n");
       process.exit(0);
     });
