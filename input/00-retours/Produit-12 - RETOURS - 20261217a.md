@@ -1,5 +1,7 @@
 # Retours forges — Produit-12 — 20261217a
 
+> Annoté par le pilot le 23/12/2026 (D-247 (a), appliquée à sa récidive) : les noms de tiers du cabinet servi par le produit (correspondants, sociétés, propriétaires, locataire, gestionnaire, adresse de boîte) sont remplacés par leur rôle ; le dépôt du pilot est public.
+
 - **Contexte** : run Produit-12-20260906a — demande du porteur du 17/12/2026, « Corrige les anomalies remontées dans ce mail » : retour d'une gestionnaire sur l'acheminement des brouillons de la boîte gestion, doublons et dossier erroné
 - **Références ledger** : `forge\ledger.jsonl` seq 806 et 807 (2 retours, destinataire produit)
 - **Remise au pilot** : copier ce fichier et son sidecar dans le SAS `<pilot>/input/00-retours/_arrivee/`.
@@ -17,7 +19,7 @@ Aucun retour sur ce lot. L'écrivain du ledger, la lecture de la production par 
 
 | Remarque (chez le produit) | Corrigée comment | Généralisable ? | Verdict |
 |---|---|---|---|
-| Brouillons 431 (CAPTAIN RENOV) et 434 (Sacha Contini) acheminés au mauvais gestionnaire sous le mauvais dossier ; 4 erreurs sur les 10 acheminements décidés par le nom rare (seq 806) | dans la session : le nom rare ne désigne que par le nom de famille écrit en capitales, jamais une fiche « 0000-00 » (E-182) ; rejeu sur 71 brouillons, 4 erreurs retirées, 2 dossiers gagnés ; version 0.9.14 | oui, au fond : un rapprochement par un mot isolé doit savoir quel rôle le mot joue dans la fiche | reste au produit, parce que la règle tient à la façon dont ce référentiel écrit ses noms |
+| Brouillons 431 ([une société]) et 434 ([un particulier]) acheminés au mauvais gestionnaire sous le mauvais dossier ; 4 erreurs sur les 10 acheminements décidés par le nom rare (seq 806) | dans la session : le nom rare ne désigne que par le nom de famille écrit en capitales, jamais une fiche « 0000-00 » (E-182) ; rejeu sur 71 brouillons, 4 erreurs retirées, 2 dossiers gagnés ; version 0.9.14 | oui, au fond : un rapprochement par un mot isolé doit savoir quel rôle le mot joue dans la fiche | reste au produit, parce que la règle tient à la façon dont ce référentiel écrit ses noms |
 | Mails de la boîte gestion reçus plusieurs fois par les gestionnaires : 6 relais manuels de mails déjà acheminés le 16/12, un gestionnaire déjà destinataire (seq 807) | dans la session : copie de chaque envoi aux éléments envoyés de la boîte (E-183), pas d'acheminement à qui a déjà le mail (E-184) ; version 0.9.14 | non | propre au partage d'une boîte commune du cabinet |
 
 ## Retours sur les documents produits
@@ -30,10 +32,10 @@ Les 5 documents mûrs déjà déclarés gardent leur verdict ; aucun document ne
 
 | Document | Versions datées | Verdict |
 |---|---|---|
-| Exemple avant apres BERNARD | 7 | reste au produit, parce que sa matière est le courrier d'un cabinet et que sa forme suit déjà le socle `digit-ai-page-html` |
-| Exemple avant apres SAS CREER PROMOTION | 7 | reste au produit, pour la même raison |
-| Exemple reponses contextualisees BERNARD | 5 | reste au produit, parce que sa forme (mail reçu, brouillon, règles appliquées) est propre au produit de rédaction de réponses |
-| Exemple reponses contextualisees SAS CREER PROMOTION | 5 | reste au produit, pour la même raison |
+| Exemple avant apres Correspondant-A | 7 | reste au produit, parce que sa matière est le courrier d'un cabinet et que sa forme suit déjà le socle `digit-ai-page-html` |
+| Exemple avant apres Correspondant-B | 7 | reste au produit, pour la même raison |
+| Exemple reponses contextualisees Correspondant-A | 5 | reste au produit, parce que sa forme (mail reçu, brouillon, règles appliquées) est propre au produit de rédaction de réponses |
+| Exemple reponses contextualisees Correspondant-B | 5 | reste au produit, pour la même raison |
 | Dashboard tests | 7 | reste au produit, parce que c'est la vue que forge-tests génère à chaque audit |
 
 ## Garde-fou de plateforme relevé

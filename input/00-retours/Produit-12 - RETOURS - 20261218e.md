@@ -1,13 +1,15 @@
 # Retours forges — Produit-12 — 20261218e
 
-- **Contexte** : run Produit-12-20260906a — capture du porteur du 18/12/2026 : le mail Iléo « Votre consommation d'eau : suspicion de fuite », adressé à « BOZAR <gestion@asd-immobilier.fr> », n'a été ni rattaché au dossier BOZAR (ligne 40 du tableau de répartition, Mélissa DECAMBRAY) ni transféré ; demande d'identifier les étapes manquées, de les compléter, de les implémenter et de les tester
+> Annoté par le pilot le 23/12/2026 (D-247 (a), appliquée à sa récidive) : les noms de tiers du cabinet servi par le produit (correspondants, sociétés, propriétaires, locataire, gestionnaire, adresse de boîte) sont remplacés par leur rôle ; le dépôt du pilot est public.
+
+- **Contexte** : run Produit-12-20260906a — capture du porteur du 18/12/2026 : le mail Iléo « Votre consommation d'eau : suspicion de fuite », adressé à « [nom du dossier] <[adresse de la boîte de gestion du cabinet]> », n'a été ni rattaché au dossier [nom du dossier] (ligne 40 du tableau de répartition, [une gestionnaire]) ni transféré ; demande d'identifier les étapes manquées, de les compléter, de les implémenter et de les tester
 - **Références ledger** : `forge\ledger.jsonl` seq 829 (1 retour, destinataire produit), seq 834 (verdict du correctif), D-298 posée
 - **Remise au pilot** : copier ce fichier et son sidecar dans le SAS `<pilot>/input/00-retours/_arrivee/`.
 - **Statut** : remis le 2026-12-18
 
 ---
 
-Le mail 1292 n'a reçu aucun brouillon, son expéditeur étant un automate, et seuls les brouillons partaient au gestionnaire. Le nom affiché devant l'adresse de la boîte, « BOZAR », n'était lu par aucun indice du dossier. Le correctif local 0ae93d5 lit ce nom (E-187) et transfère au gestionnaire le mail sans brouillon d'une boîte commune (E-188). Le retour porte sur le produit ; aucun ne va au pilot ni à une forge.
+Le mail 1292 n'a reçu aucun brouillon, son expéditeur étant un automate, et seuls les brouillons partaient au gestionnaire. Le nom affiché devant l'adresse de la boîte, « [nom du dossier] », n'était lu par aucun indice du dossier. Le correctif local 0ae93d5 lit ce nom (E-187) et transfère au gestionnaire le mail sans brouillon d'une boîte commune (E-188). Le retour porte sur le produit ; aucun ne va au pilot ni à une forge.
 
 ## Aucune forge
 
@@ -29,10 +31,10 @@ Les 5 documents mûrs déjà déclarés gardent leur verdict ; aucun document ne
 
 | Document | Versions datées | Verdict |
 |---|---|---|
-| Exemple avant apres BERNARD | 7 | reste au produit, parce que sa matière est le courrier d'un cabinet et que sa forme suit déjà le socle `digit-ai-page-html` |
-| Exemple avant apres SAS CREER PROMOTION | 7 | reste au produit, pour la même raison |
-| Exemple reponses contextualisees BERNARD | 5 | reste au produit, parce que sa forme (mail reçu, brouillon, règles appliquées) est propre au produit de rédaction de réponses |
-| Exemple reponses contextualisees SAS CREER PROMOTION | 5 | reste au produit, pour la même raison |
+| Exemple avant apres Correspondant-A | 7 | reste au produit, parce que sa matière est le courrier d'un cabinet et que sa forme suit déjà le socle `digit-ai-page-html` |
+| Exemple avant apres Correspondant-B | 7 | reste au produit, pour la même raison |
+| Exemple reponses contextualisees Correspondant-A | 5 | reste au produit, parce que sa forme (mail reçu, brouillon, règles appliquées) est propre au produit de rédaction de réponses |
+| Exemple reponses contextualisees Correspondant-B | 5 | reste au produit, pour la même raison |
 | Dashboard tests | 7 | reste au produit, parce que c'est la vue que forge-tests génère à chaque audit |
 
 ## Garde-fou de plateforme relevé

@@ -1,5 +1,7 @@
 # Retours forges — Produit-12 — 20261125c
 
+> Annoté par le pilot le 23/12/2026 (D-247 (a), appliquée à sa récidive) : les noms de tiers du cabinet servi par le produit (correspondants, sociétés, propriétaires, locataire, gestionnaire, adresse de boîte) sont remplacés par leur rôle ; le dépôt du pilot est public.
+
 > Annoté par le pilot le 28/11/2026 (D-247 (a)) : les noms de 2 correspondants des clients du produit, en titre de documents d'exemple, sont remplacés par « Correspondant-A » et « Correspondant-B » ; le dépôt du pilot est public.
 
 - **Contexte** : hors run — vérification des pièces jointes déposées dans le Dropbox du cabinet, puis correction demandée par le porteur le 25/11/2026 (version 0.9.4)
@@ -20,7 +22,7 @@ Aucun retour pour le pilot sur ce lot : les défauts tiennent à la relève et a
 | Remarque (chez le produit) | Corrigée comment | Généralisable ? | Verdict |
 |---|---|---|---|
 | Images de signature intégrées au corps (Content-ID cité par `cid:` dans le HTML, sans disposition `attachment`) relevées comme pièces jointes : 77 des 100 dernières pièces rangées, 310 fichiers déposés depuis le 09/11 (seq 510) | 0.9.4 : une partie que le corps HTML affiche n'est plus une pièce (E-134) ; sur 13 mails réels, 20 pièces avant et 10 après, aucune vraie pièce perdue | non | propre à la relève du produit |
-| 18 des 23 vraies pièces sous `_A_TRIER` : propriétaires rangés sous un regroupement (HAPPY, SOLIMA) absents du référentiel, et nom cité par la pièce ignoré quand l'expéditeur ne relie le mail à rien (seq 511) | 0.9.4 : propriétaires regroupés lus, hors mandats clos (E-135, 441 → 698) ; fiche désignée par le nom de fichier puis l'objet, mots de document exclus (E-136) ; rejeu sur 100 pièces : 4 rangées chez leur fiche, 0 mal placée | non | propre au référentiel du produit |
+| 18 des 23 vraies pièces sous `_A_TRIER` : propriétaires rangés sous un regroupement ([regroupement A], [regroupement B]) absents du référentiel, et nom cité par la pièce ignoré quand l'expéditeur ne relie le mail à rien (seq 511) | 0.9.4 : propriétaires regroupés lus, hors mandats clos (E-135, 441 → 698) ; fiche désignée par le nom de fichier puis l'objet, mots de document exclus (E-136) ; rejeu sur 100 pièces : 4 rangées chez leur fiche, 0 mal placée | non | propre au référentiel du produit |
 
 ## Retours sur les documents produits
 

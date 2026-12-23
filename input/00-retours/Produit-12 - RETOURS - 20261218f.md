@@ -1,5 +1,7 @@
 # Retours forges — Produit-12 — 20261218f
 
+> Annoté par le pilot le 23/12/2026 (D-247 (a), appliquée à sa récidive) : les noms de tiers du cabinet servi par le produit (correspondants, sociétés, propriétaires, locataire, gestionnaire, adresse de boîte) sont remplacés par leur rôle ; le dépôt du pilot est public.
+
 - **Contexte** : run Produit-12-20260906a — étude des trous du traitement des mails du 18/12/2026, menée sur la demande du porteur « Exécute le prompt » (prompt de la revue L99 20261218a) : registre des retours du matin, suivi de chaque mail dans le code, rattachement de chaque correction à la cascade du produit, production lue en lecture seule
 - **Références ledger** : `forge\ledger.jsonl` seq 844, 845, 846, 847, 848, 849, 850 (7 retours, destinataire produit), seq 851 à 856 (D-300 à D-305 posées)
 - **Remise au pilot** : copier ce fichier et son sidecar dans le SAS `<pilot>/input/00-retours/_arrivee/`.
@@ -35,10 +37,10 @@ Les 5 documents mûrs déjà déclarés gardent leur verdict ; aucun document ne
 
 | Document | Versions datées | Verdict |
 |---|---|---|
-| Exemple avant apres BERNARD | 7 | reste au produit, parce que sa matière est le courrier d'un cabinet et que sa forme suit déjà le socle `digit-ai-page-html` |
-| Exemple avant apres SAS CREER PROMOTION | 7 | reste au produit, pour la même raison |
-| Exemple reponses contextualisees BERNARD | 5 | reste au produit, parce que sa forme (mail reçu, brouillon, règles appliquées) est propre au produit de rédaction de réponses |
-| Exemple reponses contextualisees SAS CREER PROMOTION | 5 | reste au produit, pour la même raison |
+| Exemple avant apres Correspondant-A | 7 | reste au produit, parce que sa matière est le courrier d'un cabinet et que sa forme suit déjà le socle `digit-ai-page-html` |
+| Exemple avant apres Correspondant-B | 7 | reste au produit, pour la même raison |
+| Exemple reponses contextualisees Correspondant-A | 5 | reste au produit, parce que sa forme (mail reçu, brouillon, règles appliquées) est propre au produit de rédaction de réponses |
+| Exemple reponses contextualisees Correspondant-B | 5 | reste au produit, pour la même raison |
 | Dashboard tests | 7 | reste au produit, parce que c'est la vue que forge-tests génère à chaque audit |
 
 ## Garde-fou de plateforme relevé

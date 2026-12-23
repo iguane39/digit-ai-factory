@@ -1,5 +1,7 @@
 # Retours forges — Produit-12 — 20261218c
 
+> Annoté par le pilot le 23/12/2026 (D-247 (a), appliquée à sa récidive) : les noms de tiers du cabinet servi par le produit (correspondants, sociétés, propriétaires, locataire, gestionnaire, adresse de boîte) sont remplacés par leur rôle ; le dépôt du pilot est public.
+
 - **Contexte** : run Produit-12-20260906a — 2 captures du porteur du 18/12/2026 sur la boîte gestion : un appel de fonds Citya (« IMME 6275 COPRO 0004 ») et un classement sans suite de permis de louer de la Métropole européenne de Lille ; demande d'utiliser l'objet et les pièces jointes pour relier, acheminer, rédiger et ranger
 - **Références ledger** : `forge\ledger.jsonl` seq 825, 826 et 827 (3 retours, destinataire produit)
 - **Remise au pilot** : copier ce fichier et son sidecar dans le SAS `<pilot>/input/00-retours/_arrivee/`.
@@ -31,10 +33,10 @@ Les 5 documents mûrs déjà déclarés gardent leur verdict ; aucun document ne
 
 | Document | Versions datées | Verdict |
 |---|---|---|
-| Exemple avant apres BERNARD | 7 | reste au produit, parce que sa matière est le courrier d'un cabinet et que sa forme suit déjà le socle `digit-ai-page-html` |
-| Exemple avant apres SAS CREER PROMOTION | 7 | reste au produit, pour la même raison |
-| Exemple reponses contextualisees BERNARD | 5 | reste au produit, parce que sa forme (mail reçu, brouillon, règles appliquées) est propre au produit de rédaction de réponses |
-| Exemple reponses contextualisees SAS CREER PROMOTION | 5 | reste au produit, pour la même raison |
+| Exemple avant apres Correspondant-A | 7 | reste au produit, parce que sa matière est le courrier d'un cabinet et que sa forme suit déjà le socle `digit-ai-page-html` |
+| Exemple avant apres Correspondant-B | 7 | reste au produit, pour la même raison |
+| Exemple reponses contextualisees Correspondant-A | 5 | reste au produit, parce que sa forme (mail reçu, brouillon, règles appliquées) est propre au produit de rédaction de réponses |
+| Exemple reponses contextualisees Correspondant-B | 5 | reste au produit, pour la même raison |
 | Dashboard tests | 7 | reste au produit, parce que c'est la vue que forge-tests génère à chaque audit |
 
 ## Garde-fou de plateforme relevé
