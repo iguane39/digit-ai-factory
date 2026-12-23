@@ -55,7 +55,8 @@ const esc = (s) => String(s ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt
 // titres : c'est un titre non traité (« None » dans TF-0309) qui fait échouer TODO.html à L11.
 const escLit = (s) => esc(s)
   .replace(
-    /(^|[\s(«:;,—–-])(null|NULL|None|NONE|undefined|NaN|nil)(?=$|[\s)».;,:!?—–-])/g,
+    // TF-3423 (23/12/2026) : « [object Object] » rejoint la liste, comme dans generer-page.mjs.
+    /(^|[\s(«:;,—–-])(null|NULL|None|NONE|undefined|NaN|nil|\[object Object\])(?=$|[\s)».;,:!?—–-])/g,
     "$1<code>$2</code>")
   .replace(
     /(^|[\s(«:;,—–-])(\[[a-zA-Z]{1,6}:[^\]\s]{1,48}\]|\{\{[^}\n]{0,40}\}\}|\$\{[^}\n]{0,40}\}|%\([\w-]{1,24}\)[sdifr]|%[sdifr]|lorem ipsum)(?=$|[\s)».;,:!?—–-])/gi,

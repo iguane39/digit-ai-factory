@@ -67,7 +67,11 @@ const escLit = (s) => esc(s)
   .replace(
     // TF-1018 : « &lt; » suit le jeton quand le registre cite une balise (« <td>None</td> ») — check_html
     // L11 lit « < » comme une fin de jeton, l'émetteur doit donc la reconnaître aussi.
-    /(^|[\s(«:;,—–-])(null|NULL|None|NONE|undefined|NaN|nil)(?=$|[\s)».;,:!?—–-]|&lt;)/g,
+    // TF-3423 (23/12/2026) : « [object Object] » rejoint la liste. check_html le dénonce depuis
+    // toujours (RE_LITTERAL), l'émetteur ne le connaissait pas : le registre l'a cité pour la
+    // première fois le 23/12 (TF-3393, retour d'un produit), et la page est passée au rouge sur
+    // 3 mentions. La liste suit celle de l'oracle, jeton pour jeton.
+    /(^|[\s(«:;,—–-])(null|NULL|None|NONE|undefined|NaN|nil|\[object Object\])(?=$|[\s)».;,:!?—–-]|&lt;)/g,
     "$1<code>$2</code>")
   .replace(
     /(^|[\s(«:;,—–-])(\[[a-zA-Z]{1,6}:[^\]\s]{1,48}\]|\{\{[^}\n]{0,40}\}\}|\$\{[^}\n]{0,40}\}|%\([\w-]{1,24}\)[sdifr]|%[sdifr]|lorem ipsum)(?=$|[\s)».;,:!?—–-])/gi,
