@@ -1,0 +1,637 @@
+#!/usr/bin/env node
+/**
+ * capture.mjs — LA CAPTURE À LA RÉCEPTION, ENREGISTRÉE, CONFRONTÉE ET DATÉE (ISTO 3.2, vague A ; décision D-321 (a) du 23/12/2026 ;
+ * règle « Capturer avant de produire », section 1 de `references\INTENTION.md` ; projet validé
+ * `output\03-etudes\Digit-AI - Proposition - ISTO 3.2 projet de referentiel - 20261223b.md`).
+ *
+ * LE GESTE. Le hook de réception (`oracles\hook-lexique.mjs`) garde chaque message humain d'un projet ISTO dans
+ * `<dossier de l'utilisateur>\captures\messages\<session>.jsonl` et rappelle la capture avec un jeton `M-<8 caractères>-<rang>`. La
+ * session écrit sa capture dans un fichier JSON de son dossier temporaire (modèle : `--gabarit`) et l'enregistre par `--poser`. La
+ * commande lit le message gardé, jamais un texte que la session lui passe ; elle confronte chaque citation à ce message, date la
+ * capture, juge son ORDRE et l'ajoute à `<dossier de l'utilisateur>\captures\captures\<session>.jsonl`, identifiant `C-<8>-<rang>`.
+ *
+ * LES CITATIONS. Une citation se cherche après normalisation (NFC, casse, espaces, apostrophes et guillemets typographiques) ; une
+ * ellipse (« … », « ... », « […] ») la coupe en fragments, tous à retrouver dans un même message. Une citation introuvable est nommée
+ * en avertissement, et une pièce sans citation retrouvée est « deduite ». Les marques « relayee » et « proxy » se déclarent ; « citee »
+ * et « deduite » se calculent. Aucune pièce citée : la capture s'annonce « entièrement déduite ». Avec `--suite`, une pièce absente
+ * est héritée de la capture citée, et les citations se confrontent aussi aux messages de toute la chaîne.
+ *
+ * L'ORDRE. Le tour va de l'heure du message gardé au message gardé suivant de la même session. Ses écritures sont celles
+ * d'`ecrituresDuTour` (`oracles\hook-restitution.mjs`, réutilisée et non réécrite), appliquée aux entrées de la transcription hors
+ * sous-agents (`isSidechain`), du début du tour à l'heure de la capture. Aucune écriture : `a_l_heure`. Au moins une : `en_retard`,
+ * la première nommée. Une trace incomplète rend `indetermine` avec son motif, jamais `a_l_heure` : transcription absente, illisible,
+ * sans entrée du tour, ou fenêtre de lecture (les 16 derniers Mo) qui ne remonte pas avant le début du tour. L'écriture du fichier
+ * passé à `--poser`, l'appel de cette commande et le lancement d'un agent de lecture seule de la flotte (relecteur, explorateur,
+ * verificateur, analyste-echecs) ne comptent pas. Une seconde capture du même message est une révision (`revision_de`) : son ordre
+ * est celui de la première.
+ *
+ * LE SEUIL. « 8 captures sur 10 précèdent la première écriture » se compte sur les tours de travail (tours d'une session interactive
+ * qui ont écrit) : un tour de travail sans capture compte contre lui. Sous 10 tours de travail, il est « indéterminé ».
+ *
+ * Usage :
+ *   node scripts\capture.mjs --gabarit
+ *   node scripts\capture.mjs --poser <fichier.json> --message <jeton> [--suite <identifiant>] [--json]
+ *   node scripts\capture.mjs --lire <identifiant> [--json]
+ *   node scripts\capture.mjs --tours [--derniers N] [--json]
+ *   node scripts\capture.mjs --releve [--depuis AAAA-MM] [--jusqua AAAA-MM] [--json]
+ * Le dossier de l'utilisateur est `FORGE_UTILISATEUR_DIR`, sinon `~\.digit-ai` (`oracles\lib-marqueurs-session.mjs`).
+ * Exit : 0 = capture enregistrée ou relevé rendu, avertissements compris · 1 = dossier de l'utilisateur illisible ou non
+ *        inscriptible · 2 = usage (jeton inconnu ou absent, fichier illisible, pièce absente hors --suite, capture citée inconnue,
+ *        option inconnue).
+ *
+ * CE QUE LA COMMANDE NE VÉRIFIE PAS, dit plutôt que promis :
+ *   · l'affichage de la capture au porteur : la commande rend les 5 lignes, elle ne sait pas si la session les a montrées ;
+ *   · qu'une capture est la vraie : une citation retrouvée prouve des mots, pas que la pièce dit l'usage réel du demandeur ;
+ *   · un programme lancé par une commande qui écrit lui-même (`node x.mjs`) : `ecrituresDuTour` ne le voit pas, le tour passe à l'heure ;
+ *   · les messages gardés ont la sensibilité d'une transcription : ils restent dans le dossier de l'utilisateur du poste et ne se
+ *     copient dans aucun dépôt ; le relevé (`--releve`) ne rend que des comptes, ni message ni projet.
+ * Recette : scripts\capture.test.mjs (données fabriquées, dossier de l'utilisateur jetable).
+ */
+import { appendFileSync, closeSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, statSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { dossierUtilisateur } from "../oracles/lib-marqueurs-session.mjs";
+import { decouperCommande } from "../oracles/lib-decoupe-commande.mjs";
+import { ecrituresDuTour, analyserTranscript } from "../oracles/hook-restitution.mjs";
+import { AGENTS_LECTURE_SEULE } from "../oracles/hook-flotte.mjs";
+
+export const VERSION = "1.0.0";
+/** La fenêtre de lecture d'une transcription, par sa fin : une transcription de ce poste pèse 15 Mo (mesure de la consigne du lot). */
+export const FENETRE_OCTETS = 16 * 1024 * 1024;
+export const PIECES = [["usage", "Usage"], ["succes", "Critère de succès"], ["forme", "Forme du livrable"], ["questions", "Questions à rejouer"]];
+export const MARQUES_DECLARABLES = new Set(["relayee", "proxy"]);
+/**
+ * Le seuil fixé d'avance (projet ISTO 3.2, outillage) : « 8 captures sur 10 précèdent la première écriture ». Il se compte sur les
+ * TOURS DE TRAVAIL, comme l'indicateur de la section 6 du projet (« captures enregistrées avant la première écriture ÷ tours de
+ * travail ») : un tour de travail sans capture compte contre lui. Compté sur les seules captures, 10 captures à l'heure pour 20 tours
+ * de travail auraient rendu « tenu ». Jugé dès 10 tours de travail ; en dessous, « indéterminé ».
+ */
+export const SEUIL = { regle: "8 captures sur 10 précèdent la première écriture", base: "tours de travail", sur: 10, tenu_a: 8, minimum: 10 };
+const LIBELLE_MARQUE = { citee: "citée", deduite: "déduite", relayee: "relayée", proxy: "proxy" };
+const ECRITURES = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit"]);
+const COMMANDES = new Set(["Bash", "PowerShell"]);
+
+export const dossierMessages = (dir) => join(dir, "captures", "messages");
+export const dossierCaptures = (dir) => join(dir, "captures", "captures");
+
+/** Une erreur qui porte son code de sortie : 1 pour le disque, 2 pour l'usage. */
+class ErreurCapture extends Error { constructor(sortie, message) { super(message); this.sortie = sortie; } }
+const usage = (m) => new ErreurCapture(2, m);
+const disque = (m) => new ErreurCapture(1, m);
+
+// ───────────────────────── le modèle du fichier de capture ─────────────────────────
+
+/** Le modèle JSON du fichier de capture que la session remplit (une pièce : { texte, citations, marque? }). */
+export function gabarit() {
+  const p = () => ({ texte: "", citations: [] });
+  return { pieces: { usage: p(), succes: p(), forme: p(), questions: p() }, accord: { attendu: false, motif: "" }, parties_prenantes: [] };
+}
+
+// ───────────────────────── les citations ─────────────────────────
+
+const APOSTROPHES = /[\u2018\u2019\u201A\u201B\u02BC\u2032\u00B4\u0060]/g;
+const GUILLEMETS = /[\u00AB\u00BB\u201C\u201D\u201E\u201F\u2039\u203A"]/g;
+const ELLIPSE = /\s*(?:\[\s*(?:\u2026|\.{3})\s*\]|\(\s*(?:\u2026|\.{3})\s*\)|\u2026|\.{3,})\s*/u;
+
+/**
+ * Un texte comparable : NFC, sans casse, apostrophes droites, guillemets retirés, espaces réduits. L'espace typographique d'avant
+ * une ponctuation (« pas 7 ? », « code », avant ») et celle d'après une parenthèse ouvrante se retirent : sinon la même phrase,
+ * citée sans elle, serait introuvable.
+ */
+export function normaliserCitation(s) {
+  return String(s ?? "").normalize("NFC").toLowerCase().replace(APOSTROPHES, "'").replace(GUILLEMETS, " ").replace(/\s+/g, " ")
+    .replace(/ (?=[,.;:!?)\]}])/g, "").replace(/(?<=[([{]) /g, "").trim();
+}
+
+/** Les fragments d'une citation coupée par une ellipse, normalisés et non vides. */
+export function fragmentsDe(citation) {
+  return String(citation ?? "").split(ELLIPSE).map(normaliserCitation).filter(Boolean);
+}
+
+/** Une citation est retrouvée quand tous ses fragments figurent dans un même texte. `normes` : les textes déjà normalisés. */
+export function citationRetrouvee(citation, normes) {
+  const fragments = fragmentsDe(citation);
+  return fragments.length > 0 && normes.some((t) => fragments.every((f) => t.includes(f)));
+}
+
+/** Résout une pièce (ou une partie prenante) : citations confrontées, marque calculée ou déclarée. Les avertissements s'ajoutent à `av`. */
+function resoudrePiece(libelle, brute, normes, av, heritee_de = null) {
+  const texte = String(brute.texte ?? "").trim();
+  if (brute.citations !== undefined && !Array.isArray(brute.citations)) av.push(`${libelle} : « citations » doit être une liste, ignorée`);
+  const citations = (Array.isArray(brute.citations) ? brute.citations : []).filter((c) => {
+    if (typeof c === "string" && c.trim()) return true;
+    av.push(`${libelle} : citation vide ou non textuelle ignorée`);
+    return false;
+  });
+  const introuvables = citations.filter((c) => !citationRetrouvee(c, normes));
+  for (const c of introuvables) av.push(`${libelle} : citation introuvable dans le message gardé, « ${c} »`);
+  let marque = null;
+  const declaree = brute.marque;
+  if (declaree !== undefined && declaree !== null && declaree !== "") {
+    if (MARQUES_DECLARABLES.has(declaree)) marque = declaree;
+    else av.push(`${libelle} : marque « ${declaree} » ignorée, seules relayee et proxy se déclarent (citee et deduite se calculent)`);
+  }
+  if (!marque) marque = citations.length > introuvables.length ? "citee" : "deduite";
+  return { texte, citations, introuvables, marque, ...(heritee_de ? { heritee_de } : {}) };
+}
+
+/** La forme d'une pièce résolue reprise comme pièce brute (héritage) : la marque calculée se recalcule, une marque déclarée se garde. */
+const commeBrute = (p) => ({ texte: p?.texte ?? "", citations: p?.citations ?? [], ...(MARQUES_DECLARABLES.has(p?.marque) ? { marque: p.marque } : {}) });
+
+// ───────────────────────── la lecture des fichiers du dossier de l'utilisateur ─────────────────────────
+
+const codeDe = (e) => String(e?.code || e?.message || e);
+
+/** Les lignes JSON d'un fichier ; un fichier absent rend [], une ligne illisible est sautée, un dossier illisible lève (code 1). */
+function lireLignes(fichier) {
+  let texte;
+  try { texte = readFileSync(fichier, "utf8"); } catch (e) {
+    if (e?.code === "ENOENT") return [];
+    throw disque(`dossier de l'utilisateur illisible : ${basename(fichier)} (${codeDe(e)})`);
+  }
+  const lignes = [];
+  for (const l of texte.split("\n")) { if (!l.trim()) continue; try { const o = JSON.parse(l); if (o && typeof o === "object") lignes.push(o); } catch { /* ligne coupée ou illisible */ } }
+  return lignes;
+}
+
+/** Les lignes écrites dans un fichier JSONL, comptées comme le hook les compte (un rang par ligne, lisible ou non). */
+function lignesDejaPresentes(fichier) {
+  let b;
+  try { b = readFileSync(fichier); } catch (e) {
+    if (e?.code === "ENOENT") return 0;
+    throw disque(`dossier de l'utilisateur illisible : ${basename(fichier)} (${codeDe(e)})`);
+  }
+  let n = 0;
+  for (let i = b.indexOf(10); i >= 0; i = b.indexOf(10, i + 1)) n++;
+  return b.length && b[b.length - 1] !== 10 ? n + 1 : n;
+}
+
+/** Les fichiers `.jsonl` d'un dossier ; un dossier absent rend [], un dossier illisible lève (code 1). */
+function listerJsonl(dossier) {
+  try { return readdirSync(dossier).filter((f) => /\.jsonl$/i.test(f)).sort(); } catch (e) {
+    if (e?.code === "ENOENT") return [];
+    throw disque(`dossier de l'utilisateur illisible : ${basename(dossier)} (${codeDe(e)})`);
+  }
+}
+
+/** Les messages gardés, par session, dans l'ordre de leur fichier (l'ordre de réception). */
+export function messagesParSession(dir) {
+  const res = new Map();
+  for (const f of listerJsonl(dossierMessages(dir))) {
+    const msgs = lireLignes(join(dossierMessages(dir), f)).filter((r) => typeof r.id === "string" && typeof r.ts === "string");
+    if (msgs.length) res.set(msgs[0].session || f.replace(/\.jsonl$/i, ""), msgs);
+  }
+  return res;
+}
+
+/** Toutes les captures enregistrées, toutes sessions. */
+export function lireToutesCaptures(dir) {
+  return listerJsonl(dossierCaptures(dir)).flatMap((f) => lireLignes(join(dossierCaptures(dir), f))).filter((c) => typeof c.id === "string");
+}
+
+/** Le message qui porte ce jeton et le suivant de sa session : { record, suivant, avertissement } ou null. */
+export function trouverMessage(dir, jeton) {
+  const m = /^M-([A-Za-z0-9_-]{1,8})-(\d+)$/.exec(String(jeton || ""));
+  if (!m) return null;
+  const trouves = [];
+  for (const f of listerJsonl(dossierMessages(dir)).filter((x) => x.startsWith(m[1]))) {
+    const msgs = lireLignes(join(dossierMessages(dir), f));
+    const i = msgs.findIndex((r) => r.id === jeton);
+    if (i >= 0) trouves.push({ record: msgs[i], suivant: msgs.slice(i + 1).find((r) => typeof r.ts === "string") || null });
+  }
+  if (!trouves.length) return null;
+  trouves.sort((x, y) => String(y.record.ts).localeCompare(String(x.record.ts)));
+  return { ...trouves[0], avertissement: trouves.length > 1 ? `jeton porté par ${trouves.length} sessions : la plus récente est retenue (${trouves[0].record.session})` : null };
+}
+
+/** La capture de cet identifiant (la plus récente si deux sessions l'ont produit), ou null. */
+export function trouverCapture(dir, id) {
+  const cs = lireToutesCaptures(dir).filter((c) => c.id === id);
+  return cs.length ? cs.sort((x, y) => String(y.ts).localeCompare(String(x.ts)))[0] : null;
+}
+
+/** La chaîne des captures liées par `suite`, de la capture citée à l'origine. */
+function chaineDe(dir, depart) {
+  const chaine = [], vus = new Set();
+  for (let c = depart; c && !vus.has(c.id); c = c.suite ? trouverCapture(dir, c.suite) : null) { vus.add(c.id); chaine.push(c); }
+  return chaine;
+}
+
+// ───────────────────────── la transcription et l'ordre ─────────────────────────
+
+const tailleLisible = (o) => (o >= 1024 * 1024 ? `${Math.round((o / (1024 * 1024)) * 10) / 10} Mo` : `${o} octets`);
+
+/**
+ * La fin d'une transcription, sur une fenêtre bornée : { ok, entrees, coupe, fenetre, texte } ou { ok: false, motif }. Quand la
+ * fenêtre coupe le fichier, sa première ligne (tronquée) est retirée et `coupe` le dit.
+ */
+export function lireFenetre(chemin, { fenetre = FENETRE_OCTETS } = {}) {
+  if (!chemin) return { ok: false, motif: "transcription absente (aucun chemin gardé avec le message)" };
+  let fd = null;
+  try {
+    const taille = statSync(chemin).size;
+    const depart = Math.max(0, taille - fenetre);
+    const buf = Buffer.alloc(taille - depart);
+    fd = openSync(chemin, "r");
+    let lu = 0;
+    while (lu < buf.length) { const k = readSync(fd, buf, lu, buf.length - lu, depart + lu); if (!k) break; lu += k; }
+    const lignes = buf.subarray(0, lu).toString("utf8").split("\n");
+    if (depart > 0) lignes.shift();
+    const entrees = [];
+    for (const l of lignes) { if (!l.trim()) continue; try { const e = JSON.parse(l); if (e && typeof e === "object" && !Array.isArray(e)) entrees.push(e); } catch { /* ligne illisible */ } }
+    if (!entrees.length) return { ok: false, motif: "transcription illisible (aucune entrée JSON lisible)" };
+    return { ok: true, entrees, coupe: depart > 0, fenetre, texte: lignes.join("\n") };
+  } catch (e) {
+    if (e?.code === "ENOENT") return { ok: false, motif: "transcription absente" };
+    return { ok: false, motif: `transcription illisible (${codeDe(e)})` };
+  } finally { if (fd !== null) { try { closeSync(fd); } catch { /* déjà fermé */ } } }
+}
+
+const instant = (x) => (x instanceof Date ? x.getTime() : typeof x === "number" ? x : Date.parse(String(x ?? "")));
+const heureDe = (e) => { const t = Date.parse(e?.timestamp ?? ""); return Number.isFinite(t) ? t : null; };
+/**
+ * L'entrée du message humain qui ouvre le tour précède l'heure du hook (0,65 s, une mesure rapportée par la consigne du lot) : dans
+ * cette marge, elle prouve que la transcription porte le tour. Sans elle, une capture enregistrée en première action, dont l'appel
+ * n'est peut-être pas encore écrit, serait toujours indéterminée. Elle ne compte jamais comme écriture : les écritures se lisent à
+ * partir de l'heure du hook.
+ */
+export const MARGE_MESSAGE_MS = 30000;
+const estMessageUtilisateur = (e) => e?.type === "user" && !e.isMeta && !(Array.isArray(e.message?.content) && e.message.content.some((b) => b?.type === "tool_result"));
+
+/**
+ * Les entrées du tour, hors sous-agents, dans l'ordre du fichier : de la première entrée datée à partir de `debut` à la dernière
+ * datée avant `fin`. Une entrée sans heure entre les deux reste du tour. Rend { entrees } ou { motif } (trace incomplète) ; un tour
+ * dont seul le message humain d'ouverture est écrit rend { entrees: [] }.
+ */
+export function segmentDuTour(lecture, { debut, fin = null }) {
+  const tDebut = instant(debut), tFin = fin === null || fin === undefined ? Infinity : instant(fin);
+  const entrees = lecture.entrees.filter((e) => !e.isSidechain);
+  if (lecture.coupe) {
+    const premiere = entrees.find((e) => heureDe(e) !== null);
+    if (!premiere || heureDe(premiere) >= tDebut) return { motif: `fenêtre de lecture (${tailleLisible(lecture.fenetre ?? FENETRE_OCTETS)} de fin) qui ne remonte pas avant le début du tour` };
+  }
+  const i0 = entrees.findIndex((e) => heureDe(e) !== null && heureDe(e) >= tDebut);
+  let i1 = -1;
+  if (i0 >= 0) for (let i = entrees.length - 1; i >= i0; i--) { const t = heureDe(entrees[i]); if (t !== null && t < tFin) { i1 = i; break; } }
+  if (i0 >= 0 && i1 >= i0) return { entrees: entrees.slice(i0, i1 + 1) };
+  const ouverture = entrees.some((e) => estMessageUtilisateur(e) && heureDe(e) !== null && heureDe(e) < tDebut && heureDe(e) >= tDebut - MARGE_MESSAGE_MS);
+  return ouverture ? { entrees: [] } : { motif: "aucune entrée du tour dans la transcription" };
+}
+
+const jetonsDe = (simple) => (String(simple).match(/"[^"]*"|'[^']*'|\S+/g) || []).map((j) => j.replace(/^["']|["']$/g, ""));
+const nomDe = (j) => basename(String(j).replace(/\\/g, "/"));
+/** Une commande simple qui lance `capture.mjs` par node (variables posées et opérateur `&` de PowerShell admis devant). */
+export function estAppelCapture(simple) {
+  const j = jetonsDe(simple);
+  let i = 0;
+  while (i < j.length && (/^[A-Za-z_]\w*=/.test(j[i]) || j[i] === "&")) i++;
+  if (i >= j.length || !/^node(?:\.exe)?$/i.test(nomDe(j[i]))) return false;
+  const script = j.slice(i + 1).find((x) => !x.startsWith("-"));
+  return Boolean(script) && /^capture\.mjs$/i.test(nomDe(script));
+}
+const estChangementDeDossier = (s) => !String(s).trim() || /^\s*(?:cd|Set-Location|pushd)\s+\S/i.test(s);
+/** Un chemin comparable : barres droites, lecteur de Git Bash (`/c/…`) rendu, sans casse. */
+const cleChemin = (p) => {
+  let s = String(p ?? "").trim().replace(/^["']|["']$/g, "").replace(/\\/g, "/");
+  const g = /^\/([a-zA-Z])\//.exec(s);
+  if (g) s = `${g[1]}:/${s.slice(3)}`;
+  return s.replace(/\/+$/, "").toLowerCase();
+};
+
+/**
+ * Le segment sans ce qui ne compte pas : l'appel de `capture.mjs` (une commande dont chaque commande simple est cet appel ou un
+ * changement de dossier), l'écriture du fichier passé à `--poser` (nommé par `fichiersPoses`, ou lu dans les appels du segment), et
+ * le lancement d'un agent de lecture seule de la flotte (`AGENTS_LECTURE_SEULE` du hook de lancement : relecteur, explorateur,
+ * verificateur, analyste-echecs). `ecrituresDuTour` compte ce lancement, parce qu'elle juge le niveau d'un tour ; le projet validé
+ * ne retient pour la capture que « le lancement d'un agent qui écrit ».
+ */
+export function elaguerCapture(segment, { fichiersPoses = [] } = {}) {
+  const poses = new Set(fichiersPoses.filter(Boolean).map((p) => cleChemin(resolve(String(p)))));
+  const blocsDe = (e) => (e?.type === "assistant" && Array.isArray(e.message?.content) ? e.message.content : []);
+  for (const e of segment) for (const b of blocsDe(e)) {
+    if (b?.type !== "tool_use" || !COMMANDES.has(b.name)) continue;
+    for (const s of decouperCommande(String(b.input?.command ?? ""))) {
+      if (!estAppelCapture(s)) continue;
+      const j = jetonsDe(s), k = j.indexOf("--poser");
+      if (k >= 0 && j[k + 1]) poses.add(cleChemin(j[k + 1]));
+    }
+  }
+  const pose = (p) => { const k = cleChemin(p); return Boolean(k) && [...poses].some((x) => x === k || k.endsWith(`/${x}`) || x.endsWith(`/${k}`)); };
+  return segment.map((e) => {
+    const blocs = blocsDe(e);
+    if (!blocs.length) return e;
+    const gardes = blocs.filter((b) => {
+      if (b?.type !== "tool_use") return true;
+      if (ECRITURES.has(b.name)) return !pose(b.input?.file_path || b.input?.notebook_path);
+      if (b.name === "Agent" || b.name === "Task") return !AGENTS_LECTURE_SEULE.has(b.input?.subagent_type);
+      if (COMMANDES.has(b.name)) {
+        const simples = decouperCommande(String(b.input?.command ?? ""));
+        return !(simples.some(estAppelCapture) && simples.every((s) => estAppelCapture(s) || estChangementDeDossier(s)));
+      }
+      return true;
+    });
+    return gardes.length === blocs.length ? e : { ...e, message: { ...e.message, content: gardes } };
+  });
+}
+
+/**
+ * Les écritures d'un segment par `ecrituresDuTour`, et la PREMIÈRE dans le temps : le plus court préfixe du segment qui écrit
+ * (recherche par dichotomie, le relevé ne faisant que croître avec le segment). Rend { toutes, premiere: { quoi, ts } | null }.
+ */
+export function ecrituresDuSegment(segment, ecritures = ecrituresDuTour) {
+  const toutes = ecritures(segment);
+  if (!toutes.length) return { toutes, premiere: null };
+  let bas = 0, haut = segment.length;
+  while (haut - bas > 1) { const milieu = (bas + haut) >> 1; if (ecritures(segment.slice(0, milieu)).length) haut = milieu; else bas = milieu; }
+  const p = ecritures(segment.slice(0, haut));
+  return { toutes, premiere: { quoi: p[0] ?? toutes[0], ts: segment[haut - 1]?.timestamp ?? null } };
+}
+
+/** L'ordre d'une capture : { ordre: a_l_heure | en_retard | indetermine, ordre_motif, premiere_ecriture }. `fin` : l'heure de la capture, bornée au message suivant. */
+export function ordreDeLaCapture({ lecture, debut, fin = null, fichiersPoses = [], ecritures = ecrituresDuTour }) {
+  if (!lecture?.ok) return { ordre: "indetermine", ordre_motif: lecture?.motif || "transcription absente", premiere_ecriture: null };
+  const seg = segmentDuTour(lecture, { debut, fin });
+  if (seg.motif) return { ordre: "indetermine", ordre_motif: seg.motif, premiere_ecriture: null };
+  const { premiere } = ecrituresDuSegment(elaguerCapture(seg.entrees, { fichiersPoses }), ecritures);
+  if (!premiere) return { ordre: "a_l_heure", ordre_motif: "aucune écriture du tour avant la capture", premiere_ecriture: null };
+  return { ordre: "en_retard", ordre_motif: `première écriture avant la capture : ${premiere.quoi}`, premiere_ecriture: premiere };
+}
+
+// ───────────────────────── --poser ─────────────────────────
+
+/**
+ * Enregistre une capture. Rend { code: 0, capture } ou { code: 1 | 2, erreur }. `maintenant`, `fenetre` et `ecritures` ne
+ * s'injectent qu'en recette.
+ */
+export function poserCapture({ dir = dossierUtilisateur(), fichier, jeton, suite = null, maintenant = new Date(), fenetre = FENETRE_OCTETS, ecritures = ecrituresDuTour } = {}) {
+  try {
+    if (!fichier) throw usage("--poser attend le fichier JSON de la capture (modèle : --gabarit)");
+    if (!jeton) throw usage("jeton absent : --message <jeton>, celui que le rappel du hook de réception a donné");
+    let obj;
+    try { obj = JSON.parse(readFileSync(fichier, "utf8").replace(/^\uFEFF/, "")); } catch (e) { throw usage(`fichier de capture illisible : ${fichier} (${e instanceof SyntaxError ? "JSON invalide" : codeDe(e)})`); }
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) throw usage("fichier de capture illisible : un objet JSON est attendu (modèle : --gabarit)");
+    const trouve = trouverMessage(dir, jeton);
+    if (!trouve) throw usage(`jeton inconnu : ${jeton} (aucun message gardé ne le porte)`);
+    const msg = trouve.record;
+    const av = trouve.avertissement ? [trouve.avertissement] : [];
+    const cite = suite ? trouverCapture(dir, suite) : null;
+    if (suite && !cite) throw usage(`capture citée inconnue : ${suite} (--suite)`);
+    if ("demande" in obj) av.push("champ « demande » ignoré : la demande enregistrée est le message gardé par le hook, mot pour mot");
+    const chaine = cite ? chaineDe(dir, cite) : [];
+    const normes = [msg.message, ...chaine.map((c) => c.demande)].filter((t) => typeof t === "string").map(normaliserCitation);
+
+    if (obj.pieces !== undefined && (obj.pieces === null || typeof obj.pieces !== "object" || Array.isArray(obj.pieces))) throw usage("« pieces » doit être un objet (modèle : --gabarit)");
+    const pieces = {};
+    for (const [k, libelle] of PIECES) {
+      const b = obj.pieces?.[k];
+      if (b !== undefined && b !== null && (typeof b !== "object" || Array.isArray(b))) throw usage(`pièce « ${k} » mal formée : attendu { texte, citations }`);
+      const absente = b === undefined || b === null || !String(b.texte ?? "").trim();
+      if (!absente) { pieces[k] = resoudrePiece(libelle, b, normes, av); continue; }
+      if (!cite) throw usage(`pièce absente : ${k} (${libelle}) ; hors --suite, les 4 pièces sont dues`);
+      pieces[k] = resoudrePiece(libelle, commeBrute(cite.pieces?.[k]), normes, av, cite.id);
+    }
+    let parties;
+    if (obj.parties_prenantes === undefined) parties = cite ? (cite.parties_prenantes || []).map((p) => ({ ...p })) : [];
+    else if (!Array.isArray(obj.parties_prenantes)) throw usage("« parties_prenantes » doit être une liste");
+    else parties = obj.parties_prenantes.flatMap((p, i) => {
+      if (!p || typeof p !== "object" || Array.isArray(p)) { av.push(`partie prenante ${i + 1} mal formée, ignorée`); return []; }
+      const qui = String(p.qui ?? "").trim() || `partie prenante ${i + 1}`;
+      return [{ qui, ...resoudrePiece(`Partie prenante « ${qui} »`, p, normes, av) }];
+    });
+    let accord;
+    if (obj.accord === undefined || obj.accord === null) {
+      if (cite?.accord) accord = { ...cite.accord };
+      else { accord = { attendu: null, motif: "" }; av.push("accord non dit : la cinquième ligne dit « non dit »"); }
+    } else {
+      if (typeof obj.accord !== "object" || Array.isArray(obj.accord)) throw usage("« accord » mal formé : attendu { attendu, motif }");
+      const attendu = typeof obj.accord.attendu === "boolean" ? obj.accord.attendu : null;
+      if (attendu === null) av.push("accord : « attendu » doit valoir true ou false");
+      accord = { attendu, motif: String(obj.accord.motif ?? "").trim() };
+    }
+    const entierement = !PIECES.some(([k]) => pieces[k].marque === "citee");
+    if (entierement) av.push("capture entièrement déduite : aucune pièce n'est citée dans les mots du demandeur");
+
+    const session = String(msg.session || "");
+    const fichierSession = join(dossierCaptures(dir), `${session}.jsonl`);
+    const precedentes = lireLignes(fichierSession).filter((c) => c.message === jeton);
+    const premiere = precedentes.find((c) => !c.revision_de) || precedentes[0] || null;
+    let ordre;
+    if (premiere) {
+      ordre = { ordre: premiere.ordre, ordre_motif: `révision de ${premiere.id} : l'ordre se juge sur la première capture (${premiere.ordre_motif || premiere.ordre})`, premiere_ecriture: premiere.premiere_ecriture ?? null };
+    } else {
+      const borne = trouve.suivant ? Math.min(maintenant.getTime(), instant(trouve.suivant.ts)) : maintenant.getTime();
+      ordre = ordreDeLaCapture({ lecture: lireFenetre(msg.transcript, { fenetre }), debut: msg.ts, fin: borne, fichiersPoses: [fichier], ecritures });
+    }
+    const id = `C-${session.slice(0, 8)}-${lignesDejaPresentes(fichierSession) + 1}`;
+    const capture = { v: 1, id, ts: maintenant.toISOString(), message: jeton, session, projet: String(msg.projet ?? ""), suite: cite ? cite.id : null,
+      revision_de: premiere ? premiere.id : null, demande: msg.message, pieces, parties_prenantes: parties, accord, entierement_deduite: entierement,
+      ordre: ordre.ordre, ordre_motif: ordre.ordre_motif, premiere_ecriture: ordre.premiere_ecriture, avertissements: av };
+    try {
+      mkdirSync(dossierCaptures(dir), { recursive: true });
+      appendFileSync(fichierSession, JSON.stringify(capture) + "\n", "utf8");
+    } catch (e) { throw disque(`dossier de l'utilisateur non inscriptible : la capture ne s'écrit pas (${codeDe(e)})`); }
+    return { code: 0, capture };
+  } catch (e) {
+    if (e instanceof ErreurCapture) return { code: e.sortie, erreur: e.message };
+    throw e;
+  }
+}
+
+// ───────────────────────── l'affichage ─────────────────────────
+
+const deux = (x) => String(x).padStart(2, "0");
+/** L'heure locale du poste, « JJ/MM/AAAA HH:MM:SS ». */
+export function heureLocale(iso) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? String(iso) : `${deux(d.getDate())}/${deux(d.getMonth() + 1)}/${d.getFullYear()} ${deux(d.getHours())}:${deux(d.getMinutes())}:${deux(d.getSeconds())}`;
+}
+export function libelleOrdre(c) {
+  if (c.ordre === "a_l_heure") return "à l'heure";
+  if (c.ordre === "en_retard") return `en retard (première écriture : ${c.premiere_ecriture?.quoi ?? "non nommée"}${c.premiere_ecriture?.ts ? `, ${heureLocale(c.premiere_ecriture.ts)}` : ""})`;
+  return `indéterminé (${c.ordre_motif || "motif non dit"})`;
+}
+/** La capture en 5 lignes (une par pièce, puis l'accord), sous une ligne d'identifiant, d'heure et d'ordre ; une ligne par partie prenante. */
+export function afficherCapture(c) {
+  const L = [`Capture ${c.id} · ${heureLocale(c.ts)} · message ${c.message} · ordre : ${libelleOrdre(c)}`];
+  for (const [k, libelle] of PIECES) {
+    const p = c.pieces?.[k] || {};
+    L.push(`${libelle} : ${p.texte || "non dit"} (${LIBELLE_MARQUE[p.marque] || p.marque || "sans marque"}${p.heritee_de ? `, héritée de ${p.heritee_de}` : ""})`);
+  }
+  const a = c.accord || {};
+  L.push(`Accord : ${a.attendu === true ? "attendu" : a.attendu === false ? "non attendu" : "non dit"}${a.motif ? `, ${a.motif}` : ""}`);
+  for (const p of c.parties_prenantes || []) L.push(`Partie prenante, ${p.qui} : ${p.texte || "non dit"} (${LIBELLE_MARQUE[p.marque] || p.marque || "sans marque"})`);
+  if (c.suite) L.push(`Suite de ${c.suite}.`);
+  if (c.revision_de) L.push(`Révision de ${c.revision_de} : l'ordre est celui de la première capture.`);
+  for (const x of c.avertissements || []) L.push(`Avertissement : ${x}`);
+  return L.join("\n");
+}
+
+// ───────────────────────── --tours et --releve ─────────────────────────
+
+/**
+ * Un tour par message gardé, tous projets, dans l'ordre du temps : { jeton, ts, session, projet, a_ecrit, premiere_ecriture, motif,
+ * capture, revisions, ordre, entierement_deduite, interactif }. `a_ecrit` et `interactif` valent null quand la trace manque.
+ * Une transcription se lit une fois par session, puis se libère.
+ */
+export function tours(dir = dossierUtilisateur(), { fenetre = FENETRE_OCTETS, ecritures = ecrituresDuTour } = {}) {
+  const parMessage = new Map();
+  for (const c of lireToutesCaptures(dir)) { if (!parMessage.has(c.message)) parMessage.set(c.message, []); parMessage.get(c.message).push(c); }
+  const lignes = [];
+  for (const [session, msgs] of messagesParSession(dir)) {
+    const lectures = new Map(), interactivites = new Map();
+    const lire = (t) => { if (!lectures.has(t)) lectures.set(t, lireFenetre(t, { fenetre })); return lectures.get(t); };
+    const interactif = (t) => {
+      if (!interactivites.has(t)) {
+        const l = lire(t);
+        let v = null;
+        if (l.ok) { try { const r = analyserTranscript(l.texte); v = r.dernierHumain || r.depuis ? !r.nonInteractif : null; } catch { v = null; } }
+        interactivites.set(t, v);
+      }
+      return interactivites.get(t);
+    };
+    msgs.forEach((m, i) => {
+      const suivant = msgs.slice(i + 1).find((x) => typeof x.ts === "string") || null;
+      const cs = (parMessage.get(m.id) || []).slice().sort((x, y) => String(x.ts).localeCompare(String(y.ts)));
+      const premiere = cs.find((c) => !c.revision_de) || cs[0] || null;
+      let a_ecrit = null, premiere_ecriture = null, motif = null;
+      const l = lire(m.transcript || "");
+      if (!l.ok) motif = l.motif;
+      else {
+        const seg = segmentDuTour(l, { debut: m.ts, fin: suivant ? suivant.ts : null });
+        if (seg.motif) motif = seg.motif;
+        else { const r = ecrituresDuSegment(elaguerCapture(seg.entrees), ecritures); a_ecrit = Boolean(r.premiere); premiere_ecriture = r.premiere; }
+      }
+      lignes.push({ jeton: m.id, ts: m.ts, session: m.session || session, projet: String(m.projet ?? ""), a_ecrit, premiere_ecriture, motif,
+        capture: premiere ? premiere.id : null, revisions: cs.length - (premiere ? 1 : 0), ordre: premiere ? premiere.ordre ?? null : null,
+        entierement_deduite: premiere ? Boolean(premiere.entierement_deduite) : null, interactif: m.transcript ? interactif(m.transcript) : null });
+    });
+  }
+  return lignes.sort((x, y) => instant(x.ts) - instant(y.ts));
+}
+
+const moisLocal = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${deux(d.getMonth() + 1)}`; };
+const taux = (nb, den) => (den > 0 ? Math.round((nb / den) * 1000) / 1000 : null);
+function plage(depuis, jusqua) {
+  const mois = [];
+  let [an, m] = depuis.split("-").map(Number);
+  const [fa, fm] = jusqua.split("-").map(Number);
+  while (an < fa || (an === fa && m <= fm)) { mois.push(`${an}-${deux(m)}`); if (++m > 12) { m = 1; an++; } }
+  return mois;
+}
+/** Les comptes d'une liste de tours (un mois, ou la plage entière). */
+export function compterTours(liste) {
+  const travail = liste.filter((x) => x.interactif === true && x.a_ecrit === true);
+  const captures = liste.filter((x) => x.capture);
+  const ordre = (o) => captures.filter((x) => x.ordre === o).length;
+  const aLHeure = ordre("a_l_heure");
+  const travailALHeure = travail.filter((x) => x.ordre === "a_l_heure").length;
+  const travailEnRetard = travail.filter((x) => x.ordre === "en_retard").length;
+  const travailSansCapture = travail.filter((x) => !x.capture).length;
+  return {
+    // Les tours de travail par état de leur capture : les 4 comptes font le total des tours de travail.
+    travail_a_l_heure: travailALHeure, travail_en_retard: travailEnRetard, travail_sans_capture: travailSansCapture,
+    travail_ordre_indetermine: travail.length - travailALHeure - travailEnRetard - travailSansCapture,
+    tours: liste.length, tours_de_travail: travail.length, tours_indetermines: liste.filter((x) => x.a_ecrit === null || x.interactif === null).length,
+    captures: captures.length, revisions: liste.reduce((s, x) => s + (x.revisions || 0), 0),
+    a_l_heure: aLHeure, en_retard: ordre("en_retard"), indeterminees: ordre("indetermine"), entierement_deduites: captures.filter((x) => x.entierement_deduite).length,
+    taux_a_l_heure_captures: taux(aLHeure, captures.length),
+    taux_a_l_heure_tours_de_travail: taux(travailALHeure, travail.length),
+    seuil: travail.length < SEUIL.minimum ? "indéterminé" : travailALHeure * SEUIL.sur >= travail.length * SEUIL.tenu_a ? "tenu" : "non tenu",
+  };
+}
+
+/** Le relevé mensuel des captures : des comptes seulement, ni message ni projet. Sans message gardé, `mois` est vide et `ligne` le dit. */
+export function releve(dir = dossierUtilisateur(), { depuis = null, jusqua = null, fenetre = FENETRE_OCTETS, ecritures = ecrituresDuTour } = {}) {
+  const t = tours(dir, { fenetre, ecritures });
+  if (!t.length) return { version: VERSION, messages_gardes: 0, depuis, jusqua, seuil: SEUIL, mois: [], total: null, ligne: "aucun message gardé dans le dossier de l'utilisateur, rien à compter" };
+  const tous = t.map((x) => moisLocal(x.ts)).sort();
+  const debut = depuis ?? tous[0], fin = jusqua ?? tous[tous.length - 1];
+  const dans = t.filter((x) => { const m = moisLocal(x.ts); return m >= debut && m <= fin; });
+  return { version: VERSION, messages_gardes: t.length, depuis: debut, jusqua: fin, seuil: SEUIL,
+    mois: plage(debut, fin).map((m) => ({ mois: m, ...compterTours(dans.filter((x) => moisLocal(x.ts) === m)) })), total: compterTours(dans) };
+}
+
+const pct = (x) => (x === null || x === undefined ? "n/d" : `${(x * 100).toFixed(1)} %`);
+/** Le relevé en lignes lisibles. */
+export function formaterReleve(r) {
+  if (!r.messages_gardes) return `Captures (ISTO 3.2) : ${r.ligne}.`;
+  // Test du lecteur du 23/12/2026 : chaque colonne se nomme en entier et compte les TOURS DE TRAVAIL, la base du seuil ; les 4 états
+  // de capture font le total des tours de travail. Les comptes par capture restent dans le JSON.
+  const L = [`Captures (ISTO 3.2, capture ${r.version}) — ${r.depuis} à ${r.jusqua}`,
+    `Seuil : « ${SEUIL.regle} », compté sur les tours de travail, jugé dès ${SEUIL.minimum} tours de travail.`];
+  const COLONNES = [["mois", (m) => m.mois], ["messages gardés", (m) => m.tours], ["tours de travail", (m) => m.tours_de_travail], ["capture à l'heure", (m) => m.travail_a_l_heure], ["capture en retard", (m) => m.travail_en_retard],
+    ["capture à l'ordre indéterminé", (m) => m.travail_ordre_indetermine], ["sans capture", (m) => m.travail_sans_capture], ["taux à l'heure", (m) => pct(m.taux_a_l_heure_tours_de_travail)], ["seuil", (m) => m.seuil],
+    ["captures entièrement déduites", (m) => m.entierement_deduites], ["tours non jugés", (m) => m.tours_indetermines]];
+  const rangs = [COLONNES.map(([titre]) => titre), ...[...r.mois, { mois: "total", ...r.total }].map((m) => COLONNES.map(([, valeur]) => String(valeur(m))))];
+  const largeurs = COLONNES.map((_, k) => Math.max(...rangs.map((rang) => rang[k].length)));
+  for (const rang of rangs) L.push(rang.map((cellule, k) => (k === 0 ? cellule.padEnd(largeurs[k]) : cellule.padStart(largeurs[k]))).join(" | "));
+  L.push(`Tours avec une capture : ${r.total.captures} ; révisions : ${r.total.revisions}.`);
+  L.push("Un message gardé ouvre un tour. Tour de travail : tour d'une session interactive qui a écrit. Taux à l'heure : part des tours de travail dont la capture précède la première écriture. Tour non jugé : on ne sait pas s'il a écrit (transcription absente, illisible, ou plus longue que la fenêtre de 16 Mo) ; il ne compte pas dans les tours de travail.");
+  return L.join("\n");
+}
+
+const projetCourt = (p) => String(p || "").split(/[\\/]/).filter(Boolean).pop() || "—";
+const jourHeure = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? [String(iso), ""] : [`${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}`, `${deux(d.getHours())}:${deux(d.getMinutes())}`]; };
+/** Les tours en tableau ; `total` : le nombre de tours avant la borne `--derniers`, dit à côté. */
+export function formaterTours(lignes, total) {
+  const L = [`Tours gardés : ${lignes.length} tour(s) affiché(s) sur ${total}, tous projets.`];
+  L.push("jeton                jour        heure  session   projet                a écrit (première écriture)                         capture           ordre          interactive");
+  for (const x of lignes) {
+    const [jour, heure] = jourHeure(x.ts);
+    const ecrit = x.a_ecrit === null ? `indéterminé (${x.motif || "trace incomplète"})` : x.a_ecrit ? `oui (${x.premiere_ecriture?.quoi ?? "?"})` : "non";
+    const ordre = x.capture ? ({ a_l_heure: "à l'heure", en_retard: "en retard", indetermine: "indéterminé" }[x.ordre] || String(x.ordre)) : "—";
+    const inter = x.interactif === null ? "indéterminé" : x.interactif ? "oui" : "non";
+    L.push(`${x.jeton.padEnd(19)}  ${jour}  ${heure.padEnd(5)}  ${String(x.session).slice(0, 8).padEnd(8)}  ${projetCourt(x.projet).slice(0, 20).padEnd(20)}  ${ecrit.slice(0, 50).padEnd(50)}  ${(x.capture ? `${x.capture}${x.revisions ? ` (+${x.revisions})` : ""}` : "aucune").padEnd(16)}  ${ordre.padEnd(13)}  ${inter}`);
+  }
+  return L.join("\n");
+}
+
+// ───────────────────────── la ligne de commande ─────────────────────────
+
+const USAGE = "usage : node scripts/capture.mjs --gabarit | --poser <fichier.json> --message <jeton> [--suite <identifiant>] [--json] | --lire <identifiant> [--json] | --tours [--derniers N] [--json] | --releve [--depuis AAAA-MM] [--jusqua AAAA-MM] [--json]";
+const OPTIONS = { "--gabarit": false, "--poser": true, "--message": true, "--suite": true, "--json": false, "--lire": true, "--tours": false, "--derniers": true, "--releve": false, "--depuis": true, "--jusqua": true };
+const MODES = ["--gabarit", "--poser", "--lire", "--tours", "--releve"];
+
+const lanceEnDirect = Boolean(process.argv[1]) && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (lanceEnDirect) {
+  const args = process.argv.slice(2);
+  const sortir = (code, m) => { if (m) console.error(`capture : ${m}`); if (code === 2) console.error(USAGE); process.exit(code); };
+  const v = {};
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (!(a in OPTIONS)) sortir(2, `option inconnue : ${a}`);
+    if (OPTIONS[a]) { const x = args[i + 1]; if (x === undefined || x.startsWith("--")) sortir(2, `${a} attend une valeur`); v[a] = x; i++; } else v[a] = true;
+  }
+  const modes = MODES.filter((m) => m in v);
+  if (modes.length !== 1) sortir(2, modes.length ? `un seul mode à la fois (${modes.join(", ")})` : "aucun mode : --gabarit, --poser, --lire, --tours ou --releve");
+  for (const o of ["--depuis", "--jusqua"]) if (v[o] && !/^\d{4}-(0[1-9]|1[0-2])$/.test(v[o])) sortir(2, `${o} attend AAAA-MM, reçu « ${v[o]} »`);
+  if (v["--depuis"] && v["--jusqua"] && v["--depuis"] > v["--jusqua"]) sortir(2, "--depuis est postérieur à --jusqua");
+  if (v["--derniers"] && !/^[1-9]\d*$/.test(v["--derniers"])) sortir(2, `--derniers attend un entier positif, reçu « ${v["--derniers"]} »`);
+  const json = Boolean(v["--json"]);
+  const dir = dossierUtilisateur();
+  try {
+    if (v["--gabarit"]) {
+      console.log(JSON.stringify(gabarit(), null, 2));
+      console.error("capture : les 4 pièces sont usage (qui agit avec le résultat, pour faire quoi), succes (à quoi le demandeur verra que c'est bon), forme (ce qu'il reçoit) et questions (celles qu'il a posées, ou poserait en lisant). Une pièce porte { texte, citations }. « citations » : les mots exacts du message du demandeur qui fondent la pièce ; sans citation retrouvée dans le message gardé, la pièce est marquée déduite. « marque » ne se déclare que pour relayee ou proxy. « accord.attendu » : true quand le travail attend l'accord du demandeur avant de commencer. Une partie prenante : { qui, texte, citations, marque? }.");
+    } else if (v["--poser"]) {
+      const r = poserCapture({ dir, fichier: v["--poser"], jeton: v["--message"], suite: v["--suite"] || null });
+      if (r.code) sortir(r.code, r.erreur);
+      console.log(json ? JSON.stringify(r.capture, null, 2) : afficherCapture(r.capture));
+    } else if (v["--lire"]) {
+      const c = trouverCapture(dir, v["--lire"]);
+      if (!c) sortir(2, `capture inconnue : ${v["--lire"]}`);
+      console.log(json ? JSON.stringify(c, null, 2) : afficherCapture(c));
+    } else if (v["--tours"]) {
+      const tous = tours(dir);
+      const affiches = v["--derniers"] ? tous.slice(-Number(v["--derniers"])) : tous;
+      console.log(json ? JSON.stringify({ version: VERSION, total: tous.length, affiches: affiches.length, tours: affiches }, null, 2) : formaterTours(affiches, tous.length));
+    } else {
+      const r = releve(dir, { depuis: v["--depuis"] || null, jusqua: v["--jusqua"] || null });
+      console.log(json ? JSON.stringify(r, null, 2) : formaterReleve(r));
+    }
+    process.exitCode = 0;
+  } catch (e) {
+    if (e instanceof ErreurCapture) sortir(e.sortie, e.message);
+    sortir(1, `erreur inattendue : ${codeDe(e)}`);
+  }
+}

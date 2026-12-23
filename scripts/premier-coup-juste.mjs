@@ -34,16 +34,26 @@
  * relecture : on rend l'ENVELOPPE HAUTE (tous les agents `verificateur` et `relecteur` de `fiches-agents.jsonl`), datée,
  * et on dit que le rattachement n'est pas possible.
  *
+ * LES CAPTURES (ISTO 3.2, vague A, D-321 (a) du 23/12/2026). Le relevé ajoute, sous la clé `captures` du JSON et en quelques
+ * lignes, les comptes de `scripts\capture.mjs --releve` : par mois, tours de travail, captures à l'heure, en retard, indéterminées
+ * et entièrement déduites, leurs taux et le seuil « 8 captures sur 10 précèdent la première écriture », compté sur les tours de
+ * travail. Ils se lisent dans le
+ * dossier de l'utilisateur du poste (`--utilisateur <dossier>` pour la recette, sinon FORGE_UTILISATEUR_DIR, sinon `~\.digit-ai`),
+ * sur la plage de `--depuis` et `--jusqua` quand elles sont données. Des comptes seulement, ni message ni projet. Sans message
+ * gardé, une ligne le dit et la mesure existante est inchangée ; un dossier illisible se dit de même, sans changer le code de sortie.
+ *
  * Usage : node scripts\premier-coup-juste.mjs [--depuis AAAA-MM] [--jusqua AAAA-MM] [--json] [--cout]
- *                                              [--reperes TF-1,TF-2] [--racine <dossier du pilot>]
+ *                                              [--reperes TF-1,TF-2] [--racine <dossier du pilot>] [--utilisateur <dossier>]
  * Exit  : 0 = mesure rendue · 1 = source absente ou illisible · 2 = usage.
  * Recette : scripts\premier-coup-juste.test.mjs (données factices).
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { releve as releveCaptures, formaterReleve as formaterCaptures } from "./capture.mjs";
+import { dossierUtilisateur } from "../oracles/lib-marqueurs-session.mjs";
 
-export const VERSION = "1.0.0";
+export const VERSION = "1.1.0";
 const ICI = dirname(fileURLToPath(import.meta.url));
 
 // ───────────────────────── la règle de classement (mots-clés, déclarée) ─────────────────────────
@@ -261,11 +271,29 @@ export function coutParMois(racine, mois, fiches = null) {
   };
 }
 
+/**
+ * Les captures d'ISTO 3.2 : les comptes de `scripts\capture.mjs --releve`, lus dans le dossier de l'utilisateur. Un dossier illisible
+ * rend { erreur } et ne fait pas tomber la mesure existante.
+ */
+export function capturesDuReleve(dir, { depuis = null, jusqua = null } = {}) {
+  try { return releveCaptures(dir, { depuis, jusqua }); } catch (e) { return { erreur: String(e?.message || e) }; }
+}
+
+/** Les captures en quelques lignes : une seule quand aucun message n'est gardé ou que le dossier est illisible. */
+export function formaterTexteCaptures(captures) {
+  if (captures?.erreur) return `Captures (ISTO 3.2) : relevé impossible, ${captures.erreur}.`;
+  return formaterCaptures(captures);
+}
+
 // ───────────────────────── le rendu ─────────────────────────
 
 const pct = (x) => (x === null ? "n/d" : `${(x * 100).toFixed(1)} %`);
 
-export function formaterTexte(res, cout = null) {
+/**
+ * Le relevé en texte. `captures` (le relevé de `capture.mjs`, ou { erreur }) se place avec les indicateurs, avant le détail des
+ * reprises : test du lecteur du 23/12/2026, le bloc qui porte le seuil ne se lit pas sous le détail. Sans lui, le texte est celui d'avant.
+ */
+export function formaterTexte(res, cout = null, captures = null) {
   const L = [];
   L.push(`Premier coup juste — ${res.depuis} à ${res.jusqua} (premier-coup-juste ${res.version})`);
   L.push("");
@@ -277,6 +305,7 @@ export function formaterTexte(res, cout = null) {
   L.push("");
   L.push("SÉRIE B (« tours relus ») : tours de fin de relecture d'intention, tous projets, depuis le 18/10/2026 ; elle dépend de l'instrument que ISTO 3.0 réduit.");
   L.push("Repris = retours du registre classés par une règle de MOTS-CLÉS (voir l'en-tête du script) : tendance, pas taux absolu. Un mois sans remis ou à repris supérieur aux remis rend n/d.");
+  if (captures) { L.push(""); L.push(formaterTexteCaptures(captures)); }
   for (const m of res.mois) {
     if (!m.reprises.length) continue;
     L.push("");
@@ -302,11 +331,11 @@ export function formaterTexte(res, cout = null) {
 const lanceEnDirect = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (lanceEnDirect) {
   const args = process.argv.slice(2);
-  const usage = (m) => { if (m) console.error(m); console.error("usage : node premier-coup-juste.mjs [--depuis AAAA-MM] [--jusqua AAAA-MM] [--json] [--cout] [--reperes TF-1,TF-2] [--racine <dossier>]"); process.exit(2); };
+  const usage = (m) => { if (m) console.error(m); console.error("usage : node premier-coup-juste.mjs [--depuis AAAA-MM] [--jusqua AAAA-MM] [--json] [--cout] [--reperes TF-1,TF-2] [--racine <dossier>] [--utilisateur <dossier>]"); process.exit(2); };
   const valeur = (nom) => { const i = args.indexOf(nom); if (i < 0) return null; if (!args[i + 1] || args[i + 1].startsWith("--")) usage(`${nom} attend une valeur`); return args[i + 1]; };
-  const inconnues = args.filter((a) => a.startsWith("--") && !["--depuis", "--jusqua", "--json", "--cout", "--reperes", "--racine"].includes(a));
+  const inconnues = args.filter((a) => a.startsWith("--") && !["--depuis", "--jusqua", "--json", "--cout", "--reperes", "--racine", "--utilisateur"].includes(a));
   if (inconnues.length) usage(`option inconnue : ${inconnues.join(", ")}`);
-  const depuis = valeur("--depuis"), jusqua = valeur("--jusqua"), reperes = valeur("--reperes"), racineArg = valeur("--racine");
+  const depuis = valeur("--depuis"), jusqua = valeur("--jusqua"), reperes = valeur("--reperes"), racineArg = valeur("--racine"), utilisateurArg = valeur("--utilisateur");
   for (const [n, v] of [["--depuis", depuis], ["--jusqua", jusqua]]) if (v && !/^\d{4}-(0[1-9]|1[0-2])$/.test(v)) usage(`${n} attend AAAA-MM, reçu « ${v} »`);
   if (depuis && jusqua && depuis > jusqua) usage("--depuis est postérieur à --jusqua");
   const racine = resolve(racineArg ?? join(ICI, ".."));
@@ -314,10 +343,11 @@ if (lanceEnDirect) {
     const res = mesurer({ racine, depuis, jusqua });
     const cout = args.includes("--cout") ? coutParMois(racine, res.mois) : null;
     const rep = reperes ? reperes.split(",").map((id) => { const r = res.retours.find((x) => x.id === id.trim()); return r ? { id: r.id, date: r.date, classe: r.classe, regle: r.regle, indices: r.indices } : { id: id.trim(), classe: "absent du registre" }; }) : null;
+    const captures = capturesDuReleve(resolve(utilisateurArg ?? dossierUtilisateur()), { depuis, jusqua });
     const { retours, ...sortie } = res;
-    if (args.includes("--json")) console.log(JSON.stringify({ ...sortie, ...(cout ? { cout } : {}), ...(rep ? { reperes: rep } : {}) }, null, 2));
+    if (args.includes("--json")) console.log(JSON.stringify({ ...sortie, ...(cout ? { cout } : {}), ...(rep ? { reperes: rep } : {}), captures }, null, 2));
     else {
-      console.log(formaterTexte(res, cout));
+      console.log(formaterTexte(res, cout, captures));
       if (rep) { console.log("\nRepères"); for (const r of rep) console.log(`  ${r.id}  ${r.classe}${r.regle ? ` [${r.regle}: ${r.indices.join(", ")}]` : ""}`); }
     }
     process.exit(0);

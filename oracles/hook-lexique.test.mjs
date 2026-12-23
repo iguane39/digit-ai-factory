@@ -6,7 +6,7 @@
  */
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, mkdirSync, readdirSync, writeFileSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -270,14 +270,25 @@ check("hook — un message qui n'est pas de l'humain (notification d'agent) ne r
   if (r.status !== 0 || r.stdout.trim() !== "") throw new Error(`notification avec rappel : ${JSON.stringify(r.stdout)}`);
 });
 check("cas rouge — hook — transcript absent, illisible ou sans champ → rien, exit 0, jamais un blocage", () => {
+  // ISTO 3.2 (D-321 (a), 23/12/2026) : dans un projet qui porte le référentiel ISTO, une entrée avec `transcript_path` reçoit aussi la ligne
+  // de rappel de la capture. Ce cas juge le silence de la lettre (TF-1958) : il se joue donc dans un projet jetable sans référentiel ISTO, où
+  // « rien » reste exigé à la lettre, et le dossier courant de la recette (le pilot, d'ordinaire) ne décide plus du résultat. Dans un projet
+  // ISTO, la même entrée ne rend que la ligne de rappel, jamais une ligne de lettre.
+  const horsIsto = mkdtempSync(join(tmpdir(), "lexique-hors-isto-"));
+  const jouerHorsIsto = (entree) => spawnSync(process.execPath, [HOOK], { encoding: "utf8", cwd: horsIsto, input: JSON.stringify(entree), env: envSansProjet() });
   for (const entree of [{ prompt: "exécute le prompt" }, { prompt: "exécute le prompt", transcript_path: join(tmpdir(), "n-existe-pas.jsonl") }]) {
-    const r = spawnSync(process.execPath, [HOOK], { encoding: "utf8", input: JSON.stringify(entree) });
+    const r = jouerHorsIsto(entree);
     if (r.status !== 0 || r.stdout.trim() !== "") throw new Error(`sortie inattendue (exit ${r.status}) : ${JSON.stringify(r.stdout)}`);
   }
   const illisible = join(mkdtempSync(join(tmpdir(), "transcript-")), "x.jsonl");
   writeFileSync(illisible, "ceci n'est pas du JSON\n{ casse\n");
-  const r = spawnSync(process.execPath, [HOOK], { encoding: "utf8", input: JSON.stringify({ prompt: "exécute le prompt", transcript_path: illisible }) });
+  const r = jouerHorsIsto({ prompt: "exécute le prompt", transcript_path: illisible });
   if (r.status !== 0 || r.stdout.trim() !== "") throw new Error(`transcript illisible : exit ${r.status}, ${JSON.stringify(r.stdout)}`);
+  const isto = mkdtempSync(join(tmpdir(), "lexique-isto-lettre-"));
+  mkdirSync(join(isto, ".git")); mkdirSync(join(isto, "references")); writeFileSync(join(isto, "references", "INTENTION.md"), "# fixture\n");
+  const ri = spawnSync(process.execPath, [HOOK], { encoding: "utf8", cwd: isto, input: JSON.stringify({ prompt: "exécute le prompt", transcript_path: illisible, cwd: isto }), env: envSansProjet() });
+  const lignesRi = ri.stdout.split("\n").filter((l) => l.trim());
+  if (ri.status !== 0 || lignesRi.length !== 1 || !lignesRi[0].startsWith("[isto] ")) throw new Error(`projet ISTO : exit ${ri.status}, ${JSON.stringify(ri.stdout)}`);
 });
 // TF-2214 (16/11/2026) — la lettre du porteur s'écrit au registre des décisions du PILOT : une entrée `reponse` par décision, ses lettres seules, jamais le
 // texte du message ; hors du pilot (un produit a ses propres D-N), sans lettre, ou pour un numéro absent du registre, rien ne s'écrit. Joué au point d'entrée réel.
@@ -573,6 +584,128 @@ check("hook — « 48b » dans une session du pilot consigne la réponse de D-48
       if (refuses.length) throw new Error(`refusée aux niveaux ${refuses.map((x) => x.niveau).join(", ")}`);
     });
   }
+}
+
+// ---- ISTO 3.2, vague A (D-321 (a) du 23/12/2026) : le message du tour gardé, la capture rappelée ---------------------------------
+// Pour un message humain d'un projet qui porte le référentiel ISTO (`references/INTENTION.md` au pilot, `forge/INTENTION.md` chez un
+// produit), et seulement quand l'entrée porte un `session_id` ou un `transcript_path`, le hook ajoute le message mot pour mot à
+// `<dossier de l'utilisateur>/captures/messages/<session>.jsonl` et émet UNE ligne de rappel qui porte le jeton et la commande de capture.
+// Il ne trie pas le message et ne bloque jamais. Chaque cas a son dossier de l'utilisateur jetable : jamais le vrai `~/.digit-ai`.
+{
+  const PILOT_ISTO = join(dirname(HOOK), "..");
+  const COMMANDE = `node "${join(PILOT_ISTO, "scripts", "capture.mjs")}"`;
+  const rappelAttendu = (jeton, suite = null) => `[isto] Tour de travail ? Avant ta première écriture, affiche la capture en 5 lignes (usage, critère de succès, forme du livrable, questions à rejouer, accord attendu ou non), chaque pièce citée dans les mots exacts du demandeur ou marquée « déduite », puis enregistre-la : ${COMMANDE} --poser <fichier.json de ton dossier temporaire> --message ${jeton} (modèle du fichier : --gabarit). Un tour qui n'écrit rien en est dispensé.${suite ? ` Suite d'un travail déjà capturé : --suite ${suite}.` : ""}`;
+  const vraiesCaptures = join(homedir(), ".digit-ai", "captures");
+  const etatReel = () => { try { return JSON.stringify(readdirSync(vraiesCaptures, { recursive: true }).sort()); } catch { return "absent"; } };
+  const reelAvant = etatReel();
+  // `version` : celle que dit l'en-tête du référentiel du projet. Chez un produit, la garde ne s'ouvre qu'à partir de la 3.2 ; au pilot, toujours.
+  const projetIsto = (forme, version = "3.2.0") => {
+    const d = mkdtempSync(join(tmpdir(), `lexique-isto-${forme}-`));
+    mkdirSync(join(d, ".git"));
+    if (forme !== "sans") {
+      mkdirSync(join(d, forme === "pilot" ? "references" : "forge"));
+      writeFileSync(join(d, forme === "pilot" ? "references" : "forge", "INTENTION.md"), version ? `# ISTO\n\nRéférentiel versionné (loi n° 4, daté-éditable) — **version ${version}, 23/12/2026**.\n` : "# fixture sans version\n");
+    }
+    return d;
+  };
+  const envIsto = (U, plus = {}) => { const e = { ...process.env, FORGE_UTILISATEUR_DIR: U, ...plus }; delete e.CLAUDE_PROJECT_DIR; if (!("FORGE_SANS_OBSERVATION" in plus)) delete e.FORGE_SANS_OBSERVATION; return e; };
+  const recevoir = (U, P, entree, plus = {}) => spawnSync(process.execPath, [HOOK], { encoding: "utf8", cwd: P,
+    input: JSON.stringify({ hook_event_name: "UserPromptSubmit", cwd: P, ...entree }), env: envIsto(U, plus) });
+  const gardes = (U, session) => { try { return readFileSync(join(U, "captures", "messages", `${session}.jsonl`), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)); } catch { return []; } };
+  const lignesIsto = (sortie) => String(sortie).split("\n").filter((l) => l.startsWith("[isto]"));
+  const S1 = "a1b2c3d4-0000-4000-8000-000000000001";
+  const MOT_POUR_MOT = "Corrige la page d'accueil : le bouton déborde.\n  Deux  espaces, une « citation » et une apostrophe ’ gardées telles quelles.";
+
+  check("ISTO 3.2 — message humain au pilot (references/INTENTION.md) : le message est gardé mot pour mot, une seule ligne de rappel porte le jeton et la commande", () => {
+    const U = mkdtempSync(join(tmpdir(), "lexique-isto-u-")), P = projetIsto("pilot");
+    const t = join(U, `${S1}.jsonl`);
+    const r = recevoir(U, P, { session_id: S1, transcript_path: t, prompt: MOT_POUR_MOT });
+    if (r.status !== 0) throw new Error(`exit ${r.status} ${r.stderr}`);
+    const g = gardes(U, S1);
+    if (g.length !== 1) throw new Error(`${g.length} ligne(s) gardée(s) au lieu d'une`);
+    const l = g[0];
+    if (JSON.stringify(Object.keys(l)) !== JSON.stringify(["v", "id", "ts", "session", "transcript", "projet", "message"])) throw new Error(`champs : ${Object.keys(l).join(",")}`);
+    if (l.v !== 1 || l.id !== "M-a1b2c3d4-1" || l.session !== S1 || l.transcript !== t || l.projet !== P) throw new Error(`ligne gardée : ${JSON.stringify({ ...l, message: undefined })}`);
+    if (l.message !== MOT_POUR_MOT) throw new Error(`message retouché : ${JSON.stringify(l.message)}`);
+    if (!(Math.abs(Date.parse(l.ts) - Date.now()) < 60000)) throw new Error(`heure illisible ou lointaine : ${l.ts}`);
+    const isto = lignesIsto(r.stdout);
+    if (isto.length !== 1 || isto[0] !== rappelAttendu("M-a1b2c3d4-1")) throw new Error(`rappel : ${JSON.stringify(isto)}`);
+  });
+  check("ISTO 3.2 — chez un produit (forge/INTENTION.md), le rang avance d'un message à l'autre et le hook ne trie pas : une question reçoit le même rappel", () => {
+    const U = mkdtempSync(join(tmpdir(), "lexique-isto-u-")), P = projetIsto("produit");
+    const r1 = recevoir(U, P, { session_id: S1, prompt: "Ajoute un filtre par date." });
+    const r2 = recevoir(U, P, { session_id: S1, prompt: "Où en est le parc ?" });
+    const g = gardes(U, S1);
+    if (g.map((x) => x.id).join() !== "M-a1b2c3d4-1,M-a1b2c3d4-2") throw new Error(`identifiants : ${g.map((x) => x.id).join()}`);
+    if (g[0].message !== "Ajoute un filtre par date." || g[1].message !== "Où en est le parc ?" || g[0].transcript !== "") throw new Error(`lignes : ${JSON.stringify(g)}`);
+    if (lignesIsto(r1.stdout)[0] !== rappelAttendu("M-a1b2c3d4-1") || lignesIsto(r2.stdout)[0] !== rappelAttendu("M-a1b2c3d4-2")) throw new Error(`rappels : ${r1.stdout} | ${r2.stdout}`);
+  });
+  check("ISTO 3.2 — une session qui a déjà une capture : le rappel nomme la dernière (--suite) ; sans capture, aucune mention de suite", () => {
+    const U = mkdtempSync(join(tmpdir(), "lexique-isto-u-")), P = projetIsto("pilot");
+    const sans = recevoir(U, P, { session_id: S1, prompt: "Premier message" });
+    if (/Suite d'un travail/.test(sans.stdout)) throw new Error(`suite nommée sans capture : ${sans.stdout}`);
+    mkdirSync(join(U, "captures", "captures"), { recursive: true });
+    writeFileSync(join(U, "captures", "captures", `${S1}.jsonl`), `${JSON.stringify({ v: 1, id: "C-a1b2c3d4-1", message: "M-a1b2c3d4-1" })}\n${JSON.stringify({ v: 1, id: "C-a1b2c3d4-2", message: "M-a1b2c3d4-1" })}\n`, "utf8");
+    const avec = recevoir(U, P, { session_id: S1, prompt: "La suite, avec la réponse à ta question" });
+    if (lignesIsto(avec.stdout)[0] !== rappelAttendu("M-a1b2c3d4-2", "C-a1b2c3d4-2")) throw new Error(`rappel : ${avec.stdout}`);
+  });
+  check("ISTO 3.2 rouge — une notification (non humaine), un projet sans référentiel ISTO, une entrée sans session ni transcription : rien gardé, aucun rappel", () => {
+    const U = mkdtempSync(join(tmpdir(), "lexique-isto-u-"));
+    const notif = recevoir(U, projetIsto("pilot"), { session_id: S1, prompt: "<task-notification>\n<summary>Agent terminé</summary>\n</task-notification>" });
+    const horsIsto = recevoir(U, projetIsto("sans"), { session_id: S1, prompt: "Corrige la page" });
+    const sansSession = recevoir(U, projetIsto("pilot"), { prompt: "Corrige la page" });
+    for (const [nom, r] of [["notification", notif], ["projet sans référentiel", horsIsto], ["sans session", sansSession]])
+      if (r.status !== 0 || lignesIsto(r.stdout).length) throw new Error(`${nom} : exit ${r.status}, ${r.stdout}`);
+    if (existsSync(join(U, "captures"))) throw new Error(`un message a été gardé : ${readdirSync(join(U, "captures"), { recursive: true }).join(",")}`);
+  });
+  check("ISTO 3.2 rouge — chez un produit dont le référentiel hérité précède la 3.2 (3.1.1, ou sans version), rien n'est gardé ni rappelé ; au pilot, la 3.1.1 en service garde et rappelle", () => {
+    const U = mkdtempSync(join(tmpdir(), "lexique-isto-u-"));
+    for (const [nom, P] of [["produit en 3.1.1", projetIsto("produit", "3.1.1")], ["produit en 3.0.0", projetIsto("produit", "3.0.0")], ["produit sans version", projetIsto("produit", "")]]) {
+      const r = recevoir(U, P, { session_id: S1, prompt: "Ajoute un filtre par date." });
+      if (r.status !== 0 || lignesIsto(r.stdout).length) throw new Error(`${nom} : exit ${r.status}, ${r.stdout}`);
+    }
+    if (existsSync(join(U, "captures"))) throw new Error(`un message a été gardé chez un produit d'avant la 3.2 : ${readdirSync(join(U, "captures"), { recursive: true }).join(",")}`);
+    const pilot = recevoir(U, projetIsto("pilot", "3.1.1"), { session_id: S1, prompt: "Ajoute un filtre par date." });
+    if (lignesIsto(pilot.stdout)[0] !== rappelAttendu("M-a1b2c3d4-1") || gardes(U, S1).length !== 1) throw new Error(`pilot en 3.1.1 : ${pilot.stdout}`);
+  });
+  check("ISTO 3.2 — une transcription sans session_id : la session se lit au nom de la transcription", () => {
+    const U = mkdtempSync(join(tmpdir(), "lexique-isto-u-")), P = projetIsto("pilot");
+    const t = join(U, "e5f6a7b8-1111-4000-8000-000000000002.jsonl");
+    const r = recevoir(U, P, { transcript_path: t, prompt: "Corrige la page" });
+    const g = gardes(U, "e5f6a7b8-1111-4000-8000-000000000002");
+    if (g.length !== 1 || g[0].id !== "M-e5f6a7b8-1" || g[0].transcript !== t) throw new Error(`gardé : ${JSON.stringify(g)}`);
+    if (lignesIsto(r.stdout)[0] !== rappelAttendu("M-e5f6a7b8-1")) throw new Error(`rappel : ${r.stdout}`);
+  });
+  check("ISTO 3.2 rouge — FORGE_SANS_OBSERVATION=1 (règle des recettes du dépôt) : rien gardé, aucun rappel ; la même entrée sans la variable garde et rappelle", () => {
+    const U = mkdtempSync(join(tmpdir(), "lexique-isto-u-")), P = projetIsto("pilot");
+    const muet = recevoir(U, P, { session_id: S1, prompt: "Corrige la page" }, { FORGE_SANS_OBSERVATION: "1" });
+    if (muet.status !== 0 || lignesIsto(muet.stdout).length || gardes(U, S1).length) throw new Error(`sous FORGE_SANS_OBSERVATION=1 : ${muet.stdout}`);
+    const parle = recevoir(U, P, { session_id: S1, prompt: "Corrige la page" });
+    if (lignesIsto(parle.stdout)[0] !== rappelAttendu("M-a1b2c3d4-1") || gardes(U, S1).length !== 1) throw new Error(`sans la variable : ${parle.stdout}`);
+  });
+  check("ISTO 3.2 rouge — une garde impossible (dossier de l'utilisateur sur un fichier) est avalée : exit 0, une note sur stderr, aucun rappel, le reste du hook répond", () => {
+    const base = mkdtempSync(join(tmpdir(), "lexique-isto-u-"));
+    const U = join(base, "un-fichier");
+    writeFileSync(U, "pas un dossier\n");
+    const r = recevoir(U, projetIsto("pilot"), { session_id: S1, prompt: "l99 sur ce texte : rédige un post" });
+    if (r.status !== 0) throw new Error(`exit ${r.status}`);
+    if (lignesIsto(r.stdout).length) throw new Error(`rappel sans message gardé : ${r.stdout}`);
+    if (!/\[hook-lexique\] capture non gardée/.test(r.stderr)) throw new Error(`aucune note sur stderr : ${r.stderr}`);
+    if (!/prompt-analyzer-l99/.test(r.stdout)) throw new Error(`le lexique ne répond plus : ${r.stdout}`);
+  });
+  {
+    const LEX = await import(pathToFileURL(HOOK).href);
+    check("ISTO 3.2 — referentielIsto : references/INTENTION.md au pilot quelle que soit sa version, forge/INTENTION.md chez un produit à partir de la 3.2, sinon null ; ligneRappelCapture rend la ligne, suite comprise", () => {
+      const ref = [LEX.referentielIsto?.(projetIsto("pilot")), LEX.referentielIsto?.(projetIsto("pilot", "3.1.1")), LEX.referentielIsto?.(projetIsto("produit")), LEX.referentielIsto?.(projetIsto("produit", "4.0.0")),
+        LEX.referentielIsto?.(projetIsto("produit", "3.1.1")), LEX.referentielIsto?.(projetIsto("produit", "")), LEX.referentielIsto?.(projetIsto("sans"))];
+      if (JSON.stringify(ref) !== JSON.stringify(["references\\INTENTION.md", "references\\INTENTION.md", "forge\\INTENTION.md", "forge\\INTENTION.md", null, null, null])) throw new Error(`référentiels : ${JSON.stringify(ref)}`);
+      if (LEX.ligneRappelCapture?.("M-a1b2c3d4-3", { pilot: PILOT_ISTO }) !== rappelAttendu("M-a1b2c3d4-3")) throw new Error("ligne sans suite");
+      if (LEX.ligneRappelCapture?.("M-a1b2c3d4-3", { pilot: PILOT_ISTO, suite: "C-a1b2c3d4-1" }) !== rappelAttendu("M-a1b2c3d4-3", "C-a1b2c3d4-1")) throw new Error("ligne avec suite");
+    });
+  }
+  check("ISTO 3.2 — aucune recette de ce bloc n'a écrit sous le vrai ~/.digit-ai/captures", () => {
+    if (etatReel() !== reelAvant) throw new Error(`le vrai dossier a changé : ${reelAvant} → ${etatReel()}`);
+  });
 }
 
 console.log(`\nhook-lexique.test : ${pass} PASS, ${fail} FAIL`);
