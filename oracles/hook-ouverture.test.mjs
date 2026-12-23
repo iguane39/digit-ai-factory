@@ -2076,6 +2076,18 @@ if (veut(3333)) {
       if (readFileSync(reg11, "utf8") !== avant11) throw new Error("le registre a été écrit");
     });
 
+    // ---- CAS 11 bis : 100 échecs lus sans un succès (la limite de lecture) → la série est dite tronquée : « ou plus », « au plus tard », jamais un début affirmé ----
+    poserRuns(execs(...Array(100).fill("failure")));
+    const reg11b = registreJetable();
+    const sortie11b = jouer(reg11b);
+    check("TF-3333 vert — 100 échecs lus sans succès : la ligne et le candidat disent « 100 fois de suite ou plus » et « au plus tard » (le début de la série échappe à la lecture)", () => {
+      const e = creationsDe(reg11b).find((x) => x.mecanisme === "recette-hebergee-ouverture");
+      if (!e) throw new Error(section(sortie11b).slice(0, 400));
+      if (!/échoue 100 fois de suite ou plus sur main depuis le \d{2}\/\d{2}\/\d{4} au plus tard/.test(e.titre)) throw new Error(`titre : ${e.titre}`);
+      if (!/100 fois de suite ou plus sur main, depuis le \d{4}-\d{2}-\d{2} au plus tard\./.test(e.contenu) || !/Aucun succès dans les 100 exécutions lues\./.test(e.contenu)) throw new Error(`contenu : ${e.contenu}`);
+      if (!/\*\*100 échec\(s\) de suite ou plus\*\* depuis le \d{4}-\d{2}-\d{2} au plus tard, série plus longue que les 100 exécutions lues/.test(section(sortie11b))) throw new Error(section(sortie11b).slice(0, 500));
+    });
+
     // ---- CAS 12 : chez un produit (--pilot), l'ouverture ne lit pas la recette du pilot ----
     const sortie12 = execFileSync(process.execPath, [hook, "--sans-bootstrap", "--sans-readme", "--pilot", PILOT], { cwd, encoding: "utf8", timeout: delaiSousCharge(120000),
       env: { ...base, FORGE_REGISTRE_TODO: reg11 } });

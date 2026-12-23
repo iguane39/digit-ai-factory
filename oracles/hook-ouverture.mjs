@@ -160,10 +160,11 @@ function ecrireCandidatRecette(registre, serie) {
       const date = `${jour.getFullYear()}-${String(jour.getMonth() + 1).padStart(2, "0")}-${String(jour.getDate()).padStart(2, "0")}`;
       const plus = serie.tronquee ? " ou plus" : "";   // la série atteint la limite de lecture sans succès : son début échappe
       const depuis = jourRecette(serie.plusAncien.createdAt), dernierJour = jourRecette(serie.dernier.createdAt);
+      const auPlusTard = serie.tronquee ? " au plus tard" : "";   // série tronquée : la plus ancienne exécution lue n'est pas le début de la série
       const evenement = {
         ev: "creation", id,
-        titre: `pilot : la recette hébergée échoue ${serie.n} fois de suite${plus} sur ${RECETTE_HEBERGEE.branche} depuis le ${depuis.split("-").reverse().join("/")}, sans sujet ouvert`,
-        contenu: `Le workflow « ${RECETTE_HEBERGEE.workflow} » du pilot échoue ${serie.n} fois de suite${plus} sur ${RECETTE_HEBERGEE.branche}, depuis le ${depuis}. `
+        titre: `pilot : la recette hébergée échoue ${serie.n} fois de suite${plus} sur ${RECETTE_HEBERGEE.branche} depuis le ${depuis.split("-").reverse().join("/")}${auPlusTard}, sans sujet ouvert`,
+        contenu: `Le workflow « ${RECETTE_HEBERGEE.workflow} » du pilot échoue ${serie.n} fois de suite${plus} sur ${RECETTE_HEBERGEE.branche}, depuis le ${depuis}${auPlusTard}. `
           + `La dernière exécution terminée date du ${dernierJour} : n° ${serie.dernier.databaseId}, conclusion ${serie.dernier.conclusion}. `
           + (serie.succes ? `Le dernier succès date du ${jourRecette(serie.succes.createdAt)}. ` : `Aucun succès dans les ${serie.lues} exécutions lues. `)
           + `Le relevé d'ouverture ouvre ce candidat au seuil de ${RECETTE_HEBERGEE.seuil} échecs de suite, parce qu'aucun sujet ouvert n'en suivait la panne. `
@@ -199,7 +200,7 @@ function lignesRecetteHebergee() {
   if (!s.dernier) return [...out, `- aucune exécution terminée, réussie ou en échec, parmi les ${s.lues} lue(s) (${duree()}).`];
   const quand = `le ${jourRecette(s.dernier.createdAt)} à ${heureRecette(s.dernier.createdAt)} UTC (exécution n° ${s.dernier.databaseId})`;
   if (s.n === 0) return [...out, `- dernier verdict : **succès** ${quand}, 0 échec de suite (${duree()}).`];
-  out.push(`- dernier verdict : **échec** (${s.dernier.conclusion}) ${quand}, **${s.n} échec(s) de suite${s.tronquee ? " ou plus" : ""}** depuis le ${jourRecette(s.plusAncien.createdAt)}`
+  out.push(`- dernier verdict : **échec** (${s.dernier.conclusion}) ${quand}, **${s.n} échec(s) de suite${s.tronquee ? " ou plus" : ""}** depuis le ${jourRecette(s.plusAncien.createdAt)}${s.tronquee ? " au plus tard" : ""}`
     + `${s.succes ? `, dernier succès le ${jourRecette(s.succes.createdAt)}` : s.tronquee ? `, série plus longue que les ${s.lues} exécutions lues` : ", aucun succès antérieur lu"} (${duree()}).`);
   if (s.n < RECETTE_HEBERGEE.seuil) return out;
   const registre = process.env.FORGE_REGISTRE_TODO || join(PILOT, "todo", "TODO.jsonl");
