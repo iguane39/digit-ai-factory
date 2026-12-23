@@ -12,7 +12,7 @@
     { "nom": "Commits publiés lus pour les citations", "lu_le": "2026-12-23T15:45+01:00", "note": "origin/main de chaque forge sur le poste Dell-XPS-16, lu par git show sans rien écrire dans les arbres de travail ; le commit de chaque citation est noté à son étape" },
     { "nom": "Durée de la recette de quality-oracles", "chemin": "digit-ai-forge-agents/.claude/skills/quality-oracles/SKILL.md", "lu_le": "2026-12-23", "note": "« la recette de 28 min », ligne 314 au commit 3dfc8a7 : durée rapportée par la forge, non mesurée ici" },
     { "nom": "Préparation d'un arbre neuf de forge-tests", "chemin": "gabarits/AGENT-CAMPAGNE.md", "lu_le": "2026-12-23", "note": "section « Arbre neuf de forge-tests » (TF-2467) : « une dizaine de minutes sous charge », durée rapportée, non mesurée ici" },
-    { "nom": "Durées mesurées (duree_mesuree_s)", "chemin": "todo/observabilite/preuves-forges-Dell-XPS-16.jsonl", "lu_le": "2026-12-23", "note": "relevé du 23/12/2026 de 17:28 à 18:33 sur le poste Dell-XPS-16, avec 2 à 4 tâches de fond vivantes en plus (liste relevée à 17:27 et à 17:44) : chaque durée est celle d'une étape terminée d'elle-même, verdict FAIL compris (le champ de la forge est la somme de ses étapes quand toutes ont tourné, sinon null) ; une étape coupée par son délai n'a pas de durée mesurée. Une durée dépend de la charge : le premier relevé du lot c5, sous 8 tâches vivantes, a coupé forge-ops à son délai de 900 s ; il a mesuré 712,6 s à 2 à 4 tâches." }
+    { "nom": "Durées mesurées (duree_mesuree_s)", "chemin": "todo/observabilite/preuves-forges-Dell-XPS-16.jsonl", "lu_le": "2026-12-23", "note": "relevé du 23/12/2026 commencé à 17:28 sur le poste Dell-XPS-16, avec 2 à 4 tâches de fond vivantes en plus (liste relevée à 17:27 et à 17:44) : chaque durée est celle d'une étape au verdict PASS, avec une exception, forge-organization, dont la recette a tourné jusqu'au bout et rendu FAIL en 8,2 s (le champ de la forge est la somme de ses étapes quand toutes sont PASS, sinon null) ; une étape coupée par son délai, ou arrêtée par le poste avant d'avoir tourné, n'a pas de durée mesurée. Une durée dépend de la charge : le premier relevé du lot c5, sous 8 tâches vivantes, a coupé forge-ops à son délai de 900 s ; il a mesuré 712,6 s à 2 à 4 tâches." }
   ],
   "jours_fraicheur": 7,
   "forges": [
@@ -43,8 +43,8 @@
       "prerequis": ["uv"],
       "prerequis_non_verifies": ["réseau ou cache uv pour uv sync --dev"],
       "etapes": [
-        { "commande": ["uv", "sync", "--dev"], "dossier": "digit-ai-forge-development", "delai_s": 900, "source": { "fichier": ".github/workflows/double-gate.yml", "ligne": 19, "commit": "25b47bd", "cite": "run: uv sync --dev" } },
-        { "commande": ["uv", "run", "ruff", "check", "."], "dossier": "digit-ai-forge-development", "delai_s": 300, "source": { "fichier": ".github/workflows/double-gate.yml", "ligne": 22, "commit": "25b47bd", "cite": "run: uv run ruff check ." } },
+        { "commande": ["uv", "sync", "--dev"], "dossier": "digit-ai-forge-development", "delai_s": 900, "source": { "fichier": ".github/workflows/double-gate.yml", "ligne": 19, "commit": "25b47bd", "cite": "run: uv sync --dev" }, "duree_mesuree_s": 15.9 },
+        { "commande": ["uv", "run", "ruff", "check", "."], "dossier": "digit-ai-forge-development", "delai_s": 300, "source": { "fichier": ".github/workflows/double-gate.yml", "ligne": 22, "commit": "25b47bd", "cite": "run: uv run ruff check ." }, "duree_mesuree_s": 5.7 },
         { "commande": ["uv", "run", "mypy"], "dossier": "digit-ai-forge-development", "delai_s": 900, "source": { "fichier": ".github/workflows/double-gate.yml", "ligne": 25, "commit": "25b47bd", "cite": "run: uv run mypy" } },
         { "commande": ["uv", "run", "pytest"], "dossier": "digit-ai-forge-development", "delai_s": 1800, "source": { "fichier": ".github/workflows/double-gate.yml", "ligne": 28, "commit": "25b47bd", "cite": "run: uv run pytest" } },
         { "commande": ["uv", "run", "python", "-m", "conductor.gates.ai_antipatterns_gate", "conductor", "pyproject.toml"], "dossier": "digit-ai-forge-development", "delai_s": 600, "source": { "fichier": ".github/workflows/double-gate.yml", "ligne": 31, "commit": "25b47bd", "cite": "conductor.gates.ai_antipatterns_gate conductor pyproject.toml" } },
@@ -101,10 +101,10 @@
       "prerequis": ["npm"],
       "prerequis_non_verifies": ["shell POSIX, que tools/verifier.mjs cherche lui-même (code 2 s'il manque)", "réseau ou cache npm pour npm ci", "moteur d'impression pour le tirage PDF, que tools/verifier.mjs annonce non rejouable s'il manque"],
       "etapes": [
-        { "commande": ["npm", "ci"], "dossier": ".", "delai_s": 900, "source": { "fichier": ".github/workflows/ci.yml", "ligne": 28, "commit": "8452f09", "cite": "run: npm ci || npm install" } },
-        { "commande": ["npm", "test"], "dossier": ".", "delai_s": 2400, "codes_prerequis_absent": { "2": "aucun shell POSIX (code 2 de tools/verifier.mjs)" }, "source": { "fichier": "package.json", "ligne": 11, "commit": "8452f09", "cite": "\"test\": \"node tools/verifier.mjs\"" } }
+        { "commande": ["npm", "ci"], "dossier": ".", "delai_s": 900, "source": { "fichier": ".github/workflows/ci.yml", "ligne": 28, "commit": "8452f09", "cite": "run: npm ci || npm install" }, "duree_mesuree_s": 12.1 },
+        { "commande": ["npm", "test"], "dossier": ".", "delai_s": 2400, "codes_prerequis_absent": { "2": "aucun shell POSIX (code 2 de tools/verifier.mjs)" }, "source": { "fichier": "package.json", "ligne": 11, "commit": "8452f09", "cite": "\"test\": \"node tools/verifier.mjs\"" }, "duree_mesuree_s": 273 }
       ],
-      "duree_mesuree_s": null,
+      "duree_mesuree_s": 285.1,
       "non_couvert": "aucune étape omise : tools/verifier.mjs lit .github/workflows/*.yml et en rejoue les blocs run, environnement compris"
     },
     {
