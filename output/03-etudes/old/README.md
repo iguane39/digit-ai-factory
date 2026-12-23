@@ -22,5 +22,6 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130e.md` | fichier | 18,1 Ko | Tri des sujets Claude et IA des favoris TikTok — 20261130e |
 | `Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md` | fichier | 12,9 Ko | Tri des sujets Claude et IA des favoris TikTok — 20261214a |
 | `Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222d.md` | fichier | 12,6 Ko | Tri des sujets Claude et IA des favoris TikTok — 20261222d |
+| `Digit-AI - Proposition - ISTO 3.2 projet de referentiel - 20261223a.md` | fichier | 24,2 Ko | ISTO 3.2 — projet de référentiel — 20261223a |
 
-_6 fichier(s), 0 sous-dossier(s)_
+_7 fichier(s), 0 sous-dossier(s)_

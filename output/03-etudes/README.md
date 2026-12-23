@@ -18,7 +18,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 |---|---|---|---|
 | [`2026-08\`](2026-08/README.md) | dossier (42 fichiers) | — | Livrables de la famille `03-etudes\` du mois clos 2026-08, classés par `node scripts\ranger-dossiers.mjs` ; le mois en cours reste à la racine de la famille, où… |
 | [`2026-09\`](2026-09/README.md) | dossier (49 fichiers) | — | Livrables de la famille `03-etudes\` du mois clos 2026-09, classés par `node scripts\ranger-dossiers.mjs` ; le mois en cours reste à la racine de la famille, où… |
-| [`old\`](old/README.md) | dossier (6 fichiers) | — | Versions remplacées des livrables de `output/03-etudes/`, déplacées ici à la sortie de leur version suivante (règle 7 de `REGLES-PROJET.md`). Versionnées ; à li… |
+| [`old\`](old/README.md) | dossier (7 fichiers) | — | Versions remplacées des livrables de `output/03-etudes/`, déplacées ici à la sortie de leur version suivante (règle 7 de `REGLES-PROJET.md`). Versionnées ; à li… |
 | `20261001-etude-opportunite-rsi-et-ssl.md` | fichier | 30,0 Ko | Étude d'opportunité — auto-amélioration récursive (RSI) et apprentissage auto-supervisé (S |
 | `20261001-etude-opportunite-saut-opus-5-5.md` | fichier | 37,1 Ko | Étude d'opportunité — Le passage d'Opus 5 à Opus 5.5 : que changer dans la Factory et ses  |
 | `20261001-etude-opportunite-textes-affiches.md` | fichier | 18,2 Ko | Étude d'opportunité — grammaire d'écran des textes affichés en session — 20261001c |
@@ -154,6 +154,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Note - Second essai Harness2 sur digit-ai-page-html - 20261206a.md` | fichier | 6,2 Ko | Note — second essai Harness² sur `digit-ai-page-html` — 20261206a |
 | `Digit-AI - Proposition - ISTO 3.0 projet de referentiel - 20261220b.md` | fichier | 7,4 Ko | ISTO 3.0 — projet de référentiel — 20261220b |
 | `Digit-AI - Proposition - ISTO 3.0 projet de referentiel - 20261220d.md` | fichier | 7,7 Ko | ISTO 3.0 — projet de référentiel amendé — 20261220d |
+| `Digit-AI - Proposition - ISTO 3.2 projet de referentiel - 20261223b.md` | fichier | 47,4 Ko | ISTO 3.2 — projet de référentiel corrigé — 20261223b |
 | `Digit-AI - Proposition - Lots du parcours d accueil - 20261121i.md` | fichier | 8,1 Ko | Démarche ROI — Parcours d'accueil des nouveaux utilisateurs, version intégrée — 20261121i |
 | `Digit-AI - Proposition - Lots du parcours d accueil - 20261121l.md` | fichier | 6,4 Ko | Démarche ROI — Parcours d'accueil des nouveaux utilisateurs — 20261121e |
 | `Digit-AI - Rapport - Banc du Plan Mode dans ce harnais - 20261121j.md` | fichier | 6,0 Ko | Banc du Plan Mode dans ce harnais — 20261121j |
@@ -198,4 +199,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md` | fichier | 20,0 Ko | Revue — prompt de tri des sujets TikTok et de skill, passé au crible L99 — 02/11/2026 |
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` | fichier | 9,2 Ko | JSON |
 
-_178 fichier(s), 3 sous-dossier(s)_
+_179 fichier(s), 3 sous-dossier(s)_
