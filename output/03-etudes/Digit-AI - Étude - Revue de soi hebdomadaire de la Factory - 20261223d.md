@@ -6,7 +6,7 @@ sources_de_verite: [diagnostic « SWOT Actions de la Factory » 20261223a et son
 verifie_le: 2026-12-23
 ---
 
-# Étude d'opportunité — Revue de soi hebdomadaire de la Factory — 20261223c
+# Étude d'opportunité — Revue de soi hebdomadaire de la Factory — 20261223d
 
 ## La réponse et sa recommandation
 

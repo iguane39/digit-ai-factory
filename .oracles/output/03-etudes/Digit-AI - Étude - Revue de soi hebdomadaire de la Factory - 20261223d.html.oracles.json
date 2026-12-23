@@ -1,6 +1,6 @@
 {
-  "cible": "C:\\dev\\digit-ai-factory\\output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.html",
-  "date_iso": "2026-12-23T17:01:31.946Z",
+  "cible": "C:\\dev\\digit-ai-factory\\output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html",
+  "date_iso": "2026-12-23T17:12:02.867Z",
   "registre_version": "2.85.0",
   "profil": "digit-ai",
   "niveau": "diffuse",
@@ -15,7 +15,7 @@
   },
   "bilan_fichiers": {
     "jugé": [
-      "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.html"
+      "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html"
     ],
     "exempté": [],
     "délégué": [],
@@ -26,85 +26,85 @@
   "resultats": [
     {
       "domaine": "Rendu HTML / visuel",
-      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.html",
+      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html",
       "verdict": "PASS",
       "detail": ""
     },
     {
       "domaine": "Conformité charte HTML (charte, sémantique, print)",
-      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.html",
+      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html",
       "verdict": "PASS",
       "detail": ""
     },
     {
       "domaine": "Page imprimée : impression claire après le thème sombre, marge basse d'une feuille fixe",
-      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.html",
+      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html",
       "verdict": "PASS",
       "detail": ""
     },
     {
       "domaine": "Accessibilité (WCAG structurel)",
-      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.html",
+      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html",
       "verdict": "PASS",
       "detail": "1 constat(s) · controles WCAG structurels OK"
     },
     {
       "domaine": "Performance / poids",
-      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.html",
+      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html",
       "verdict": "PASS",
       "detail": "1 constat(s) · poids/DOM dans les budgets (135 Ko, 687 nœuds, 679 hors zones repliées/citées)"
     },
     {
       "domaine": "Format / livraison / versioning",
-      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.html",
+      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html",
       "verdict": "PASS",
       "detail": ""
     },
     {
       "domaine": "Sécurité / secrets",
-      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.html",
+      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html",
       "verdict": "PASS",
       "detail": "1 constat(s) · aucun secret détecté"
     },
     {
       "domaine": "Calculs / chiffres",
-      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.html",
+      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html",
       "verdict": "PASS",
       "detail": "1 constat(s) · 0 total(aux) de colonne vérifié(s) par re-somme + 0 effectif(s) annoncé(s) rapproché(s) de leur cardinal réel + 1/1 mesure(s) publiée(s) portant leur dénominateur et leurs unités + 0 indicateur(s) à valeur unique, 0 écart"
     },
     {
       "domaine": "Traçabilité des affirmations chiffrées",
-      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.html",
+      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html",
       "verdict": "PASS",
       "detail": "2 constat(s) · 7 affirmation(s) chiffrée(s) contrôlée(s) — toutes sourcées/cohérentes (1 avertissement(s)) ; nombre « 01471 » non sourcé"
     },
     {
       "domaine": "Nommage / convention de livraison",
-      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.html",
+      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html",
       "verdict": "PASS",
       "detail": "1 constat(s) · nom conforme à la convention du profil"
     },
     {
       "domaine": "Cohérence inter-documents",
-      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.html",
+      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html",
       "verdict": "PASS",
       "detail": "2 constat(s) · CF1 contradiction intra-ligne : la ligne « Seuil d'arrêt » est classée par section « Les bornes retenues », et son propre texte porte « ecarte », contraire connu du statut : « …, « tranché » retenu ou ecarte » ; fond : 11 ligne(s) classée(s) confrontée(s) à leur statut (CF1), 0 affirmation(s) absolue(s) tenue(s) (CF2), 0 compte(s) recalculé(s) juste(s) (CF3), 0 bloquant"
     },
     {
       "domaine": "Régression visuelle (golden diff)",
-      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.html",
+      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html",
       "verdict": "SKIP",
-      "detail": "goldens absents (initialiser hors boucle via --accepter) : Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.html-w1280.png · Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.html-w380.png"
+      "detail": "goldens absents (initialiser hors boucle via --accepter) : Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html-w1280.png · Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html-w380.png"
     },
     {
       "domaine": "Filtres de colonne sur tableaux de donnees",
-      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.html",
+      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html",
       "verdict": "FAIL",
       "detail": "16 constat(s) · Colonne \"Borne (nombre, profondeur, périmètre)\" : 11 valeurs distinctes pour 11 lignes — la facette ne regroupe rien. Si la colonne est une cle, la recherche de page suffit (data-filter-col=\"off\" avec data-filter-reason) ; sinon declarer la valeur a filtrer (data-tf-valeur). ; Colonne \"Valeur retenue\" : 11 valeurs distinctes pour 11 lignes — la facette ne regroupe rien. Si la colonne est une cle, la recherche de page suffit (data-filter-col=\"off\" avec data-filter-reason) ; sinon declarer la valeur a filtrer (data-tf-valeur)."
     },
     {
       "domaine": "Lecture d'une page par un tiers sans contexte",
-      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.html",
+      "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html",
       "verdict": "PASS",
       "detail": "3 constat(s) · intention déclarée : la page dit ce qu'elle permet de décider ; 26 en-tête(s) de colonne, tous glosés de façon atteignable"
     }
@@ -112,10 +112,10 @@
   "actions_couverture": [],
   "empreinte": {
     "format": "forge-ops/empreinte@1",
-    "release": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.html",
-    "ts": "2026-12-23T17:01:31.942Z",
+    "release": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html",
+    "ts": "2026-12-23T17:12:02.865Z",
     "fichiers": {
-      "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223c.html": "18a1844d18615defc1f432f1002edd0800e87c2b8b7cb2dfee19ff9ff17d3fb2"
+      "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html": "7907e0b2d957aeee02a83f364b4995d21886528ca9753b327475b9f5b62c527b"
     }
   },
   "empreinte_motif": null,

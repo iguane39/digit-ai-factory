@@ -21,7 +21,7 @@
 })();
 </script>
   
-  <title>Digit-AI — Étude d'opportunité — Revue de soi hebdomadaire de la Factory — 20261223c — 20261223c</title>
+  <title>Digit-AI — Étude d'opportunité — Revue de soi hebdomadaire de la Factory — 20261223d — 20261223d</title>
   <meta name="description" content="M-29 est une mesure du diagnostic « SWOT Actions de la Factory », recomptée sur le registre au commit `9bb66252`. Le diagnostic comptait 11 sur 501 le matin.">
   <meta name="ai-generated" content="Claude Code">
   <meta name="theme-color" content="#2563EB">
@@ -539,7 +539,7 @@ tr[data-tf-empty] td {
     <header class="doc" style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px">
       <div>
         <p class="eyebrow">Digit-AI · Étude</p>
-        <h1>Étude d'opportunité — Revue de soi hebdomadaire de la Factory — 20261223c</h1>
+        <h1>Étude d'opportunité — Revue de soi hebdomadaire de la Factory — 20261223d</h1>
       </div>
       
       <button id="theme-toggle" class="theme-toggle" type="button"
@@ -711,7 +711,7 @@ tr[data-tf-empty] td {
     </main>
 
     <footer class="doc">
-      Digit-AI — Étude d'opportunité — Revue de soi hebdomadaire de la Factory — 20261223c — 20261223c
+      Digit-AI — Étude d'opportunité — Revue de soi hebdomadaire de la Factory — 20261223d — 20261223d
     </footer>
   </div>
 
@@ -1608,23 +1608,23 @@ tr[data-tf-empty] td {
         }
         if (!morceaux.length) continue;
         var svg = tn.parentNode.namespaceURI === SVG_NS;
-        var Produit-94 = document.createDocumentFragment(), last = 0;
+        var frag = document.createDocumentFragment(), last = 0;
         for (var q = 0; q < morceaux.length; q++) {
-          if (morceaux[q][0] > last) Produit-94.appendChild(document.createTextNode(txt.slice(last, morceaux[q][0])));
+          if (morceaux[q][0] > last) frag.appendChild(document.createTextNode(txt.slice(last, morceaux[q][0])));
           var mk = svg ? document.createElementNS(SVG_NS, 'tspan') : document.createElement('mark');
           mk.setAttribute('class', 'find-hit');   // jamais 'find' : cf. avertissement en tête de fichier
           mk.textContent = txt.slice(morceaux[q][0], morceaux[q][1]);
-          Produit-94.appendChild(mk);
+          frag.appendChild(mk);
           last = morceaux[q][1];
         }
-        if (last < txt.length) Produit-94.appendChild(document.createTextNode(txt.slice(last)));
+        if (last < txt.length) frag.appendChild(document.createTextNode(txt.slice(last)));
         if (!svg && boiteAElementsIndependants(tn.parentNode)) {   // TF-2919 : un seul élément, comme le texte nu
           var run = document.createElement('span');
           run.setAttribute('class', 'find-run');
-          run.appendChild(Produit-94);
-          Produit-94 = run;
+          run.appendChild(frag);
+          frag = run;
         }
-        tn.parentNode.replaceChild(Produit-94, tn);
+        tn.parentNode.replaceChild(frag, tn);
       }
     }
     return count;
