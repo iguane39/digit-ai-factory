@@ -18,7 +18,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 |---|---|---|---|
 | [`2026-08\`](2026-08/README.md) | dossier (42 fichiers) | — | Livrables de la famille `03-etudes\` du mois clos 2026-08, classés par `node scripts\ranger-dossiers.mjs` ; le mois en cours reste à la racine de la famille, où… |
 | [`2026-09\`](2026-09/README.md) | dossier (49 fichiers) | — | Livrables de la famille `03-etudes\` du mois clos 2026-09, classés par `node scripts\ranger-dossiers.mjs` ; le mois en cours reste à la racine de la famille, où… |
-| [`old\`](old/README.md) | dossier (7 fichiers) | — | Versions remplacées des livrables de `output/03-etudes/`, déplacées ici à la sortie de leur version suivante (règle 7 de `REGLES-PROJET.md`). Versionnées ; à li… |
+| [`old\`](old/README.md) | dossier (10 fichiers) | — | Versions remplacées des livrables de `output/03-etudes/`, déplacées ici à la sortie de leur version suivante (règle 7 de `REGLES-PROJET.md`). Versionnées ; à li… |
 | `20261001-etude-opportunite-rsi-et-ssl.md` | fichier | 30,0 Ko | Étude d'opportunité — auto-amélioration récursive (RSI) et apprentissage auto-supervisé (S |
 | `20261001-etude-opportunite-saut-opus-5-5.md` | fichier | 37,1 Ko | Étude d'opportunité — Le passage d'Opus 5 à Opus 5.5 : que changer dans la Factory et ses  |
 | `20261001-etude-opportunite-textes-affiches.md` | fichier | 18,2 Ko | Étude d'opportunité — grammaire d'écran des textes affichés en session — 20261001c |
@@ -63,9 +63,9 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `20261026-comparaison-task-observer-oeil-critique.md` | fichier | 5,3 Ko | Comparaison — task-observer et œil critique — 20261026 |
 | `20261026-L99-oeil-critique-cible-retravaillee.md` | fichier | 22,8 Ko | Analyse L99 — retravailler la cible d'œil critique avec vos remarques (26/10/2026) |
 | `Digit-AI - Constat et precos - ISTO face a ses 3 objectifs - 20261222k.md` | fichier | 6,3 Ko | ISTO — tenue de ses 3 objectifs : constat et préconisations |
-| `Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html` | fichier | 219,8 Ko | Digit-AI — Diagnostic SWOT Actions de la Factory · Factory — 20261223a |
-| `Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.md` | fichier | 54,5 Ko | SWOT Actions de la Factory — diagnostic — 20261223a |
-| `Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.md.mesures.json` | fichier | 63,4 Ko | JSON |
+| `Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223e.html` | fichier | 221,7 Ko | Digit-AI — Diagnostic SWOT Actions de la Factory · Factory — 20261223e |
+| `Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223e.md` | fichier | 55,4 Ko | SWOT Actions de la Factory — diagnostic — 20261223e |
+| `Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223e.md.mesures.json` | fichier | 65,7 Ko | JSON |
 | `Digit-AI - Diagnostic Factory - Oeil critique - 20261020b.md` | fichier | 23,9 Ko | Diagnostic de la Factory — œil critique (20/10/2026) |
 | `Digit-AI - Diagnostic Factory - Oeil critique - 20261020c.md` | fichier | 31,8 Ko | Diagnostic de la Factory — œil critique, proposition révisée (20/10/2026) |
 | `Digit-AI - Diagnostic Factory - Oeil critique - 20261021a.md` | fichier | 48,9 Ko | Diagnostic de la Factory — œil critique, proposition révisée (21/10/2026) |
@@ -205,6 +205,6 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt textes du clip ingénierie logicielle passé au crible L99 - 20261110b.md` | fichier | 25,7 Ko | Revue L99 du prompt « textes du clip ingénierie logicielle » |
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md` | fichier | 20,0 Ko | Revue — prompt de tri des sujets TikTok et de skill, passé au crible L99 — 02/11/2026 |
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` | fichier | 9,2 Ko | JSON |
-| `REVUE.md` | fichier | 10,1 Ko | Revue de lecture — Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html — 2 |
+| `REVUE.md` | fichier | 12,1 Ko | Revue de lecture — Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html — 2 |
 
 _187 fichier(s), 3 sous-dossier(s)_

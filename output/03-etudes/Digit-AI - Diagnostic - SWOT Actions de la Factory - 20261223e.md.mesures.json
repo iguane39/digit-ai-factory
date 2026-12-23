@@ -1,0 +1,1608 @@
+{
+ "role": "relevés bruts et scripts de mesure du diagnostic « SWOT Actions de la Factory » 20261223e : la base du tableau « 100 fois », à rejouer pour mesurer un progrès",
+ "releve_le": "2026-12-23",
+ "fenetre": {
+  "depuis": "2026-11-23",
+  "jusqu_au": "2026-12-23",
+  "jours": 30
+ },
+ "portee": "les relevés tirés des transcriptions ne valent que pour le poste du relevé, 2 profils ; aucun nom de projet ni texte de message n'est gardé",
+ "correction": {
+  "indice": "20261223e",
+  "date": "2026-12-23",
+  "objet": "attente de l'humain entre 2 tours, relevé `releves.usages` et script `m-usages.mjs`",
+  "cause": "le script calculait l'attente depuis la fin du tour d'avant : la ligne 106 écrivait sur `precedent` avant l'appel de `clore()`, qui seul fait passer le tour courant dans `precedent` ; chaque attente comptait en trop la durée d'un tour entier",
+  "remede": "une ligne de `m-usages.mjs` : `precedent` devient `tour` ; relevé rejoué sur la même fenêtre, du 2026-11-23T00:00:00Z au 2026-12-23T06:00:00Z",
+  "effet": "attente médiane 45 -> 9,8 minutes, 9e décile 232,6 -> 116,9, 475 -> 723 attentes de moins de 12 heures ; les durées de tour, les parts de tours refusés et les nombres de tours ne changent pas",
+  "champs_non_bornes_par_la_fenetre": "le script ne borne pas à la fin de la fenêtre les fichiers lus, les sessions sans message humain, les durées de hooks ni les réponses par modèle et par effort : le rejeu du 23/12/2026 en compte davantage que le relevé de l'indice a. Le tableau des mesures (M-10, M-26) et le compte de sessions sans message humain de la section 8 gardent les valeurs de l'indice a, rangées ci-dessous.",
+  "valeurs_de_l_indice_a_pour_ces_champs": {
+   "fichiers_lus": 705,
+   "projets_distincts": 318,
+   "lignes_lues": 262156,
+   "octets_lus_Mo": 2377,
+   "sessions_sans_message_humain_par_categorie": {
+    "produit": 17,
+    "forge": 16,
+    "pilot": 14,
+    "automate": 329
+   },
+   "hooks_duree_ms": {
+    "SessionStart": {
+     "n": 427,
+     "mediane": 699,
+     "q90": 11731,
+     "max": 58549,
+     "total_h": 0.48
+    },
+    "PreToolUse": {
+     "n": 2748,
+     "mediane": 734,
+     "q90": 13837,
+     "max": 775353,
+     "total_h": 6.27
+    },
+    "PostToolUse": {
+     "n": 7593,
+     "mediane": 1145,
+     "q90": 7036,
+     "max": 74748,
+     "total_h": 5.75
+    },
+    "Stop": {
+     "n": 2743,
+     "mediane": 5322,
+     "q90": 28345,
+     "max": 35178697,
+     "total_h": 18.34
+    },
+    "UserPromptSubmit": {
+     "n": 268,
+     "mediane": 681,
+     "q90": 11706,
+     "max": 1600833,
+     "total_h": 2.41
+    }
+   },
+   "reponses_par_modele": {
+    "claude-opus-5-5": 95075,
+    "<synthetic>": 20,
+    "claude-fable-5-2": 960,
+    "claude-sonnet-5-5": 2411,
+    "claude-haiku-5-5": 5,
+    "claude-opus-4-8": 817
+   },
+   "reponses_par_effort": {
+    "high": 95150,
+    "medium": 3330,
+    "?": 14,
+    "low": 102,
+    "max": 692
+   }
+  }
+ },
+ "rejouer": [
+  "node m-usages.mjs 2026-11-23T00:00:00Z 2026-12-23T06:00:00Z usages.json <profil>/projects <autre profil>/projects",
+  "node m-registre.mjs todo/TODO.jsonl 2026-12-23",
+  "node m-parc.mjs <racine du parc> 2026-11-23 2026-12-23",
+  "node m-retours.mjs <racine du parc> 2026-12-23",
+  "node scripts/mesurer-refus-fin-de-tour.mjs --depuis 2026-11-23 --json",
+  "node scripts/premier-coup-juste.mjs --json",
+  "node scripts/indicateurs-agents.mjs --json --jours 30 --page <fichier hors dépôt>",
+  "node scripts/revue-goulots.mjs . --depuis 2026-11-23T00:00:00Z --json",
+  "gh run list --repo <pilot> --workflow recette-pilot.yml --limit 400 --json conclusion,createdAt"
+ ],
+ "releves": {
+  "usages": {
+   "outil": "m-usages (relevé du diagnostic SWOT)",
+   "depuis": "2026-11-23T00:00:00.000Z",
+   "jusqu_au": "2026-12-23T06:00:00.000Z",
+   "jours": 30.3,
+   "fichiers_lus": 729,
+   "projets_distincts": 319,
+   "lignes_lues": 272940,
+   "lignes_sautees": 0,
+   "octets_lus_Mo": 2484,
+   "sessions": {
+    "ouvertes": 293,
+    "par_categorie": {
+     "produit": 246,
+     "pilot": 47
+    },
+    "par_profil": {
+     "a": 186,
+     "b": 107
+    },
+    "jours_actifs": 26,
+    "par_jour_actif_mediane": 12,
+    "par_jour_actif_max": 25,
+    "sans_message_humain": 0,
+    "tours_par_session_mediane": 3,
+    "hooks_d_ouverture_s": {
+     "n": 190,
+     "mediane": 1.4,
+     "q90": 24.3,
+     "max": 73.1
+    },
+    "contexte_a_la_premiere_reponse_jetons": {
+     "n": 291,
+     "mediane": 69548,
+     "q90": 81178
+    },
+    "duree_de_vie_h": {
+     "mediane": 1.5,
+     "q90": 30.7
+    }
+   },
+   "sessions_sans_message_humain_par_categorie": {
+    "produit": 18,
+    "forge": 16,
+    "pilot": 14,
+    "automate": 340
+   },
+   "tours_par_jour_actif": {
+    "jours_actifs": 27,
+    "mediane": 39,
+    "q90": 82,
+    "max": 119
+   },
+   "tous_les_tours": {
+    "tours": 1075,
+    "par_categorie": {
+     "produit": 908,
+     "pilot": 167
+    },
+    "duree_min": {
+     "mediane": 8.6,
+     "q90": 86.7,
+     "max": 8512,
+     "total_h": 1139.9
+    },
+    "part_outils_pct": 48.6,
+    "part_hooks_pct": 2.6,
+    "outils_par_tour_mediane": 28,
+    "refus_fin_de_tour": {
+     "total": 370,
+     "tours_avec_refus": 324,
+     "pct_tours": 30.1
+    },
+    "interrompus": {
+     "n": 13,
+     "pct": 1.2
+    },
+    "suivis_d_une_correction": {
+     "suivis": 782,
+     "corrections": 44,
+     "pct": 5.6
+    },
+    "suivis_d_un_accord_ou_selecteur": {
+     "n": 213,
+     "pct": 27.2
+    },
+    "attente_humain_min": {
+     "n": 723,
+     "mediane": 9.8,
+     "q90": 116.9
+    },
+    "demandes_par_selecteur_pct": 19.9,
+    "questions_posees_en_cours_de_tour": 52
+   },
+   "par_usage": {
+    "construire_chez_un_produit": {
+     "tours": 612,
+     "par_categorie": {
+      "produit": 612
+     },
+     "duree_min": {
+      "mediane": 10.6,
+      "q90": 63.8,
+      "max": 4241.1,
+      "total_h": 417.6
+     },
+     "part_outils_pct": 55,
+     "part_hooks_pct": 3,
+     "outils_par_tour_mediane": 35,
+     "refus_fin_de_tour": {
+      "total": 224,
+      "tours_avec_refus": 204,
+      "pct_tours": 33.3
+     },
+     "interrompus": {
+      "n": 3,
+      "pct": 0.5
+     },
+     "suivis_d_une_correction": {
+      "suivis": 439,
+      "corrections": 35,
+      "pct": 8
+     },
+     "suivis_d_un_accord_ou_selecteur": {
+      "n": 111,
+      "pct": 25.3
+     },
+     "attente_humain_min": {
+      "n": 396,
+      "mediane": 13.4,
+      "q90": 116.9
+     },
+     "demandes_par_selecteur_pct": 19.8,
+     "questions_posees_en_cours_de_tour": 38
+    },
+    "question_courte": {
+     "tours": 150,
+     "par_categorie": {
+      "produit": 143,
+      "pilot": 7
+     },
+     "duree_min": {
+      "mediane": 0.6,
+      "q90": 4.4,
+      "max": 2347.9,
+      "total_h": 63.4
+     },
+     "part_outils_pct": 33.8,
+     "part_hooks_pct": 0.2,
+     "outils_par_tour_mediane": 3,
+     "refus_fin_de_tour": {
+      "total": 39,
+      "tours_avec_refus": 39,
+      "pct_tours": 26
+     },
+     "interrompus": {
+      "n": 4,
+      "pct": 2.7
+     },
+     "suivis_d_une_correction": {
+      "suivis": 114,
+      "corrections": 3,
+      "pct": 2.6
+     },
+     "suivis_d_un_accord_ou_selecteur": {
+      "n": 11,
+      "pct": 9.6
+     },
+     "attente_humain_min": {
+      "n": 114,
+      "mediane": 2.3,
+      "q90": 29.2
+     },
+     "demandes_par_selecteur_pct": 4,
+     "questions_posees_en_cours_de_tour": 5
+    },
+    "question_longue": {
+     "tours": 103,
+     "par_categorie": {
+      "produit": 102,
+      "pilot": 1
+     },
+     "duree_min": {
+      "mediane": 1.1,
+      "q90": 17.7,
+      "max": 4051.3,
+      "total_h": 76.7
+     },
+     "part_outils_pct": 95.2,
+     "part_hooks_pct": 3.1,
+     "outils_par_tour_mediane": 5,
+     "refus_fin_de_tour": {
+      "total": 23,
+      "tours_avec_refus": 23,
+      "pct_tours": 22.3
+     },
+     "interrompus": {
+      "n": 6,
+      "pct": 5.8
+     },
+     "suivis_d_une_correction": {
+      "suivis": 74,
+      "corrections": 2,
+      "pct": 2.7
+     },
+     "suivis_d_un_accord_ou_selecteur": {
+      "n": 4,
+      "pct": 5.4
+     },
+     "attente_humain_min": {
+      "n": 73,
+      "mediane": 3.6,
+      "q90": 21.6
+     },
+     "demandes_par_selecteur_pct": 2.9,
+     "questions_posees_en_cours_de_tour": 5
+    },
+    "modifier_la_factory": {
+     "tours": 99,
+     "par_categorie": {
+      "pilot": 99
+     },
+     "duree_min": {
+      "mediane": 30.3,
+      "q90": 130.8,
+      "max": 1315.3,
+      "total_h": 97.9
+     },
+     "part_outils_pct": 61.2,
+     "part_hooks_pct": 4.5,
+     "outils_par_tour_mediane": 44,
+     "refus_fin_de_tour": {
+      "total": 19,
+      "tours_avec_refus": 19,
+      "pct_tours": 19.2
+     },
+     "interrompus": {
+      "n": 0,
+      "pct": 0
+     },
+     "suivis_d_une_correction": {
+      "suivis": 67,
+      "corrections": 4,
+      "pct": 6
+     },
+     "suivis_d_un_accord_ou_selecteur": {
+      "n": 41,
+      "pct": 61.2
+     },
+     "attente_humain_min": {
+      "n": 63,
+      "mediane": 16.4,
+      "q90": 148.2
+     },
+     "demandes_par_selecteur_pct": 51.5,
+     "questions_posees_en_cours_de_tour": 0
+    },
+    "campagne_d_agents": {
+     "tours": 57,
+     "par_categorie": {
+      "produit": 29,
+      "pilot": 28
+     },
+     "duree_min": {
+      "mediane": 114,
+      "q90": 925.4,
+      "max": 1442.7,
+      "total_h": 222.3
+     },
+     "part_outils_pct": 48.8,
+     "part_hooks_pct": 2,
+     "outils_par_tour_mediane": 114,
+     "refus_fin_de_tour": {
+      "total": 31,
+      "tours_avec_refus": 20,
+      "pct_tours": 35.1
+     },
+     "interrompus": {
+      "n": 0,
+      "pct": 0
+     },
+     "suivis_d_une_correction": {
+      "suivis": 41,
+      "corrections": 0,
+      "pct": 0
+     },
+     "suivis_d_un_accord_ou_selecteur": {
+      "n": 25,
+      "pct": 61
+     },
+     "attente_humain_min": {
+      "n": 37,
+      "mediane": 37.5,
+      "q90": 599.9
+     },
+     "demandes_par_selecteur_pct": 43.9,
+     "questions_posees_en_cours_de_tour": 4
+    },
+    "reecrire_un_prompt": {
+     "tours": 21,
+     "par_categorie": {
+      "produit": 18,
+      "pilot": 3
+     },
+     "duree_min": {
+      "mediane": 31.2,
+      "q90": 70.4,
+      "max": 916.2,
+      "total_h": 25.6
+     },
+     "part_outils_pct": 19.1,
+     "part_hooks_pct": 4.5,
+     "outils_par_tour_mediane": 93,
+     "refus_fin_de_tour": {
+      "total": 6,
+      "tours_avec_refus": 5,
+      "pct_tours": 23.8
+     },
+     "interrompus": {
+      "n": 0,
+      "pct": 0
+     },
+     "suivis_d_une_correction": {
+      "suivis": 21,
+      "corrections": 0,
+      "pct": 0
+     },
+     "suivis_d_un_accord_ou_selecteur": {
+      "n": 8,
+      "pct": 38.1
+     },
+     "attente_humain_min": {
+      "n": 19,
+      "mediane": 13,
+      "q90": 162.8
+     },
+     "demandes_par_selecteur_pct": 0,
+     "questions_posees_en_cours_de_tour": 0
+    },
+    "produire_etude_ou_document": {
+     "tours": 12,
+     "par_categorie": {
+      "pilot": 12
+     },
+     "duree_min": {
+      "mediane": 27.5,
+      "q90": 85.1,
+      "max": 159.9,
+      "total_h": 7.8
+     },
+     "part_outils_pct": 61,
+     "part_hooks_pct": 2.7,
+     "outils_par_tour_mediane": 75.5,
+     "refus_fin_de_tour": {
+      "total": 2,
+      "tours_avec_refus": 2,
+      "pct_tours": 16.7
+     },
+     "interrompus": {
+      "n": 0,
+      "pct": 0
+     },
+     "suivis_d_une_correction": {
+      "suivis": 11,
+      "corrections": 0,
+      "pct": 0
+     },
+     "suivis_d_un_accord_ou_selecteur": {
+      "n": 4,
+      "pct": 36.4
+     },
+     "attente_humain_min": {
+      "n": 11,
+      "mediane": 6.6,
+      "q90": 84
+     },
+     "demandes_par_selecteur_pct": 33.3,
+     "questions_posees_en_cours_de_tour": 0
+    },
+    "traiter_retours_registre": {
+     "tours": 10,
+     "par_categorie": {
+      "pilot": 10
+     },
+     "duree_min": {
+      "mediane": 237.9,
+      "q90": 8512,
+      "max": 8512,
+      "total_h": 208
+     },
+     "part_outils_pct": 17.7,
+     "part_hooks_pct": 1.7,
+     "outils_par_tour_mediane": 285.5,
+     "refus_fin_de_tour": {
+      "total": 20,
+      "tours_avec_refus": 7,
+      "pct_tours": 70
+     },
+     "interrompus": {
+      "n": 0,
+      "pct": 0
+     },
+     "suivis_d_une_correction": {
+      "suivis": 6,
+      "corrections": 0,
+      "pct": 0
+     },
+     "suivis_d_un_accord_ou_selecteur": {
+      "n": 4,
+      "pct": 66.7
+     },
+     "attente_humain_min": {
+      "n": 3,
+      "mediane": 13.2,
+      "q90": 379.5
+     },
+     "demandes_par_selecteur_pct": 0,
+     "questions_posees_en_cours_de_tour": 0
+    },
+    "trier_une_veille": {
+     "tours": 8,
+     "par_categorie": {
+      "pilot": 4,
+      "produit": 4
+     },
+     "duree_min": {
+      "mediane": 8,
+      "q90": 40,
+      "max": 40,
+      "total_h": 1.7
+     },
+     "part_outils_pct": 61.2,
+     "part_hooks_pct": 15.6,
+     "outils_par_tour_mediane": 31.5,
+     "refus_fin_de_tour": {
+      "total": 3,
+      "tours_avec_refus": 3,
+      "pct_tours": 37.5
+     },
+     "interrompus": {
+      "n": 0,
+      "pct": 0
+     },
+     "suivis_d_une_correction": {
+      "suivis": 7,
+      "corrections": 0,
+      "pct": 0
+     },
+     "suivis_d_un_accord_ou_selecteur": {
+      "n": 3,
+      "pct": 42.9
+     },
+     "attente_humain_min": {
+      "n": 7,
+      "mediane": 11.2,
+      "q90": 16.8
+     },
+     "demandes_par_selecteur_pct": 25,
+     "questions_posees_en_cours_de_tour": 0
+    },
+    "publier_version_stable": {
+     "tours": 2,
+     "par_categorie": {
+      "pilot": 2
+     },
+     "duree_min": {
+      "mediane": 469.2,
+      "q90": 618.3,
+      "max": 618.3,
+      "total_h": 15.6
+     },
+     "part_outils_pct": 74.3,
+     "part_hooks_pct": 1,
+     "outils_par_tour_mediane": 270,
+     "refus_fin_de_tour": {
+      "total": 2,
+      "tours_avec_refus": 1,
+      "pct_tours": 50
+     },
+     "interrompus": {
+      "n": 0,
+      "pct": 0
+     },
+     "suivis_d_une_correction": {
+      "suivis": 1,
+      "corrections": 0,
+      "pct": 0
+     },
+     "suivis_d_un_accord_ou_selecteur": {
+      "n": 1,
+      "pct": 100
+     },
+     "attente_humain_min": {
+      "n": 0,
+      "mediane": null,
+      "q90": null
+     },
+     "demandes_par_selecteur_pct": 100,
+     "questions_posees_en_cours_de_tour": 0
+    },
+    "oeil_critique": {
+     "tours": 1,
+     "par_categorie": {
+      "pilot": 1
+     },
+     "duree_min": {
+      "mediane": 198.5,
+      "q90": 198.5,
+      "max": 198.5,
+      "total_h": 3.3
+     },
+     "part_outils_pct": 60.8,
+     "part_hooks_pct": 1.2,
+     "outils_par_tour_mediane": 209,
+     "refus_fin_de_tour": {
+      "total": 1,
+      "tours_avec_refus": 1,
+      "pct_tours": 100
+     },
+     "interrompus": {
+      "n": 0,
+      "pct": 0
+     },
+     "suivis_d_une_correction": {
+      "suivis": 1,
+      "corrections": 0,
+      "pct": 0
+     },
+     "suivis_d_un_accord_ou_selecteur": {
+      "n": 1,
+      "pct": 100
+     },
+     "attente_humain_min": {
+      "n": 0,
+      "mediane": null,
+      "q90": null
+     },
+     "demandes_par_selecteur_pct": 0,
+     "questions_posees_en_cours_de_tour": 0
+    }
+   },
+   "hooks_duree_ms": {
+    "SessionStart": {
+     "n": 459,
+     "mediane": 687,
+     "q90": 11521,
+     "max": 58549,
+     "total_h": 0.5
+    },
+    "PreToolUse": {
+     "n": 3003,
+     "mediane": 747,
+     "q90": 13489,
+     "max": 775353,
+     "total_h": 6.49
+    },
+    "PostToolUse": {
+     "n": 8029,
+     "mediane": 1151,
+     "q90": 6956,
+     "max": 74748,
+     "total_h": 6.05
+    },
+    "Stop": {
+     "n": 2964,
+     "mediane": 5591.5,
+     "q90": 31305,
+     "max": 35178697,
+     "total_h": 19.74
+    },
+    "UserPromptSubmit": {
+     "n": 279,
+     "mediane": 694,
+     "q90": 11706,
+     "max": 1600833,
+     "total_h": 2.42
+    }
+   },
+   "reponses_par_modele": {
+    "claude-opus-5-5": 95297,
+    "claude-fable-5-2": 4939,
+    "<synthetic>": 20,
+    "claude-sonnet-5-5": 2411,
+    "claude-haiku-5-5": 5,
+    "claude-opus-4-8": 817
+   },
+   "reponses_par_effort": {
+    "high": 95316,
+    "medium": 5483,
+    "?": 14,
+    "low": 102,
+    "max": 2574
+   },
+   "limites": [
+    "transcriptions de ce poste seulement, 2 profils",
+    "un tour = d'un message humain à la dernière ligne avant le suivant ; un tour sans réponse est exclu",
+    "usage classé par motifs sur le début du message, les skills appelés et les outils du tour : approché",
+    "correction du porteur = motif sur le début du message suivant : approché",
+    "part des outils = union des intervalles appel → résultat, attente de permission comprise",
+    "attente de l'humain = fin du tour → message suivant de la même session, bornée à 12 h"
+   ]
+  },
+  "registre": {
+   "jour": "2026-12-23",
+   "lignes": 10636,
+   "evenements": {
+    "creation": 2540,
+    "ingestion": 1468,
+    "maj": 6628
+   },
+   "sujets": 2540,
+   "statuts": {
+    "en_cours": 82,
+    "corrige": 2341,
+    "ecarte": 47,
+    "decide": 41,
+    "candidat": 29
+   },
+   "origines_tout": {
+    "total": 2540,
+    "par_origine": {
+     "retour_produit": {
+      "n": 1522,
+      "pct": 59.9
+     },
+     "agent_campagne": {
+      "n": 472,
+      "pct": 18.6
+     },
+     "session_pilot": {
+      "n": 220,
+      "pct": 8.7
+     },
+     "porteur": {
+      "n": 195,
+      "pct": 7.7
+     },
+     "veille": {
+      "n": 56,
+      "pct": 2.2
+     },
+     "audit": {
+      "n": 31,
+      "pct": 1.2
+     },
+     "oeil_critique": {
+      "n": 24,
+      "pct": 0.9
+     },
+     "autre": {
+      "n": 18,
+      "pct": 0.7
+     },
+     "observabilite": {
+      "n": 2,
+      "pct": 0.1
+     }
+    },
+    "auto_observation": {
+     "n": 82,
+     "pct": 3.2
+    }
+   },
+   "origines_90j": {
+    "total": 1935,
+    "par_origine": {
+     "retour_produit": {
+      "n": 1202,
+      "pct": 62.1
+     },
+     "agent_campagne": {
+      "n": 400,
+      "pct": 20.7
+     },
+     "session_pilot": {
+      "n": 136,
+      "pct": 7
+     },
+     "porteur": {
+      "n": 129,
+      "pct": 6.7
+     },
+     "oeil_critique": {
+      "n": 24,
+      "pct": 1.2
+     },
+     "autre": {
+      "n": 18,
+      "pct": 0.9
+     },
+     "audit": {
+      "n": 16,
+      "pct": 0.8
+     },
+     "veille": {
+      "n": 10,
+      "pct": 0.5
+     }
+    },
+    "auto_observation": {
+     "n": 34,
+     "pct": 1.8
+    }
+   },
+   "origines_30j": {
+    "total": 501,
+    "par_origine": {
+     "retour_produit": {
+      "n": 339,
+      "pct": 67.7
+     },
+     "agent_campagne": {
+      "n": 62,
+      "pct": 12.4
+     },
+     "session_pilot": {
+      "n": 42,
+      "pct": 8.4
+     },
+     "porteur": {
+      "n": 26,
+      "pct": 5.2
+     },
+     "autre": {
+      "n": 18,
+      "pct": 3.6
+     },
+     "oeil_critique": {
+      "n": 6,
+      "pct": 1.2
+     },
+     "veille": {
+      "n": 5,
+      "pct": 1
+     },
+     "audit": {
+      "n": 3,
+      "pct": 0.6
+     }
+    },
+    "auto_observation": {
+     "n": 11,
+     "pct": 2.2
+    }
+   },
+   "nature": {
+    "tout": {
+     "sans classe ni nature": 89,
+     "defaut (classe)": 2350,
+     "opportunite": 101
+    },
+    "j30": {
+     "defaut (classe)": 482,
+     "opportunite": 19
+    }
+   },
+   "opportunites_par_origine": {
+    "porteur": 49,
+    "session_pilot": 17,
+    "veille": 3,
+    "retour_produit": 4,
+    "oeil_critique": 16,
+    "agent_campagne": 9,
+    "audit": 1,
+    "autre": 2
+   },
+   "delai_correction_tout": {
+    "n": 2341,
+    "mediane_j": 1,
+    "decile9_j": 13,
+    "le_jour_meme_pct": 34.4,
+    "plus_de_7j_pct": 17.8
+   },
+   "delai_correction_corriges_90j": {
+    "n": 1881,
+    "mediane_j": 1,
+    "decile9_j": 16,
+    "le_jour_meme_pct": 33,
+    "plus_de_7j_pct": 20.7
+   },
+   "delai_correction_corriges_30j": {
+    "n": 474,
+    "mediane_j": 1,
+    "decile9_j": 12,
+    "le_jour_meme_pct": 38.6,
+    "plus_de_7j_pct": 16.2
+   },
+   "delai_par_origine_90j": {
+    "retour_produit": {
+     "n": 1191,
+     "mediane_j": 2,
+     "decile9_j": 19,
+     "le_jour_meme_pct": 28,
+     "plus_de_7j_pct": 23.2
+    },
+    "agent_campagne": {
+     "n": 392,
+     "mediane_j": 1,
+     "decile9_j": 6,
+     "le_jour_meme_pct": 39.3,
+     "plus_de_7j_pct": 8.9
+    },
+    "session_pilot": {
+     "n": 122,
+     "mediane_j": 1,
+     "decile9_j": 14,
+     "le_jour_meme_pct": 45.1,
+     "plus_de_7j_pct": 18
+    },
+    "porteur": {
+     "n": 113,
+     "mediane_j": 1,
+     "decile9_j": 21,
+     "le_jour_meme_pct": 49.6,
+     "plus_de_7j_pct": 33.6
+    },
+    "oeil_critique": {
+     "n": 13,
+     "mediane_j": 1,
+     "decile9_j": 16,
+     "le_jour_meme_pct": 46.2,
+     "plus_de_7j_pct": 46.2
+    },
+    "veille": {
+     "n": 12,
+     "mediane_j": 2.5,
+     "decile9_j": 23,
+     "le_jour_meme_pct": 50,
+     "plus_de_7j_pct": 41.7
+    },
+    "audit": {
+     "n": 21,
+     "mediane_j": 3,
+     "decile9_j": 16,
+     "le_jour_meme_pct": 33.3,
+     "plus_de_7j_pct": 33.3
+    },
+    "observabilite": {
+     "n": 0,
+     "mediane_j": null,
+     "decile9_j": null,
+     "le_jour_meme_pct": null,
+     "plus_de_7j_pct": null
+    }
+   },
+   "debit_30j": {
+    "crees": 501,
+    "corriges": 474,
+    "ecartes": 16,
+    "crees_par_jour": 16.7
+   },
+   "recidives_tout": {
+    "creations": 2540,
+    "recidives": 844,
+    "pct": 33.2
+   },
+   "recidives_90j": {
+    "creations": 1935,
+    "recidives": 555,
+    "pct": 28.7
+   },
+   "recidives_30j": {
+    "creations": 501,
+    "recidives": 133,
+    "pct": 26.5
+   },
+   "ouverts": {
+    "n": 152,
+    "age_median_j": 35.5,
+    "age_decile9_j": 90,
+    "plus_de_30j": 91
+   },
+   "ouverts_par_cible": {
+    "digit-ai-factory": {
+     "candidat": 21,
+     "decide": 25,
+     "en_cours": 66
+    },
+    "digit-ai-forge-design": {
+     "candidat": 0,
+     "decide": 0,
+     "en_cours": 2
+    },
+    "digit-ai-forge-agents": {
+     "candidat": 6,
+     "decide": 11,
+     "en_cours": 17
+    },
+    "digit-ai-forge-observability": {
+     "candidat": 0,
+     "decide": 1,
+     "en_cours": 1
+    },
+    "digit-ai-forge-tests": {
+     "candidat": 2,
+     "decide": 0,
+     "en_cours": 1
+    },
+    "digit-ai-forge-audit": {
+     "candidat": 1,
+     "decide": 1,
+     "en_cours": 1
+    },
+    "digit-ai-forge-conception": {
+     "candidat": 1,
+     "decide": 0,
+     "en_cours": 1
+    },
+    "digit-ai-forge-websec": {
+     "candidat": 0,
+     "decide": 2,
+     "en_cours": 0
+    },
+    "digit-ai-prospection": {
+     "candidat": 0,
+     "decide": 0,
+     "en_cours": 1
+    },
+    "digit-ai-forge-data": {
+     "candidat": 0,
+     "decide": 0,
+     "en_cours": 1
+    },
+    "digit-ai-forge-ops": {
+     "candidat": 0,
+     "decide": 1,
+     "en_cours": 0
+    },
+    "agents": {
+     "candidat": 0,
+     "decide": 0,
+     "en_cours": 1
+    },
+    "produit": {
+     "candidat": 0,
+     "decide": 2,
+     "en_cours": 0
+    },
+    "produit-82": {
+     "candidat": 0,
+     "decide": 1,
+     "en_cours": 0
+    },
+    "digit-ai-forge-seo-geo": {
+     "candidat": 0,
+     "decide": 0,
+     "en_cours": 1
+    },
+    "digit-ai-marketing": {
+     "candidat": 0,
+     "decide": 0,
+     "en_cours": 1
+    }
+   },
+   "corriges_30j_par_cible": {
+    "digit-ai-factory": 238,
+    "digit-ai-forge-tests": 36,
+    "digit-ai-forge-agents": 150,
+    "produit-02": 1,
+    "digit-ai-forge-seo-geo": 9,
+    "digit-ai-forge-ops": 4,
+    "design": 1,
+    "digit-ai-forge-audit": 15,
+    "digit-ai-forge-design": 44,
+    "digit-ai-forge-websec": 3,
+    "digit-ai-forge-conception": 5,
+    "development": 2,
+    "tests": 1,
+    "digit-ai-page-html": 1,
+    "digit-ai-forge-agents-security": 1,
+    "digit-ai-forge-development": 2,
+    "digit-ai-forge-data": 1
+   },
+   "crees_30j_par_cible": {
+    "digit-ai-factory": 258,
+    "digit-ai-forge-audit": 16,
+    "digit-ai-forge-design": 42,
+    "digit-ai-forge-agents": 151,
+    "digit-ai-forge-websec": 3,
+    "digit-ai-forge-conception": 6,
+    "produit": 4,
+    "development": 2,
+    "tests": 1,
+    "digit-ai-page-html": 1,
+    "digit-ai-forge-tests": 35,
+    "digit-ai-forge-seo-geo": 9,
+    "digit-ai-forge-agents-security": 1,
+    "digit-ai-forge-development": 2,
+    "digit-ai-forge-ops": 3,
+    "produit-82": 1,
+    "digit-ai-forge-observability": 1,
+    "digit-ai-forge-data": 1,
+    "digit-ai-marketing": 1
+   },
+   "recidives_90j_par_cible": {
+    "digit-ai-page-html": 5,
+    "digit-ai-forge-audit": 24,
+    "digit-ai-forge-agents": 155,
+    "digit-ai-factory": 264,
+    "digit-ai-forge-tests": 35,
+    "digit-ai-forge-conception": 6,
+    "digit-ai-forge-design": 54,
+    "digit-ai-confidentiel": 1,
+    "digit-ai-forge-organization": 2,
+    "digit-ai-forge-development": 8,
+    "digit-ai-forge-ops": 6,
+    "digit-ai-forge-seo-geo": 1,
+    "digit-ai-forge-observability": 1,
+    "quality-oracles": 1,
+    "digit-ai-forge-websec": 10,
+    "digit-ai-forge-agents-security": 1,
+    "produit-02": 1,
+    "development": 1,
+    "observability": 1,
+    "tests": 1,
+    "conception": 1,
+    "produit": 1
+   },
+   "echelles": {
+    "gain": {
+     "1": 107,
+     "2": 652,
+     "3": 1135,
+     "4": 493,
+     "5": 153
+    },
+    "preuve": {
+     "1": 391,
+     "2": 81,
+     "3": 386,
+     "4": 604,
+     "5": 1078
+    },
+    "effort": {
+     "1": 963,
+     "2": 935,
+     "3": 629,
+     "4": 13
+    }
+   },
+   "classes_90j": {
+    "distinctes": 198,
+    "top": [
+     [
+      "oracle-faux-positif",
+      192
+     ],
+     [
+      "controle-vrai-sur-le-mauvais-invariant",
+      77
+     ],
+     [
+      "regle-ecrite-sans-oracle-qui-la-joue",
+      54
+     ],
+     [
+      "recette-verdict-non-prononcable",
+      42
+     ],
+     [
+      "controle-ecrit-non-cable-a-son-etape",
+      33
+     ],
+     [
+      "garde-fou-plateforme-decouvert-au-deploiement",
+      31
+     ],
+     [
+      "deux-regles-du-socle-inconciliables",
+      30
+     ],
+     [
+      "oracle-chemin-prescrit-inoperant-sur-sa-cible",
+      28
+     ],
+     [
+      "oracle-perimetre-de-non-mesure-non-publie",
+      27
+     ],
+     [
+      "compte-cite-en-dur-perime",
+      27
+     ],
+     [
+      "anonymisation-portee-partielle",
+      26
+     ],
+     [
+      "documentation-d-outil-differente-de-sa-sortie",
+      26
+     ]
+    ]
+   },
+   "dernier_id": 3329
+  },
+  "parc": {
+   "parc": {
+    "produits_avec_forge": 43,
+    "avec_ledger": 29,
+    "avec_hors_run": 9,
+    "ledger_actif_30j": 14,
+    "hors_run_actif_30j": 9
+   },
+   "ledger": {
+    "evenements_30j": 4292,
+    "par_type_30j": {
+     "deplacement_effectue": 1535,
+     "oracles_verdict": 755,
+     "retour": 727,
+     "reponse_humain": 288,
+     "question_humain": 236,
+     "constat": 219,
+     "lot_remis": 149,
+     "etape_close": 89,
+     "etape_open": 74,
+     "livrable": 28,
+     "demande_humain": 25,
+     "action_externe": 19,
+     "run_close": 18,
+     "secret_range": 15,
+     "run_open": 15,
+     "rectification_retour": 11,
+     "rectification": 11,
+     "demande_recue": 9,
+     "rectification_run_open": 9,
+     "decision_retiree": 7,
+     "conflit_regles": 6,
+     "deplacement_en_attente": 6
+    },
+    "run_open_total": 140,
+    "run_close_total": 123,
+    "run_open_30j": 15,
+    "run_close_30j": 18,
+    "dernier_run_open": "2026-12-01T16:39:53Z",
+    "dernier_run_close": "2026-12-01T16:48:34Z",
+    "produits_avec_run_30j": 3
+   },
+   "hors_run": {
+    "evenements_30j": 158,
+    "par_type_30j": {
+     "retour": 85,
+     "question_humain": 33,
+     "reponse_humain": 24,
+     "demande_humain": 10,
+     "secret_range": 5,
+     "geste": 1
+    }
+   },
+   "retours": {
+    "consignes_30j": 812,
+    "lots_remis_30j": 149,
+    "fichiers_lots": 1229,
+    "lots_au_depot_30j": 444
+   },
+   "runs_clos": {
+    "n": 104,
+    "duree_mediane_h": 1.3
+   }
+  },
+  "retours_et_lots": {
+   "produits": 43,
+   "produits_avec_retours": 37,
+   "retours_consignes": 3013,
+   "retours_portant_id_lot": 177,
+   "retours_portant_lot": 65,
+   "note": "aucun champ commun ne relie un retour à son lot : les retours jamais mis en lot ne se mesurent pas"
+  },
+  "refus_de_fin_de_tour": {
+   "outil": "mesurer-refus-fin-de-tour",
+   "depuis": "2026-11-22T23:00:00.000Z",
+   "jusqu_au": "2026-12-23T06:14:53.398Z",
+   "jours": 30.3,
+   "dossiers": 347,
+   "refus": 349,
+   "par_semaine": 80.6,
+   "reference_par_semaine": 78,
+   "fins_de_tour_jugees": 2458,
+   "taux_de_refus_pct": 14.2,
+   "ecart_a_la_reference": 2.6,
+   "par_forme": {
+    "autre": 5,
+    "sans_ecriture_long": 99,
+    "tour_ecrit": 185,
+    "verdict_court": 45,
+    "verdict_long": 15
+   },
+   "par_jour": {
+    "2026-11-23": 28,
+    "2026-11-24": 9,
+    "2026-11-25": 20,
+    "2026-11-26": 10,
+    "2026-11-27": 11,
+    "2026-11-28": 4,
+    "2026-11-30": 33,
+    "2026-12-01": 23,
+    "2026-12-02": 8,
+    "2026-12-03": 14,
+    "2026-12-05": 19,
+    "2026-12-06": 20,
+    "2026-12-07": 14,
+    "2026-12-08": 11,
+    "2026-12-09": 1,
+    "2026-12-10": 17,
+    "2026-12-11": 2,
+    "2026-12-12": 13,
+    "2026-12-13": 1,
+    "2026-12-14": 25,
+    "2026-12-15": 13,
+    "2026-12-16": 4,
+    "2026-12-17": 17,
+    "2026-12-18": 18,
+    "2026-12-20": 1,
+    "2026-12-21": 6,
+    "2026-12-22": 7
+   },
+   "par_regle": {
+    "S82": 5,
+    "S1": 331,
+    "S4": 320,
+    "S3": 1
+   },
+   "sous_agents": 0,
+   "non_juge": [
+    "la justesse de chaque refus",
+    "les postes et profils absents de ce poste",
+    "les jours UTC de par_jour, qui ne suivent pas l'heure de Paris"
+   ]
+  },
+  "refus_avant_et_apres_le_17_12": {
+   "avant": {
+    "fenetre": "2026-11-23 au 2026-12-16",
+    "jours": 23,
+    "refus": 296,
+    "par_semaine": 90.1,
+    "fins_de_tour_jugees": 2094,
+    "taux_pct": 14.1,
+    "par_forme": {
+     "autre": 5,
+     "sans_ecriture_long": 85,
+     "tour_ecrit": 151,
+     "verdict_court": 42,
+     "verdict_long": 13
+    }
+   },
+   "apres": {
+    "fenetre": "2026-12-17 au 2026-12-23",
+    "jours": 6,
+    "refus": 49,
+    "par_semaine": 57.2,
+    "fins_de_tour_jugees": 314,
+    "taux_pct": 15.6,
+    "par_forme": {
+     "sans_ecriture_long": 13,
+     "tour_ecrit": 32,
+     "verdict_court": 2,
+     "verdict_long": 2
+    }
+   }
+  },
+  "premier_coup_juste": {
+   "outil": "scripts/premier-coup-juste.mjs",
+   "par_mois": {
+    "2026-08": {
+     "remis": 35,
+     "repris": 0,
+     "pct": 100
+    },
+    "2026-09": {
+     "remis": 173,
+     "repris": 2,
+     "pct": 98.8,
+     "borne_basse_pct": 86.1
+    },
+    "2026-10": {
+     "remis": 136,
+     "repris": 1,
+     "pct": 99.3,
+     "borne_basse_pct": 91.2
+    },
+    "2026-11": {
+     "remis": 105,
+     "repris": 6,
+     "pct": 94.3,
+     "borne_basse_pct": 79
+    },
+    "2026-12": {
+     "remis": 22,
+     "repris": 6,
+     "pct": 72.7,
+     "borne_basse_pct": 50
+    }
+   },
+   "brut_present": true
+  },
+  "indicateurs_agents": {
+   "mesure_le": "2026-12-23T06:17:54.897Z",
+   "fenetre_jours": 30,
+   "verdict": "TENU",
+   "paires": [
+    {
+     "delai": {
+      "id": "P1-delai",
+      "libelle": "Durée médiane d'un agent",
+      "valeur": 1299,
+      "unite": "s",
+      "n": 736
+     }
+    },
+    {
+     "delai": {
+      "id": "P2-delai",
+      "libelle": "Jetons médians par agent",
+      "valeur": 527816,
+      "unite": "jetons",
+      "n": 725
+     }
+    },
+    {
+     "delai": {
+      "id": "P3-delai",
+      "libelle": "Nombre de frictions par session",
+      "valeur": 5.493333333333333,
+      "unite": "frictions par session",
+      "n": 75
+     }
+    },
+    {
+     "delai": {
+      "id": "P4-delai",
+      "libelle": "Temps entre le lancement et le premier point de suivi",
+      "valeur": 12.5,
+      "unite": "min",
+      "n": 3
+     }
+    }
+   ]
+  },
+  "goulots_du_pilot": {
+   "decisions": {
+    "tranchees": 73,
+    "appliquees_par_delai": 0,
+    "ouvertes": 6,
+    "latence_mediane_min": 82,
+    "latence_max_min": 14253
+   },
+   "vagues": [],
+   "agents": {
+    "fiches": 429,
+    "avancements": 0
+   },
+   "goulots_par_famille": {
+    "decision": 52,
+    "recette": 0,
+    "agent": 105
+   }
+  },
+  "recette_hebergee_du_pilot": {
+   "runs_lus": 400,
+   "du": "2026-10-29",
+   "au": "2026-12-22",
+   "succes": 0,
+   "sur_30_jours": {
+    "runs": 215,
+    "succes": 0,
+    "echecs": 215
+   }
+  },
+  "recettes_hebergees_des_forges": {
+   "digit-ai-forge-audit": {
+    "runs_lus": 20,
+    "succes": 19,
+    "dernier_succes": "2026-12-18"
+   },
+   "digit-ai-forge-development": {
+    "runs_lus": 10,
+    "succes": 10,
+    "dernier_succes": "2026-12-05"
+   }
+  },
+  "version_stable": {
+   "publications_30j": 4,
+   "portes_rouges_30j": 7,
+   "duree_porte_20261218a_s": 11810
+  },
+  "depots": {
+   "colonnes": [
+    "commits_30j",
+    "commits_90j",
+    "dernier_commit",
+    "skills",
+    "fichiers_oracle",
+    "recettes"
+   ],
+   "digit-ai-factory": [
+    554,
+    2000,
+    "2026-12-22",
+    0,
+    103,
+    233
+   ],
+   "digit-ai-forge-conception": [
+    8,
+    37,
+    "2026-12-20",
+    4,
+    12,
+    1
+   ],
+   "digit-ai-forge-design": [
+    48,
+    150,
+    "2026-12-18",
+    7,
+    37,
+    9
+   ],
+   "digit-ai-forge-development": [
+    5,
+    28,
+    "2026-12-05",
+    1,
+    0,
+    74
+   ],
+   "digit-ai-forge-tests": [
+    35,
+    129,
+    "2026-12-18",
+    0,
+    0,
+    245
+   ],
+   "digit-ai-forge-agents": [
+    318,
+    670,
+    "2026-12-20",
+    40,
+    60,
+    30
+   ],
+   "digit-ai-forge-seo-geo": [
+    23,
+    31,
+    "2026-12-14",
+    0,
+    0,
+    23
+   ],
+   "digit-ai-forge-organization": [
+    0,
+    14,
+    "2026-11-12",
+    0,
+    3,
+    3
+   ],
+   "digit-ai-forge-audit": [
+    23,
+    80,
+    "2026-12-18",
+    0,
+    0,
+    61
+   ],
+   "digit-ai-forge-ops": [
+    7,
+    49,
+    "2026-12-16",
+    0,
+    1,
+    1
+   ],
+   "digit-ai-forge-data": [
+    1,
+    10,
+    "2026-12-14",
+    0,
+    17,
+    1
+   ],
+   "digit-ai-forge-agents-security": [
+    1,
+    11,
+    "2026-12-01",
+    0,
+    7,
+    1
+   ],
+   "digit-ai-forge-observability": [
+    0,
+    2,
+    "2026-11-22",
+    0,
+    0,
+    1
+   ],
+   "digit-ai-forge-websec": [
+    3,
+    33,
+    "2026-12-01",
+    0,
+    5,
+    1
+   ]
+  }
+ },
+ "scripts": {
+  "m-usages.mjs": "// Relevé en lecture seule des usages quotidiens de la Factory dans les transcriptions de Claude Code du poste.\n// Usage : node m-usages.mjs <depuis ISO> <jusqu'à ISO> <sortie.json> [--echantillon] <dossier projects>...\n// Rend des agrégats : aucun nom de projet, aucun texte de message n'est écrit dans la sortie.\nimport { createReadStream, readdirSync, statSync, writeFileSync } from 'node:fs';\nimport { createInterface } from 'node:readline';\nimport { join } from 'node:path';\n\nconst args = process.argv.slice(2);\nconst depuis = Date.parse(args[0]); const jusqu = Date.parse(args[1]); const sortie = args[2];\nconst echantillon = args.includes('--echantillon');\nconst dossiers = args.slice(3).filter((a) => !a.startsWith('--'));\n\nconst sansAccent = (s) => String(s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();\nconst mediane = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };\nconst quantile = (a, q) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; };\nconst arr = (x, d = 1) => (x === null || x === undefined ? null : Math.round(x * 10 ** d) / 10 ** d);\nconst pct = (n, d) => (d ? arr(100 * n / d, 1) : null);\n\nfunction categorieProjet(nom) {\n  const n = nom.toLowerCase();\n  if (/^c--dev-digit-ai-factory$/.test(n)) return 'pilot';\n  if (/^c--dev-digit-ai-forge-/.test(n) || /^c--dev--wt-/.test(n)) return 'forge';\n  if (/^c--dev--stable/.test(n)) return 'automate';\n  if (/^c--dev-/.test(n)) return 'produit';\n  return 'automate';\n}\nfunction texteDe(m) {\n  if (!m) return null;\n  if (typeof m.content === 'string') return m.content;\n  if (!Array.isArray(m.content)) return null;\n  if (m.content.some((b) => b && b.type === 'tool_result')) return null;\n  return m.content.filter((b) => b && b.type === 'text').map((b) => b.text).join('\\n');\n}\nfunction estHumain(o) {\n  if (o.type !== 'user' || o.isMeta || o.isSidechain || o.isCompactSummary) return false;\n  const t = texteDe(o.message);\n  if (t === null || !t.trim()) return false;\n  return !!(o.origin && o.origin.kind === 'human');\n}\nconst CORRECTION = /^(non\\b|non,|pas |ce n.est pas|c.est pas|tu n.as pas|tu as oublie|il manque|pourquoi|incorrect|faux\\b|erreur|toujours pas|encore |refais|recommence|corrige|je ne vois pas|ca ne marche pas|ne fonctionne pas|je t.ai dit|j.ai dit|j.avais demande|relis|attention|stop\\b|ce n.etait pas|tu aurais du|je n.ai pas demande)/;\nconst SELECTEUR = /^\\s*((a-?\\d+|d-?\\d+\\s*\\(?[a-e]\\)?|\\d{1,3}\\s?[a-e])\\b[\\s,;.]*(et\\s+)?)+\\s*$/;\nconst ACCORD = /^\\s*(ok|oui|go|vas-y|continue|d.accord|valide|parfait|merci|c.est bon|fais-le|lance)\\b/;\n\nfunction usageDuTour(t) {\n  const x = sansAccent(t.texte).slice(0, 400);\n  const cmds = t.bash.join(' \\n ');\n  if (/^\\s*(optimise|ameliore)(-moi)?\\s+(le|ce|mon|un)\\s+prompt|\\bl99\\b|^\\s*challenge (le|ce|un) prompt/.test(x) || t.skills.includes('prompt-analyzer-l99')) return 'reecrire_un_prompt';\n  if (/^\\s*\\/?todos?\\b|traite (tous )?les (retours|todos)|vide la boite|avance le registre/.test(x) || t.skills.includes('todo')) return 'traiter_retours_registre';\n  if (/publier-stable|porte-stable|scripts[\\\\/]stable/.test(cmds) || /version stable|publie la stable|nouvelle stable/.test(x)) return 'publier_version_stable';\n  if (/\\bveille\\b|tri-de-sujets|\\bfavoris\\b|tiktok|youtu\\.?be|regarde (cette|la) video/.test(x) || t.skills.includes('tri-de-sujets') || t.skills.some((s) => /regarde-une-video/.test(s))) return 'trier_une_veille';\n  if (/oeil critique|œil critique|oeil-critique/.test(x) || t.skills.includes('oeil-critique')) return 'oeil_critique';\n  if (t.agents >= 3) return 'campagne_d_agents';\n  if (t.ecritures > 0) {\n    if (t.categorie === 'produit') return 'construire_chez_un_produit';\n    if (t.ecrit_output) return 'produire_etude_ou_document';\n    return 'modifier_la_factory';\n  }\n  if (t.mots_reponse !== null && t.mots_reponse <= 250) return 'question_courte';\n  return 'question_longue';\n}\n\nconst automates = {}; const tours = []; const sessions = []; const hooks = {}; const modeles = {}; const efforts = {};\nlet fichiers = 0, lignesLues = 0, lignesSautees = 0, octets = 0;\n\nasync function lire(fichier, profil, projet) {\n  const cat = categorieProjet(projet);\n  const rl = createInterface({ input: createReadStream(fichier, { encoding: 'utf8' }), crlfDelay: Infinity });\n  let tour = null; let premierTs = null; let dernierTs = null; let ouverture = null; let hooksOuverture = 0; let nHumains = 0; let precedent = null;\n  const pendants = new Map();\n  const clore = () => {\n    if (!tour) return;\n    if (tour.t_fin !== null && tour.t0 >= depuis && tour.t0 <= jusqu) {\n      // union des intervalles d'outil\n      const iv = tour.intervalles.sort((a, b) => a[0] - b[0]); let outil = 0; let cur = null;\n      for (const [a, b] of iv) { if (!cur) cur = [a, b]; else if (a <= cur[1]) cur[1] = Math.max(cur[1], b); else { outil += cur[1] - cur[0]; cur = [a, b]; } }\n      if (cur) outil += cur[1] - cur[0];\n      tour.outil_ms = outil; delete tour.intervalles;\n      tour.duree_ms = tour.t_fin - tour.t0;\n      tours.push(tour);\n    }\n    precedent = tour; tour = null;\n  };\n  for await (const l of rl) {\n    octets += l.length;\n    if (!l.startsWith('{\"parentUuid\"')) continue;\n    if (l.length > 4e7) { lignesSautees++; continue; }\n    let o; try { o = JSON.parse(l); } catch { lignesSautees++; continue; }\n    lignesLues++;\n    const ts = o.timestamp ? Date.parse(o.timestamp) : null;\n    if (ts) { if (premierTs === null) premierTs = ts; dernierTs = ts; }\n    if (o.type === 'attachment' && o.attachment) {\n      const a = o.attachment;\n      if (a.hookEvent && typeof a.durationMs === 'number') {\n        hooks[a.hookEvent] ??= []; if (ts >= depuis) hooks[a.hookEvent].push(a.durationMs);\n        if (a.hookEvent === 'SessionStart') hooksOuverture += a.durationMs;\n        if (tour) tour.hooks_ms += a.durationMs;\n      }\n      if (a.type === 'hook_blocking_error' && a.hookEvent === 'Stop' && tour) tour.refus++;\n      continue;\n    }\n    if (o.type === 'user') {\n      if (estHumain(o)) {\n        let texte = texteDe(o.message).replace(/<ide_opened_file>[\\s\\S]*?<\\/ide_opened_file>/g, ' ').replace(/<ide_selection>[\\s\\S]*?<\\/ide_selection>/g, ' ').replace(/<system-reminder>[\\s\\S]*?<\\/system-reminder>/g, ' ').trim();\n        const cmd = texte.match(/<command-name>\\/?([\\w:.-]+)<\\/command-name>/); if (cmd) { const a = texte.match(/<command-args>([\\s\\S]*?)<\\/command-args>/); texte = '/' + cmd[1] + ' ' + (a ? a[1] : ''); }\n        if (!texte) texte = '(message sans texte)';\n        if (tour && tour.t_fin !== null && ts) { tour.attente_humain_ms = ts - tour.t_fin; const sy = sansAccent(texte).trim(); tour.suivi_correction = CORRECTION.test(sy.slice(0, 80)); tour.suivi_accord = SELECTEUR.test(sy) || (ACCORD.test(sy) && sy.split(/\\s+/).length <= 8); tour.suivi = true; }\n        clore();\n        if (precedent && precedent.suivi === undefined) { /* rien */ }\n        nHumains++;\n        const sx = sansAccent(texte).trim();\n        tour = { profil, categorie: cat, session: fichier.length + ':' + (premierTs || 0), t0: ts, t_fin: null, texte, mots_demande: texte.trim().split(/\\s+/).length, est_selecteur: SELECTEUR.test(sx), est_accord: ACCORD.test(sx) && sx.split(/\\s+/).length <= 8, outils: 0, agents: 0, ecritures: 0, ecrit_output: false, skills: [], bash: [], refus: 0, hooks_ms: 0, intervalles: [], mots_reponse: null, questions: 0, interrompu: false, reflexion_ms: 0 };\n        // un message humain qui suit corrige-t-il le tour précédent ? (posé plus haut)\n        continue;\n      }\n      const c = o.message && o.message.content;\n      const brut = typeof c === 'string' ? c : Array.isArray(c) ? c.filter((b) => b && b.type === 'text').map((b) => b.text).join(' ') : '';\n      if (/^\\s*\\[Request interrupted/.test(brut) && tour) tour.interrompu = true;\n      if (Array.isArray(c)) {\n        for (const b of c) if (b && b.type === 'tool_result' && pendants.has(b.tool_use_id)) { const t1 = pendants.get(b.tool_use_id); pendants.delete(b.tool_use_id); if (tour && ts) tour.intervalles.push([t1, ts]); }\n        if (tour && ts) tour.t_fin = Math.max(tour.t_fin || 0, ts);\n      } else if (typeof c === 'string' && /^\\[Request interrupted/.test(c) && tour) tour.interrompu = true;\n      continue;\n    }\n    if (o.type === 'assistant' && o.message) {\n      if (ts && ts >= depuis) { const m = o.message.model || '?'; modeles[m] = (modeles[m] || 0) + 1; const e = o.effort || o.perTurnEffort || '?'; efforts[e] = (efforts[e] || 0) + 1; }\n      if (ouverture === null && o.message.usage) { const u = o.message.usage; ouverture = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0); }\n      if (!tour) continue;\n      if (ts) tour.t_fin = Math.max(tour.t_fin || 0, ts);\n      if (typeof o.thinkingDurationMs === 'number') tour.reflexion_ms += o.thinkingDurationMs;\n      for (const b of (Array.isArray(o.message.content) ? o.message.content : [])) {\n        if (!b) continue;\n        if (b.type === 'text' && b.text && b.text.trim()) tour.mots_reponse = b.text.trim().split(/\\s+/).length;\n        if (b.type === 'tool_use') {\n          tour.outils++; if (ts) pendants.set(b.id, ts);\n          const n = b.name; const inp = b.input || {};\n          if (n === 'Agent' || n === 'Task') tour.agents++;\n          if (n === 'Write' || n === 'Edit' || n === 'NotebookEdit' || n === 'MultiEdit') { tour.ecritures++; const p = String(inp.file_path || '').replace(/\\\\/g, '/').toLowerCase(); if (/\\/output\\//.test(p) && !/scratchpad|\\/temp\\//.test(p)) tour.ecrit_output = true; }\n          if (n === 'Skill' && inp.skill) tour.skills.push(String(inp.skill).replace(/^.*:/, ''));\n          if (n === 'AskUserQuestion') tour.questions++;\n          if ((n === 'Bash' || n === 'PowerShell') && inp.command) { const k = String(inp.command); if (/publier-stable|porte-stable|journaliser\\.mjs|ingerer-lot|git push|--prejuger|bootstrap\\.mjs/.test(k)) tour.bash.push(k.slice(0, 200)); }\n        }\n      }\n    }\n  }\n  clore();\n  if (nHumains === 0 && premierTs !== null && premierTs >= depuis) automates[cat] = (automates[cat] || 0) + 1;\n  if (nHumains > 0 && premierTs !== null && premierTs >= depuis && premierTs <= jusqu) sessions.push({ profil, categorie: cat, debut: premierTs, fin: dernierTs, humains: nHumains, contexte_ouverture: ouverture, hooks_ouverture_ms: hooksOuverture });\n}\n\nconst projetsVus = new Set();\nfor (const d of dossiers) {\n  const profil = d.replace(/\\\\/g, '/').includes('.claude-b') ? 'b' : 'a';\n  let projets; try { projets = readdirSync(d, { withFileTypes: true }); } catch { continue; }\n  for (const p of projets) {\n    if (!p.isDirectory()) continue;\n    let fs; try { fs = readdirSync(join(d, p.name), { withFileTypes: true }); } catch { continue; }\n    for (const f of fs) {\n      if (!f.isFile() || !f.name.endsWith('.jsonl')) continue;\n      const chemin = join(d, p.name, f.name);\n      let st; try { st = statSync(chemin); } catch { continue; }\n      if (st.mtimeMs < depuis) continue;\n      fichiers++; projetsVus.add(profil + ':' + p.name);\n      await lire(chemin, profil, p.name);\n    }\n  }\n}\n\nfor (const t of tours) t.usage = usageDuTour(t);\nconst parUsage = {};\nfor (const t of tours) (parUsage[t.usage] ??= []).push(t);\nconst resume = (ts) => {\n  const d = ts.map((t) => t.duree_ms / 60000);\n  const att = ts.filter((t) => typeof t.attente_humain_ms === 'number' && t.attente_humain_ms < 12 * 3600e3).map((t) => t.attente_humain_ms / 60000);\n  const suivis = ts.filter((t) => t.suivi);\n  const totalDuree = ts.reduce((s, t) => s + t.duree_ms, 0); const totalOutil = ts.reduce((s, t) => s + t.outil_ms, 0); const totalHooks = ts.reduce((s, t) => s + t.hooks_ms, 0);\n  return {\n    tours: ts.length,\n    par_categorie: ts.reduce((a, t) => { a[t.categorie] = (a[t.categorie] || 0) + 1; return a; }, {}),\n    duree_min: { mediane: arr(mediane(d)), q90: arr(quantile(d, 0.9)), max: arr(Math.max(0, ...d)), total_h: arr(totalDuree / 3600e3) },\n    part_outils_pct: pct(totalOutil, totalDuree), part_hooks_pct: pct(totalHooks, totalDuree),\n    outils_par_tour_mediane: mediane(ts.map((t) => t.outils)),\n    refus_fin_de_tour: { total: ts.reduce((s, t) => s + t.refus, 0), tours_avec_refus: ts.filter((t) => t.refus > 0).length, pct_tours: pct(ts.filter((t) => t.refus > 0).length, ts.length) },\n    interrompus: { n: ts.filter((t) => t.interrompu).length, pct: pct(ts.filter((t) => t.interrompu).length, ts.length) },\n    suivis_d_une_correction: { suivis: suivis.length, corrections: suivis.filter((t) => t.suivi_correction).length, pct: pct(suivis.filter((t) => t.suivi_correction).length, suivis.length) },\n    suivis_d_un_accord_ou_selecteur: { n: suivis.filter((t) => t.suivi_accord).length, pct: pct(suivis.filter((t) => t.suivi_accord).length, suivis.length) },\n    attente_humain_min: { n: att.length, mediane: arr(mediane(att)), q90: arr(quantile(att, 0.9)) },\n    demandes_par_selecteur_pct: pct(ts.filter((t) => t.est_selecteur || t.est_accord).length, ts.length),\n    questions_posees_en_cours_de_tour: ts.reduce((s, t) => s + t.questions, 0),\n  };\n};\nconst R = {\n  outil: 'm-usages (relevé du diagnostic SWOT)', depuis: new Date(depuis).toISOString(), jusqu_au: new Date(jusqu).toISOString(),\n  jours: arr((jusqu - depuis) / 864e5), fichiers_lus: fichiers, projets_distincts: projetsVus.size, lignes_lues: lignesLues, lignes_sautees: lignesSautees, octets_lus_Mo: arr(octets / 1048576, 0),\n  sessions: (() => {\n    const s = sessions; const ho = s.map((x) => x.hooks_ouverture_ms / 1000).filter((x) => x > 0); const co = s.map((x) => x.contexte_ouverture).filter((x) => x);\n    const parJour = {}; for (const x of s) { const j = new Date(x.debut).toISOString().slice(0, 10); parJour[j] = (parJour[j] || 0) + 1; }\n    const duree = s.map((x) => (x.fin - x.debut) / 3600e3);\n    return { ouvertes: s.length, par_categorie: s.reduce((a, x) => { a[x.categorie] = (a[x.categorie] || 0) + 1; return a; }, {}), par_profil: s.reduce((a, x) => { a[x.profil] = (a[x.profil] || 0) + 1; return a; }, {}), jours_actifs: Object.keys(parJour).length, par_jour_actif_mediane: mediane(Object.values(parJour)), par_jour_actif_max: Math.max(0, ...Object.values(parJour)), sans_message_humain: s.filter((x) => x.humains === 0).length, tours_par_session_mediane: mediane(s.filter((x) => x.humains > 0).map((x) => x.humains)), hooks_d_ouverture_s: { n: ho.length, mediane: arr(mediane(ho)), q90: arr(quantile(ho, 0.9)), max: arr(Math.max(0, ...ho)) }, contexte_a_la_premiere_reponse_jetons: { n: co.length, mediane: mediane(co), q90: quantile(co, 0.9) }, duree_de_vie_h: { mediane: arr(mediane(duree)), q90: arr(quantile(duree, 0.9)) } };\n  })(),\n  sessions_sans_message_humain_par_categorie: automates,\n  tours_par_jour_actif: (() => { const pj = {}; for (const t of tours) { const j = new Date(t.t0).toISOString().slice(0, 10); pj[j] = (pj[j] || 0) + 1; } const v = Object.values(pj); return { jours_actifs: v.length, mediane: mediane(v), q90: quantile(v, 0.9), max: Math.max(0, ...v) }; })(),\n  tous_les_tours: resume(tours),\n  par_usage: Object.fromEntries(Object.entries(parUsage).sort((a, b) => b[1].length - a[1].length).map(([k, v]) => [k, resume(v)])),\n  hooks_duree_ms: Object.fromEntries(Object.entries(hooks).map(([k, v]) => [k, { n: v.length, mediane: mediane(v), q90: quantile(v, 0.9), max: Math.max(0, ...v), total_h: arr(v.reduce((s, x) => s + x, 0) / 3600e3, 2) }])),\n  reponses_par_modele: modeles, reponses_par_effort: efforts,\n  limites: ['transcriptions de ce poste seulement, 2 profils', 'un tour = d\\'un message humain à la dernière ligne avant le suivant ; un tour sans réponse est exclu', 'usage classé par motifs sur le début du message, les skills appelés et les outils du tour : approché', 'correction du porteur = motif sur le début du message suivant : approché', 'part des outils = union des intervalles appel → résultat, attente de permission comprise', 'attente de l\\'humain = fin du tour → message suivant de la même session, bornée à 12 h'],\n};\nwriteFileSync(sortie, JSON.stringify(R, null, 1));\nconsole.log(JSON.stringify(R, null, 1));\nif (echantillon) {\n  console.error('--- échantillon de contrôle du classement (6 premiers mots, console seulement)');\n  for (const [k, v] of Object.entries(parUsage)) { console.error(k); for (const t of v.slice(0, 6)) console.error('   ', t.categorie, '|', t.texte.trim().split(/\\s+/).slice(0, 7).join(' ').slice(0, 60)); }\n}\n",
+  "m-registre.mjs": "// Relevé en lecture seule du registre TODO du pilot : origines, délais, récidives, sujets par dépôt.\n// Usage : node m-registre.mjs <chemin de TODO.jsonl> [AAAA-MM-JJ du jour]\nimport { readFileSync } from 'node:fs';\n\nconst chemin = process.argv[2];\nconst jour = process.argv[3] || '2026-12-23';\nconst J = Date.parse(jour + 'T00:00:00Z');\nconst lignes = readFileSync(chemin, 'utf8').split(/\\r?\\n/).filter(Boolean);\nconst items = new Map();\nconst creations = new Map();\nconst evs = {};\nfor (const l of lignes) {\n  let o; try { o = JSON.parse(l); } catch { continue; }\n  evs[o.ev] = (evs[o.ev] || 0) + 1;\n  if (!o.id) continue;\n  if (o.ev === 'creation') { items.set(o.id, { ...o, _majs: [] }); creations.set(o.id, o); }\n  else if (items.has(o.id)) {\n    const it = items.get(o.id);\n    it._majs.push(o);\n    for (const [k, v] of Object.entries(o)) if (k !== 'ev' && k !== 'ts') it[k] = v;\n  }\n}\nconst sansAccent = (s) => String(s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();\nfunction origine(c) {\n  const t = sansAccent(`${c.demandeur || ''} || ${c.source || ''}`);\n  if (/oeil.critique/.test(t)) return 'oeil_critique';\n  if (/retours? - |- retours -|\\blot\\b.*retour|\\br[a-z]-\\d+|\\bretour (de|du|d)|lot de retours|forge[\\\\/]+retours|ledger.*produit|produit-\\d+|chez (un|le) produit/.test(t)) return 'retour_produit';\n  if (/veille|tiktok|favori|etude d.opportunite|video|depot tiers/.test(t)) return 'veille';\n  if (/observab|derive|sonde/.test(t)) return 'observabilite';\n  if (/audit/.test(t)) return 'audit';\n  if (/porteur|humain|utilisateur|commanditaire|demande du|consigne/.test(t)) return 'porteur';\n  if (/campagne|agent|constructeur|relecteur|verificateur/.test(t)) return 'agent_campagne';\n  if (/pilot|session|recette|oracle|hook|bootstrap|self-test|constat/.test(t)) return 'session_pilot';\n  if (/forge/.test(t)) return 'session_forge';\n  return 'autre';\n}\nconst AUTO = new Set(['oeil_critique', 'veille', 'observabilite']);\nconst mediane = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };\nconst decile9 = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(0.9 * s.length))]; };\nconst jours = (d) => Math.round((J - Date.parse(String(d).slice(0, 10) + 'T00:00:00Z')) / 864e5);\nconst pct = (n, d) => d ? Math.round(1000 * n / d) / 10 : null;\n\nconst R = { jour, lignes: lignes.length, evenements: evs, sujets: items.size };\n\n// 1. statuts\nR.statuts = {};\nfor (const it of items.values()) R.statuts[it.statut || '?'] = (R.statuts[it.statut || '?'] || 0) + 1;\n\n// 2. origines : tout, 90 jours, 30 jours\nfunction partsOrigine(filtre) {\n  const p = {}; let n = 0;\n  for (const [id, c] of creations) { if (!filtre(c)) continue; n++; const o = origine(c); p[o] = (p[o] || 0) + 1; }\n  const auto = [...AUTO].reduce((s, k) => s + (p[k] || 0), 0);\n  return { total: n, par_origine: Object.fromEntries(Object.entries(p).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, { n: v, pct: pct(v, n) }])), auto_observation: { n: auto, pct: pct(auto, n) } };\n}\nR.origines_tout = partsOrigine(() => true);\nR.origines_90j = partsOrigine((c) => jours(c.date_demande || c.ts) <= 90);\nR.origines_30j = partsOrigine((c) => jours(c.date_demande || c.ts) <= 30);\n\n// 3. nature : opportunité (du neuf) contre défaut (une classe)\nR.nature = { tout: {}, j30: {} };\nfor (const [id, c] of creations) {\n  const n = c.nature ? String(c.nature) : (c.classe || c.classe_a_creer ? 'defaut (classe)' : 'sans classe ni nature');\n  R.nature.tout[n] = (R.nature.tout[n] || 0) + 1;\n  if (jours(c.date_demande || c.ts) <= 30) R.nature.j30[n] = (R.nature.j30[n] || 0) + 1;\n}\n// origine des opportunités\nR.opportunites_par_origine = {};\nfor (const [id, c] of creations) if (sansAccent(c.nature) === 'opportunite') { const o = origine(c); R.opportunites_par_origine[o] = (R.opportunites_par_origine[o] || 0) + 1; }\n\n// 4. délai création -> correction (jours calendaires, sur date_demande et date_correction)\nfunction delais(filtre) {\n  const d = [];\n  for (const it of items.values()) {\n    if (it.statut !== 'corrige' || !it.date_correction || !it.date_demande) continue;\n    if (!filtre(it)) continue;\n    const x = (Date.parse(String(it.date_correction).slice(0, 10)) - Date.parse(String(it.date_demande).slice(0, 10))) / 864e5;\n    if (Number.isFinite(x) && x >= 0) d.push(x);\n  }\n  return { n: d.length, mediane_j: mediane(d), decile9_j: decile9(d), le_jour_meme_pct: pct(d.filter((x) => x === 0).length, d.length), plus_de_7j_pct: pct(d.filter((x) => x > 7).length, d.length) };\n}\nR.delai_correction_tout = delais(() => true);\nR.delai_correction_corriges_90j = delais((it) => jours(it.date_correction) <= 90);\nR.delai_correction_corriges_30j = delais((it) => jours(it.date_correction) <= 30);\nR.delai_par_origine_90j = {};\nfor (const o of ['retour_produit', 'agent_campagne', 'session_pilot', 'porteur', 'oeil_critique', 'veille', 'audit', 'observabilite']) R.delai_par_origine_90j[o] = delais((it) => jours(it.date_correction) <= 90 && origine(creations.get(it.id)) === o);\n\n// 5. débit sur 30 jours\nlet crees30 = 0, corriges30 = 0, ecartes30 = 0;\nfor (const [id, c] of creations) if (jours(c.date_demande || c.ts) <= 30) crees30++;\nfor (const it of items.values()) { if (it.statut === 'corrige' && it.date_correction && jours(it.date_correction) <= 30) corriges30++; if (it.statut === 'ecarte' && it._majs.some((m) => m.statut === 'ecarte' && jours(m.ts) <= 30)) ecartes30++; }\nR.debit_30j = { crees: crees30, corriges: corriges30, ecartes: ecartes30, crees_par_jour: Math.round(10 * crees30 / 30) / 10 };\n\n// 6. récidives\nfunction recid(filtre) { let n = 0, r = 0; for (const [id, c] of creations) { if (!filtre(c)) continue; n++; const v = c.recidive_de; if (v && (!Array.isArray(v) || v.length)) r++; } return { creations: n, recidives: r, pct: pct(r, n) }; }\nR.recidives_tout = recid(() => true);\nR.recidives_90j = recid((c) => jours(c.date_demande || c.ts) <= 90);\nR.recidives_30j = recid((c) => jours(c.date_demande || c.ts) <= 30);\n\n// 7. sujets ouverts : âge et cible\nconst OUVERT = new Set(['candidat', 'decide', 'en_cours']);\nconst ages = []; const parCible = {}; const parCibleCorr30 = {}; const parCibleCrees30 = {}; const parCibleRecid = {};\nconst norm = (f) => { const s = String(f || '').toLowerCase().trim(); if (/^digit-ai-factory$|^pilot$|^factory$/.test(s)) return 'digit-ai-factory'; const m = s.match(/forge-[a-z-]+/); return m ? 'digit-ai-' + m[0] : (s || '?'); };\nfor (const it of items.values()) {\n  const cibles = [...new Set(((Array.isArray(it.forges_cibles_reelles) && it.forges_cibles_reelles.length ? it.forges_cibles_reelles : it.forges_cibles_initiales) || []).map(norm))];\n  const c = creations.get(it.id);\n  if (OUVERT.has(it.statut)) { ages.push(jours(c.date_demande || c.ts)); for (const f of cibles) { parCible[f] ??= { candidat: 0, decide: 0, en_cours: 0 }; parCible[f][it.statut]++; } }\n  if (it.statut === 'corrige' && it.date_correction && jours(it.date_correction) <= 30) for (const f of cibles) parCibleCorr30[f] = (parCibleCorr30[f] || 0) + 1;\n  if (jours(c.date_demande || c.ts) <= 30) for (const f of cibles) parCibleCrees30[f] = (parCibleCrees30[f] || 0) + 1;\n  const v = c.recidive_de; if (v && (!Array.isArray(v) || v.length) && jours(c.date_demande || c.ts) <= 90) for (const f of cibles) parCibleRecid[f] = (parCibleRecid[f] || 0) + 1;\n}\nR.ouverts = { n: ages.length, age_median_j: mediane(ages), age_decile9_j: decile9(ages), plus_de_30j: ages.filter((a) => a > 30).length };\nR.ouverts_par_cible = parCible; R.corriges_30j_par_cible = parCibleCorr30; R.crees_30j_par_cible = parCibleCrees30; R.recidives_90j_par_cible = parCibleRecid;\n\n// 8. échelles de score\nR.echelles = { gain: {}, preuve: {}, effort: {} };\nfor (const c of creations.values()) for (const k of ['gain', 'preuve', 'effort']) { const v = c.score && c.score[k]; R.echelles[k][v] = (R.echelles[k][v] || 0) + 1; }\n\n// 9. classes les plus récidivantes sur 90 jours\nconst parClasse = {};\nfor (const c of creations.values()) if (jours(c.date_demande || c.ts) <= 90 && c.classe) parClasse[c.classe] = (parClasse[c.classe] || 0) + 1;\nR.classes_90j = { distinctes: Object.keys(parClasse).length, top: Object.entries(parClasse).sort((a, b) => b[1] - a[1]).slice(0, 12) };\n\n// 10. dernier identifiant\nR.dernier_id = [...items.keys()].map((i) => +String(i).replace(/\\D/g, '')).reduce((a, b) => Math.max(a, b), 0);\nconsole.log(JSON.stringify(R, null, 1));\n",
+  "m-parc.mjs": "// Relevé en lecture seule du parc des produits : ledgers de run et journaux hors run. Agrégats seulement, aucun nom.\n// Usage : node m-parc.mjs <racine du parc> <depuis AAAA-MM-JJ> <jusqu'à AAAA-MM-JJ>\nimport { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';\nimport { join } from 'node:path';\nconst racine = process.argv[2]; const depuis = Date.parse(process.argv[3] + 'T00:00:00Z'); const jusqu = Date.parse(process.argv[4] + 'T23:59:59Z');\nconst exclu = (n) => /^digit-ai-forge-|^digit-ai-factory$|^_stable$|^_wt-|^_confidentiel$|^digit-ai-confidentiel$|^digit-ai-queue$|^node_modules$|^\\./.test(n);\nconst produits = [];\nconst voir = (d, prof) => {\n  let es; try { es = readdirSync(d, { withFileTypes: true }); } catch { return; }\n  for (const e of es) {\n    if (!e.isDirectory() || exclu(e.name)) continue;\n    const p = join(d, e.name);\n    if (existsSync(join(p, 'forge'))) produits.push(p);\n    else if (prof < 2 && e.name.startsWith('_')) voir(p, prof + 1);\n  }\n};\nvoir(racine, 1);\nconst mediane = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };\nconst lire = (f) => { if (!existsSync(f)) return null; const o = []; for (const l of readFileSync(f, 'utf8').split(/\\r?\\n/)) { if (!l.trim()) continue; try { o.push(JSON.parse(l)); } catch { /* ligne illisible */ } } return o; };\nconst R = { parc: { produits_avec_forge: produits.length, avec_ledger: 0, avec_hors_run: 0, ledger_actif_30j: 0, hors_run_actif_30j: 0 }, ledger: { evenements_30j: 0, par_type_30j: {}, run_open_total: 0, run_close_total: 0, run_open_30j: 0, run_close_30j: 0, dernier_run_open: null, dernier_run_close: null, produits_avec_run_30j: 0 }, hors_run: { evenements_30j: 0, par_type_30j: {} }, retours: { consignes_30j: 0, lots_remis_30j: 0, fichiers_lots: 0, lots_au_depot_30j: 0 }, runs_clos: { n: 0, duree_mediane_h: null } };\nconst durees = [];\nfor (const p of produits) {\n  const L = lire(join(p, 'forge', 'ledger.jsonl')); const H = lire(join(p, 'forge', 'hors-run.jsonl'));\n  if (L) { R.parc.avec_ledger++; let actif = false, run30 = false; const ouverts = new Map();\n    for (const e of L) { const t = Date.parse(e.ts || e.date || ''); const dans = t >= depuis && t <= jusqu; const ty = String(e.type || e.ev || '?');\n      if (ty === 'run_open') { R.ledger.run_open_total++; if (dans) { R.ledger.run_open_30j++; run30 = true; } if (!R.ledger.dernier_run_open || (e.ts || '') > R.ledger.dernier_run_open) R.ledger.dernier_run_open = e.ts; ouverts.set(String(e.run || e.run_id || ''), t); }\n      if (ty === 'run_close') { R.ledger.run_close_total++; if (dans) { R.ledger.run_close_30j++; run30 = true; } if (!R.ledger.dernier_run_close || (e.ts || '') > R.ledger.dernier_run_close) R.ledger.dernier_run_close = e.ts; const k = String(e.run || e.run_id || ''); if (ouverts.has(k) && Number.isFinite(t)) { durees.push((t - ouverts.get(k)) / 3600e3); ouverts.delete(k); } }\n      if (dans) { actif = true; R.ledger.evenements_30j++; R.ledger.par_type_30j[ty] = (R.ledger.par_type_30j[ty] || 0) + 1; if (ty === 'retour') R.retours.consignes_30j++; if (ty === 'lot_remis') R.retours.lots_remis_30j++; }\n    }\n    if (actif) R.parc.ledger_actif_30j++; if (run30) R.ledger.produits_avec_run_30j++; }\n  if (H) { R.parc.avec_hors_run++; let actif = false;\n    for (const e of H) { const t = Date.parse(e.ts || e.date || ''); if (!(t >= depuis && t <= jusqu)) continue; actif = true; const ty = String(e.type || e.ev || '?'); R.hors_run.evenements_30j++; R.hors_run.par_type_30j[ty] = (R.hors_run.par_type_30j[ty] || 0) + 1; if (ty === 'retour') R.retours.consignes_30j++; if (ty === 'lot_remis') R.retours.lots_remis_30j++; }\n    if (actif) R.parc.hors_run_actif_30j++; }\n  const dr = join(p, 'forge', 'retours');\n  if (existsSync(dr)) for (const f of readdirSync(dr)) if (/RETOURS/i.test(f) && f.endsWith('.md')) { R.retours.fichiers_lots++; const m = f.match(/(\\d{8})[a-z]{0,2}\\.md$/); if (m) { const t = Date.parse(m[1].replace(/(\\d{4})(\\d\\d)(\\d\\d)/, '$1-$2-$3') + 'T00:00:00Z'); if (t >= depuis && t <= jusqu) R.retours.lots_au_depot_30j++; } }\n}\nR.runs_clos = { n: durees.length, duree_mediane_h: durees.length ? Math.round(10 * mediane(durees)) / 10 : null };\nconst tri = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 22));\nR.ledger.par_type_30j = tri(R.ledger.par_type_30j); R.hors_run.par_type_30j = tri(R.hors_run.par_type_30j);\nconsole.log(JSON.stringify(R, null, 1));\n",
+  "m-retours.mjs": "// Lecture seule : les retours consignés chez les produits sont-ils mis en lot ? Agrégats seulement, aucun nom.\nimport { existsSync, readdirSync, readFileSync } from 'node:fs';\nimport { join } from 'node:path';\nconst racine = process.argv[2]; const J = Date.parse(process.argv[3] + 'T00:00:00Z');\nconst exclu = (n) => /^digit-ai-forge-|^digit-ai-factory$|^_stable$|^_wt-|^_confidentiel$|^digit-ai-confidentiel$|^digit-ai-queue$|^node_modules$|^\\./.test(n);\nconst produits = [];\nconst voir = (d, prof) => { let es; try { es = readdirSync(d, { withFileTypes: true }); } catch { return; } for (const e of es) { if (!e.isDirectory() || exclu(e.name)) continue; const p = join(d, e.name); if (existsSync(join(p, 'forge'))) produits.push(p); else if (prof < 2 && e.name.startsWith('_')) voir(p, prof + 1); } };\nvoir(racine, 1);\nconst lire = (f) => { if (!existsSync(f)) return []; const o = []; for (const l of readFileSync(f, 'utf8').split(/\\r?\\n/)) { if (!l.trim()) continue; try { o.push(JSON.parse(l)); } catch { /* illisible */ } } return o; };\nconst clesRetour = {}; const clesLot = {};\nlet retours = 0, avecLot = 0, sansLot = 0, sansLotVieux7 = 0; let plusAncien = null; const ages = [];\nlet produitsAvecRetours = 0, produitsAvecEnAttente = 0;\nfor (const p of produits) {\n  const ev = [...lire(join(p, 'forge', 'ledger.jsonl')), ...lire(join(p, 'forge', 'hors-run.jsonl'))];\n  const R = ev.filter((e) => e.type === 'retour'); const L = ev.filter((e) => e.type === 'lot_remis');\n  if (!R.length) continue; produitsAvecRetours++;\n  for (const e of R) for (const k of Object.keys(e)) clesRetour[k] = (clesRetour[k] || 0) + 1;\n  for (const e of L) for (const k of Object.keys(e)) clesLot[k] = (clesLot[k] || 0) + 1;\n  // un retour est « en lot » si son identifiant (id, rt, id_retour) ou son id_lot est cité par un lot_remis, ou s'il porte un lot\n  const cites = new Set(); let dernierLot = 0;\n  for (const l of L) { const t = Date.parse(l.ts || ''); if (t > dernierLot) dernierLot = t; for (const v of [l.retours, l.ids, l.items, l.id_lot, l.lot].flat()) if (v !== undefined && v !== null) cites.add(String(typeof v === 'object' ? (v.id || v.rt || JSON.stringify(v)) : v)); }\n  let attente = 0;\n  for (const e of R) {\n    retours++;\n    const t = Date.parse(e.ts || '');\n    const id = [e.id, e.rt, e.id_retour, e.id_lot, e.lot].filter((x) => x !== undefined && x !== null).map(String);\n    const enLot = id.some((x) => cites.has(x)) || (Number.isFinite(t) && t <= dernierLot);\n    if (enLot) avecLot++; else { sansLot++; attente++; const a = (J - t) / 864e5; if (Number.isFinite(a)) { ages.push(a); if (a > 7) sansLotVieux7++; if (plusAncien === null || a > plusAncien) plusAncien = a; } }\n  }\n  if (attente) produitsAvecEnAttente++;\n}\nconst med = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };\nconsole.log(JSON.stringify({ produits: produits.length, produits_avec_retours: produitsAvecRetours, retours_consignes: retours, mis_en_lot_ou_anterieurs_au_dernier_lot: avecLot, posterieurs_au_dernier_lot_du_produit: sansLot, dont_de_plus_de_7_jours: sansLotVieux7, age_max_j: plusAncien === null ? null : Math.round(plusAncien), age_median_j: ages.length ? Math.round(med(ages)) : null, produits_avec_retours_en_attente: produitsAvecEnAttente, cles_retour: clesRetour, cles_lot_remis: clesLot, regle: 'un retour compte « en attente » s il n est cité par aucun lot_remis du produit ET s il est postérieur au dernier lot_remis de ce produit : borne basse' }, null, 1));\n"
+ }
+}
