@@ -7,12 +7,15 @@
  * et la porte de version stable ne rejoue que la recette du pilot (M-45) : une forge pouvait casser et entrer dans une version sans que
  * personne le voie.
  *
- * CE QUE FAIT LE SCRIPT. Il lit `references/PREUVES-FORGES.json` (la preuve propre de chaque forge, datée et sourcée), puis, forge par forge
- * et l'une après l'autre : il monte un clone jetable partagé du dépôt local de la forge, y récupère `main` depuis son dépôt distant (le
- * commit publié, jamais l'arbre de travail), joue les étapes de la preuve, chacune bornée par son délai, et ajoute une ligne au journal
+ * CE QUE FAIT LE SCRIPT. Il lit `references/PREUVES-FORGES.json` (la preuve propre de chaque forge, datée et sourcée), monte d'abord le
+ * parc ENTIER (le pilot et les 13 forges, jouées ou non) en clones jetables partagés du dépôt local de chaque dépôt, chacun au commit
+ * publié (`main` récupéré depuis son dépôt distant dans le clone, jamais l'arbre de travail), puis, forge par forge et l'une après
+ * l'autre, joue les étapes de la preuve, chacune bornée par son délai, et ajoute une ligne au journal
  * `todo/observabilite/preuves-forges-<poste>.jsonl`. Le journal ne se réécrit jamais : on y ajoute. Le script n'écrit rien dans le
- * dépôt local d'une forge : ni son arbre, ni son `.git` (le `fetch` se fait dans le clone). Le pilot publié est monté à côté, et
- * `FORGE_ROOT` désigne ce montage, comme `scripts/publier-version-stable.mjs` monte son candidat.
+ * dépôt local d'une forge : ni son arbre, ni son `.git` (le `fetch` se fait dans le clone). `FORGE_ROOT` désigne ce montage, comme
+ * `scripts/publier-version-stable.mjs` monte son candidat : une forge qui lit une forge sœur la trouve au commit publié.
+ * LE MOTIF d'un FAIL est le premier cas rouge de la sortie entière (`CAS_ROUGE` : une ligne qui commence par une étiquette d'échec) ;
+ * sans cas rouge reconnu, il le dit et garde la dernière ligne.
  *
  * LES 4 VERDICTS. `PASS` : toutes les étapes rendent 0. `FAIL` : une étape rend un autre code. `PREREQUIS_ABSENT` : une commande de
  * `prerequis` manque au PATH, le dépôt manque au parc, ou une étape rend un code que la forge réserve à un préalable manquant
@@ -39,7 +42,8 @@
  *        3 aucun FAIL ni DELAI, mais au moins un PREREQUIS_ABSENT.
  *
  * NON JUGÉ : que la preuve déclarée par une forge couvre tout ce qu'elle livre (la ligne `non_couvert` du référentiel le dit forge par
- * forge) ; un appel payant fait par une recette avec une clé lue dans un fichier, hors de l'environnement ; la cadence hebdomadaire, qui
+ * forge) ; un échec qu'une recette dit autrement que par une étiquette en début de ligne (le motif garde alors sa dernière ligne) ; un
+ * appel payant fait par une recette avec une clé lue dans un fichier, hors de l'environnement ; la cadence hebdomadaire, qui
  * attend la décision sur ACT-17 (`--etat` suffit pour qu'un rappel la lise).
  */
 import { spawn, spawnSync } from "node:child_process";
@@ -154,8 +158,20 @@ export function neutraliser(texte, chemins = []) {
 }
 
 /**
- * Joue une étape bornée par son délai. Rend une promesse de { code, duree_s, delai_depasse, arret_verifie, demarree, erreur, fin }.
- * `fin` : la dernière ligne non vide de la sortie. La sortie entière s'ajoute au fichier `log` quand il est donné.
+ * Un cas rouge dans la sortie d'une recette : une ligne qui COMMENCE par une étiquette d'échec (`[FAIL]`, `ECHEC`, `FAILED`, `not ok`,
+ * `AssertionError`, une trace Python, une croix). Une ligne `[PASS] … → FAIL` est un cas rouge ATTENDU d'une fixture : elle ne commence
+ * pas par l'étiquette et ne compte pas. Reconnaissance par forme : une recette qui dit son échec autrement n'a aucun cas reconnu.
+ */
+export const CAS_ROUGE = /^\s*(?:\[(?:FAIL|FAILED|ECHEC|\u00c9CHEC|KO|ERROR|ERREUR)\]|(?:FAIL|FAILED|ECHEC|\u00c9CHEC|ERROR|ERREUR)(?:\s|:|$)|[\u2717\u2718\u2716]|not ok\b|AssertionError\b|Traceback \(most recent call last\))/;
+const ANSI = /\u001b\[[0-9;]*[A-Za-z]/g;
+
+/** Le premier cas rouge d'un texte (lignes complètes), ou null. */
+export const premierCasRouge = (texte) => { for (const l of String(texte ?? "").split(/\r?\n/)) { const n = l.replace(ANSI, ""); if (CAS_ROUGE.test(n)) return n.trim(); } return null; };
+
+/**
+ * Joue une étape bornée par son délai. Rend une promesse de { code, duree_s, delai_depasse, arret_verifie, demarree, erreur, fin, rouge }.
+ * `fin` : la dernière ligne non vide de la sortie. `rouge` : le PREMIER cas rouge de toute la sortie (pas seulement de sa fin), ou null.
+ * La sortie entière s'ajoute au fichier `log` quand il est donné.
  */
 export function jouerEtape({ commande, cwd, env, delaiS, log = null, arreterPid = arreter }) {
   return new Promise((rendre) => {
@@ -168,8 +184,16 @@ export function jouerEtape({ commande, cwd, env, delaiS, log = null, arreterPid 
       ? [env.ComSpec || env.COMSPEC || "cmd.exe", ["/d", "/s", "/c", `"${lignePourCmd([chemin, ...args])}"`], { windowsVerbatimArguments: true }]
       : [chemin, args, {}];
     const fd = log ? openSync(log, "a") : null;
-    let queue = "";
-    const garder = (b) => { const s = b.toString("utf8"); queue = (queue + s).slice(-8192); if (fd !== null) writeSync(fd, s); };
+    let queue = "", reste = "", rouge = null;
+    // Le balayage du premier cas rouge suit le flux entier : `queue` ne garde que la fin, un cas rouge d'il y a 2 Mo y serait perdu.
+    const balayer = (s) => {
+      if (rouge) return;
+      const lignes = (reste + s).split(/\r?\n/);
+      reste = lignes.pop().slice(-4096);
+      rouge = premierCasRouge(lignes.join("\n"));
+      if (rouge) reste = "";
+    };
+    const garder = (b) => { const s = b.toString("utf8"); queue = (queue + s).slice(-8192); balayer(s); if (fd !== null) writeSync(fd, s); };
     let enfant;
     try { enfant = spawn(exe, argv, { cwd, env, windowsHide: true, stdio: ["ignore", "pipe", "pipe"], ...opts }); } catch (e) {
       if (fd !== null) closeSync(fd);
@@ -184,7 +208,8 @@ export function jouerEtape({ commande, cwd, env, delaiS, log = null, arreterPid 
       enfant.stdout.destroy(); enfant.stderr.destroy();
       if (fd !== null) closeSync(fd);
       const fin = queue.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).pop() || "";
-      rendre({ code, duree_s: Math.round((Date.now() - t0) / 100) / 10, delai_depasse: delaiDepasse, arret_verifie: arretVerifie, demarree: !erreur, erreur, fin });
+      balayer("\n"); // la dernière ligne, sans saut de ligne final
+      rendre({ code, duree_s: Math.round((Date.now() - t0) / 100) / 10, delai_depasse: delaiDepasse, arret_verifie: arretVerifie, demarree: !erreur, erreur, fin, rouge });
     };
     const minuteur = setTimeout(() => {
       delaiDepasse = true;
@@ -231,13 +256,30 @@ export function monterClone(source, clone) {
   return { ok: true, clone, commit, fetch };
 }
 
+/**
+ * Monte le parc ENTIER au commit publié : un clone par dépôt de `noms`, l'un après l'autre. Une forge qui lit une forge sœur (son
+ * chemin sous `FORGE_ROOT`) la trouve ainsi au commit publié, jamais dans l'arbre de travail. Rend { nom: résultat de `monterClone` }.
+ * `dire` reçoit une phrase par dépôt monté.
+ */
+export function monterParc(racine, parc, noms, dire = () => {}) {
+  const montage = {};
+  for (const nom of noms) {
+    const m = monterClone(join(racine, nom), join(parc, nom));
+    montage[nom] = m;
+    dire(m.ok ? `${nom} monté (${m.commit.slice(0, 8)}, fetch ${m.fetch})` : `${nom} non monté : ${neutraliser(m.motif || "", [{ chemin: racine, repere: "<racine>" }, { chemin: parc, repere: "<parc>" }])}`);
+  }
+  return montage;
+}
+
 const effacer = (d) => { try { rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 400 }); return true; } catch { return false; } };
 
 /**
  * Joue la preuve d'une forge et rend la ligne de journal (sans l'écrire). `racine` : le parc où vit le dépôt local de la forge ;
- * `parc` : le dossier jetable des clones (et du pilot publié) ; `sorties` : le dossier des sorties entières, une par forge.
+ * `parc` : le dossier jetable des clones (et du pilot publié) ; `sorties` : le dossier des sorties entières, une par forge ;
+ * `montage` : le parc déjà monté par `monterParc` (le clone de la forge y est alors réutilisé et reste en place pour ses sœurs, c'est
+ * l'appelant qui efface le parc) ; sans `montage`, la forge monte et efface son seul clone.
  */
-export async function jouerForge(forge, { racine, parc, sorties = null, envBase = process.env, ajoutsEnv = {}, garder = false, versionReferentiel = null, maintenant = () => new Date(), arreterPid = arreter } = {}) {
+export async function jouerForge(forge, { racine, parc, sorties = null, montage = null, envBase = process.env, ajoutsEnv = {}, garder = false, versionReferentiel = null, maintenant = () => new Date(), arreterPid = arreter } = {}) {
   const debut = maintenant();
   const t0 = Date.now();
   const clone = join(parc, forge.nom);
@@ -245,12 +287,12 @@ export async function jouerForge(forge, { racine, parc, sorties = null, envBase 
   const ligne = { schema: SCHEMA_LIGNE, ts: null, poste: nomPoste(), forge: forge.nom, commit: null, fetch: null, commande: null, code: null, duree_s: 0, verdict: null, prerequis_absent: null, motif: null, etapes: [], sources_a_relire: [], referentiel: versionReferentiel };
   const conclure = (verdict, champs = {}) => {
     Object.assign(ligne, champs, { verdict, ts: instantAvecFuseau(debut), duree_s: Math.round((Date.now() - t0) / 100) / 10 });
-    if (!garder) effacer(clone);
+    if (!garder && !montage) effacer(clone);
     return ligne;
   };
   const absentes = (forge.prerequis || []).filter((p) => !trouverCommande(p, envBase));
   if (absentes.length) return conclure("PREREQUIS_ABSENT", { prerequis_absent: absentes.map((p) => `commande « ${p} » absente du PATH`).join(" ; ") });
-  const m = monterClone(join(racine, forge.nom), clone);
+  const m = montage?.[forge.nom] ?? monterClone(join(racine, forge.nom), clone);
   ligne.commit = m.commit || null;
   ligne.fetch = m.fetch || null;
   if (!m.ok) {
@@ -279,9 +321,12 @@ export async function jouerForge(forge, { racine, parc, sorties = null, envBase 
     ligne.code = r.code;
     if (verdict === "PASS") continue;
     const fin = neutraliser(r.fin, reperes).slice(0, 240);
+    const rouge = r.rouge ? neutraliser(r.rouge, reperes).slice(0, 240) : null;
     if (verdict === "DELAI") return conclure("DELAI", { motif: `étape ${i + 1} au-delà de ${e.delai_s} s : arrêtée avec ses descendants par son PID, arrêt ${r.arret_verifie ? "vérifié" : "NON vérifié"} par la liste des processus` });
     if (verdict === "PREREQUIS_ABSENT") return conclure("PREREQUIS_ABSENT", { prerequis_absent: prerequisCode ? `${prerequisCode} — ${fin}` : neutraliser(r.erreur, reperes) });
-    return conclure("FAIL", { motif: `étape ${i + 1} : code ${r.code}${fin ? ` — ${fin}` : ""}` });
+    // Le motif est le premier cas rouge de la sortie ; sans cas reconnu, il le dit et garde la dernière ligne.
+    const cause = rouge ? `premier cas rouge : ${rouge}` : `${fin ? `${fin} ` : ""}(aucun cas rouge reconnu : ${fin ? "dernière ligne de la sortie" : "sortie vide"})`;
+    return conclure("FAIL", { motif: `étape ${i + 1} : code ${r.code} — ${cause}` });
   }
   return conclure("PASS");
 }
@@ -393,15 +438,19 @@ export async function principal(argv, { sortie = (t) => process.stdout.write(t +
   const garder = argv.includes("--garder-clones");
   const t0 = Date.now();
   const dire = (m) => { if (!json) sortie(`[${Math.round((Date.now() - t0) / 1000)} s] ${m}`); };
-  // Le pilot publié, monté à côté des forges : `FORGE_ROOT` désigne ce montage, comme le candidat de la version stable.
-  const pilot = monterClone(join(racine, PILOT), join(parc, PILOT));
+  // Le parc entier au commit publié (le pilot et toutes les forges attendues, jouées ou non) : `FORGE_ROOT` désigne ce montage, comme le
+  // candidat de la version stable, pour qu'une forge qui lit une forge sœur la trouve.
+  const noms = [...new Set([PILOT, ...attendues, ...aJouer.map((f) => f.nom)])];
+  dire(`montage du parc au commit publié : ${noms.length} dépôt(s)`);
+  const montage = monterParc(racine, parc, noms, dire);
+  const pilot = montage[PILOT];
   dire(pilot.ok ? `pilot publié monté (${pilot.commit.slice(0, 8)}, fetch ${pilot.fetch}) : FORGE_ROOT = le dossier des clones` : `pilot publié non monté (${neutraliser(pilot.motif || "", [{ chemin: racine, repere: "<racine>" }])}) : FORGE_ROOT = le dossier des clones, sans pilot`);
   const ajoutsEnv = { FORGE_ROOT: parc, FORGE_RACINE_POSTE: parc, FORGE_SANS_PATH_PERSISTANT: "1", FORGE_SANS_CANAL_STABLE: "1" };
   dire(`${aJouer.length} forge(s) à jouer l'une après l'autre ; journal : ${journal} ; sorties entières : ${sorties}`);
   const lignes = [];
   for (const f of aJouer) {
     dire(`${f.nom} : ${f.etapes.length} étape(s), délai total ${f.etapes.reduce((s, e) => s + e.delai_s, 0)} s`);
-    const l = await jouerForge(f, { racine, parc, sorties, ajoutsEnv, garder, versionReferentiel: ref.version || null, maintenant });
+    const l = await jouerForge(f, { racine, parc, sorties, montage, ajoutsEnv, garder, versionReferentiel: ref.version || null, maintenant });
     l.pilote_monte = pilot.ok ? String(pilot.commit).slice(0, 12) : null;
     ajouterAuJournal(journal, l);
     lignes.push(l);

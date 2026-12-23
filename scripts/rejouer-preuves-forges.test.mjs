@@ -33,7 +33,9 @@ const git = (args, cwd) => {
 const ecrire = (rep, fichiers) => { for (const [f, c] of Object.entries(fichiers)) { mkdirSync(dirname(join(rep, f)), { recursive: true }); writeFileSync(join(rep, f), c); } };
 const PREUVE = { passe: "console.log('1/1 PASS');\n", echoue: "console.log('défaut planté : 0/1');\nprocess.exit(1);\n", code3: "console.log('préalable manquant : banc');\nprocess.exit(3);\n",
   lent: "import { writeFileSync } from 'node:fs';\nif (process.env.RPF_PID) writeFileSync(process.env.RPF_PID, String(process.pid));\nsetTimeout(() => process.exit(0), 6000);\n",
-  env: "import { writeFileSync } from 'node:fs';\nwriteFileSync(process.env.RPF_ENV, JSON.stringify({ cle: process.env.RPF_FAUSSE_API_KEY !== undefined, ordinaire: process.env.RPF_ORDINAIRE ?? null }));\n" };
+  env: "import { writeFileSync } from 'node:fs';\nwriteFileSync(process.env.RPF_ENV, JSON.stringify({ cle: process.env.RPF_FAUSSE_API_KEY !== undefined, ordinaire: process.env.RPF_ORDINAIRE ?? null }));\n",
+  // Une forge dont la preuve lit une forge sœur (f-passe) sous FORGE_ROOT : absente ou au commit local non publié (C2, qui échoue), elle échoue.
+  soeur: "import { existsSync, readFileSync } from 'node:fs';\nimport { join } from 'node:path';\nconst p = join(process.env.FORGE_ROOT, 'f-passe', 'preuve.mjs');\nif (!existsSync(p)) { console.log('[FAIL] forge sœur absente du montage : f-passe'); process.exit(1); }\nif (readFileSync(p, 'utf8').includes('process.exit(1)')) { console.log('[FAIL] forge sœur au commit local non publié'); process.exit(1); }\nconsole.log('sœur lue au commit publié');\n" };
 
 /** Une forge fictive : un dépôt local au commit C1 publié sur son distant nu, origin/main = C1. Rend { rep, nu, c1 }. */
 function forgeFictive(nom, preuve) {
@@ -65,6 +67,7 @@ const echoue = forgeFictive("f-echoue", PREUVE.echoue);
 forgeFictive("f-code3", PREUVE.code3);
 forgeFictive("f-lent", PREUVE.lent);
 forgeFictive("f-env", PREUVE.env);
+forgeFictive("f-soeur", PREUVE.soeur);
 const empreinteAvant = empreinte(passe.rep);
 
 console.log("rejouer-preuves-forges (TF-3339) — forges fictives sous", BASE);
@@ -218,6 +221,38 @@ await check("état — la ligne de commande lit les journaux de tous les postes 
   const j = JSON.parse(r.stdout);
   exiger(r.status === 0 && j.a_jour === 2 && j.total === 3 && j.lignes_illisibles === 1 && j.journaux.length === 2, JSON.stringify({ a: j.a_jour, t: j.total, i: j.lignes_illisibles, f: j.journaux }));
   exiger(j.phrase === "2 forges sur 3 à preuve de moins de 7 jours", j.phrase);
+});
+
+// Le motif d'un FAIL : le premier cas rouge de la sortie entière, pas sa dernière ligne (TF-3339, relais swot-c5b).
+const avecSortie = (script) => entree("f-passe", { etapes: [etape({ commande: ["node", "-e", script] })] });
+await check("motif — le premier cas rouge de la sortie, pas sa dernière ligne ; une ligne [PASS] qui cite FAIL ne compte pas", async () => {
+  const l = await jouer(avecSortie("console.log('[PASS] a · rouge FAIL (exit 1)');console.log('  [FAIL] cas b : détail');console.log('[FAIL] cas c : second');console.log('[SKIP] d : dernière ligne');process.exit(1)"));
+  exiger(l.verdict === "FAIL" && l.motif === "étape 1 : code 1 — premier cas rouge : [FAIL] cas b : détail", l.motif);
+});
+await check("motif — un cas rouge très en amont d'une sortie de 45 ko est retenu (la fin du flux ne garde que 8 ko) ; une couleur ANSI est ôtée", async () => {
+  const loin = await jouer(avecSortie("console.log('ECHEC cas initial : loin');for(let i=0;i<3000;i++)console.log('[PASS] cas '+i);process.exit(1)"));
+  exiger(loin.motif === "étape 1 : code 1 — premier cas rouge : ECHEC cas initial : loin", loin.motif);
+  const couleur = await jouer(avecSortie("console.log('\\u001b[31m[FAIL] coloré\\u001b[0m');process.exit(1)"));
+  exiger(couleur.motif === "étape 1 : code 1 — premier cas rouge : [FAIL] coloré", couleur.motif);
+});
+await check("motif — sans cas rouge reconnu, le motif le dit et garde la dernière ligne ; sans aucune sortie, il le dit aussi", async () => {
+  const s = await jouer(avecSortie("console.log('[PASS] fixture · rouge FAIL (exit 1)');console.log('[SKIP] pas de base');process.exit(1)"));
+  exiger(s.verdict === "FAIL" && s.motif === "étape 1 : code 1 — [SKIP] pas de base (aucun cas rouge reconnu : dernière ligne de la sortie)", s.motif);
+  const v = await jouer(avecSortie("process.exit(1)"));
+  exiger(v.motif === "étape 1 : code 1 — (aucun cas rouge reconnu : sortie vide)", v.motif);
+});
+
+// Le montage complet : une forge qui lit une forge sœur la trouve au commit publié (TF-3339, relais swot-c5b).
+await check("montage complet — la preuve d'une forge qui lit une sœur passe, la sœur est au commit publié (pas au C2 local) et reste intacte ; 2e sens : sans la sœur au parc monté, FAIL", () => {
+  const avant = empreinte(passe.rep);
+  const j = join(BASE, "journaux-soeur", "preuves-forges-soeur.jsonl");
+  const r = cli(["--referentiel", refFictif([entree("f-soeur"), entree("f-passe")]), "--forges-attendues", "f-soeur,f-passe", "--journal", j, "--forge", "f-soeur", "--json"]);
+  const l = JSON.parse(r.stdout.trim().split("\n").pop()).lignes[0];
+  exiger(r.status === 0 && l.forge === "f-soeur" && l.verdict === "PASS", `exit ${r.status}, ${l?.verdict} : ${l?.motif} ${r.stderr.slice(0, 200)}`);
+  exiger(empreinte(passe.rep) === avant, "le montage a écrit dans le dépôt de la forge sœur");
+  const seule = cli(["--referentiel", refFictif([entree("f-soeur")]), "--forges-attendues", "f-soeur", "--journal", j, "--json"]);
+  const k = JSON.parse(seule.stdout.trim().split("\n").pop()).lignes[0];
+  exiger(seule.status === 1 && k.verdict === "FAIL" && /forge sœur absente du montage/.test(k.motif), `exit ${seule.status}, ${k?.verdict} : ${k?.motif}`);
 });
 
 try { rmSync(BASE, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch { /* jetable */ }
