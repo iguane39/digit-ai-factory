@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 852 livrable(s) courant(s), 15 archivé(s), 7 famille(s).
+**État** : 855 livrable(s) courant(s), 15 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -329,6 +329,8 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Note - Niveau des LLM par activite d agent - 20261123c.md | 20261123c | 8 Ko | `03-etudes/Digit-AI - Note - Niveau des LLM par activite d agent - 20261123c.md` |
 | Digit-AI - Note - Niveau des LLM par activite d agent - 20261123c.md.banc.json | — | 3.6 Ko | `03-etudes/Digit-AI - Note - Niveau des LLM par activite d agent - 20261123c.md.banc.json` |
 | Digit-AI - Note - Premier controle de l annexe du Trio - 20261216c.md | 20261216c | 4.7 Ko | `03-etudes/Digit-AI - Note - Premier controle de l annexe du Trio - 20261216c.md` |
+| Digit-AI - Note - Premier passage du banc du Trio - 20261223c.md | 20261223c | 12.6 Ko | `03-etudes/Digit-AI - Note - Premier passage du banc du Trio - 20261223c.md` |
+| Digit-AI - Note - Premier passage du banc du Trio - 20261223c.md.mesures.json | — | 20.4 Ko | `03-etudes/Digit-AI - Note - Premier passage du banc du Trio - 20261223c.md.mesures.json` |
 | Digit-AI - Note - Recompte des graves par angle des relecteurs - 20261123a.md | 20261123a | 14.7 Ko | `03-etudes/Digit-AI - Note - Recompte des graves par angle des relecteurs - 20261123a.md` |
 | Digit-AI - Note - Refine de Prime Agent compare a oeil-critique - 20261102r.md | 20261102r | 9.1 Ko | `03-etudes/Digit-AI - Note - Refine de Prime Agent compare a oeil-critique - 20261102r.md` |
 | Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121o.md | 20261121o | 4.9 Ko | `03-etudes/Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121o.md` |
@@ -810,6 +812,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Pilot publie T2 en cours - 20261026p.md | 20261026p | 3.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Pilot publie T2 en cours - 20261026p.md` |
 | Digit-AI - Synthese Mandat - Plans classes par mois noms raccourcis - 20261016l.md | 20261016l | 8.3 Ko | `04-plans/Digit-AI - Synthese Mandat - Plans classes par mois noms raccourcis - 20261016l.md` |
 | Digit-AI - Synthese Mandat - Point d'etape de l'etude d'une revue de code - 20261103l.md | 20261103l | 3.2 Ko | `04-plans/Digit-AI - Synthese Mandat - Point d'etape de l'etude d'une revue de code - 20261103l.md` |
+| Digit-AI - Synthese Mandat - Premier passage du banc du Trio - 20261223e.md | 20261223e | 12.3 Ko | `04-plans/Digit-AI - Synthese Mandat - Premier passage du banc du Trio - 20261223e.md` |
 | Digit-AI - Synthese Mandat - Prompt cible oeil critique adapte a oeil-critique 1.1.0 - 20261026d.md | 20261026d | 10.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Prompt cible oeil critique adapte a oeil-critique 1.1.0 - 20261026d.md` |
 | Digit-AI - Synthese Mandat - Prompt d activation du releve des couts - 20261105i.md | 20261105i | 5.7 Ko | `04-plans/Digit-AI - Synthese Mandat - Prompt d activation du releve des couts - 20261105i.md` |
 | Digit-AI - Synthese Mandat - Publication 48a du pilot et forge-agents - 20261001i.md | 20261001i | 4 Ko | `04-plans/Digit-AI - Synthese Mandat - Publication 48a du pilot et forge-agents - 20261001i.md` |

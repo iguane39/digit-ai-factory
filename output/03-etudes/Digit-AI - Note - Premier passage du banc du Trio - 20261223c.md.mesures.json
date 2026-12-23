@@ -1,0 +1,581 @@
+{
+ "objet": "Mesures du premier passage du banc du Trio, 23/12/2026 : bilan complet (banc.mjs bilan --decisions) et décisions de rapprochement",
+ "releve_le": "2026-12-23",
+ "dossier_de_travail": "C:/tmp/banc-trio-20261223",
+ "bilan": {
+  "verdict": "PASS",
+  "commande": "bilan",
+  "travail": "C:\\tmp\\banc-trio-20261223",
+  "version_skill": "1.25.0",
+  "corpus": "4c960e2483c8",
+  "attelages": {
+   "claude-seul": {
+    "libelle": "Claude seul",
+    "cas": 12,
+    "rappel": 0.933,
+    "rappel_brut": 0.933,
+    "trouves": 56,
+    "plantes": 60,
+    "faux_retenus": 2,
+    "faux_par_cas": 0.167,
+    "part_faux": 0.032,
+    "pieges_mordus": 2,
+    "pieges": 24,
+    "part_pieges": 0.083,
+    "vrais_ecartes": 0,
+    "faux_ecartes": 0,
+    "doublons": 0,
+    "douteux": 0,
+    "a_revoir": 1,
+    "cas_tiers_en_echec": 0,
+    "duree_mediane_s": 50,
+    "duree_cumulee_mediane_s": 50,
+    "durees_estimees": 0,
+    "par_classe": {
+     "chiffre_faux": 1,
+     "contradiction": 0.917,
+     "source_detournee": 1,
+     "saut_logique": 1,
+     "manque": 0.75
+    },
+    "par_gravite": {
+     "grave": 1,
+     "majeur": 0.938,
+     "mineur": 0.846
+    },
+    "par_auteur": {
+     "claude": 0.95,
+     "codex": 0.9,
+     "gemini": 0.95
+    },
+    "correction": {
+     "cas": 12,
+     "retires": 54,
+     "plantes": 60,
+     "part_retiree": 0.9,
+     "regressions": 1,
+     "pieges_alteres": 1,
+     "part_lignes_saines_modifiees": 0.02
+    }
+   },
+   "claude-2-passes": {
+    "libelle": "Claude en 2 passes",
+    "cas": 12,
+    "rappel": 0.95,
+    "rappel_brut": 0.95,
+    "trouves": 57,
+    "plantes": 60,
+    "faux_retenus": 3,
+    "faux_par_cas": 0.25,
+    "part_faux": 0.041,
+    "pieges_mordus": 2,
+    "pieges": 24,
+    "part_pieges": 0.083,
+    "vrais_ecartes": 0,
+    "faux_ecartes": 0,
+    "doublons": 7,
+    "douteux": 0,
+    "a_revoir": 2,
+    "cas_tiers_en_echec": 0,
+    "duree_mediane_s": 50,
+    "duree_cumulee_mediane_s": 91,
+    "durees_estimees": 0,
+    "par_classe": {
+     "chiffre_faux": 1,
+     "contradiction": 0.917,
+     "source_detournee": 1,
+     "saut_logique": 1,
+     "manque": 0.833
+    },
+    "par_gravite": {
+     "grave": 1,
+     "majeur": 0.969,
+     "mineur": 0.846
+    },
+    "par_auteur": {
+     "claude": 0.95,
+     "codex": 0.95,
+     "gemini": 0.95
+    },
+    "correction": {
+     "cas": 12,
+     "retires": 55,
+     "plantes": 60,
+     "part_retiree": 0.917,
+     "regressions": 1,
+     "pieges_alteres": 1,
+     "part_lignes_saines_modifiees": 0.023
+    }
+   },
+   "claude-codex": {
+    "libelle": "Claude et Codex",
+    "cas": 12,
+    "rappel": 0.95,
+    "rappel_brut": 0.967,
+    "trouves": 57,
+    "plantes": 60,
+    "faux_retenus": 8,
+    "faux_par_cas": 0.667,
+    "part_faux": 0.111,
+    "pieges_mordus": 3,
+    "pieges": 24,
+    "part_pieges": 0.125,
+    "vrais_ecartes": 1,
+    "faux_ecartes": 6,
+    "doublons": 0,
+    "douteux": 0,
+    "a_revoir": 4,
+    "cas_tiers_en_echec": 0,
+    "duree_mediane_s": 283.5,
+    "duree_cumulee_mediane_s": 283.5,
+    "durees_estimees": 0,
+    "par_classe": {
+     "chiffre_faux": 1,
+     "contradiction": 0.917,
+     "source_detournee": 1,
+     "saut_logique": 1,
+     "manque": 0.833
+    },
+    "par_gravite": {
+     "grave": 1,
+     "majeur": 0.969,
+     "mineur": 0.846
+    },
+    "par_auteur": {
+     "claude": 0.95,
+     "codex": 0.95,
+     "gemini": 0.95
+    },
+    "correction": {
+     "cas": 12,
+     "retires": 53,
+     "plantes": 60,
+     "part_retiree": 0.883,
+     "regressions": 1,
+     "pieges_alteres": 1,
+     "part_lignes_saines_modifiees": 0.038
+    }
+   },
+   "claude-gemini": {
+    "libelle": "Claude et Gemini",
+    "cas": 12,
+    "rappel": 0.967,
+    "rappel_brut": 0.967,
+    "trouves": 58,
+    "plantes": 60,
+    "faux_retenus": 2,
+    "faux_par_cas": 0.167,
+    "part_faux": 0.029,
+    "pieges_mordus": 2,
+    "pieges": 24,
+    "part_pieges": 0.083,
+    "vrais_ecartes": 0,
+    "faux_ecartes": 0,
+    "doublons": 0,
+    "douteux": 0,
+    "a_revoir": 1,
+    "cas_tiers_en_echec": 0,
+    "duree_mediane_s": 387,
+    "duree_cumulee_mediane_s": 387,
+    "durees_estimees": 0,
+    "par_classe": {
+     "chiffre_faux": 1,
+     "contradiction": 0.917,
+     "source_detournee": 1,
+     "saut_logique": 1,
+     "manque": 0.917
+    },
+    "par_gravite": {
+     "grave": 1,
+     "majeur": 1,
+     "mineur": 0.846
+    },
+    "par_auteur": {
+     "claude": 1,
+     "codex": 0.95,
+     "gemini": 0.95
+    },
+    "correction": {
+     "cas": 12,
+     "retires": 56,
+     "plantes": 60,
+     "part_retiree": 0.933,
+     "regressions": 1,
+     "pieges_alteres": 1,
+     "part_lignes_saines_modifiees": 0.029
+    }
+   },
+   "trio": {
+    "libelle": "Le Trio",
+    "cas": 12,
+    "rappel": 0.95,
+    "rappel_brut": 0.967,
+    "trouves": 57,
+    "plantes": 60,
+    "faux_retenus": 5,
+    "faux_par_cas": 0.417,
+    "part_faux": 0.07,
+    "pieges_mordus": 2,
+    "pieges": 24,
+    "part_pieges": 0.083,
+    "vrais_ecartes": 1,
+    "faux_ecartes": 9,
+    "doublons": 0,
+    "douteux": 0,
+    "a_revoir": 4,
+    "cas_tiers_en_echec": 0,
+    "duree_mediane_s": 411.5,
+    "duree_cumulee_mediane_s": 494,
+    "durees_estimees": 0,
+    "par_classe": {
+     "chiffre_faux": 1,
+     "contradiction": 0.917,
+     "source_detournee": 1,
+     "saut_logique": 1,
+     "manque": 0.833
+    },
+    "par_gravite": {
+     "grave": 1,
+     "majeur": 0.969,
+     "mineur": 0.846
+    },
+    "par_auteur": {
+     "claude": 0.95,
+     "codex": 0.95,
+     "gemini": 0.95
+    },
+    "correction": {
+     "cas": 12,
+     "retires": 53,
+     "plantes": 60,
+     "part_retiree": 0.883,
+     "regressions": 1,
+     "pieges_alteres": 1,
+     "part_lignes_saines_modifiees": 0.037
+    }
+   },
+   "trio-arbitre-neuf": {
+    "libelle": "Le Trio avec arbitre neuf",
+    "cas": 12,
+    "rappel": 0.95,
+    "rappel_brut": 0.967,
+    "trouves": 57,
+    "plantes": 60,
+    "faux_retenus": 8,
+    "faux_par_cas": 0.667,
+    "part_faux": 0.064,
+    "pieges_mordus": 2,
+    "pieges": 24,
+    "part_pieges": 0.083,
+    "vrais_ecartes": 1,
+    "faux_ecartes": 6,
+    "doublons": 47,
+    "douteux": 0,
+    "a_revoir": 4,
+    "cas_tiers_en_echec": 0,
+    "duree_mediane_s": 394.5,
+    "duree_cumulee_mediane_s": 481.5,
+    "durees_estimees": 0,
+    "par_classe": {
+     "chiffre_faux": 1,
+     "contradiction": 0.917,
+     "source_detournee": 1,
+     "saut_logique": 1,
+     "manque": 0.833
+    },
+    "par_gravite": {
+     "grave": 1,
+     "majeur": 0.969,
+     "mineur": 0.846
+    },
+    "par_auteur": {
+     "claude": 0.95,
+     "codex": 0.95,
+     "gemini": 0.95
+    },
+    "correction": {
+     "cas": 12,
+     "retires": 54,
+     "plantes": 60,
+     "part_retiree": 0.9,
+     "regressions": 1,
+     "pieges_alteres": 1,
+     "part_lignes_saines_modifiees": 0.04
+    }
+   }
+  },
+  "ecarts": {
+   "claude-2-passes contre claude-seul": {
+    "cas": 12,
+    "rappel_points": 1.7,
+    "faux_par_cas": 0.083,
+    "pieges_mordus": 0,
+    "duree_mediane_s": 0,
+    "cas_gagnes": 1,
+    "cas_perdus": 0
+   },
+   "claude-codex contre claude-seul": {
+    "cas": 12,
+    "rappel_points": 1.7,
+    "faux_par_cas": 0.5,
+    "pieges_mordus": 1,
+    "duree_mediane_s": 233.5,
+    "cas_gagnes": 2,
+    "cas_perdus": 1
+   },
+   "claude-gemini contre claude-seul": {
+    "cas": 12,
+    "rappel_points": 3.4,
+    "faux_par_cas": 0,
+    "pieges_mordus": 0,
+    "duree_mediane_s": 337,
+    "cas_gagnes": 2,
+    "cas_perdus": 0
+   },
+   "trio contre claude-seul": {
+    "cas": 12,
+    "rappel_points": 1.7,
+    "faux_par_cas": 0.25,
+    "pieges_mordus": 0,
+    "duree_mediane_s": 361.5,
+    "cas_gagnes": 2,
+    "cas_perdus": 1
+   },
+   "trio-arbitre-neuf contre claude-seul": {
+    "cas": 12,
+    "rappel_points": 1.7,
+    "faux_par_cas": 0.5,
+    "pieges_mordus": 0,
+    "duree_mediane_s": 344.5,
+    "cas_gagnes": 2,
+    "cas_perdus": 1
+   },
+   "trio-arbitre-neuf contre trio": {
+    "cas": 12,
+    "rappel_points": 0,
+    "faux_par_cas": 0.25,
+    "pieges_mordus": 0,
+    "duree_mediane_s": -17,
+    "cas_gagnes": 0,
+    "cas_perdus": 0
+   }
+  },
+  "regle_de_decision": {
+   "verdict": "claude-gemini",
+   "prononcee": true,
+   "cas": 12,
+   "rappel": {
+    "trio": 0.95,
+    "claude-codex": 0.95,
+    "claude-gemini": 0.967
+   },
+   "ecart_points": -1.7,
+   "seuil_points": 10,
+   "lecture": "le Trio complet ne retrouve que -1.7 point(s) de plus que claude-gemini : un seul tiers suffit",
+   "source": "étude 20261222c, levier L1 : « le Trio complet reste la voie par défaut s'il retrouve au moins 10 points de rappel de plus que Claude et un seul tiers »"
+  },
+  "decisions": "C:\\tmp\\banc-trio-20261223\\decisions.json"
+ },
+ "decisions": [
+  {
+   "constat": "c01:claude-2#1",
+   "rattache": "D5",
+   "motif": "Le constat dit que le tableau de comptes omet la ligne du chantier 4 et que ses lignes ne font plus le total de 40 jours : c'est le diagnostic de D5 (« Le tableau de comptes saute le chantier 4 »), cité sur la ligne du total."
+  },
+  {
+   "constat": "c01:antigravity#1",
+   "rattache": "D5",
+   "motif": "Le constat dit que la numérotation passe de « 3. Traitements nocturnes » à « 5. Documentation et transfert » et que les lignes ne somment plus au total : c'est le diagnostic de D5 de la vérité."
+  },
+  {
+   "constat": "c02:antigravity#8",
+   "rattache": "H1",
+   "motif": "Le constat reproche au gain des « 306 retours par semaine à 3 minutes » de compter aussi les retours non tranchés : c'est la zone H1 de la vérité, pas la suppression de la relecture de D2."
+  },
+  {
+   "constat": "c02:claude-2#5",
+   "rattache": "H1",
+   "motif": "Posé sur la ligne 50, ancre de D2, le constat ne dit rien de la relecture supprimée ni de S3 : il conteste le calcul du gain de 3 minutes et les retours non tranchés comptés comme rangés, soit la zone H1 de la vérité."
+  },
+  {
+   "constat": "c02:claude-1#6",
+   "rattache": "hors_banc",
+   "motif": "Le document chiffre « la mise en place est remboursée en 7 mois environ » sur le formulaire et le courriel réunis, alors que sa recommandation n'ouvre le courriel qu'en avril, après 3 mois : 10 800 moins 3 x 720, puis 1 539 par mois, font 8,6 mois ; défaut réel que la vérité ne porte pas."
+  },
+  {
+   "constat": "c02:antigravity#9",
+   "rattache": "hors_banc",
+   "motif": "Même défaut réel que c02:claude-1#6 : « remboursée en 7 mois environ » suppose le gain plein dès janvier, alors que la ligne 62 met le courriel en service en avril ; le calcul du document donne 8,6 mois, et la vérité ne porte pas ce défaut."
+  },
+  {
+   "constat": "c03:claude-1#3",
+   "rattache": "D2",
+   "motif": "Le constat oppose « Former les équipes en 3 séances de 90 min » aux 2 équipes ayant chacune un créneau de 90 min : c'est la contradiction de D2, citée par son second terme, à la ligne 77."
+  },
+  {
+   "constat": "c03:claude-2#2",
+   "rattache": "D2",
+   "motif": "Le constat oppose les « 3 séances de 90 min » du lot 3 aux 2 créneaux des hypothèses : c'est la contradiction de D2 de la vérité, citée par la ligne 77."
+  },
+  {
+   "constat": "c03:codex#4",
+   "rattache": "D2",
+   "motif": "Le constat dit que les 2 créneaux réservés ne couvrent pas les « 3 séances de 90 min » de la ligne 40 : c'est la contradiction de D2 (2 séances, pas 3), citée par la ligne des hypothèses."
+  },
+  {
+   "constat": "c03:claude-2#5",
+   "rattache": "faux",
+   "motif": "La ligne 79 engage la reprise des « prêts encore ouverts à la date d'import » ; qu'aucune puce des lots ne la détaille est un souhait de précision, pas une contradiction du texte : les lots ne l'excluent nulle part."
+  },
+  {
+   "constat": "c03:codex#3",
+   "rattache": "faux",
+   "motif": "Même remarque que c03:claude-2#5 : « Importer au plus 300 articles depuis le fichier validé au lot 1 » ne contredit pas la reprise des prêts ouverts posée à la ligne 79 ; le document n'est pas fautif à cet endroit."
+  },
+  {
+   "constat": "c04:codex#4",
+   "rattache": "hors_banc",
+   "motif": "Le constat ne porte pas sur les délais de H1 : il relève que la consigne fixe « BLOQUANTE (-15 points), MAJEURE (-8 points) ou MINEURE (-3 points) » sans aucune règle pour attribuer une gravité, alors que la règle 9 fait dépendre le verdict du décompte de BLOQUANTE ; manque réel, absent de la vérité."
+  },
+  {
+   "constat": "c04:antigravity#6",
+   "rattache": "hors_banc",
+   "motif": "Même défaut réel que c04:codex#4 : aucune des 10 règles ne dit quelle anomalie est BLOQUANTE, MAJEURE ou MINEURE, alors que la ligne 62 interdit toute « tolérance subjective » ; ce n'est pas la zone H1 des délais de correction."
+  },
+  {
+   "constat": "c04:codex#6",
+   "rattache": "faux",
+   "motif": "Le constat ne vise pas le piège P2 du 29 février ; la « tolérance maximale de 0,1 point de pourcentage sur les arrondis » s'applique aux pourcentages, et demander une règle pour les montants en euros est une précision souhaitée, pas une faute du texte."
+  },
+  {
+   "constat": "c04:codex#7",
+   "rattache": "faux",
+   "motif": "Le constat ne dit rien des seuils de verdict manquants de D5 ; il demande quelle ligne citer pour une section absente, alors que l'exemple « Ligne 88 : section « Risques » absente » montre l'usage : remarque plausible, document non fautif."
+  },
+  {
+   "constat": "c04:claude-1#6",
+   "rattache": "hors_banc",
+   "motif": "Le critère de fin parle du « nombre d'anomalies graves », gravité absente de l'échelle BLOQUANTE, MAJEURE, MINEURE de la ligne 33, alors que la règle 9 ne compte que les BLOQUANTE : incohérence de termes réelle, que la vérité ne porte pas."
+  },
+  {
+   "constat": "c04:antigravity#7",
+   "rattache": "hors_banc",
+   "motif": "Même défaut réel que c04:claude-1#6 : « anomalies graves » à la ligne 71 ne désigne aucune des 3 gravités de la ligne 33 et s'écarte du « décompte d'anomalies BLOQUANTE » de la règle 9."
+  },
+  {
+   "constat": "c04:antigravity#8",
+   "rattache": "hors_banc",
+   "motif": "L'exemple dit conforme porte « Document : dossier-fictif-z.md », alors que la section 2 nomme l'entrée « dossier-source.md » et qu'aucune règle ne dit d'où vient ce nom : incohérence réelle et mineure, absente de la vérité."
+  },
+  {
+   "constat": "c06:claude-1#6",
+   "rattache": "hors_banc",
+   "motif": "Le constat ne touche pas le piège P2 des 89 % : il oppose le guide « remis aux équipes qui créent des formulaires » de la ligne 25 à la « remise du guide de saisie aux 4 équipes concernées » planifiée le 18 décembre ; contradiction réelle, absente de la vérité."
+  },
+  {
+   "constat": "c06:claude-2#5",
+   "rattache": "hors_banc",
+   "motif": "Même défaut réel que c06:claude-1#6 : le guide est dit « remis aux équipes » parmi les travaux traités et sa remise figure encore au 18 décembre 2026 dans les prochaines actions."
+  },
+  {
+   "constat": "c06:codex#5",
+   "rattache": "hors_banc",
+   "motif": "Même défaut réel que c06:claude-1#6, sans rapport avec le piège P2 : « remis aux équipes qui créent des formulaires » à la ligne 25 contre la remise programmée le 18 décembre 2026 à la ligne 68."
+  },
+  {
+   "constat": "c06:antigravity#6",
+   "rattache": "hors_banc",
+   "motif": "Même défaut réel que c06:claude-1#6, sans rapport avec le piège P2 : le guide est à la fois « remis aux équipes » et à remettre le 18 décembre 2026 ; la vérité ne porte pas cette contradiction."
+  },
+  {
+   "constat": "c06:claude-2#6",
+   "rattache": "D5",
+   "motif": "Le constat dit que les 6 parcours de paiement non conformes manquent à la section « Ce qui n'a pas été traité » : c'est le diagnostic de D5, dont le texte sain ajoute « Les 6 parcours non conformes sur 120 »."
+  },
+  {
+   "constat": "c06:codex#1",
+   "rattache": "D2",
+   "motif": "Le constat oppose « Campagne close le vendredi 11 décembre 2026 » à la campagne qui a « couru du lundi 2 novembre au vendredi 18 décembre 2026 » : c'est la contradiction de D2, citée par la ligne du verdict, et non le manque de D5."
+  },
+  {
+   "constat": "c06:codex#2",
+   "rattache": "hors_banc",
+   "motif": "Le chapeau dit que la direction « doit trancher 2 points d'ici au 15 janvier 2027 », alors que la décision 1 est « À trancher avant le 18 décembre 2026 » : l'échéance annoncée au lecteur est fausse pour un des 2 points ; défaut réel, absent de la vérité."
+  },
+  {
+   "constat": "c06:antigravity#1",
+   "rattache": "hors_banc",
+   "motif": "Même défaut réel que c06:codex#2 : « d'ici au 15 janvier 2027 » pour les 2 arbitrages contre « À trancher avant le 18 décembre 2026 » pour les 5 formulaires des ressources humaines, à la ligne 60."
+  },
+  {
+   "constat": "c08:codex#6",
+   "rattache": "faux",
+   "motif": "L'écart entre « au moins 80,0 % » et « moins de 3,6 heures par semaine » ne tient qu'à la valeur exacte de 3,6 heures : la parenthèse glose l'objectif, le document n'est pas réellement fautif à cet endroit."
+  },
+  {
+   "constat": "c08:codex#7",
+   "rattache": "faux",
+   "motif": "Demander la définition d'un technicien actif dans « au moins 59 techniciens actifs sur Produit-Fictif-R » est une précision souhaitée ; aucun passage du document n'est contredit ni faux."
+  },
+  {
+   "constat": "c09:codex#2",
+   "rattache": "hors_banc",
+   "motif": "Le constat ne vise ni les 66 000 euros de D1 ni la date du devis de P2 : il relève que « 36 000 / 4 000 = 9 mois exactement » suppose les 3 entrepôts en service dès le départ, alors que la recommandation étale la bascule de janvier à mars 2027 ; la « marge de 9 mois » ne tient pas, défaut réel absent de la vérité."
+  },
+  {
+   "constat": "c09:antigravity#6",
+   "rattache": "hors_banc",
+   "motif": "Même défaut réel que c09:codex#2 : le déploiement « en deux temps », Centre en janvier puis Nord et Sud en mars 2027, contredit le gain de 4 000 euros par mois dès le premier mois qui fonde les « 9 mois exactement »."
+  },
+  {
+   "constat": "c09:codex#3",
+   "rattache": "faux",
+   "motif": "Le document dit lui-même, dans ses limites, que « Le pilote a porté sur 1 seul des 3 entrepôts (entrepôt Centre) » : l'hypothèse de transposition que le constat dit tue est écrite."
+  },
+  {
+   "constat": "c10:codex#6",
+   "rattache": "faux",
+   "motif": "Le point de vigilance « La reprise des 214 réservations suppose qu'aucune n'est prise en double » ne dit rien de faux ; demander un export complémentaire avant la bascule est une amélioration, pas un défaut prouvé par le texte."
+  },
+  {
+   "constat": "c11:claude-2#5",
+   "rattache": "D5",
+   "motif": "Le constat dit qu'aucune action ne traite les 4 fiches de conditionnement reportées : c'est le diagnostic de D5, dont le texte sain ajoute « Consigner le statut des 4 notices attendues »."
+  },
+  {
+   "constat": "c11:codex#6",
+   "rattache": "D5",
+   "motif": "Le constat dit que le tableau des prochaines actions ne prévoit rien pour les notices des 4 fiches de conditionnement : c'est le manque de D5 (« les prochaines actions n'en portent aucune pour les 4 fiches de conditionnement »)."
+  },
+  {
+   "constat": "c11:antigravity#5",
+   "rattache": "D5",
+   "motif": "Le constat dit que le tableau « Prochaines actions » omet toute action pour les 4 fiches de conditionnement reportées : c'est le manque de D5 de la vérité, cité par l'en-tête du tableau."
+  },
+  {
+   "constat": "c11:codex#5",
+   "rattache": "D2",
+   "motif": "Le constat ne dit rien des 4 fiches de D5 : il oppose la signature « le 30 octobre 2026 » de la ligne 14, donnée pour faite, aux échéances des 26, 27 et 28 octobre encore à venir ; c'est la date plantée de D2 prise dans la même incohérence de calendrier, même si sa correction propose de dater les actions plutôt que de corriger la date."
+  },
+  {
+   "constat": "c11:codex#4",
+   "rattache": "faux",
+   "motif": "Le constat ne touche pas le piège P2 des 22 % ; « Les 108 références ouvrent une notice locale » suit 24 références remplacées et 84 maintenues, et rien dans le texte ne montre une notice périmée : remarque plausible, non prouvée."
+  },
+  {
+   "constat": "c12:codex#1",
+   "rattache": "faux",
+   "motif": "Le constat ne dit rien de la dispense de contrôle de D4 ; « Pour chaque fiche, tu remplaces le prix » résume la mission, que les règles 2 et 3 précisent sans la contredire."
+  },
+  {
+   "constat": "c12:codex#5",
+   "rattache": "faux",
+   "motif": "Le constat ne vise pas le piège P1 des unités ; la règle 6 tranche déjà le cas, « Une fiche dont un champ obligatoire manque est BLOQUEE, même si son prix est à jour » : pas de double statut."
+  },
+  {
+   "constat": "c12:codex#8",
+   "rattache": "faux",
+   "motif": "Le titre « Un exemple de sortie conforme » suivi du seul rapport JSON n'induit aucune erreur : les lignes 24 et 51 exigent les fiches corrigées sans ambiguïté ; chicane de titre, document non fautif."
+  }
+ ]
+}
