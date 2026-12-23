@@ -105,3 +105,26 @@ La demande est celle du prompt du diagnostic, `output/04-plans/Digit-AI - Prompt
 | 4 | « La liste des actions y est un tableau de données : règle L4 et composant de filtres du socle, jamais un tri maison, garde-fous G1 à G6 » | Tableau `t-actions` filtré par le composant du socle, 6 colonnes à facette, recherche et compteur | `oracle-filtres-tableau.mjs` : PASS, exit 0 |
 | 5 | « `check_html.py` et `render_page.py` sur la page » | Les 2 contrôles joués après la dernière écriture | PASS et PASS, exit 0 ; 7 largeurs, 2 thèmes |
 | 6 | « `run-oracles-design.mjs <page>`, joué après la dernière écriture de la page » | Joué à 09:16, après l'écriture de 09:09 | PASS, exit 0, 0 écart dur |
+
+## Indice e — 23/12/2026, 2 corrections
+
+L'indice e remplace l'indice a, déplacé dans `old/`. Il corrige l'attente de l'humain entre 2 tours, qui valait 45 minutes en médiane et en vaut 9,8, et la formulation de l'opportunité O3. Cette revue ne relit pas la page capture par capture : elle ne retient que ce qui a changé.
+
+Ce qui change pour le lecteur. W4 dit qu'une décision posée attend 82 minutes, 9,5 fois un tour. ACT-22 vise une latence de décision de 82 à 41 minutes. Les 6 attentes de la section 4, M-04 et M-11 prennent leurs valeurs corrigées. Une section 10 porte l'historique du document. Le fichier voisin `.mesures.json` porte le relevé et le script corrigés.
+
+Une capture de la section 10 à 390 px a montré sa cellule « Ce qui change » coupée à chaque balise, défaut déjà connu du socle. Le contenu de la cellule est enveloppé dans un seul élément, comme aux autres tableaux, et la capture refaite le montre d'un seul tenant.
+
+Chaque contrôle a été joué le 23/12/2026 après la dernière écriture de son fichier : 18:39 pour la source, 18:47 pour la page. Les heures sont relevées par `date`.
+
+| Fichier | Contrôle | Verdict | Heure |
+|---|---|---|---|
+| source | `oracle-swot-croise.mjs` | PASS, exit 0 | 18:39:47 |
+| source | `check_markdown.py` | PASS, exit 0 | 18:40:05 |
+| source | `oracle-ecriture.mjs` | PASS, exit 0 | 18:40:06 |
+| source | `run-oracles.mjs` | conforme : 6 PASS, 1 SKIP, 0 échec | lancé 18:40:08, lu 18:41:06 |
+| page | `check_html.py` | PASS, exit 0, 22 avertissements dont 2 de la section 10 (règle L12) | 18:48:20 |
+| page | `render_page.py`, 7 largeurs de 390 à 3840 px | PASS | 18:48:24 à 18:48:49 |
+| page | `oracle-filtres-tableau.mjs` | PASS, exit 0 | 18:49:48 |
+| page | `check_completude.py` contre la source | PASS, couverture de 100,8 %, 10 titres de niveau 2 sur 10 | 18:49:51 |
+| page | `run-oracles-design.mjs` | PASS, 10 oracles applicables, 0 écart dur | 18:49:52 à 18:50:11 |
+| page | `run-oracles.mjs` | conforme : 12 PASS, 2 SKIP, 0 échec | 18:51:07 à 18:51:30 |

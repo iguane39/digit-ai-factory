@@ -1,0 +1,81 @@
+{
+  "cible": "C:\\dev\\digit-ai-factory\\output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223e.md",
+  "date_iso": "2026-12-23T17:40:16.512Z",
+  "registre_version": "2.85.0",
+  "profil": "digit-ai",
+  "niveau": "diffuse",
+  "verdict": "PASS",
+  "perimetre": "disque",
+  "perimetre_motif": null,
+  "resume": {
+    "pass": 6,
+    "fail": 0,
+    "skip": 1,
+    "cache": 0
+  },
+  "bilan_fichiers": {
+    "jugé": [
+      "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223e.md"
+    ],
+    "exempté": [],
+    "délégué": [],
+    "signalé": []
+  },
+  "bilan_complet": true,
+  "exemptions_actives": [],
+  "resultats": [
+    {
+      "domaine": "Lisibilité d'un document (Markdown)",
+      "file": "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223e.md",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "domaine": "Format / livraison / versioning",
+      "file": "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223e.md",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "domaine": "Sécurité / secrets",
+      "file": "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223e.md",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · aucun secret détecté"
+    },
+    {
+      "domaine": "Calculs / chiffres",
+      "file": "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223e.md",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · 0 total(aux) de colonne vérifié(s) par re-somme + 0 effectif(s) annoncé(s) rapproché(s) de leur cardinal réel + 6/6 mesure(s) publiée(s) portant leur dénominateur et leurs unités + 0 indicateur(s) à valeur unique, 0 écart"
+    },
+    {
+      "domaine": "Traçabilité des affirmations chiffrées",
+      "file": "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223e.md",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · 14 affirmation(s) chiffrée(s) contrôlée(s) — toutes sourcées/cohérentes"
+    },
+    {
+      "domaine": "Nommage / convention de livraison",
+      "file": "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223e.md",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · nom conforme à la convention du profil"
+    },
+    {
+      "domaine": "Cohérence inter-documents",
+      "file": "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223e.md",
+      "verdict": "SKIP",
+      "detail": "rien de jugeable : aucune grandeur commune concordante entre fichiers, et aucun contrôle de fond vérifié"
+    }
+  ],
+  "actions_couverture": [],
+  "empreinte": {
+    "format": "forge-ops/empreinte@1",
+    "release": "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223e.md",
+    "ts": "2026-12-23T17:40:16.510Z",
+    "fichiers": {
+      "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223e.md": "38b9bea9b3fbe41a7d538ad73dbf40b0bedb442c149e7e2e91d4459dcc3b5212"
+    }
+  },
+  "empreinte_motif": null,
+  "verdict_oracles": "PASS"
+}
