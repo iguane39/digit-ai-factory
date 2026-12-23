@@ -1,6 +1,6 @@
 {
   "cible": "C:\\dev\\digit-ai-factory\\output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html",
-  "date_iso": "2026-12-23T17:12:02.867Z",
+  "date_iso": "2026-12-23T19:59:55.070Z",
   "registre_version": "2.85.0",
   "profil": "digit-ai",
   "niveau": "diffuse",
@@ -52,7 +52,7 @@
       "domaine": "Performance / poids",
       "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html",
       "verdict": "PASS",
-      "detail": "1 constat(s) · poids/DOM dans les budgets (135 Ko, 687 nœuds, 679 hors zones repliées/citées)"
+      "detail": "1 constat(s) · poids/DOM dans les budgets (136 Ko, 685 nœuds, 677 hors zones repliées/citées)"
     },
     {
       "domaine": "Format / livraison / versioning",
@@ -76,7 +76,7 @@
       "domaine": "Traçabilité des affirmations chiffrées",
       "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html",
       "verdict": "PASS",
-      "detail": "2 constat(s) · 7 affirmation(s) chiffrée(s) contrôlée(s) — toutes sourcées/cohérentes (1 avertissement(s)) ; nombre « 01471 » non sourcé"
+      "detail": "3 constat(s) · 4 affirmation(s) chiffrée(s) contrôlée(s) — toutes sourcées/cohérentes (2 avertissement(s)) ; nombre « 01471 » non sourcé"
     },
     {
       "domaine": "Nommage / convention de livraison",
@@ -113,9 +113,9 @@
   "empreinte": {
     "format": "forge-ops/empreinte@1",
     "release": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html",
-    "ts": "2026-12-23T17:12:02.865Z",
+    "ts": "2026-12-23T19:59:55.069Z",
     "fichiers": {
-      "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html": "7907e0b2d957aeee02a83f364b4995d21886528ca9753b327475b9f5b62c527b"
+      "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html": "929a042b9c3662fe07cc6a616c6b31fdec8bf972d14cc67fa558753b419ee1e1"
     }
   },
   "empreinte_motif": null,

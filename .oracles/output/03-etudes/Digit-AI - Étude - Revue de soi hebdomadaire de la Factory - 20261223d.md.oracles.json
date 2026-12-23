@@ -1,6 +1,6 @@
 {
   "cible": "C:\\dev\\digit-ai-factory\\output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.md",
-  "date_iso": "2026-12-23T17:10:08.777Z",
+  "date_iso": "2026-12-23T19:58:56.469Z",
   "registre_version": "2.85.0",
   "profil": "digit-ai",
   "niveau": "diffuse",
@@ -52,7 +52,7 @@
       "domaine": "Traçabilité des affirmations chiffrées",
       "file": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.md",
       "verdict": "PASS",
-      "detail": "2 constat(s) · 8 affirmation(s) chiffrée(s) contrôlée(s) — toutes sourcées/cohérentes (1 avertissement(s)) ; nombre « 01471 » non sourcé"
+      "detail": "3 constat(s) · 5 affirmation(s) chiffrée(s) contrôlée(s) — toutes sourcées/cohérentes (2 avertissement(s)) ; nombre « 01471 » non sourcé"
     },
     {
       "domaine": "Nommage / convention de livraison",
@@ -71,9 +71,9 @@
   "empreinte": {
     "format": "forge-ops/empreinte@1",
     "release": "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.md",
-    "ts": "2026-12-23T17:10:08.776Z",
+    "ts": "2026-12-23T19:58:56.468Z",
     "fichiers": {
-      "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.md": "8e10266468bb211c12c5b019c7674f5c30bba40b984e23f8ca50c5eec5d50cc5"
+      "output\\03-etudes\\Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.md": "ca2d63be15969a373ff46a633972126803658fb4b9892107a718ee370d6f5874"
     }
   },
   "empreinte_motif": null,
