@@ -139,6 +139,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Conseiller Fable 5.2 contre plan impose - 20261201b.md` | fichier | 7,4 Ko | Synthèse Mandat — conseiller Fable 5.2 contre plan imposé (01/12/2026) |
 | `Digit-AI - Synthese Mandat - Controles Claude SEO repris dans la forge SEO - 20261214f.md` | fichier | 7,9 Ko | Synthèse Mandat — contrôles Claude SEO repris dans la forge SEO (14/12/2026) |
 | `Digit-AI - Synthese Mandat - Correctif d'ouverture reporte et applique - 20261013b.md` | fichier | 8,0 Ko | Synthèse Mandat — correctif d'ouverture reporté sur la base actuelle et appliqué, recette  |
+| `Digit-AI - Synthese Mandat - Correction des actions 1 a 10 du SWOT - 20261223i.md` | fichier | 18,7 Ko | Synthèse Mandat — Correction de la restitution des actions 1 à 10 (23/12/2026) |
 | `Digit-AI - Synthese Mandat - D-108 (b) appliquee aux forges ops et design - 20261114d.md` | fichier | 5,5 Ko | Synthèse Mandat — D-108 (b) appliquée aux forges ops et design (14/11/2026) |
 | `Digit-AI - Synthese Mandat - D-208 appliquee - 20261112d.md` | fichier | 4,1 Ko | markdown |
 | `Digit-AI - Synthese Mandat - D-209 appliquee - 20261112h.md` | fichier | 3,2 Ko | Synthèse Mandat — D-209 appliquée au prompt de suivi des agents, 12/11/2026 |
@@ -317,4 +318,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` | fichier | 4,4 Ko | Synthèse Mandat — trois chantiers fusionnés sur quatre : écrits à un tiers rejoués au lieu |
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 
-_296 fichier(s), 4 sous-dossier(s)_
+_297 fichier(s), 4 sous-dossier(s)_
