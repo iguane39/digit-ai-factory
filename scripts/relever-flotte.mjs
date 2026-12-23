@@ -40,6 +40,10 @@
  * `--journal <fichier.jsonl>` ajoute UNE ligne datée (indicateurs et étiquette) : c'est la consignation de fin de
  * campagne du §4 bis, produite par l'outil au lieu d'être écrite à la main.
  *
+ * LA LECTURE (TF-3332, 23/12/2026). Chaque transcription se lit en flux (`scripts/lib-lecture-flux.mjs`), une ligne à la fois, jamais en une chaîne :
+ * une transcription de plus de 512 Mo, que `readFileSync` ne rend pas, se lit en entier. Le relevé dit combien de transcriptions il a lues et nomme
+ * chaque fichier non lu par son identifiant de session et sa taille, jamais par le dossier du projet (`lectures` du JSON, ligne « ATTENTION » du texte).
+ *
  * Usage : node scripts\relever-flotte.mjs [--jours N | --depuis AAAA-MM-JJ] [--transcripts <dossier>]…
  *           [--projet <motif>] [--referentiel <MODELES-EN-SERVICE.json>] [--json] [--journal <f.jsonl> [--etiquette <nom>]]
  *           [--fiches <fiches-agents.jsonl>]…   (fichiers de fiches à lire au lieu de ceux du poste ; `FORGE_FICHES_AGENTS` de même)
@@ -57,8 +61,9 @@ import { lireFiches } from "./noter-fiche.mjs";
 import { FICHIER_PILOT, FICHIER_PRODUIT, VARIABLE_DESTINATION } from "../oracles/lib-fiches-agents.mjs";
 import { SEUIL_MIN } from "../oracles/oracle-suivi-agents.mjs";
 import { dedupliquerParReponse } from "../oracles/lib-usage-transcription.mjs";
+import { lireLignes, noterSaut, lignesDesSauts, resumeLectures } from "./lib-lecture-flux.mjs";
 
-export const VERSION = "1.3.0";
+export const VERSION = "1.4.0";   // 1.4.0 (23/12/2026, TF-3332) : chaque transcription se lit en flux ; un fichier non lu est nommé (session, taille), jamais sauté en silence
 const ICI = dirname(fileURLToPath(import.meta.url));
 const REF_DEFAUT = join(ICI, "..", "references", "MODELES-EN-SERVICE.json");
 export const GENERIQUES = new Set(["general-purpose", "claude", "Explore", "Plan", ""]);
@@ -81,7 +86,6 @@ export function picSimultaneite(intervalles) {
 }
 const jourLocal = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
-const lignes = (txt) => txt.split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
 const mediane = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
 const compter = (xs) => xs.reduce((o, k) => ((o[k] = (o[k] || 0) + 1), o), {});
 const principal = (o) => Object.entries(o).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "aucun";
@@ -128,8 +132,12 @@ function* fichiers(dossier) {
   }
 }
 
-/** Relève la flotte dans des dossiers de projets, depuis un horodatage ISO. */
-export function relever(dossiers, depuisIso, courants) {
+/**
+ * Relève la flotte dans des dossiers de projets, depuis un horodatage ISO.
+ * TF-3332 : chaque transcription se lit en flux (`lib-lecture-flux.mjs`), jamais en une chaîne ; seule la réduction utile est gardée par ligne.
+ * `lectures` reçoit le bilan : transcriptions lues, fichiers sautés (nommés par session et taille) et lignes trop longues.
+ */
+export function relever(dossiers, depuisIso, courants, lectures = { lues: 0, sautes: [], lignes_trop_longues: 0 }) {
   const appels = [], sous = [], horsGeneration = [], parSession = new Map();
   const limiteMs = Date.parse(depuisIso);
   for (const d of dossiers) for (const t of fichiers(d)) {
@@ -139,8 +147,27 @@ export function relever(dossiers, depuisIso, courants) {
     // `message.id` : le contenu se lit sur toutes les lignes ; l'usage, une fois par réponse, sur sa DERNIÈRE ligne —
     // les jetons relus y sont répétés à chaque ligne, et la sortie n'y est complète qu'à la dernière (mesuré le
     // 18/10 : 8, 8 puis 557 jetons de sortie pour une même réponse). Additionner ligne à ligne surestime.
-    const toutes = lignes(readFileSync(t.fichier, "utf8"));
-    const recs = toutes.filter((r) => r.type === "assistant" && r.message && r.timestamp >= depuisIso);
+    // En flux : `recs` ne garde de chaque réponse que ce que les relevés lisent (identifiant, horodatage, effort, modèle, usage),
+    // les appels de l'outil Agent et le compte des appels d'outils sortent de la ligne ; la durée de vie d'un sous-agent (toutes lignes) se réduit à 2 bornes.
+    const recs = [], appelsFichier = [];
+    let outils = 0, horoMin = Infinity, horoMax = -Infinity;
+    const lecture = lireLignes(t.fichier, (ligne) => {
+      let r; try { r = JSON.parse(ligne); } catch { return; }
+      if (!r) return;
+      if (t.sous_agent) { const h = Date.parse(r.timestamp); if (Number.isFinite(h)) { if (h < horoMin) horoMin = h; if (h > horoMax) horoMax = h; } }
+      if (!(r.type === "assistant" && r.message && r.timestamp >= depuisIso)) return;
+      recs.push({ timestamp: r.timestamp, effort: r.effort, message: { id: r.message.id, model: r.message.model, usage: r.message.usage } });
+      for (const c of r.message.content || []) {
+        if (c?.type !== "tool_use") continue;
+        outils++;
+        if (!t.sous_agent && (c.name === "Agent" || c.name === "Task")) {
+          appelsFichier.push({ projet: basename(d), ts: r.timestamp, type: c.input?.subagent_type ?? null, modele: c.input?.model ?? null, effort: c.input?.effort ?? null, classe: classerAppel(c.input) });
+        }
+      }
+    }, { contient: t.sous_agent ? [] : ["assistant"] });   // une ligne d'une session qui ne contient pas « assistant » n'en est pas une : elle n'est pas décodée
+    lectures.lignes_trop_longues += lecture.lignes_trop_longues;
+    if (lecture.erreur) { noterSaut(lectures.sautes, t.fichier, lecture.erreur, st.size); continue; }
+    lectures.lues++;
     if (!recs.length) continue;
     const rep = dedupliquerParReponse(recs);   // TF-3128 : la déduplication de l'usage vit dans oracles/lib-usage-transcription.mjs
     const projet = basename(d);
@@ -148,11 +175,7 @@ export function relever(dossiers, depuisIso, courants) {
       horsGeneration.push({ projet, modele: r.message.model, sous_agent: t.sous_agent });
     }
     if (!t.sous_agent) {
-      for (const r of recs) for (const c of r.message.content || []) {
-        if (c?.type === "tool_use" && (c.name === "Agent" || c.name === "Task")) {
-          appels.push({ projet, ts: r.timestamp, type: c.input?.subagent_type ?? null, modele: c.input?.model ?? null, effort: c.input?.effort ?? null, classe: classerAppel(c.input) });
-        }
-      }
+      appels.push(...appelsFichier);
       continue;
     }
     let meta = {}; try { meta = JSON.parse(readFileSync(t.fichier.replace(/\.jsonl$/, ".meta.json"), "utf8")); } catch { /* méta absente */ }
@@ -166,14 +189,13 @@ export function relever(dossiers, depuisIso, courants) {
       g.sortie += u.output_tokens || 0; g.relus += u.cache_read_input_tokens || 0;
       g.total += (u.input_tokens || 0) + (u.output_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
     }
-    for (const r of recs) for (const c of r.message.content || []) if (c?.type === "tool_use") g.outils++;
+    g.outils = outils;
     g.modele = principal(g.servis); g.effort = principal(g.efforts);
     // La durée de vie du sous-agent : de son premier à son dernier message horodaté (toutes lignes, prompt compris).
-    const horo = toutes.map((r) => Date.parse(r.timestamp)).filter(Number.isFinite);
-    if (horo.length) {
+    if (Number.isFinite(horoMin)) {
       const cle = `${projet}/${t.session}`;
       if (!parSession.has(cle)) parSession.set(cle, []);
-      parSession.get(cle).push([Math.min(...horo), Math.max(...horo)]);
+      parSession.get(cle).push([horoMin, horoMax]);
     }
     sous.push(g);
   }
@@ -371,12 +393,15 @@ export function executer(argv, env = process.env, maintenant = new Date()) {
   let dossiers = a.transcripts.length ? a.transcripts : dossiersParDefaut(env);
   if (a.projet) dossiers = dossiers.filter((d) => basename(d).toLowerCase().includes(a.projet));
   const courants = generationCourante(a.referentiel);
-  const r = relever(dossiers, depuisIso, courants);
+  const lectures = { lues: 0, sautes: [], lignes_trop_longues: 0 };
+  const r = relever(dossiers, depuisIso, courants, lectures);
+  const lecturesRendues = { transcriptions_lues: lectures.lues, ...resumeLectures(lectures) };
+  r.indicateurs.lectures = { transcriptions_lues: lectures.lues, fichiers_sautes: lectures.sautes.length, lignes_trop_longues: lectures.lignes_trop_longues };
   // D-219 (e) : les fiches d'exécution, publiées par agent ; leur ensemble entre aux indicateurs (et au journal), la liste par agent au rapport.
   const fiches = releverFiches(a.fiches.length ? a.fiches : sourcesDesFiches({ env }), depuisIso);
   r.indicateurs.fiches_agents = fiches.indicateurs;
   const rapport = { outil: "relever-flotte", version: VERSION, depuis: depuisIso, dossiers: dossiers.length, verdict: r.verdict, criteres: r.criteres, indicateurs: r.indicateurs,
-    fiches_agents: fiches.agents,
+    lectures: lecturesRendues, fiches_agents: fiches.agents,
     non_juge: ["la justesse de l'agent choisi pour la tâche", "les sous-agents lancés hors de l'outil Agent (une CLI `claude -p` compte comme une session)", "les postes et profils absents de ce poste", "les sessions principales vivantes en parallèle (la simultanéité compte les sous-agents d'une session, et un sous-agent en attente compte comme actif)",
       "les fiches d'un autre poste absentes de ce disque, celles d'un produit rangé hors du parc, et le filtre --projet, qui ne s'applique pas aux fiches"] };
   if (a.journal) appendFileSync(a.journal, JSON.stringify({ ts: maintenant.toISOString(), etiquette: a.etiquette, depuis: depuisIso, verdict: r.verdict, indicateurs: r.indicateurs }) + "\n");
@@ -391,6 +416,8 @@ export function executer(argv, env = process.env, maintenant = new Date()) {
     `  jetons des sous-agents : ${k(I.jetons_sortie_sous_agents)} en sortie, ${k(I.jetons_relus_sous_agents)} relus ; médianes : ${k(I.mediane_relus_par_sous_agent)} relus, ${k(I.mediane_contexte_initial)} au premier appel, ${I.mediane_appels_outils ?? "—"} appels d'outils`,
     `  réponses hors génération courante : ${I.reponses_hors_generation}${I.reponses_hors_generation ? " — " + Object.entries(I.hors_generation_par_modele).map(([m, n]) => `${m} ×${n}`).join(", ") : ""}${courants ? "" : " (référentiel illisible : non jugé)"}`,
   ];
+  out.push(`  transcriptions lues en flux : ${lectures.lues}, sautées : ${lectures.sautes.length}`);
+  out.push(...lignesDesSauts(lectures));
   out.push(ligneSimultaneite(I.simultaneite));
   out.push(ligneEssaiRelecture(I.essai_relecture_intention));
   for (const c of r.criteres) out.push(`  [${c.tenu === null ? "NON JUGÉ" : c.tenu ? "TENU" : "NON TENU"}] ${c.critere}`);

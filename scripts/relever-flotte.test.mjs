@@ -235,6 +235,26 @@ try {
     if ([dureeLisible(41), dureeLisible(125), dureeLisible(3725), dureeLisible(null)].join("|") !== "41 s|2 min 05 s|1 h 02 min|durée inconnue") throw new Error("durées mal dites");
     if (releverFiches([join(T, "absent.jsonl")], "2026-11-01T00:00:00.000Z").indicateurs.fichiers_lus !== 0) throw new Error("un fichier absent compté lu");
   });
+  // TF-3332 (ACT-01) — la lecture en flux. Un nom de dossier de projet réel ne sort jamais : le fichier sauté se dit par sa session.
+  check("rouge — une transcription illisible est nommée par sa session, jamais sautée en silence ni par le dossier du projet ; les autres se lisent", () => {
+    const d = projet("projet-au-nom-reel-banc", [reponse("s1", "claude-opus-5-5", 5, 100)], [[[reponse("n1", "claude-sonnet-5-5", 50, 9000)], { agentType: "campagne" }]]);
+    mkdirSync(join(d, "s1", "subagents", "agent-illisible.jsonl"));   // un dossier au nom d'une transcription : l'ouverture en lecture échoue
+    const r = lancer(d);
+    const L = r.rapport.lectures;
+    if (L.transcriptions_lues !== 2 || L.fichiers_sautes !== 1 || L.sautes[0].session !== "s1/agent-illisible" || typeof L.sautes[0].motif !== "string") throw new Error(JSON.stringify(L));
+    if (r.rapport.indicateurs.sous_agents !== 1) throw new Error("le sous-agent lisible n'est plus relevé");
+    const t = executer(["--transcripts", d, "--depuis", "2026-10-01", "--referentiel", REF]).sortie;
+    if (!/ATTENTION — 1 transcription\(s\) non lue\(s\) en entier, absente\(s\) du relevé :\n\s+session s1\/agent-illisible · /.test(t)) throw new Error(t);
+    if (/projet-au-nom-reel-banc/.test(r.sortie + t)) throw new Error("le dossier du projet sort dans le relevé");
+    const net = executer(["--transcripts", vert, "--depuis", "2026-10-01", "--referentiel", REF]).sortie;
+    if (/non lue\(s\)/.test(net) || !/transcriptions lues en flux : 2, sautées : 0/.test(net)) throw new Error(net);
+  });
+  check("vert — un sous-agent de 200 000 lignes se relève : la durée de vie se réduit à 2 bornes, sans étaler les lignes en arguments", () => {
+    const lignesHoro = Array.from({ length: 200000 }, (_, i) => JSON.stringify({ type: "user", timestamp: `2026-10-15T10:00:${String(i % 60).padStart(2, "0")}.000Z` }));
+    const d = projet("longue-duree", [], [[[...lignesHoro, reponse("z1", "claude-sonnet-5-5", 50, 9000)], { agentType: "campagne" }]]);
+    const I = lancer(d).rapport.indicateurs;
+    if (I.sous_agents !== 1 || I.simultaneite.sessions_avec_sous_agents !== 1 || I.simultaneite.pic_max !== 1) throw new Error(JSON.stringify(I.simultaneite));
+  });
 } finally {
   rmSync(T, { recursive: true, force: true });
 }

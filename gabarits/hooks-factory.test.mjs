@@ -141,7 +141,7 @@ try {
   // D-219 (e) : le hook des fiches pseudonymise le projet par `todo/anonymiser-entrant.mjs`, qui importe `scripts/lib-confidentiel.mjs` et `scripts/lib-parc.mjs`.
   // D-224 (a) : le hook de reprise fusionne le coffre de secrets par `scripts/fusionner-env.mjs`, et résout le profil Claude de la mémoire par `scripts/lib-config-installee.mjs`.
   for (const f of ["scripts/verifier-droits-accordes.mjs", "references/PERMISSIONS-GRAPH.json", "scripts/lib-empreinte.mjs",
-    "scripts/relecture-intention.mjs", "scripts/relever-contexte-sessions.mjs", "scripts/lib-config-installee.mjs", "todo/noms-de-personnes.mjs",
+    "scripts/relecture-intention.mjs", "scripts/relever-contexte-sessions.mjs", "scripts/lib-lecture-flux.mjs", "scripts/lib-config-installee.mjs", "todo/noms-de-personnes.mjs",
     "todo/anonymiser-entrant.mjs", "scripts/lib-confidentiel.mjs", "scripts/lib-parc.mjs", "scripts/fusionner-env.mjs",
     // TF-2737 : le hook du renommage d'un livrable lit la découpe de `hook-gardes-commande.mjs`, qui importe `scripts/env-session.mjs`, et nomme `scripts/renommer-livrable.mjs`.
     "scripts/env-session.mjs", "scripts/renommer-livrable.mjs",
@@ -523,7 +523,7 @@ try {
   for (const d of ["oracles", "references", "scripts"]) mkdirSync(join(copie20, d), { recursive: true });
   copyFileSync(join(PILOT, "bootstrap.mjs"), join(copie20, "bootstrap.mjs"));
   // TF-3128 : relever-couts et relever-contexte-sessions dédoublonnent l'usage par `oracles/lib-usage-transcription.mjs`.
-  for (const f of ["oracles/hook-couts.mjs", "oracles/lib-racine-projet.mjs", "oracles/lib-usage-transcription.mjs", "scripts/relever-couts.mjs", "scripts/relever-contexte-sessions.mjs", "references/SUIVI-COUTS.json"]) copyFileSync(join(PILOT, f), join(copie20, f));
+  for (const f of ["oracles/hook-couts.mjs", "oracles/lib-racine-projet.mjs", "oracles/lib-usage-transcription.mjs", "scripts/relever-couts.mjs", "scripts/relever-contexte-sessions.mjs", "scripts/lib-lecture-flux.mjs", "references/SUIVI-COUTS.json"]) copyFileSync(join(PILOT, f), join(copie20, f));
   exigerCopieComplete(copie20, "20 (coûts)");
   const P20 = produit("produit-couts", false);
   const transcription20 = join(base, "transcriptions20", "S20.jsonl");
