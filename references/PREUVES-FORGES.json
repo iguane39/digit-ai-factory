@@ -69,11 +69,11 @@
       "prerequis": ["node"],
       "prerequis_non_verifies": [],
       "etapes": [
-        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 600, "source": { "fichier": "README.md", "ligne": 63, "commit": "3dfc8a7", "cite": "recette à double sens : `node oracles/self-test.mjs`" } },
-        { "commande": ["node", ".claude/skills/forge-agents/scripts/self-test.mjs"], "dossier": ".", "delai_s": 900, "source": { "fichier": "README.md", "ligne": 88, "commit": "3dfc8a7", "cite": "node .claude/skills/forge-agents/scripts/self-test.mjs" } },
-        { "commande": ["node", ".claude/skills/quality-oracles/scripts/self-test.mjs"], "dossier": ".", "delai_s": 3600, "source": { "fichier": ".claude/skills/quality-oracles/SKILL.md", "ligne": 314, "commit": "3dfc8a7", "cite": "sans la recette de 28 min" } }
+        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 600, "source": { "fichier": "README.md", "ligne": 63, "commit": "3dfc8a7", "cite": "recette à double sens : `node oracles/self-test.mjs`" }, "duree_mesuree_s": 2.1 },
+        { "commande": ["node", ".claude/skills/forge-agents/scripts/self-test.mjs"], "dossier": ".", "delai_s": 900, "source": { "fichier": "README.md", "ligne": 88, "commit": "3dfc8a7", "cite": "node .claude/skills/forge-agents/scripts/self-test.mjs" }, "duree_mesuree_s": 212.6 },
+        { "commande": ["node", ".claude/skills/quality-oracles/scripts/self-test.mjs"], "dossier": ".", "delai_s": 3600, "source": { "fichier": ".claude/skills/quality-oracles/SKILL.md", "ligne": 314, "commit": "3dfc8a7", "cite": "sans la recette de 28 min" }, "duree_mesuree_s": 1215 }
       ],
-      "duree_mesuree_s": null,
+      "duree_mesuree_s": 1429.7,
       "non_couvert": "les self-tests propres de chacun des autres skills de .claude/skills/ : la recette de quality-oracles juge tous les skills ensemble, et c'est elle que le pilot exige après toute modification d'un skill (gabarits/AGENT-CAMPAGNE.md, TF-1224)"
     },
     {
