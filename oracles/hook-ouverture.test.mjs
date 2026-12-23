@@ -70,6 +70,10 @@ process.env.FORGE_SANS_REJEU_HEBDOMADAIRE = "1";
 // rétablit, sur un faux `gh` et des dépôts jetables.
 process.env.FORGE_SANS_RELEVE_WORKFLOWS = "1";
 process.env.FORGE_TRACE_WORKFLOWS = join(TABLES, "workflows-heberges.json");
+// TF-3333 : l'ouverture du pilot lit aussi la recette hébergée du pilot (`gh run list`, réseau) et, après 3 échecs de suite, écrit un candidat au registre. Ce banc ne doit JAMAIS
+// lire le vrai `gh` ni écrire le vrai registre : la lecture est coupée pour tous les passages ci-dessous, et seul le banc dédié (fin de fichier) la rétablit, sur un faux `gh`
+// et un registre jetable.
+process.env.FORGE_SANS_RECETTE_HEBERGEE = "1";
 // TF-2067 : une recette n'écrit pas le registre du dépôt qui la joue. L'ouverture du pilot écrit, dans des fichiers SUIVIS, le passage
 // hebdomadaire des récidives (todo/observabilite/snapshots-recidives.jsonl et RECIDIVES.json, dès que le dernier relevé a 7 jours) et le journal
 // d'héritage (todo/HERITAGE-RELEVES.jsonl). Les deux sont coupés ici, une fois pour tout le fichier, et non appel par appel : le passage
@@ -1860,6 +1864,256 @@ if (veut(3331)) {
   } finally { rmSync(dExe, { recursive: true, force: true }); }
 }
 
+// ---- TF-3333 (ACT-02, 23/12/2026) : l'ouverture du pilot dit le dernier verdict de la recette hébergée, et 3 échecs de suite ouvrent UN candidat ------------------------------
+// Le fait : le workflow « Recette pilot (hébergée) » comptait 0 succès sur 400 exécutions du 29/10 au 22/12/2026, et aucun sujet n'en était né. Le banc joue l'ouverture du pilot sur un
+// FAUX `gh` (jamais le réseau, jamais le vrai `gh`) et un registre JETABLE (`FORGE_REGISTRE_TODO`, jamais `todo/TODO.jsonl`) ; les exécutions simulées se lisent d'un fichier, la plus
+// récente d'abord. Les ids du registre jetable partent de TF-9100, hors de la plage du registre réel (R3 : unicité contre l'archive réelle).
+if (veut(3333)) {
+  const dormir = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  const attendreQue = (cond, ms) => { const fin = Date.now() + ms; while (Date.now() < fin) { if (cond()) return true; dormir(200); } return cond(); };
+  const dossier = mkdtempSync(join(tmpdir(), "ouverture-recette-heberg-"));
+  const cwd = mkdtempSync(join(tmpdir(), "ouverture-recette-heberg-cwd-"));
+  const appels = join(dossier, "appels-gh.txt"), fichierRuns = join(dossier, "runs.json"), barriere = join(dossier, "liberer"), ghFaux = join(dossier, "gh-faux.mjs");
+  writeFileSync(ghFaux, [
+    'import { existsSync, appendFileSync, readFileSync } from "node:fs";',
+    `appendFileSync(${JSON.stringify(appels)}, process.argv.slice(2).join(" ") + ${JSON.stringify(NL)});`,
+    "const B = process.env.GH_FAUX_BARRIERE;",
+    "if (B) { const fin = Date.now() + 120000; while (!existsSync(B) && Date.now() < fin) await new Promise((r) => setTimeout(r, 100)); }",
+    "if (process.env.GH_FAUX_DORT) await new Promise((r) => setTimeout(r, Number(process.env.GH_FAUX_DORT)));",
+    "if (process.env.GH_FAUX_ERREUR) { console.error(process.env.GH_FAUX_ERREUR); process.exit(1); }",
+    `console.log(readFileSync(${JSON.stringify(fichierRuns)}, "utf8"));`,
+  ].join(NL) + NL, "utf8");
+  // Les exécutions simulées, la plus récente d'abord, une par heure à partir du 22/12/2026 12:00 UTC.
+  const execs = (...conclusions) => conclusions.map((c, i) => ({ databaseId: 5000 - i, status: c === "en_cours" ? "in_progress" : "completed", conclusion: c === "en_cours" ? "" : c,
+    createdAt: new Date(Date.UTC(2026, 11, 22, 12) - i * 3600000).toISOString().replace(".000Z", "Z") }));
+  const poserRuns = (liste) => writeFileSync(fichierRuns, JSON.stringify(liste), "utf8");
+  const sujet = (sur = {}) => ({ ev: "creation", id: "TF-9100", titre: "banc : sujet de départ", contenu: "Sujet de départ du banc.", demandeur: "humain — recette", source: "recette", date_demande: "2026-12-01",
+    statut: "candidat", forges_cibles_initiales: ["digit-ai-factory"], classe: "oracle-faux-positif", score: { gain: 1, preuve: 1, effort: 1, valeur: 1 }, ts: "2026-12-01T10:00:00.000Z", ...sur });
+  const MARQUE = { mecanisme: "recette-hebergee-ouverture", classe: "echec-de-workflow-heberge-sans-alerte", demandeur: "hook d'ouverture du pilot, relevé de la recette hébergée (banc)" };
+  let nReg = 0;
+  /** Un registre jetable (et son archive voisine, optionnelle) : les lignes de `actifs` et de `archive` sont des objets. */
+  const registreJetable = (actifs = [sujet()], archive = null) => {
+    const d = join(dossier, `registre-${++nReg}`); mkdirSync(d, { recursive: true });
+    const reg = join(d, "TODO.jsonl");
+    writeFileSync(reg, actifs.map((e) => JSON.stringify(e)).join(NL) + NL, "utf8");
+    if (archive) writeFileSync(join(d, "TODO-ARCHIVE.jsonl"), archive.map((e) => JSON.stringify(e)).join(NL) + NL, "utf8");
+    return reg;
+  };
+  const lignesDe = (reg) => readFileSync(reg, "utf8").split(NL).filter(Boolean).map((l) => JSON.parse(l));
+  const creationsDe = (reg) => lignesDe(reg).filter((e) => e.ev === "creation");
+  const SECTION = "## Recette hébergée du pilot";
+  const section = (out) => { const i = out.indexOf(SECTION); return i < 0 ? "" : out.slice(i).split(/\n## /)[0]; };
+  // Un parc jetable (`racineParcTest`) et un relevé de la flotte à 3 s : une ouverture du pilot lit sinon tout le parc réel (relevé d'héritage, balayage de secrets) et tous les transcripts
+  // du poste, soit 327 s mesurés le 23/12/2026 sous charge, et ce banc en joue une quinzaine. Aucun des deux n'est ce que ce banc juge.
+  const base = { ...process.env, FORGE_SANS_OBSERVATION: "1", FORGE_ROOT: racineParcTest, FORGE_DELAI_RELEVE_FLOTTE_S: "3", FORGE_GH_SCRIPT: ghFaux, FORGE_SANS_RECETTE_HEBERGEE: undefined };
+  // `ouvrir` joue l'ouverture ENTIÈRE du pilot (plusieurs minutes sous charge : 135 s mesurés le 23/12/2026 sous un parc jetable) ; `jouer` joue `--recette-hebergee-seule`, les seules lignes de la section
+  // (même code, même registre jetable, moins de 2 s) : c'est lui qui porte les cas, l'ouverture entière ne prouve que le câblage.
+  const ouvrir = (reg, extra = {}) => { retirer(appels); return execFileSync(process.execPath, [hook, "--sans-bootstrap", "--sans-readme"],
+    { cwd, encoding: "utf8", timeout: delaiSousCharge(600000), env: { ...base, FORGE_REGISTRE_TODO: reg, ...extra } }); };
+  const jouer = (reg, extra = {}) => { retirer(appels); return execFileSync(process.execPath, [hook, "--recette-hebergee-seule"],
+    { cwd, encoding: "utf8", timeout: delaiSousCharge(120000), env: { ...base, FORGE_REGISTRE_TODO: reg, ...extra } }); };
+  const nAppels = () => (existsSync(appels) ? readFileSync(appels, "utf8").split(NL).filter(Boolean).length : 0);
+  const verrouDe = (reg) => join(tmpdir(), `digit-ai-recette-hebergee-${reg.replace(/[^A-Za-z0-9]+/g, "_").slice(-100)}.verrou`);
+  const archiveVide = join(dossier, "archive-vide.jsonl"); writeFileSync(archiveVide, "", "utf8");
+  const verdictRegistre = (reg) => { const r = spawnSync(process.execPath, [join(PILOT, "todo", "oracle-todo.mjs"), reg, archiveVide], { encoding: "utf8", cwd: PILOT }); try { return JSON.parse(r.stdout).verdict; } catch { return `illisible (exit ${r.status})`; } };
+  try {
+    // ---- CAS 1 : 3 échecs de suite → un candidat naît ; la ligne dit le verdict, la lecture est la seule demandée à gh ----
+    poserRuns(execs("en_cours", "failure", "failure", "failure"));      // une exécution en cours est ignorée : 3 échecs terminés
+    const reg1 = registreJetable();
+    const t0 = Date.now(); const sortie1 = ouvrir(reg1); const ms1 = Date.now() - t0;
+    check("TF-3333 rouge — 3 échecs de suite : UN candidat naît au registre jetable, classe, marque, titre « pilot : », score chiffré, demandeur nommant le mécanisme, ts stampé", () => {
+      const c = creationsDe(reg1).filter((e) => e.id !== "TF-9100");
+      if (c.length !== 1) throw new Error(`${c.length} création(s) neuve(s), 1 attendue ; section : ${section(sortie1).slice(0, 400)}`);
+      const e = c[0];
+      if (e.id !== "TF-9101") throw new Error(`numéro ${e.id}, TF-9101 attendu (plus grand numéro du registre + 1)`);
+      if (e.statut !== "candidat" || e.classe !== "echec-de-workflow-heberge-sans-alerte" || e.mecanisme !== "recette-hebergee-ouverture") throw new Error(`statut ${e.statut}, classe ${e.classe}, marque ${e.mecanisme}`);
+      if (!/^pilot : /.test(e.titre) || !/3 fois de suite/.test(e.titre) || !/22\/12\/2026/.test(e.titre)) throw new Error(`titre : ${e.titre}`);
+      if (!/hook d'ouverture du pilot/.test(e.demandeur) || /^(run-|produit-|mission-)/.test(e.demandeur)) throw new Error(`demandeur : ${e.demandeur}`);
+      if (![e.score?.gain, e.score?.preuve, e.score?.effort, e.score?.valeur].every((v) => typeof v === "number") || e.score.valeur !== (e.score.gain * e.score.preuve) / e.score.effort) throw new Error(`score : ${JSON.stringify(e.score)}`);
+      if (!/n° 4999/.test(e.contenu) || !/depuis le 2026-12-22/.test(e.contenu) || !/3 fois de suite/.test(e.contenu)) throw new Error(`contenu : ${e.contenu}`);
+      if (!Number.isFinite(Date.parse(e.ts)) || Date.parse(e.ts) > Date.now() + 1000) throw new Error(`ts : ${e.ts}`);
+    });
+    check("TF-3333 — le registre jetable reste intègre (oracle-todo PASS) et la ligne dit le verdict, le nombre d'échecs de suite et le candidat", () => {
+      const v = verdictRegistre(reg1); if (v !== "PASS") throw new Error(`oracle-todo : ${v}`);
+      const s = section(sortie1);
+      if (!/dernier verdict : \*\*échec\*\* \(failure\) le 2026-12-22 à 11:00 UTC \(exécution n° 4999\), \*\*3 échec\(s\) de suite\*\* depuis le 2026-12-22/.test(s)) throw new Error(`verdict non dit : ${s.slice(0, 500)}`);
+      if (!/\*\*candidat TF-9101 ouvert au registre\*\*/.test(s)) throw new Error(`candidat non dit : ${s.slice(0, 500)}`);
+    });
+    check("TF-3333 — la lecture est UN appel `gh run list` sur le workflow et la branche main, en lecture seule", () => {
+      const l = readFileSync(appels, "utf8").split(NL).filter(Boolean);
+      if (l.length !== 1 || !/^run list --workflow Recette pilot \(hébergée\) --branch main --limit 100 --json /.test(l[0])) throw new Error(`appels : ${JSON.stringify(l)}`);
+    });
+    console.log(`  (mesure : ouverture ENTIÈRE du pilot avec lecture de la recette hébergée et écriture du candidat, sur faux gh et parc jetable : ${ms1} ms ; la section seule : ${(/lu en (\d+) ms/.exec(section(sortie1)) || [])[1]} ms)`);
+    check("TF-3333 — la section « Recette hébergée du pilot » paraît dans l'ouverture entière, une seule fois, après le tirage et avant les skills installés", () => {
+      const n = sortie1.split(SECTION).length - 1;
+      if (n !== 1) throw new Error(`${n} section(s)`);
+      if (!(sortie1.indexOf(SECTION) < sortie1.indexOf("## Skills installés"))) throw new Error("ordre inattendu des sections");
+    });
+
+    // ---- CAS 2 : la même ouverture rejouée → aucun second candidat (le sujet ouvert porte la marque) ----
+    const sortie2 = jouer(reg1);
+    check("TF-3333 rouge — rejouer l'ouverture avec le sujet ouvert : AUCUN second candidat, la ligne nomme le sujet présent", () => {
+      const c = creationsDe(reg1).filter((e) => e.mecanisme === "recette-hebergee-ouverture");
+      if (c.length !== 1) throw new Error(`${c.length} sujet(s) marqué(s) après 2 ouvertures`);
+      if (!/aucun nouveau candidat : TF-9101 \(candidat\) porte déjà cette série d'échecs \(ouvert\)/.test(section(sortie2))) throw new Error(section(sortie2).slice(0, 500));
+    });
+
+    // ---- CAS 3 : 2 échecs puis un succès → aucun candidat ----
+    poserRuns(execs("failure", "failure", "success", "failure", "failure", "failure"));
+    const reg3 = registreJetable(); const avant3 = readFileSync(reg3, "utf8");
+    const sortie3 = jouer(reg3);
+    check("TF-3333 vert — 2 échecs puis un succès : AUCUN candidat, le registre est inchangé, la ligne dit 2 échecs de suite et le dernier succès", () => {
+      if (readFileSync(reg3, "utf8") !== avant3) throw new Error("le registre a été écrit");
+      if (!/\*\*2 échec\(s\) de suite\*\*[^\n]*dernier succès le 2026-12-22/.test(section(sortie3))) throw new Error(section(sortie3).slice(0, 500));
+    });
+
+    // ---- CAS 4 : 3 échecs et un sujet OUVERT né du mécanisme → aucun ----
+    poserRuns(execs("failure", "failure", "failure", "failure"));
+    const reg4 = registreJetable([sujet(), sujet({ id: "TF-9101", titre: "pilot : la recette hébergée échoue 3 fois de suite (banc)", contenu: "Sujet marqué du banc.", ...MARQUE })]);
+    const avant4 = readFileSync(reg4, "utf8");
+    const sortie4 = jouer(reg4);
+    check("TF-3333 vert — 3 échecs et un sujet ouvert né du mécanisme : AUCUN candidat, registre inchangé, la ligne nomme TF-9101", () => {
+      if (readFileSync(reg4, "utf8") !== avant4) throw new Error("le registre a été écrit");
+      if (!/aucun nouveau candidat : TF-9101 \(candidat\)/.test(section(sortie4))) throw new Error(section(sortie4).slice(0, 500));
+    });
+
+    // ---- CAS 5 : gh absent → la ligne le dit avec sa cause, ni défaut ni sain, aucun candidat ----
+    const reg5 = registreJetable(); const avant5 = readFileSync(reg5, "utf8");
+    const sortie5 = jouer(reg5, { FORGE_GH_SCRIPT: join(dossier, "gh-qui-n-existe-pas.mjs") });
+    check("TF-3333 vert — gh absent : la ligne dit « NON relevée (≠ saine) : gh absent du poste », aucun candidat, registre inchangé", () => {
+      if (!/NON relevée \(≠ saine\) : gh absent du poste/.test(section(sortie5))) throw new Error(section(sortie5).slice(0, 400) || sortie5.slice(0, 300));
+      if (readFileSync(reg5, "utf8") !== avant5) throw new Error("le registre a été écrit");
+    });
+
+    // ---- CAS 6 : gh non connecté et délai dépassé → chacun dit sa cause, sans recopier la sortie d'erreur de gh ----
+    const reg6 = registreJetable(); const avant6 = readFileSync(reg6, "utf8");
+    const sortie6 = jouer(reg6, { GH_FAUX_ERREUR: "To get started with GitHub CLI, please run:  gh auth login" });
+    const sortie6b = jouer(reg6, { GH_FAUX_DORT: "30000", FORGE_DELAI_RECETTE_HEBERGEE_MS: "2000" });
+    check("TF-3333 vert — gh non connecté : « gh non connecté », sa sortie d'erreur n'est pas recopiée ; délai dépassé : « délai de 2 s dépassé » ; aucun candidat", () => {
+      if (!/NON relevée \(≠ saine\) : gh non connecté/.test(section(sortie6)) || /please run|get started/i.test(sortie6.split(SECTION)[1] || "")) throw new Error(section(sortie6).slice(0, 400));
+      if (!/NON relevée \(≠ saine\) : délai de 2 s dépassé/.test(section(sortie6b))) throw new Error(section(sortie6b).slice(0, 400));
+      if (readFileSync(reg6, "utf8") !== avant6) throw new Error("le registre a été écrit");
+    });
+
+    // ---- CAS 7 : la série déjà proposée (sujet marqué CLOS, daté d'après le dernier succès) → aucun ; le même sujet daté d'AVANT le succès → un candidat naît ----
+    poserRuns(execs("failure", "failure", "failure", "success", "failure"));          // le dernier succès : 22/12/2026 09:00 UTC
+    const reg7a = registreJetable([sujet(), sujet({ id: "TF-9101", titre: "pilot : la recette hébergée échoue (banc, série en cours)", contenu: "Sujet marqué du banc.", ts: "2026-12-22T10:30:00.000Z", ...MARQUE }),
+      { ev: "maj", id: "TF-9101", statut: "corrige", ts: "2026-12-22T11:30:00.000Z" }]);
+    const avant7a = readFileSync(reg7a, "utf8");
+    const sortie7a = jouer(reg7a);
+    const reg7b = registreJetable([sujet()], [sujet({ id: "TF-9101", titre: "pilot : la recette hébergée échoue (banc, série d'avant)", contenu: "Sujet marqué du banc, clos.", ts: "2026-11-01T10:00:00.000Z", ...MARQUE })]);
+    const sortie7b = jouer(reg7b);
+    check("TF-3333 vert — un sujet marqué CLOS daté d'après le dernier succès (même série) : AUCUN candidat, registre inchangé (la fusion des `maj` est lue)", () => {
+      if (readFileSync(reg7a, "utf8") !== avant7a) throw new Error("le registre a été écrit");
+      if (!/aucun nouveau candidat : TF-9101 \(corrige\) porte déjà cette série d'échecs \(série déjà proposée, sujet clos\)/.test(section(sortie7a))) throw new Error(section(sortie7a).slice(0, 500));
+    });
+    check("TF-3333 rouge — le même sujet marqué, clos et archivé, daté d'AVANT le dernier succès (série d'avant) : un candidat naît pour la nouvelle série, numéroté après l'archive", () => {
+      const c = creationsDe(reg7b).filter((e) => e.mecanisme === "recette-hebergee-ouverture");
+      if (c.length !== 1 || c[0].id !== "TF-9102") throw new Error(`sujets marqués : ${JSON.stringify(c.map((e) => e.id))} ; ${section(sortie7b).slice(0, 400)}`);
+      if (!/Le dernier succès date du 2026-12-22\./.test(c[0].contenu)) throw new Error(c[0].contenu);
+    });
+
+    // ---- CAS 8 : le verrou — tenu par une ouverture vivante : rien n'est lu ni écrit au registre ; verrou d'une ouverture morte : repris ----
+    poserRuns(execs("failure", "failure", "failure"));
+    const reg8 = registreJetable(); const avant8 = readFileSync(reg8, "utf8");
+    writeFileSync(verrouDe(reg8), JSON.stringify({ pid: process.pid, ts: new Date().toISOString() }), "utf8");
+    const sortie8a = jouer(reg8);
+    check("TF-3333 rouge — le verrou tenu par une ouverture vivante : AUCUN candidat, registre inchangé, la ligne le dit", () => {
+      if (readFileSync(reg8, "utf8") !== avant8) throw new Error("le registre a été écrit malgré le verrou");
+      if (!/une autre ouverture tient le verrou d'écriture/.test(section(sortie8a))) throw new Error(section(sortie8a).slice(0, 400));
+      if (!existsSync(verrouDe(reg8))) throw new Error("le verrou d'une autre ouverture a été retiré");
+    });
+    writeFileSync(verrouDe(reg8), JSON.stringify({ pid: process.pid, ts: new Date(Date.now() - 600000).toISOString() }), "utf8");
+    const sortie8b = jouer(reg8);
+    check("TF-3333 vert — un verrou vieux de 10 minutes (ouverture morte) est repris : le candidat naît et le verrou est retiré", () => {
+      if (creationsDe(reg8).filter((e) => e.mecanisme === "recette-hebergee-ouverture").length !== 1) throw new Error(section(sortie8b).slice(0, 400));
+      if (existsSync(verrouDe(reg8))) throw new Error("le verrou est resté posé");
+    });
+
+    // ---- CAS 9 : 2 ouvertures SIMULTANÉES sur le même registre → UN seul sujet, des numéros uniques. Le faux gh attend que les 2 l'aient appelé, puis les libère ensemble. ----
+    const reg9 = registreJetable(); retirer(barriere);
+    const lanceur = join(dossier, "lanceur-deux-ouvertures.mjs"), sorties9 = join(dossier, "sorties-9.json");
+    writeFileSync(lanceur, [
+      'import { spawn } from "node:child_process"; import { readFileSync, writeFileSync } from "node:fs";',
+      "const [hook, appels, barriere, sortie] = process.argv.slice(2);",
+      'const sorties = ["", ""]; const fins = [];',
+      'for (const i of [0, 1]) { const c = spawn(process.execPath, [hook, "--recette-hebergee-seule"], { cwd: process.cwd(), env: process.env, stdio: ["ignore", "pipe", "pipe"] });',
+      '  c.stdout.on("data", (d) => { sorties[i] += d; }); fins.push(new Promise((r) => c.on("close", r))); }',
+      'const t = setInterval(() => { try { if (readFileSync(appels, "utf8").split("\\n").filter(Boolean).length >= 2) { writeFileSync(barriere, "1"); clearInterval(t); } } catch { /* pas encore */ } }, 100);',
+      "await Promise.all(fins); clearInterval(t); writeFileSync(sortie, JSON.stringify(sorties));",
+    ].join(NL) + NL, "utf8");
+    retirer(appels);
+    execFileSync(process.execPath, [lanceur, hook, appels, barriere, sorties9], { cwd, encoding: "utf8", timeout: delaiSousCharge(240000),
+      env: { ...base, FORGE_REGISTRE_TODO: reg9, GH_FAUX_BARRIERE: barriere } });
+    const sorties = JSON.parse(readFileSync(sorties9, "utf8"));
+    check("TF-3333 rouge — 2 ouvertures simultanées (les 2 ont lu 3 échecs avant d'écrire) : UN seul sujet marqué, des numéros uniques, une seule ouverture le déclare, registre PASS", () => {
+      if (nAppels() !== 2) throw new Error(`${nAppels()} appel(s) à gh, 2 attendus : les ouvertures ne se sont pas recoupées`);
+      const c = creationsDe(reg9), ids = c.map((e) => e.id);
+      if (new Set(ids).size !== ids.length) throw new Error(`numéros en double : ${ids.join(", ")}`);
+      if (c.filter((e) => e.mecanisme === "recette-hebergee-ouverture").length !== 1) throw new Error(`sujets marqués : ${c.filter((e) => e.mecanisme).length} (ids ${ids.join(", ")})`);
+      const ouvert = sorties.filter((o) => /\*\*candidat TF-\d{4} ouvert au registre\*\*/.test(section(o))).length;
+      if (ouvert !== 1) throw new Error(`${ouvert} ouverture(s) déclarent un candidat : ${JSON.stringify(sorties.map((o) => section(o).slice(-260)))}`);
+      const autre = sorties.find((o) => !/\*\*candidat TF-\d{4} ouvert/.test(section(o)));
+      if (!/tient le verrou d'écriture|aucun nouveau candidat/.test(section(autre))) throw new Error(`l'autre ouverture ne dit ni verrou ni sujet présent : ${section(autre).slice(-260)}`);
+      const v = verdictRegistre(reg9); if (v !== "PASS") throw new Error(`oracle-todo : ${v}`);
+    });
+
+    // ---- CAS 10 : un faux gh SANS registre jetable n'écrit JAMAIS au registre réel ----
+    poserRuns(execs("failure", "failure", "failure"));
+    const reel = join(PILOT, "todo", "TODO.jsonl"), avantReel = readFileSync(reel, "utf8");
+    const sortie10 = jouer(undefined, { FORGE_REGISTRE_TODO: undefined });
+    check("TF-3333 vert — un gh simulé sans registre jetable désigné : AUCUN candidat, le registre réel du dépôt est inchangé octet pour octet, la ligne le dit", () => {
+      if (readFileSync(reel, "utf8") !== avantReel) throw new Error("le registre réel a été écrit par une lecture simulée");
+      if (!/le gh est simulé \(FORGE_GH_SCRIPT\) et aucun registre jetable n'est désigné/.test(section(sortie10))) throw new Error(section(sortie10).slice(0, 400));
+    });
+
+    // ---- CAS 11 : le dernier verdict est un succès → la ligne le dit, aucun candidat ----
+    poserRuns(execs("success", "failure", "failure", "failure"));
+    const reg11 = registreJetable(); const avant11 = readFileSync(reg11, "utf8");
+    const sortie11 = jouer(reg11);
+    check("TF-3333 vert — dernier verdict en succès : « succès », 0 échec de suite, aucun candidat malgré les échecs antérieurs", () => {
+      if (!/dernier verdict : \*\*succès\*\* le 2026-12-22 à 12:00 UTC \(exécution n° 5000\), 0 échec de suite/.test(section(sortie11))) throw new Error(section(sortie11).slice(0, 400));
+      if (readFileSync(reg11, "utf8") !== avant11) throw new Error("le registre a été écrit");
+    });
+
+    // ---- CAS 12 : chez un produit (--pilot), l'ouverture ne lit pas la recette du pilot ----
+    const sortie12 = execFileSync(process.execPath, [hook, "--sans-bootstrap", "--sans-readme", "--pilot", PILOT], { cwd, encoding: "utf8", timeout: delaiSousCharge(120000),
+      env: { ...base, FORGE_REGISTRE_TODO: reg11 } });
+    check("TF-3333 vert — chez un produit (--pilot), la recette hébergée du pilot n'est ni lue ni dite", () => {
+      if (sortie12.includes(SECTION)) throw new Error("la section paraît chez un produit");
+    });
+  } finally {
+    rmSync(dossier, { recursive: true, force: true });
+    rmSync(cwd, { recursive: true, force: true });
+  }
+}
+
+// ---- TF-3334 (ACT-03, décision du porteur du 23/12/2026) : la ligne de rappel de l'œil critique s'adresse à la SESSION, qui lance le skill d'elle-même ------------------------
+// Le repère du poste (`todo/oeil-critique-<poste>.json`) est jetable (`FORGE_REPERES_OEIL`) : 8 jours, la ligne paraît ; 6 jours, elle ne paraît pas ; l'ancien libellé, qui demandait
+// au porteur de dire « œil critique », n'y est plus.
+if (veut(3334)) {
+  const dRep = mkdtempSync(join(tmpdir(), "ouverture-oeil-reperes-"));
+  const cwd = mkdtempSync(join(tmpdir(), "ouverture-oeil-cwd-"));
+  const repere = (jours) => writeFileSync(join(dRep, `oeil-critique-${hostname()}.json`), JSON.stringify({ poste: hostname(), debut: "2026-12-01T00:00:00+01:00", fin: new Date(Date.now() - jours * 86400000).toISOString(), sortie: [] }), "utf8");
+  const ouvrir = () => execFileSync(process.execPath, [hook, "--sans-bootstrap", "--sans-readme"], { cwd, encoding: "utf8", timeout: delaiSousCharge(120000), env: { ...process.env, FORGE_SANS_OBSERVATION: "1", FORGE_ROOT: racineParcTest, FORGE_DELAI_RELEVE_FLOTTE_S: "3", FORGE_REPERES_OEIL: dRep } });
+  try {
+    repere(8); const huit = ouvrir();
+    repere(6); const six = ouvrir();
+    check("TF-3334 rouge — repère de 8 jours : la ligne « à lancer » paraît, s'adresse à la session (elle lance `oeil-critique` d'elle-même, sans le redemander), cite la décision du 23/12/2026 et TF-3334", () => {
+      const l = (huit.split("## Œil critique")[1] || "").split("\n").find((x) => x.includes("**à lancer**")) || "";
+      if (!l) throw new Error("aucune ligne « à lancer » pour un repère de 8 jours");
+      if (!l.includes("la session lance le skill `oeil-critique` d'elle-même, une fois la demande du porteur servie, sans la redemander") || !l.includes("décision du 23/12/2026, TF-3334")) throw new Error(l);
+      if (/dire « œil critique »/.test(l)) throw new Error(`l'ancien libellé, adressé au porteur, est encore là : ${l}`);
+    });
+    check("TF-3334 vert — repère de 6 jours : aucune ligne « à lancer »", () => {
+      if ((six.split("## Œil critique")[1] || "").split("\n## ")[0].includes("**à lancer**")) throw new Error("la ligne paraît pour un repère de 6 jours");
+    });
+  } finally {
+    rmSync(dRep, { recursive: true, force: true });
+    rmSync(cwd, { recursive: true, force: true });
+  }
+}
+
 if (filtre.actif) { const c = conclureFiltre("hook-ouverture", filtre, fail ? [`${fail} contrôle(s) en échec (lignes [FAIL] ci-dessus)`] : []); (c.code === 0 ? console.log : console.error)(c.ligne); process.exit(c.code); }
-console.log(`${NL}Recette hook d'ouverture (.env local, TF-0869 ; consommateurs, TF-2048 ; rejeu hebdomadaire, D-135 ; journal d'héritage, TF-2067 ; workflows hébergés en échec, TF-2442) : ${pass} PASS, ${fail} FAIL`);
+console.log(`${NL}Recette hook d'ouverture (.env local, TF-0869 ; consommateurs, TF-2048 ; rejeu hebdomadaire, D-135 ; journal d'héritage, TF-2067 ; workflows hébergés en échec, TF-2442 ; recette hébergée du pilot, TF-3333 ; rappel de l'œil critique, TF-3334) : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);
