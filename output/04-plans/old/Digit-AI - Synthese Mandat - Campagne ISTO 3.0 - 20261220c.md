@@ -114,4 +114,4 @@ Réponse recommandée : A2
 - Registre : réponses D-305 à D-310 du 20/12 à 16:01 ; TF-3304, revue au 19/01/2027.
 - Consigne commune de la campagne et journaux d'avancement : `C:\Users\Sébastien\AppData\Local\Temp\claude\s\926696580679\scratchpad\isto\campagne\`.
 - Recette entière : sortie `C:\Users\Sébastien\AppData\Local\Temp\claude\s\926696580679\scratchpad\isto\campagne\recette-entiere.txt`.
-- Synthèse : `output/04-plans/Digit-AI - Synthese Mandat - Campagne ISTO 3.0 - 20261220c.md`.
+- Synthèse : `output/04-plans/old/Digit-AI - Synthese Mandat - Campagne ISTO 3.0 - 20261220c.md`.

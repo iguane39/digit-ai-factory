@@ -23,7 +23,7 @@ Le seuil est franchi par deux voies. Installer le skill touche 3 forges (`digit-
 
 ## Intention de l'utilisateur (loi n° 7, TF-0791)
 
-Le 30/11/2026, le porteur a répondu : « 253b, A1, A2 ». L'action A-2 dit, mot pour mot : « Mener les 3 études poussées : skills servis par MCP, Modern Web Guidance, fiche d'entreprise dans ChatGPT ». Elle vient du tri `output/03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130e.md`. Ce tri pose la question de cette étude à la ligne 64 : « quelles règles de ce skill manquent aux 48 règles de `check_html` et à `references/BEST-PRACTICES-HTML.md`, et faut-il l'installer chez `digit-ai-forge-development`, `digit-ai-forge-design` et `digit-ai-forge-tests` ? ».
+Le 30/11/2026, le porteur a répondu : « 253b, A1, A2 ». L'action A-2 dit, mot pour mot : « Mener les 3 études poussées : skills servis par MCP, Modern Web Guidance, fiche d'entreprise dans ChatGPT ». Elle vient du tri `output/03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130e.md`. Ce tri pose la question de cette étude à la ligne 64 : « quelles règles de ce skill manquent aux 48 règles de `check_html` et à `references/BEST-PRACTICES-HTML.md`, et faut-il l'installer chez `digit-ai-forge-development`, `digit-ai-forge-design` et `digit-ai-forge-tests` ? ».
 
 L'intention est donc citée, non reconstruite. Elle porte deux demandes : un compte de ce qui manque, et une décision d'installation.
 

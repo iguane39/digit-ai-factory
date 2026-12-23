@@ -19,7 +19,7 @@ hypotheses_non_resolues: (1) l'usage, le critère de succès et la forme du livr
 
 ## Seuil de déclenchement (à vérifier AVANT d'écrire)
 
-Le seuil est franchi par son premier critère. O2 et O3 créent un objet durable : un script de skill et une règle d'oracle (R-31). Un oracle est un contrôle exécuté qui rend un verdict. Les 2 autres critères ne sont pas atteints : l'objet touche la seule forge-agents, et le gain n'est pas noté faute de mesure. Source : le tri `output/03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222d.md`, ligne « Hire Your McK » du tableau (l.49) et section « L'étude proposée » (l.59-61).
+Le seuil est franchi par son premier critère. O2 et O3 créent un objet durable : un script de skill et une règle d'oracle (R-31). Un oracle est un contrôle exécuté qui rend un verdict. Les 2 autres critères ne sont pas atteints : l'objet touche la seule forge-agents, et le gain n'est pas noté faute de mesure. Source : le tri `output/03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222d.md`, ligne « Hire Your McK » du tableau (l.49) et section « L'étude proposée » (l.59-61).
 
 ## Capture de la demande
 
