@@ -249,6 +249,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Reponses 81 a 84 executees et publiees - 20261026x.md` | fichier | 6,4 Ko | Synthèse Mandat — réponses 81 à 84 exécutées et publiées (26/10/2026) |
 | `Digit-AI - Synthese Mandat - Reponses D-165 a D-169 appliquees - 20261105a.md` | fichier | 11,1 Ko | Synthèse Mandat — vos 5 réponses aux décisions D-165 à D-169 appliquées (05/11/2026) |
 | `Digit-AI - Synthese Mandat - Reponses de la revue D-114 a D-119 construites - 20261102k.md` | fichier | 8,4 Ko | Synthèse Mandat — vos 6 réponses construites et publiées, 1 geste vous revient (02/11/2026 |
+| `Digit-AI - Synthese Mandat - Reprise des citations de la capture - 20261223g.md` | fichier | 14,4 Ko | markdown |
 | `Digit-AI - Synthese Mandat - Reprise multi-poste fusionnee - 20261015i.md` | fichier | 4,7 Ko | Synthèse Mandat — reprise multi-poste construite, fusionnée avec l'autre poste, publicatio |
 | `Digit-AI - Synthese Mandat - Reprise multi-poste prete a publier - 20261015j.md` | fichier | 9,5 Ko | Synthèse Mandat — vos réponses 1a, 2a et 3b exécutées, reprise multi-poste prête à publier |
 | `Digit-AI - Synthese Mandat - Reprise reseau publiee, installation close - 20261013j.md` | fichier | 3,5 Ko | Synthèse Mandat — reprise réseau de l'installateur publiée, chantier d'installation sans q |
@@ -314,4 +315,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` | fichier | 4,4 Ko | Synthèse Mandat — trois chantiers fusionnés sur quatre : écrits à un tiers rejoués au lieu |
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 
-_293 fichier(s), 4 sous-dossier(s)_
+_294 fichier(s), 4 sous-dossier(s)_

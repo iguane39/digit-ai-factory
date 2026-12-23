@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 857 livrable(s) courant(s), 18 archivé(s), 7 famille(s).
+**État** : 858 livrable(s) courant(s), 18 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -845,6 +845,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Reponses 81 a 84 executees et publiees - 20261026x.md | 20261026x | 6.4 Ko | `04-plans/Digit-AI - Synthese Mandat - Reponses 81 a 84 executees et publiees - 20261026x.md` |
 | Digit-AI - Synthese Mandat - Reponses D-165 a D-169 appliquees - 20261105a.md | 20261105a | 11.1 Ko | `04-plans/Digit-AI - Synthese Mandat - Reponses D-165 a D-169 appliquees - 20261105a.md` |
 | Digit-AI - Synthese Mandat - Reponses de la revue D-114 a D-119 construites - 20261102k.md | 20261102k | 8.4 Ko | `04-plans/Digit-AI - Synthese Mandat - Reponses de la revue D-114 a D-119 construites - 20261102k.md` |
+| Digit-AI - Synthese Mandat - Reprise des citations de la capture - 20261223g.md | 20261223g | 14.4 Ko | `04-plans/Digit-AI - Synthese Mandat - Reprise des citations de la capture - 20261223g.md` |
 | Digit-AI - Synthese Mandat - Reprise multi-poste fusionnee - 20261015i.md | 20261015i | 4.7 Ko | `04-plans/Digit-AI - Synthese Mandat - Reprise multi-poste fusionnee - 20261015i.md` |
 | Digit-AI - Synthese Mandat - Reprise multi-poste prete a publier - 20261015j.md | 20261015j | 9.5 Ko | `04-plans/Digit-AI - Synthese Mandat - Reprise multi-poste prete a publier - 20261015j.md` |
 | Digit-AI - Synthese Mandat - Reprise reseau publiee, installation close - 20261013j.md | 20261013j | 3.5 Ko | `04-plans/Digit-AI - Synthese Mandat - Reprise reseau publiee, installation close - 20261013j.md` |
