@@ -128,3 +128,18 @@ Chaque contrôle a été joué le 23/12/2026 après la dernière écriture de so
 | page | `check_completude.py` contre la source | PASS, couverture de 100,8 %, 10 titres de niveau 2 sur 10 | 18:49:51 |
 | page | `run-oracles-design.mjs` | PASS, 10 oracles applicables, 0 écart dur | 18:49:52 à 18:50:11 |
 | page | `run-oracles.mjs` | conforme : 12 PASS, 2 SKIP, 0 échec | 18:51:07 à 18:51:30 |
+
+## Page de l'étude « Revue de soi hebdomadaire » — indice d, 23/12/2026
+
+Cette page sort du générateur du pilot, `scripts/generer-page-etude.mjs`, à partir de l'étude à l'indice d. Elle n'a pas été lue capture par capture : cette section dit les contrôles joués et le défaut laissé.
+
+Chaque contrôle a été joué le 23/12/2026 après la dernière écriture de la page, à 20:59. Les heures sont relevées par `date`.
+
+| Contrôle | Verdict | Heure |
+|---|---|---|
+| `check_html.py` | PASS, exit 0 | 20:59 |
+| `check_completude.py` contre la source | PASS, couverture de 104,4 % | 20:59 |
+| `run-oracles.mjs` | 12 PASS, 1 SKIP, 1 échec : `oracle-filtres-tableau.mjs` | 20:59 |
+| `run-oracles-design.mjs` | PASS, 10 oracles applicables | 21:13 |
+
+Le défaut laissé : `oracle-filtres-tableau.mjs` refuse la page sur 2 règles. La recherche de la page surligne sans filtrer 3 tableaux de 8 lignes ou plus, et 3 colonnes portent des cellules composées sans valeur de filtre. Le générateur ne pose pas ces éléments ; les 5 pages d'étude de `2026-09/` échouent de la même façon. La page n'a pas non plus de section « Historique du document ». Le défaut est inscrit au registre sous TF-3415 ; la source Markdown de l'étude, elle, passe ses 4 contrôles.

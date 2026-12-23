@@ -1,10 +1,21 @@
 {
  "poste": "Dell-XPS-16",
- "debut": "2026-12-08T00:00:00+01:00",
- "fin": "2026-12-16T00:00:00+01:00",
- "ts": "2026-12-16T09:59:04.337Z",
- "palier": null,
+ "debut": "2026-12-16T00:00:00+01:00",
+ "fin": "2026-12-23T00:00:00+01:00",
+ "ts": "2026-12-23T18:19:45.559Z",
+ "palier": "2026-12-23T00:00:00+01:00",
  "indicateurs": {
+  "demandes": 154,
+  "reprises": 21,
+  "consignes_repetees": 0,
+  "messages_hors_demande": 15,
+  "refus_hook": 53,
+  "duree_tour_mediane_min": 7.7,
+  "duree_tour_p90_min": 103.6,
+  "decisions_reservees": 25,
+  "jetons_relectures": 2780723
+ },
+ "reference": {
   "demandes": 152,
   "reprises": 43,
   "consignes_repetees": 19,
@@ -15,75 +26,66 @@
   "decisions_reservees": 15,
   "jetons_relectures": 3805496
  },
- "reference": {
-  "demandes": 107,
-  "reprises": 24,
-  "consignes_repetees": 9,
-  "messages_hors_demande": 187,
-  "refus_hook": 101,
-  "duree_tour_mediane_min": 12.6,
-  "duree_tour_p90_min": 91.2,
-  "decisions_reservees": 22,
-  "jetons_relectures": 4626450
- },
  "evolution": {
   "demandes": {
-   "avant": 107,
-   "apres": 152,
-   "ecart": 45
+   "avant": 152,
+   "apres": 154,
+   "ecart": 2
   },
   "reprises": {
-   "avant": 24,
-   "apres": 43,
-   "ecart": 19
+   "avant": 43,
+   "apres": 21,
+   "ecart": -22
   },
   "consignes_repetees": {
-   "avant": 9,
-   "apres": 19,
-   "ecart": 10
+   "avant": 19,
+   "apres": 0,
+   "ecart": -19
   },
   "messages_hors_demande": {
-   "avant": 187,
-   "apres": 163,
-   "ecart": -24
+   "avant": 163,
+   "apres": 15,
+   "ecart": -148
   },
   "refus_hook": {
-   "avant": 101,
-   "apres": 89,
-   "ecart": -12
+   "avant": 89,
+   "apres": 53,
+   "ecart": -36
   },
   "duree_tour_mediane_min": {
-   "avant": 12.6,
-   "apres": 3.4,
-   "ecart": -9.2
+   "avant": 3.4,
+   "apres": 7.7,
+   "ecart": 4.3
   },
   "duree_tour_p90_min": {
-   "avant": 91.2,
-   "apres": 33.9,
-   "ecart": -57.3
+   "avant": 33.9,
+   "apres": 103.6,
+   "ecart": 69.7
   },
   "decisions_reservees": {
-   "avant": 22,
-   "apres": 15,
-   "ecart": -7
+   "avant": 15,
+   "apres": 25,
+   "ecart": 10
   },
   "jetons_relectures": {
-   "avant": 4626450,
-   "apres": 3805496,
-   "ecart": -820954
+   "avant": 3805496,
+   "apres": 2780723,
+   "ecart": -1024773
   },
   "reprises_par_demande": {
-   "avant": 0.224,
-   "apres": 0.283
+   "avant": 0.283,
+   "apres": 0.136
   }
  },
  "sortie": [
-  "Analyse faite, exécution 4 sur 4 de D-294 (a), poste Dell-XPS-16, du 2026-12-08 au 2026-12-16 (fin exclue).",
-  "85 sessions (7 automatiques écartées), 2,26 millions de caractères, 6 lots.",
-  "« Je mobilise » absent dans 11 demandes produit sur 13 d'un lot ; S4 sur des messages sans décision (13 dans un lot).",
-  "Recette du pilot de 35 à 47 min : le hook d'ouverture fouille tout C:\\dev pour les secrets (cause probable de TF-3251).",
-  "Décisions réservées et jetons de relecture : différence de 2 relevés silencieux pris à 40 min d'écart, valeur approchée.",
-  "Automatiques de la période (16/12) : A1 à A4 gardes de commande et porte de version (ef02e694, 5a2582de, b1c3162b, forge-ops 704133a), A5 et A7 extracteur 1.6.2 (3f81f80, 90c64d7) faites ; A6 suivi des agents lancée.",
-  "Majeures posées le 16/12 : D-296 Boussole, D-297 secrets affichés, D-298 dépense et contrôle du poste contourné sans GO, D-299 langue, D-300 règle LOT ; D-291 (b) en cours d'application."
+  "Analyse faite le 23/12/2026 sur Dell-XPS-16 : période du 16/12 au 22/12/2026, 62 sessions, 190 messages humains ; 1,12 million de jetons pour 8 agents d'analyse.",
+  "Indicateurs (exécution précédente) : demandes 154 (152), reprises 21 (43), consignes répétées 0 (19), messages hors demande 15 (163), refus du contrôle de fin de tour 53 (89).",
+  "Durée d'un tour : médiane 7,7 min (3,4), 9e décile 103,6 min (33,9) ; décisions réservées 25 (15) ; jetons des relectures 2 780 723 (3 805 496).",
+  "Automatiques du 16/12 : 7 jugées « obtenu ». Automatiques du 23/12 : 4 listées, 4 faites (confronter.mjs, lib-skills-cites.mjs, sources.mjs, extraire.mjs).",
+  "Majeure en attente : D-325, 3 cas de refus du contrôle de fin de tour, recommandation scellée.",
+  "Non reposé : le rappel en une ligne des décisions ouvertes, déjà tranché le 05/12/2026 (TF-2993).",
+  "Mission agents : 287 agents publiés, 6 pistes dérivées, 5 déjà au registre, 1 versée (durée du type générique).",
+  "Palier d'architecture : tenu par le diagnostic « SWOT Actions de la Factory » du 23/12/2026.",
+  "À reprendre le 30/12/2026 : 2 automatiques du 10/11 candidates au retrait, et les constats listés sans suite dans la synthèse du mandat du 23/12/2026."
  ]
 }

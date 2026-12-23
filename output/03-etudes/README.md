@@ -107,7 +107,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Étude - Plan multi-agents Claude Codex Antigravity - 20261121r.md.banc.json` | fichier | 6,4 Ko | JSON |
 | `Digit-AI - Étude - Preuve de chaque affirmation ajoutée par une correction - 20261115a.md` | fichier | 11,7 Ko | Étude d'opportunité — Preuve de chaque affirmation ajoutée par une correction — 20261115a |
 | `Digit-AI - Étude - Relecteurs a angle distinct - 20261122b.md` | fichier | 31,7 Ko | Étude d'opportunité — Relecteurs à angle distinct — 20261122b |
-| `Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html` | fichier | 135,8 Ko | Digit-AI — Étude d'opportunité — Revue de soi hebdomadaire de la Factory — 20261223d — 202 |
+| `Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html` | fichier | 135,9 Ko | Digit-AI — Étude d'opportunité — Revue de soi hebdomadaire de la Factory — 20261223d — 202 |
 | `Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.md` | fichier | 30,9 Ko | Étude d'opportunité — Revue de soi hebdomadaire de la Factory — 20261223d |
 | `Digit-AI - Étude - Securite par defaut de bout en bout - 20261106a.json` | fichier | 19,2 Ko | JSON |
 | `Digit-AI - Étude - Securite par defaut de bout en bout - 20261106a.md` | fichier | 98,4 Ko | Étude — Sécurité par défaut de bout en bout — 20261106a |
@@ -205,6 +205,6 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt textes du clip ingénierie logicielle passé au crible L99 - 20261110b.md` | fichier | 25,7 Ko | Revue L99 du prompt « textes du clip ingénierie logicielle » |
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md` | fichier | 20,0 Ko | Revue — prompt de tri des sujets TikTok et de skill, passé au crible L99 — 02/11/2026 |
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` | fichier | 9,2 Ko | JSON |
-| `REVUE.md` | fichier | 12,1 Ko | Revue de lecture — Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html — 2 |
+| `REVUE.md` | fichier | 13,3 Ko | Revue de lecture — Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html — 2 |
 
 _187 fichier(s), 3 sous-dossier(s)_
