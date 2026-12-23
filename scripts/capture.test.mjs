@@ -405,10 +405,12 @@ check("VERT — le relevé en texte nomme ses colonnes en entier, et chaque lign
   const lignes = C.formaterReleve(C.releve(posteDeReleve().U)).split("\n");
   vrai(/^Seuil : « 8 captures sur 10 précèdent la première écriture », compté sur les tours de travail, jugé dès 10 tours de travail\.$/.test(lignes[1]), lignes[1]);
   const cellules = (l) => l.split("|").map((x) => x.trim());
-  egal(cellules(lignes[2]), ["mois", "tours de travail", "capture à l'heure", "capture en retard", "capture à l'ordre indéterminé", "sans capture", "taux à l'heure", "seuil", "captures entièrement déduites", "tours non jugés"]);
-  egal(cellules(lignes[3]), ["2026-10", "10", "8", "2", "0", "0", "80.0 %", "tenu", "1", "0"]);
-  egal(cellules(lignes[4]).slice(0, 8), ["2026-11", "10", "7", "3", "0", "0", "70.0 %", "non tenu"]);
+  // Second passage du lecteur : « tours non jugés » se lit contre les messages gardés, pas contre les tours de travail ; la colonne de référence le précède.
+  egal(cellules(lignes[2]), ["mois", "messages gardés", "tours de travail", "capture à l'heure", "capture en retard", "capture à l'ordre indéterminé", "sans capture", "taux à l'heure", "seuil", "captures entièrement déduites", "tours non jugés"]);
+  egal(cellules(lignes[3]), ["2026-10", "10", "10", "8", "2", "0", "0", "80.0 %", "tenu", "1", "0"]);
+  egal(cellules(lignes[4]).slice(0, 9), ["2026-11", "10", "10", "7", "3", "0", "0", "70.0 %", "non tenu"]);
   egal(cellules(lignes[6])[0], "total");
+  vrai(lignes.some((l) => /Un message gardé ouvre un tour\./.test(l) && /Tour non jugé : [^.]*il ne compte pas dans les tours de travail/.test(l)), lignes[lignes.length - 1]);
   vrai(lignes.some((l) => /^Tours avec une capture : 23 ; révisions : 3\./.test(l)), lignes.slice(-3).join(" | "));
 });
 check("VERT — relevé : --depuis et --jusqua bornent la plage ; un tour d'une session non interactive n'est pas un tour de travail", () => {

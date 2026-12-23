@@ -559,14 +559,14 @@ export function formaterReleve(r) {
   // de capture font le total des tours de travail. Les comptes par capture restent dans le JSON.
   const L = [`Captures (ISTO 3.2, capture ${r.version}) — ${r.depuis} à ${r.jusqua}`,
     `Seuil : « ${SEUIL.regle} », compté sur les tours de travail, jugé dès ${SEUIL.minimum} tours de travail.`];
-  const COLONNES = [["mois", (m) => m.mois], ["tours de travail", (m) => m.tours_de_travail], ["capture à l'heure", (m) => m.travail_a_l_heure], ["capture en retard", (m) => m.travail_en_retard],
+  const COLONNES = [["mois", (m) => m.mois], ["messages gardés", (m) => m.tours], ["tours de travail", (m) => m.tours_de_travail], ["capture à l'heure", (m) => m.travail_a_l_heure], ["capture en retard", (m) => m.travail_en_retard],
     ["capture à l'ordre indéterminé", (m) => m.travail_ordre_indetermine], ["sans capture", (m) => m.travail_sans_capture], ["taux à l'heure", (m) => pct(m.taux_a_l_heure_tours_de_travail)], ["seuil", (m) => m.seuil],
     ["captures entièrement déduites", (m) => m.entierement_deduites], ["tours non jugés", (m) => m.tours_indetermines]];
   const rangs = [COLONNES.map(([titre]) => titre), ...[...r.mois, { mois: "total", ...r.total }].map((m) => COLONNES.map(([, valeur]) => String(valeur(m))))];
   const largeurs = COLONNES.map((_, k) => Math.max(...rangs.map((rang) => rang[k].length)));
   for (const rang of rangs) L.push(rang.map((cellule, k) => (k === 0 ? cellule.padEnd(largeurs[k]) : cellule.padStart(largeurs[k]))).join(" | "));
   L.push(`Tours avec une capture : ${r.total.captures} ; révisions : ${r.total.revisions}.`);
-  L.push("Tour de travail : tour d'une session interactive qui a écrit. Taux à l'heure : part des tours de travail dont la capture précède la première écriture. Tour non jugé : trace incomplète (transcription absente, illisible, ou plus longue que la fenêtre de 16 Mo).");
+  L.push("Un message gardé ouvre un tour. Tour de travail : tour d'une session interactive qui a écrit. Taux à l'heure : part des tours de travail dont la capture précède la première écriture. Tour non jugé : on ne sait pas s'il a écrit (transcription absente, illisible, ou plus longue que la fenêtre de 16 Mo) ; il ne compte pas dans les tours de travail.");
   return L.join("\n");
 }
 
