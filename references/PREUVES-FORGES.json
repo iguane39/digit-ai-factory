@@ -1,0 +1,161 @@
+{
+  "schema": "pilot/preuves-forges@1",
+  "version": "1.0.0",
+  "date": "2026-12-23",
+  "verifie_le": "2026-12-23",
+  "revue_prevue": "2027-01-22",
+  "pourquoi": "Diagnostic « SWOT Actions de la Factory » du 23/12/2026 (output/03-etudes/Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.md, section 5 et mesure M-43) : 12 forges sur 13 n'avaient aucune preuve exécutée de moins de 7 jours, et la porte de version stable ne rejoue que la recette du pilot (M-45). Loi transverse n° 4 : la commande de preuve d'une forge est une donnée volatile, qui change quand la forge change ; elle vit ici, datée et sourcée, jamais dans le script qui la joue.",
+  "decision": "TF-3339 (ACT-08), lot swot-c5 de la campagne « swot-actions » du 23/12/2026, sur la demande du porteur « exécute les actions 1 à 10 ». La cadence hebdomadaire attend la décision sur ACT-17.",
+  "regle": "Chaque étape cite la ligne où la forge déclare elle-même sa commande (README.md, CLAUDE.md, workflow hébergé, manifeste), au commit publié lu le jour de `verifie_le`. Le script `scripts/rejouer-preuves-forges.mjs` lit ce fichier, joue les étapes d'une forge l'une après l'autre sur un clone jetable à son `origin/main`, chacune bornée par son `delai_s`, et ajoute un verdict daté par forge au journal du poste. `cite` est un extrait de la ligne source : s'il n'est plus dans le fichier au commit joué, la ligne du journal le dit (`sources_a_relire`) et ce fichier se relit. Une durée mesurée vient d'un relevé du journal, jamais d'une estimation ; `null` tant qu'aucun relevé ne l'a mesurée. `prerequis` liste les commandes que le script cherche dans le PATH avant de jouer (absente : PREREQUIS_ABSENT) ; `prerequis_non_verifies` liste ce que la forge exige sans que le script le juge, laissé au verdict de sa propre recette. `codes_prerequis_absent` traduit le code de sortie qu'une forge réserve à un préalable manquant. Une étape omise de la preuve est nommée dans `non_couvert`, avec sa raison.",
+  "sources": [
+    { "nom": "Les 13 forges publiques", "chemin": "scripts/lib-parc.mjs", "lu_le": "2026-12-23", "note": "FORGES sans le dépôt privé, dans l'ordre de lib-parc ; lecture identique à depotsDuParc de scripts/lib-canal-stable.mjs" },
+    { "nom": "Commits publiés lus pour les citations", "lu_le": "2026-12-23T15:45+01:00", "note": "origin/main de chaque forge sur le poste Dell-XPS-16, lu par git show sans rien écrire dans les arbres de travail ; le commit de chaque citation est noté à son étape" },
+    { "nom": "Durée de la recette de quality-oracles", "chemin": "digit-ai-forge-agents/.claude/skills/quality-oracles/SKILL.md", "lu_le": "2026-12-23", "note": "« la recette de 28 min », ligne 314 au commit 3dfc8a7 : durée rapportée par la forge, non mesurée ici" },
+    { "nom": "Préparation d'un arbre neuf de forge-tests", "chemin": "gabarits/AGENT-CAMPAGNE.md", "lu_le": "2026-12-23", "note": "section « Arbre neuf de forge-tests » (TF-2467) : « une dizaine de minutes sous charge », durée rapportée, non mesurée ici" }
+  ],
+  "jours_fraicheur": 7,
+  "forges": [
+    {
+      "nom": "digit-ai-forge-conception",
+      "prerequis": ["node"],
+      "prerequis_non_verifies": [],
+      "etapes": [
+        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 900, "source": { "fichier": "README.md", "ligne": 85, "commit": "f7ce3a6", "cite": "node oracles/self-test.mjs" } },
+        { "commande": ["node", "scripts/delta.self-test.mjs"], "dossier": ".", "delai_s": 600, "source": { "fichier": "README.md", "ligne": 222, "commit": "f7ce3a6", "cite": "node scripts/delta.self-test.mjs" } },
+        { "commande": ["node", "scripts/vue-cascade.self-test.mjs"], "dossier": ".", "delai_s": 600, "source": { "fichier": "README.md", "ligne": 235, "commit": "f7ce3a6", "cite": "node scripts/vue-cascade.self-test.mjs" } }
+      ],
+      "duree_mesuree_s": null,
+      "non_couvert": "aucune étape omise"
+    },
+    {
+      "nom": "digit-ai-forge-design",
+      "prerequis": ["node"],
+      "prerequis_non_verifies": ["navigateur pour les oracles de rendu : sans lui, le self-test rend des SKIP motivés"],
+      "etapes": [
+        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 1800, "source": { "fichier": "README.md", "ligne": 89, "commit": "5ead29b", "cite": "node oracles/self-test.mjs" } }
+      ],
+      "duree_mesuree_s": null,
+      "non_couvert": "oracles/self-test-baseline.mjs (README.md:121, verrou dédié de la baseline visuelle, SKIP motivé sans outillage) : hors de la preuve propre"
+    },
+    {
+      "nom": "digit-ai-forge-development",
+      "prerequis": ["uv"],
+      "prerequis_non_verifies": ["réseau ou cache uv pour uv sync --dev"],
+      "etapes": [
+        { "commande": ["uv", "sync", "--dev"], "dossier": "digit-ai-forge-development", "delai_s": 900, "source": { "fichier": ".github/workflows/double-gate.yml", "ligne": 19, "commit": "25b47bd", "cite": "run: uv sync --dev" } },
+        { "commande": ["uv", "run", "ruff", "check", "."], "dossier": "digit-ai-forge-development", "delai_s": 300, "source": { "fichier": ".github/workflows/double-gate.yml", "ligne": 22, "commit": "25b47bd", "cite": "run: uv run ruff check ." } },
+        { "commande": ["uv", "run", "mypy"], "dossier": "digit-ai-forge-development", "delai_s": 900, "source": { "fichier": ".github/workflows/double-gate.yml", "ligne": 25, "commit": "25b47bd", "cite": "run: uv run mypy" } },
+        { "commande": ["uv", "run", "pytest"], "dossier": "digit-ai-forge-development", "delai_s": 1800, "source": { "fichier": ".github/workflows/double-gate.yml", "ligne": 28, "commit": "25b47bd", "cite": "run: uv run pytest" } },
+        { "commande": ["uv", "run", "python", "-m", "conductor.gates.ai_antipatterns_gate", "conductor", "pyproject.toml"], "dossier": "digit-ai-forge-development", "delai_s": 600, "source": { "fichier": ".github/workflows/double-gate.yml", "ligne": 31, "commit": "25b47bd", "cite": "conductor.gates.ai_antipatterns_gate conductor pyproject.toml" } },
+        { "commande": ["uv", "run", "python", "-m", "conductor.gates.porte_neutralisee_gate", ".."], "dossier": "digit-ai-forge-development", "delai_s": 600, "source": { "fichier": ".github/workflows/double-gate.yml", "ligne": 34, "commit": "25b47bd", "cite": "conductor.gates.porte_neutralisee_gate .." } }
+      ],
+      "duree_mesuree_s": null,
+      "non_couvert": "job design (npx @google/design.md, réseau) et job mutation (mutmut, qui ne tourne pas sous Windows selon le workflow lui-même) : hors de la preuve propre ; le job code est joué en entier"
+    },
+    {
+      "nom": "digit-ai-forge-tests",
+      "prerequis": ["uv"],
+      "prerequis_non_verifies": ["Python 3.11 ou plus", "caches uv et npm du poste pour la préparation hors ligne", "Docker pour les bancs, qui montent un PostgreSQL éphémère", "oracles de quality-oracles sous ~/.claude/skills"],
+      "etapes": [
+        { "commande": ["uv", "run", "--frozen", "--offline", "python", "recette/preparer_arbre.py"], "dossier": ".", "delai_s": 1800, "source": { "fichier": "README.md", "ligne": 1106, "commit": "31b0c7a", "cite": "uv run --frozen --offline python recette/preparer_arbre.py" } },
+        { "commande": ["uv", "run", "python", "recette/verifier_corpus.py"], "dossier": ".", "delai_s": 3600, "codes_prerequis_absent": { "3": "préalables des bancs absents ou périmés (code 3 de la recette, README.md:1107-1108)" }, "source": { "fichier": "README.md", "ligne": 2070, "commit": "31b0c7a", "cite": "uv run python recette/verifier_corpus.py" } }
+      ],
+      "duree_mesuree_s": null,
+      "non_couvert": "navigateur Playwright et Docker ne sont pas préparés par recette/preparer_arbre.py (gabarits/AGENT-CAMPAGNE.md, TF-2467) : la recette les juge elle-même"
+    },
+    {
+      "nom": "digit-ai-forge-agents",
+      "prerequis": ["node"],
+      "prerequis_non_verifies": [],
+      "etapes": [
+        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 600, "source": { "fichier": "README.md", "ligne": 63, "commit": "3dfc8a7", "cite": "recette à double sens : `node oracles/self-test.mjs`" } },
+        { "commande": ["node", ".claude/skills/forge-agents/scripts/self-test.mjs"], "dossier": ".", "delai_s": 900, "source": { "fichier": "README.md", "ligne": 88, "commit": "3dfc8a7", "cite": "node .claude/skills/forge-agents/scripts/self-test.mjs" } },
+        { "commande": ["node", ".claude/skills/quality-oracles/scripts/self-test.mjs"], "dossier": ".", "delai_s": 3600, "source": { "fichier": ".claude/skills/quality-oracles/SKILL.md", "ligne": 314, "commit": "3dfc8a7", "cite": "sans la recette de 28 min" } }
+      ],
+      "duree_mesuree_s": null,
+      "non_couvert": "les self-tests propres de chacun des autres skills de .claude/skills/ : la recette de quality-oracles juge tous les skills ensemble, et c'est elle que le pilot exige après toute modification d'un skill (gabarits/AGENT-CAMPAGNE.md, TF-1224)"
+    },
+    {
+      "nom": "digit-ai-forge-seo-geo",
+      "prerequis": ["python"],
+      "prerequis_non_verifies": [],
+      "etapes": [
+        { "commande": ["python", "scripts/recette.py"], "dossier": ".", "delai_s": 1200, "source": { "fichier": "README.md", "ligne": 226, "commit": "adddd0a", "cite": "python scripts/recette.py" } }
+      ],
+      "duree_mesuree_s": null,
+      "non_couvert": "aucune étape omise : recette.py est le point d'entrée unique, qui joue validate.py, autotest.py et chaque scripts/test_*.py"
+    },
+    {
+      "nom": "digit-ai-forge-organization",
+      "prerequis": ["node"],
+      "prerequis_non_verifies": [],
+      "etapes": [
+        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 600, "source": { "fichier": "CLAUDE.md", "ligne": 100, "commit": "c3ebddc", "cite": "node oracles/self-test.mjs" } }
+      ],
+      "duree_mesuree_s": null,
+      "non_couvert": "node oracles/oracle-conventions.mjs . (CLAUDE.md:99) juge les conventions d'un dépôt, pas la forge elle-même : hors de la preuve propre"
+    },
+    {
+      "nom": "digit-ai-forge-audit",
+      "prerequis": ["npm"],
+      "prerequis_non_verifies": ["shell POSIX, que tools/verifier.mjs cherche lui-même (code 2 s'il manque)", "réseau ou cache npm pour npm ci", "moteur d'impression pour le tirage PDF, que tools/verifier.mjs annonce non rejouable s'il manque"],
+      "etapes": [
+        { "commande": ["npm", "ci"], "dossier": ".", "delai_s": 900, "source": { "fichier": ".github/workflows/ci.yml", "ligne": 28, "commit": "8452f09", "cite": "run: npm ci || npm install" } },
+        { "commande": ["npm", "test"], "dossier": ".", "delai_s": 2400, "codes_prerequis_absent": { "2": "aucun shell POSIX (code 2 de tools/verifier.mjs)" }, "source": { "fichier": "package.json", "ligne": 11, "commit": "8452f09", "cite": "\"test\": \"node tools/verifier.mjs\"" } }
+      ],
+      "duree_mesuree_s": null,
+      "non_couvert": "aucune étape omise : tools/verifier.mjs lit .github/workflows/*.yml et en rejoue les blocs run, environnement compris"
+    },
+    {
+      "nom": "digit-ai-forge-ops",
+      "prerequis": ["node"],
+      "prerequis_non_verifies": [],
+      "etapes": [
+        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 900, "source": { "fichier": "README.md", "ligne": 203, "commit": "5053429", "cite": "node oracles/self-test.mjs" } }
+      ],
+      "duree_mesuree_s": null,
+      "non_couvert": "les exercices réels sous FORGE_OPS_EXERCICE_DOCKER=1 et FORGE_OPS_EXERCICE_TERRAFORM=1 (README.md:205 et 208), qui montent Docker ou Terraform : hors de la preuve propre, hors ligne et à coût nul par défaut (CLAUDE.md:65)"
+    },
+    {
+      "nom": "digit-ai-forge-data",
+      "prerequis": ["node", "python"],
+      "prerequis_non_verifies": ["pyarrow pour l'écriture parquet"],
+      "etapes": [
+        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 900, "source": { "fichier": "README.md", "ligne": 85, "commit": "70c6c50", "cite": "node oracles/self-test.mjs" } },
+        { "commande": ["python", "scripts/verifier_unites_parquet.py", "--self-test"], "dossier": ".", "delai_s": 600, "source": { "fichier": "README.md", "ligne": 86, "commit": "70c6c50", "cite": "python scripts/verifier_unites_parquet.py --self-test" } }
+      ],
+      "duree_mesuree_s": null,
+      "non_couvert": "node scripts/exercer-anonymiser-postgres.mjs (README.md:83, PostgreSQL éphémère sous Docker) : hors de la preuve propre"
+    },
+    {
+      "nom": "digit-ai-forge-agents-security",
+      "prerequis": ["node"],
+      "prerequis_non_verifies": [],
+      "etapes": [
+        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 600, "source": { "fichier": "CLAUDE.md", "ligne": 28, "commit": "4b15afe", "cite": "node oracles/self-test.mjs" } }
+      ],
+      "duree_mesuree_s": null,
+      "non_couvert": "aucune étape omise"
+    },
+    {
+      "nom": "digit-ai-forge-observability",
+      "prerequis": ["node"],
+      "prerequis_non_verifies": [],
+      "etapes": [
+        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 600, "source": { "fichier": "README.md", "ligne": 75, "commit": "0c417b7", "cite": "node oracles/self-test.mjs" } }
+      ],
+      "duree_mesuree_s": null,
+      "non_couvert": "aucune étape omise"
+    },
+    {
+      "nom": "digit-ai-forge-websec",
+      "prerequis": ["node"],
+      "prerequis_non_verifies": ["npm, pip-audit ou uvx et le réseau pour le volet SCA : sans eux, le self-test rend un SKIP motivé par cas (README.md:451)"],
+      "etapes": [
+        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 1200, "source": { "fichier": "README.md", "ligne": 90, "commit": "5600571", "cite": "`node oracles/self-test.mjs`" } }
+      ],
+      "duree_mesuree_s": null,
+      "non_couvert": "node scripts/preuve-dast-actif.mjs (CLAUDE.md:57, Docker et image ZAP, hors self-test) : hors de la preuve propre"
+    }
+  ]
+}
