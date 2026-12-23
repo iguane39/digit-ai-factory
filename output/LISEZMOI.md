@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 849 livrable(s) courant(s), 15 archivé(s), 7 famille(s).
+**État** : 850 livrable(s) courant(s), 15 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -784,6 +784,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Largeur des gabarits de lecture corrigee - 20261103e.md | 20261103e | 5 Ko | `04-plans/Digit-AI - Synthese Mandat - Largeur des gabarits de lecture corrigee - 20261103e.md` |
 | Digit-AI - Synthese Mandat - Liens morts d output repares - 20261130g.md | 20261130g | 6.4 Ko | `04-plans/Digit-AI - Synthese Mandat - Liens morts d output repares - 20261130g.md` |
 | Digit-AI - Synthese Mandat - Lot de retours Produit-86 du 12-11 traite - 20261113f.md | 20261113f | 7.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Lot de retours Produit-86 du 12-11 traite - 20261113f.md` |
+| Digit-AI - Synthese Mandat - Lots 1 et 2 du Trio construits - 20261223b.md | 20261223b | 11.1 Ko | `04-plans/Digit-AI - Synthese Mandat - Lots 1 et 2 du Trio construits - 20261223b.md` |
 | Digit-AI - Synthese Mandat - Lots refuses remontes et fusion des postes - 20261121p.md | 20261121p | 7.1 Ko | `04-plans/Digit-AI - Synthese Mandat - Lots refuses remontes et fusion des postes - 20261121p.md` |
 | Digit-AI - Synthese Mandat - Lots refuses traites huit corrections - 20261004b.md | 20261004b | 7.4 Ko | `04-plans/Digit-AI - Synthese Mandat - Lots refuses traites huit corrections - 20261004b.md` |
 | Digit-AI - Synthese Mandat - Mode boucle L99 construit et publie - 20261016i.md | 20261016i | 6.5 Ko | `04-plans/Digit-AI - Synthese Mandat - Mode boucle L99 construit et publie - 20261016i.md` |
