@@ -11,7 +11,8 @@
     { "nom": "Les 13 forges publiques", "chemin": "scripts/lib-parc.mjs", "lu_le": "2026-12-23", "note": "FORGES sans le dépôt privé, dans l'ordre de lib-parc ; lecture identique à depotsDuParc de scripts/lib-canal-stable.mjs" },
     { "nom": "Commits publiés lus pour les citations", "lu_le": "2026-12-23T15:45+01:00", "note": "origin/main de chaque forge sur le poste Dell-XPS-16, lu par git show sans rien écrire dans les arbres de travail ; le commit de chaque citation est noté à son étape" },
     { "nom": "Durée de la recette de quality-oracles", "chemin": "digit-ai-forge-agents/.claude/skills/quality-oracles/SKILL.md", "lu_le": "2026-12-23", "note": "« la recette de 28 min », ligne 314 au commit 3dfc8a7 : durée rapportée par la forge, non mesurée ici" },
-    { "nom": "Préparation d'un arbre neuf de forge-tests", "chemin": "gabarits/AGENT-CAMPAGNE.md", "lu_le": "2026-12-23", "note": "section « Arbre neuf de forge-tests » (TF-2467) : « une dizaine de minutes sous charge », durée rapportée, non mesurée ici" }
+    { "nom": "Préparation d'un arbre neuf de forge-tests", "chemin": "gabarits/AGENT-CAMPAGNE.md", "lu_le": "2026-12-23", "note": "section « Arbre neuf de forge-tests » (TF-2467) : « une dizaine de minutes sous charge », durée rapportée, non mesurée ici" },
+    { "nom": "Durées mesurées (duree_mesuree_s)", "chemin": "todo/observabilite/preuves-forges-Dell-XPS-16.jsonl", "lu_le": "2026-12-23", "note": "relevé du 23/12/2026 de 17:28 à 18:33 sur le poste Dell-XPS-16, avec 2 à 4 tâches de fond vivantes en plus (liste relevée à 17:27 et à 17:44) : chaque durée est celle d'une étape terminée d'elle-même, verdict FAIL compris (le champ de la forge est la somme de ses étapes quand toutes ont tourné, sinon null) ; une étape coupée par son délai n'a pas de durée mesurée. Une durée dépend de la charge : le premier relevé du lot c5, sous 8 tâches vivantes, a coupé forge-ops à son délai de 900 s ; il a mesuré 712,6 s à 2 à 4 tâches." }
   ],
   "jours_fraicheur": 7,
   "forges": [
@@ -20,11 +21,11 @@
       "prerequis": ["node"],
       "prerequis_non_verifies": [],
       "etapes": [
-        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 900, "source": { "fichier": "README.md", "ligne": 85, "commit": "f7ce3a6", "cite": "node oracles/self-test.mjs" } },
-        { "commande": ["node", "scripts/delta.self-test.mjs"], "dossier": ".", "delai_s": 600, "source": { "fichier": "README.md", "ligne": 222, "commit": "f7ce3a6", "cite": "node scripts/delta.self-test.mjs" } },
-        { "commande": ["node", "scripts/vue-cascade.self-test.mjs"], "dossier": ".", "delai_s": 600, "source": { "fichier": "README.md", "ligne": 235, "commit": "f7ce3a6", "cite": "node scripts/vue-cascade.self-test.mjs" } }
+        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 900, "source": { "fichier": "README.md", "ligne": 85, "commit": "f7ce3a6", "cite": "node oracles/self-test.mjs" }, "duree_mesuree_s": 245.1 },
+        { "commande": ["node", "scripts/delta.self-test.mjs"], "dossier": ".", "delai_s": 600, "source": { "fichier": "README.md", "ligne": 222, "commit": "f7ce3a6", "cite": "node scripts/delta.self-test.mjs" }, "duree_mesuree_s": 6.8 },
+        { "commande": ["node", "scripts/vue-cascade.self-test.mjs"], "dossier": ".", "delai_s": 600, "source": { "fichier": "README.md", "ligne": 235, "commit": "f7ce3a6", "cite": "node scripts/vue-cascade.self-test.mjs" }, "duree_mesuree_s": 5 }
       ],
-      "duree_mesuree_s": null,
+      "duree_mesuree_s": 256.9,
       "non_couvert": "aucune étape omise"
     },
     {
@@ -80,9 +81,9 @@
       "prerequis": ["python"],
       "prerequis_non_verifies": [],
       "etapes": [
-        { "commande": ["python", "scripts/recette.py"], "dossier": ".", "delai_s": 1200, "source": { "fichier": "README.md", "ligne": 226, "commit": "adddd0a", "cite": "python scripts/recette.py" } }
+        { "commande": ["python", "scripts/recette.py"], "dossier": ".", "delai_s": 1200, "source": { "fichier": "README.md", "ligne": 226, "commit": "adddd0a", "cite": "python scripts/recette.py" }, "duree_mesuree_s": 48 }
       ],
-      "duree_mesuree_s": null,
+      "duree_mesuree_s": 48,
       "non_couvert": "aucune étape omise : recette.py est le point d'entrée unique, qui joue validate.py, autotest.py et chaque scripts/test_*.py"
     },
     {
@@ -90,9 +91,9 @@
       "prerequis": ["node"],
       "prerequis_non_verifies": [],
       "etapes": [
-        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 600, "source": { "fichier": "CLAUDE.md", "ligne": 100, "commit": "c3ebddc", "cite": "node oracles/self-test.mjs" } }
+        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 600, "source": { "fichier": "CLAUDE.md", "ligne": 100, "commit": "c3ebddc", "cite": "node oracles/self-test.mjs" }, "duree_mesuree_s": 8.2 }
       ],
-      "duree_mesuree_s": null,
+      "duree_mesuree_s": 8.2,
       "non_couvert": "node oracles/oracle-conventions.mjs . (CLAUDE.md:99) juge les conventions d'un dépôt, pas la forge elle-même : hors de la preuve propre"
     },
     {
@@ -111,9 +112,9 @@
       "prerequis": ["node"],
       "prerequis_non_verifies": [],
       "etapes": [
-        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 900, "source": { "fichier": "README.md", "ligne": 203, "commit": "5053429", "cite": "node oracles/self-test.mjs" } }
+        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 900, "source": { "fichier": "README.md", "ligne": 203, "commit": "5053429", "cite": "node oracles/self-test.mjs" }, "duree_mesuree_s": 712.6 }
       ],
-      "duree_mesuree_s": null,
+      "duree_mesuree_s": 712.6,
       "non_couvert": "les exercices réels sous FORGE_OPS_EXERCICE_DOCKER=1 et FORGE_OPS_EXERCICE_TERRAFORM=1 (README.md:205 et 208), qui montent Docker ou Terraform : hors de la preuve propre, hors ligne et à coût nul par défaut (CLAUDE.md:65)"
     },
     {
@@ -121,10 +122,10 @@
       "prerequis": ["node", "python"],
       "prerequis_non_verifies": ["pyarrow pour l'écriture parquet"],
       "etapes": [
-        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 900, "source": { "fichier": "README.md", "ligne": 85, "commit": "70c6c50", "cite": "node oracles/self-test.mjs" } },
-        { "commande": ["python", "scripts/verifier_unites_parquet.py", "--self-test"], "dossier": ".", "delai_s": 600, "source": { "fichier": "README.md", "ligne": 86, "commit": "70c6c50", "cite": "python scripts/verifier_unites_parquet.py --self-test" } }
+        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 900, "source": { "fichier": "README.md", "ligne": 85, "commit": "70c6c50", "cite": "node oracles/self-test.mjs" }, "duree_mesuree_s": 152.6 },
+        { "commande": ["python", "scripts/verifier_unites_parquet.py", "--self-test"], "dossier": ".", "delai_s": 600, "source": { "fichier": "README.md", "ligne": 86, "commit": "70c6c50", "cite": "python scripts/verifier_unites_parquet.py --self-test" }, "duree_mesuree_s": 84.1 }
       ],
-      "duree_mesuree_s": null,
+      "duree_mesuree_s": 236.7,
       "non_couvert": "node scripts/exercer-anonymiser-postgres.mjs (README.md:83, PostgreSQL éphémère sous Docker) : hors de la preuve propre"
     },
     {
@@ -132,9 +133,9 @@
       "prerequis": ["node"],
       "prerequis_non_verifies": [],
       "etapes": [
-        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 600, "source": { "fichier": "CLAUDE.md", "ligne": 28, "commit": "4b15afe", "cite": "node oracles/self-test.mjs" } }
+        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 600, "source": { "fichier": "CLAUDE.md", "ligne": 28, "commit": "4b15afe", "cite": "node oracles/self-test.mjs" }, "duree_mesuree_s": 73 }
       ],
-      "duree_mesuree_s": null,
+      "duree_mesuree_s": 73,
       "non_couvert": "aucune étape omise"
     },
     {
@@ -142,9 +143,9 @@
       "prerequis": ["node"],
       "prerequis_non_verifies": [],
       "etapes": [
-        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 600, "source": { "fichier": "README.md", "ligne": 75, "commit": "0c417b7", "cite": "node oracles/self-test.mjs" } }
+        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 600, "source": { "fichier": "README.md", "ligne": 75, "commit": "0c417b7", "cite": "node oracles/self-test.mjs" }, "duree_mesuree_s": 47.5 }
       ],
-      "duree_mesuree_s": null,
+      "duree_mesuree_s": 47.5,
       "non_couvert": "aucune étape omise"
     },
     {
@@ -152,9 +153,9 @@
       "prerequis": ["node"],
       "prerequis_non_verifies": ["npm, pip-audit ou uvx et le réseau pour le volet SCA : sans eux, le self-test rend un SKIP motivé par cas (README.md:451)"],
       "etapes": [
-        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 1200, "source": { "fichier": "README.md", "ligne": 90, "commit": "5600571", "cite": "`node oracles/self-test.mjs`" } }
+        { "commande": ["node", "oracles/self-test.mjs"], "dossier": ".", "delai_s": 1200, "source": { "fichier": "README.md", "ligne": 90, "commit": "5600571", "cite": "`node oracles/self-test.mjs`" }, "duree_mesuree_s": 416.7 }
       ],
-      "duree_mesuree_s": null,
+      "duree_mesuree_s": 416.7,
       "non_couvert": "node scripts/preuve-dast-actif.mjs (CLAUDE.md:57, Docker et image ZAP, hors self-test) : hors de la preuve propre"
     }
   ]
