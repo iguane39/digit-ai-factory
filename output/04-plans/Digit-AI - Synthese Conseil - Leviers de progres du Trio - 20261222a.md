@@ -8,7 +8,7 @@ destinataire: humain
 
 L'étude est remise et rien n'a été changé au Trio. Les 3 membres jugent, chacun de son côté, qu'un facteur 100 n'est ni atteignable ni mesurable ; aucune source consultée ne rapporte un facteur 10. Des gains forts restent à portée, parce que le Trio perd aujourd'hui l'essentiel de son travail : 6 de vos 7 relectures n'ont jamais été closes, l'arbitrage retient presque tout, et rien ne mesure ce que le Trio trouve de plus que Claude seul. Le premier levier est donc une mesure, un banc de documents à défauts plantés. Il vous est demandé 2 choix : le périmètre de mise en œuvre, et le sort des images envoyées sans contrôle à Codex et à Gemini.
 
-Livré : [Étude — leviers de progrès du Trio](output/03-etudes/Digit-AI%20-%20Etude%20-%20Leviers%20de%20progres%20du%20Trio%20-%2020261222b.md) (C:\dev\digit-ai-factory\output\03-etudes\Digit-AI - Etude - Leviers de progres du Trio - 20261222b.md)
+Livré : [Étude — leviers de progrès du Trio](output/03-etudes/old/Digit-AI%20-%20Etude%20-%20Leviers%20de%20progres%20du%20Trio%20-%2020261222b.md) (C:\dev\digit-ai-factory\output\03-etudes\Digit-AI - Etude - Leviers de progres du Trio - 20261222b.md)
 
 ## 1. En-tête d'identification
 
@@ -34,7 +34,7 @@ Les bloquants, dans l'ordre :
 > - **De quoi s'agit-il** : l'étude classe 10 leviers en 3 lots. Le lot 1 mesure et ferme : un banc de 12 documents à défauts plantés, la clôture obligatoire de chaque demande, l'objet obligatoire. Le lot 2 change l'arbitrage et le jugement des variantes. Le lot 3 règle l'effort et les angles de relecture sur les chiffres du banc.
 > - **Le problème** : lancer les lots 1 et 2 ensemble va plus vite, mais l'effet du lot 2 ne se prouve que sur le banc du lot 1. Attendre le bilan de janvier ne coûte rien, mais ce bilan n'aura aucune mesure de qualité.
 > - **Pourquoi vous** : arbitrage — 3 voies réellement concurrentes, et votre règle de périmètre réserve toute mise en œuvre après une étude à votre accord.
-> - **Recommandation : (a)** — source consultée : [étude du jour](output/03-etudes/Digit-AI%20-%20Etude%20-%20Leviers%20de%20progres%20du%20Trio%20-%2020261222b.md), section « Plan proposé », qui porte les options ; les 3 membres placent le banc ou la clôture en tête de leur ordre.
+> - **Recommandation : (a)** — source consultée : [étude du jour](output/03-etudes/old/Digit-AI%20-%20Etude%20-%20Leviers%20de%20progres%20du%20Trio%20-%2020261222b.md), section « Plan proposé », qui porte les options ; les 3 membres placent le banc ou la clôture en tête de leur ordre.
 > - **Sans réponse** : (c), rien ne change.
 
 | Option | Ce qui se passe | Coût | Retour arrière |
@@ -48,7 +48,7 @@ Les bloquants, dans l'ordre :
 > - **De quoi s'agit-il** : la porte des noms est le contrôle qui refuse tout envoi portant un nom de client. Elle lit les textes, pas les images. Le contrat du lanceur laisse partir une image non lue, avec une alerte. Codex est seul à l'avoir relevé ; l'arbitre neuf le confirme.
 > - **Le problème** : votre contrainte « aucun nom chez un tiers » ne prévoit pas d'exception, mais retirer les images prive les tiers des figures d'un dossier relu. Aucune fuite n'est documentée.
 > - **Pourquoi vous** : doctrine — c'est une règle de sécurité que vous avez posée, et seule votre décision peut la durcir ou confirmer son exception.
-> - **Recommandation : (a)** — source consultée : [étude du jour](output/03-etudes/Digit-AI%20-%20Etude%20-%20Leviers%20de%20progres%20du%20Trio%20-%2020261222b.md), section « L5 », qui porte les options ; le journal des gestes du poste ne montre aucun de vos gestes ayant eu besoin d'une image.
+> - **Recommandation : (a)** — source consultée : [étude du jour](output/03-etudes/old/Digit-AI%20-%20Etude%20-%20Leviers%20de%20progres%20du%20Trio%20-%2020261222b.md), section « L5 », qui porte les options ; le journal des gestes du poste ne montre aucun de vos gestes ayant eu besoin d'une image.
 > - **Sans réponse** : (b), l'état actuel.
 
 | Option | Ce qui se passe | Coût | Retour arrière |
@@ -103,5 +103,5 @@ Réponse recommandée : 314a, 315a
 - Dossier remis aux tiers et réponse scellée de Claude : `C:\Users\Sébastien\AppData\Local\Temp\claude\s\471286057912\scratchpad\entree` et `C:\Users\Sébastien\AppData\Local\Temp\claude\s\471286057912\scratchpad\reponse-claude.json`.
 - Journal d'arbitrage du poste : demande `2ee03f77714c`, objet `challenge`, lignes de clôture et de livraison du 22/12.
 - Questions D-314 et D-315 : réservées au registre des décisions du pilot par `scripts/reserver-decision.mjs` ; décideur : le porteur ; sans réponse à 08:20.
-- Étude : `output/03-etudes/Digit-AI - Etude - Leviers de progres du Trio - 20261222b.md`.
+- Étude : `output/03-etudes/old/Digit-AI - Etude - Leviers de progres du Trio - 20261222b.md`.
 - Synthèse : `output/04-plans/Digit-AI - Synthese Conseil - Leviers de progres du Trio - 20261222a.md`.

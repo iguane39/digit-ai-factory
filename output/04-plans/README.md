@@ -290,6 +290,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Suivi des agents A1 et A2 - 20261113d.md` | fichier | 8,7 Ko | Synthèse Mandat — suivi des agents, 2 produits équipés et premier relevé d'usage, 13/11/20 |
 | `Digit-AI - Synthese Mandat - Suivi des agents toutes les 15 minutes - 20261112j.md` | fichier | 13,6 Ko | Synthèse Mandat — suivi des agents toutes les 15 minutes, construit et prouvé, 12/11/2026 |
 | `Digit-AI - Synthese Mandat - Sujets ouverts au 19-10 - 20261019a.md` | fichier | 9,2 Ko | Synthèse Mandat — sujets ouverts au 19/10/2026 |
+| `Digit-AI - Synthese Mandat - SWOT Actions de la Factory - 20261223a.md` | fichier | 21,8 Ko | Synthèse Mandat — SWOT Actions de la Factory (23/12/2026) |
 | `Digit-AI - Synthese Mandat - Synchronisation avec GitHub - 20261019i.md` | fichier | 6,8 Ko | Synthèse Mandat — pilot aligné sur GitHub, 29 commits récupérés, rien à publier (19/10/202 |
 | `Digit-AI - Synthese Mandat - Synchronisation des deux postes publiee - 20261020a.md` | fichier | 7,0 Ko | Synthèse Mandat — pilot fusionné avec GitHub et publié, numéros en collision renumérotés ( |
 | `Digit-AI - Synthese Mandat - Synchronisation GitHub du 26-10 - 20261026q.md` | fichier | 4,5 Ko | Synthèse Mandat — pilot et forges alignés sur GitHub (26/10/2026) |
@@ -309,4 +310,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` | fichier | 4,4 Ko | Synthèse Mandat — trois chantiers fusionnés sur quatre : écrits à un tiers rejoués au lieu |
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 
-_288 fichier(s), 4 sous-dossier(s)_
+_289 fichier(s), 4 sous-dossier(s)_

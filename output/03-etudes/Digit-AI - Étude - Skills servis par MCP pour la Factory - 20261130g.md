@@ -27,7 +27,7 @@ Le seuil est franchi. Un serveur de skills serait un objet durable (R-31). Il to
 
 ## Intention de l'utilisateur (loi n° 7, TF-0791)
 
-Mots du porteur le 30/11/2026 : « 253b, A1, A2 ». L'action A-2 dit : « Mener les 3 études poussées : skills servis par MCP, Modern Web Guidance, fiche d'entreprise dans ChatGPT ». Elle vient du tri `output/03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130e.md`, section « Les 3 études proposées ».
+Mots du porteur le 30/11/2026 : « 253b, A1, A2 ». L'action A-2 dit : « Mener les 3 études poussées : skills servis par MCP, Modern Web Guidance, fiche d'entreprise dans ChatGPT ». Elle vient du tri `output/03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130e.md`, section « Les 3 études proposées ».
 
 La question posée par l'orchestrateur, citée :
 

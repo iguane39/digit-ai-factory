@@ -18,6 +18,14 @@ import { fileURLToPath } from "node:url";
 const ICI = dirname(fileURLToPath(import.meta.url));
 const PILOT = join(ICI, "..");
 const HOOK = join(ICI, "hook-gates.mjs");
+// TF-0957 : le hook lance `hook-ouverture.mjs` en sous-processus, avec l'environnement de la recette. Les tables d'anonymisation
+// de la session ne s'héritent pas : la recette désigne les siennes, jetables, avant tout appel (mesuré le 23/12/2026, la porte de
+// la version stable accusait cette recette par `todo\bancs-isoles.mjs`).
+const TABLES = mkdtempSync(join(tmpdir(), "hook-gates-tables-"));
+process.env.FORGE_NOMS_INTERDITS = join(TABLES, "_noms-interdits.json");
+process.env.FORGE_PRODUITS_PSEUDO = join(TABLES, "_produits-pseudonymes.json");
+writeFileSync(process.env.FORGE_NOMS_INTERDITS, JSON.stringify({ noms: [], identifiants: [], sigles: [], pseudonymes: {} }), "utf8");
+writeFileSync(process.env.FORGE_PRODUITS_PSEUDO, JSON.stringify({ produits: {} }), "utf8");
 let pass = 0, fail = 0;
 const check = (nom, fn) => { try { fn(); console.log(`  [PASS] ${nom}`); pass++; } catch (e) { console.error(`  [FAIL] ${nom} — ${e.message}`); fail++; } };
 const att = (ok, message) => { if (!ok) throw new Error(message); };
@@ -132,5 +140,6 @@ check("rouge — le relevé d'ouverture complet n'est pas un rappel des gates : 
   att(sans.stdout.split("\n").filter((l) => l.startsWith("## ")).length <= 4, `${sans.stdout.split("\n").filter((l) => l.startsWith("## ")).length} sections, 4 au plus attendues`);
 });
 
+rmSync(TABLES, { recursive: true, force: true });
 console.log(`\nhook-gates : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

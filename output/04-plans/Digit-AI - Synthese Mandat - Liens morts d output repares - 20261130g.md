@@ -8,7 +8,7 @@ destinataire: humain
 
 Les liens entre livrables du pilot mènent de nouveau au bon fichier : 148 liens morts réparés dans 120 livrables, et un contrôle neuf les surveille désormais à chaque recette. Il distingue le renommage tracé, toléré, du renommage sans trace, qui fait échouer. La recette entière du pilot tourne encore ; je lirai son verdict à sa fin. Rien ne vous revient.
 
-Livré : [Synthèse des liens morts d'output réparés](output/04-plans/Digit-AI%20-%20Synthese%20Mandat%20-%20Liens%20morts%20d%20output%20repares%20-%2020261130d.md)
+Livré : [Synthèse des liens morts d'output réparés](output/04-plans/Digit-AI%20-%20Synthese%20Mandat%20-%20Liens%20morts%20d%20output%20repares%20-%2020261130g.md)
 
 ## 1. En-tête d'identification
 

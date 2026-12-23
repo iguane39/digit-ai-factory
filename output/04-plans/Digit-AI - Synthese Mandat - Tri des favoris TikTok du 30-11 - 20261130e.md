@@ -8,7 +8,7 @@ destinataire: humain
 
 Les favoris TikTok du 30/11 sont triés : sur 95, 29 étaient neufs, et 22 parlent de Claude ou d'IA, pour 21 sujets. Trois méritent une étude. Le premier : les skills servis par MCP (le protocole qui branche des outils sur Claude), qui changeraient la façon dont le parc installe ses skills. Le deuxième : les règles web de Google Chrome, face à celles du socle HTML. Le troisième : la fiche d'entreprise dans ChatGPT, nouveau canal de visibilité pour les produits. Quatre se tranchent par un essai court, et quatorze restent sans suite. Deux favoris restent illisibles sans les écouter : c'est la seule décision qui vous revient. Le tri est publié.
 
-Livré : [Tri des sujets Claude et IA des favoris TikTok, 30/11](output/03-etudes/Digit-AI%20-%20%C3%89tude%20-%20Tri%20des%20sujets%20Claude%20et%20IA%20des%20favoris%20TikTok%20-%2020261130e.md) (C:\dev\digit-ai-factory\output\03-etudes\Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130e.md)
+Livré : [Tri des sujets Claude et IA des favoris TikTok, 30/11](output/03-etudes/old/Digit-AI%20-%20%C3%89tude%20-%20Tri%20des%20sujets%20Claude%20et%20IA%20des%20favoris%20TikTok%20-%2020261130e.md) (C:\dev\digit-ai-factory\output\03-etudes\Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130e.md)
 
 ## 1. En-tête d'identification
 
@@ -79,7 +79,7 @@ Réponse recommandée : 253a, A1
 
 ## 9. Traces
 
-- Tri : `output/03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130e.md`, commit `272fd7b6`, publié.
+- Tri : `output/03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130e.md`, commit `272fd7b6`, publié.
 - Rangement, ignoré par git : `input/Tiktok/rangement-20261130.json`.
 - Page lue, ignorée par git : `input/Tiktok/iguane39 (@iguane39) _ TikTok. - 20261130ahtml.html`.
 - Oracles : `oracle-tri-de-sujets` PASS (29 entrées, 21 lignes), `oracle-ecriture` PASS (2 221 mots).

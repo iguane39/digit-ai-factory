@@ -8,7 +8,7 @@ destinataire: humain
 
 Les favoris TikTok du 14/12 sont triés : sur 125, 22 étaient neufs, et 16 parlent de Claude ou d'IA, pour 15 sujets. Un seul mérite une étude : l'extension Claude SEO, 29 sous-skills et 20 agents qui auditent un site, face à la grille de la forge SEO. Un autre se tranche sans étude : l'agent de prospection Sellbird vérifie les adresses et suit les réponses, 2 gestes qui manquent au produit de prospection. Confier les tâches de Claude à l'API de DeepSeek est écarté, parce que le code partirait chez un tiers payant. Les 12 autres restent sans suite. Deux favoris restent illisibles sans les écouter : c'est la seule décision qui vous revient.
 
-Livré : [Tri des sujets Claude et IA des favoris TikTok, 14/12](output/03-etudes/Digit-AI%20-%20%C3%89tude%20-%20Tri%20des%20sujets%20Claude%20et%20IA%20des%20favoris%20TikTok%20-%2020261214a.md) (C:\dev\digit-ai-factory\output\03-etudes\Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md)
+Livré : [Tri des sujets Claude et IA des favoris TikTok, 14/12](output/03-etudes/old/Digit-AI%20-%20%C3%89tude%20-%20Tri%20des%20sujets%20Claude%20et%20IA%20des%20favoris%20TikTok%20-%2020261214a.md) (C:\dev\digit-ai-factory\output\03-etudes\Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md)
 
 ## 1. En-tête d'identification
 
@@ -85,7 +85,7 @@ Réponse recommandée : 283b, A1, A2, A3
 
 ## 9. Traces
 
-- Tri : `output/03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md`, commits `28c0ea06` et `c975a3ff`.
+- Tri : `output/03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md`, commits `28c0ea06` et `c975a3ff`.
 - Rangement, ignoré par git : `input/Tiktok/rangement-20261214.json`.
 - Page lue, ignorée par git : `input/Tiktok/iguane39 (@iguane39) _ TikTok - 20261214.html`.
 - Oracles : `oracle-tri-de-sujets` PASS (22 entrées, 15 lignes), `oracle-ecriture` PASS.

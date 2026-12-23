@@ -8,7 +8,7 @@ destinataire: humain
 
 Les favoris TikTok du 22/12 sont triés : sur 95, 18 étaient neufs, et 10 parlent de Claude ou d'IA, pour 9 sujets. Un seul mérite une étude : le skill Hire Your McK, qui rend une présentation de stratégie avec la source de chaque chiffre dans un classeur à part. 2 valent un essai court : agent-desktop de Vercel, qui laisse un agent agir dans les applications du poste, et les skills de Wondel.ai, tirés de livres de marketing et de design. Treg est écarté, parce que c'est un service tiers payant à l'appel. Les 5 autres restent sans suite. Un favori reste illisible sans l'écouter : c'est la seule décision qui vous revient.
 
-Livré : [Tri des sujets Claude et IA des favoris TikTok, 22/12](output/03-etudes/Digit-AI%20-%20%C3%89tude%20-%20Tri%20des%20sujets%20Claude%20et%20IA%20des%20favoris%20TikTok%20-%2020261222d.md) (C:\dev\digit-ai-factory\output\03-etudes\Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222d.md)
+Livré : [Tri des sujets Claude et IA des favoris TikTok, 22/12](output/03-etudes/old/Digit-AI%20-%20%C3%89tude%20-%20Tri%20des%20sujets%20Claude%20et%20IA%20des%20favoris%20TikTok%20-%2020261222d.md) (C:\dev\digit-ai-factory\output\03-etudes\Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222d.md)
 
 ## 1. En-tête d'identification
 
@@ -98,7 +98,7 @@ Réponse recommandée : 316b, 221a, A1, A2, A3
 
 ## 9. Traces
 
-- Tri : `output/03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222d.md`.
+- Tri : `output/03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222d.md`.
 - Rangement, ignoré par git : `input/Tiktok/rangement-20261222.json`.
 - Page lue, ignorée par git : `input/Tiktok/iguane39 (@iguane39) _ TikTok - 20261222.html`.
 - Oracles : `oracle-tri-de-sujets` PASS (18 entrées, 9 lignes), `oracle-ecriture` PASS.

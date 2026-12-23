@@ -1,0 +1,123 @@
+{
+  "cible": "output/03-etudes/Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html",
+  "date_iso": "2026-12-23T08:16:48.764Z",
+  "registre_version": "2.85.0",
+  "profil": "digit-ai",
+  "niveau": "diffuse",
+  "verdict": "PASS",
+  "perimetre": "disque",
+  "perimetre_motif": null,
+  "resume": {
+    "pass": 12,
+    "fail": 0,
+    "skip": 2,
+    "cache": 0
+  },
+  "bilan_fichiers": {
+    "jugé": [
+      "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html"
+    ],
+    "exempté": [],
+    "délégué": [],
+    "signalé": []
+  },
+  "bilan_complet": true,
+  "exemptions_actives": [],
+  "resultats": [
+    {
+      "domaine": "Rendu HTML / visuel",
+      "file": "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "domaine": "Conformité charte HTML (charte, sémantique, print)",
+      "file": "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "domaine": "Page imprimée : impression claire après le thème sombre, marge basse d'une feuille fixe",
+      "file": "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "domaine": "Accessibilité (WCAG structurel)",
+      "file": "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · controles WCAG structurels OK"
+    },
+    {
+      "domaine": "Performance / poids",
+      "file": "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · poids/DOM dans les budgets (220 Ko, 2005 nœuds, 2000 hors zones repliées/citées)"
+    },
+    {
+      "domaine": "Format / livraison / versioning",
+      "file": "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "domaine": "Sécurité / secrets",
+      "file": "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · aucun secret détecté"
+    },
+    {
+      "domaine": "Calculs / chiffres",
+      "file": "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · 0 total(aux) de colonne vérifié(s) par re-somme + 0 effectif(s) annoncé(s) rapproché(s) de leur cardinal réel + 6/6 mesure(s) publiée(s) portant leur dénominateur et leurs unités + 0 indicateur(s) à valeur unique, 0 écart"
+    },
+    {
+      "domaine": "Traçabilité des affirmations chiffrées",
+      "file": "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · 14 affirmation(s) chiffrée(s) contrôlée(s) — toutes sourcées/cohérentes"
+    },
+    {
+      "domaine": "Nommage / convention de livraison",
+      "file": "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · nom conforme à la convention du profil"
+    },
+    {
+      "domaine": "Cohérence inter-documents",
+      "file": "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html",
+      "verdict": "SKIP",
+      "detail": "rien de jugeable : aucune grandeur commune concordante entre fichiers, et aucun contrôle de fond vérifié"
+    },
+    {
+      "domaine": "Régression visuelle (golden diff)",
+      "file": "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html",
+      "verdict": "SKIP",
+      "detail": "goldens absents (initialiser hors boucle via --accepter) : Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html-w1280.png · Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html-w380.png"
+    },
+    {
+      "domaine": "Filtres de colonne sur tableaux de donnees",
+      "file": "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "domaine": "Lecture d'une page par un tiers sans contexte",
+      "file": "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html",
+      "verdict": "PASS",
+      "detail": "3 constat(s) · intention déclarée : la page dit ce qu'elle permet de décider ; 44 en-tête(s) de colonne, tous glosés de façon atteignable"
+    }
+  ],
+  "actions_couverture": [],
+  "empreinte": {
+    "format": "forge-ops/empreinte@1",
+    "release": "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html",
+    "ts": "2026-12-23T08:16:48.763Z",
+    "fichiers": {
+      "output\\03-etudes\\Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html": "578a9d17578cb29f2382c53bc12539a4a3eb2b3031b37a31ad7341d3e17f3019"
+    }
+  },
+  "empreinte_motif": null,
+  "verdict_oracles": "PASS"
+}

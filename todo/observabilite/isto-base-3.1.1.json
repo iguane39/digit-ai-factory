@@ -1,0 +1,365 @@
+{
+  "objet": "Base d'ISTO 3.1.1, relevée avant tout changement de la campagne ISTO 3.2 (décision D-321 (a) du 23/12/2026)",
+  "releve_le": "2026-12-23T08:33:58.965Z",
+  "depart": {
+    "digit-ai-factory": "2fa16e27550d07f2ac5ecedf2ddb7abc7ca740a1",
+    "digit-ai-forge-conception": "f7ce3a61c02c5c2508e4e09f2b6429a5f93c7753"
+  },
+  "referentiel": {
+    "fichier": "references/INTENTION.md",
+    "version": "3.1.1"
+  },
+  "commandes": [
+    "node scripts/premier-coup-juste.mjs --depuis 2026-09 --json --cout"
+  ],
+  "premier_coup_juste": {
+    "version": "1.0.0",
+    "depuis": "2026-09",
+    "jusqua": "2026-12",
+    "mois": [
+      {
+        "mois": "2026-09",
+        "remis": 173,
+        "repris_intention": 2,
+        "premier_coup_juste": 0.988,
+        "livres_lies": 0,
+        "tours_relus": 0,
+        "premier_coup_juste_tours_relus": null,
+        "repris_forme_non_comptes": 22,
+        "premier_coup_juste_toutes_causes": 0.861,
+        "ecarts_releves_avant_remise": 0,
+        "reprises": [
+          {
+            "id": "TF-0791",
+            "date": "2026-09-01",
+            "regle": "mots",
+            "indices": [
+              "désapprobation du porteur",
+              "intention",
+              "ne sert pas"
+            ],
+            "titre": "Cascade Intention > Strategie > Tactique > Operationnel + test retro : la definition des demandes ne capture p",
+            "demandeur": "humain",
+            "source": "retour humain du 01/09/2026 sur l'etude 20260901-etude-opportunite-dataforseo.md | renumerote TF-0751 -> TF-0791 le 03/0"
+          },
+          {
+            "id": "TF-0988",
+            "date": "2026-09-09",
+            "regle": "mots",
+            "indices": [
+              "parole du porteur citée",
+              "demande du porteur"
+            ],
+            "titre": "pilot : un mot d'EXCLUSIVITE dans une demande humaine (« uniquement », « seulement ») n'est couvert par aucune",
+            "demandeur": "Produit-62",
+            "source": "Produit-62 - RETOURS - 20260909a, RP-01, ledger seq 76-78"
+          }
+        ]
+      },
+      {
+        "mois": "2026-10",
+        "remis": 136,
+        "repris_intention": 1,
+        "premier_coup_juste": 0.993,
+        "livres_lies": 2,
+        "tours_relus": 63,
+        "premier_coup_juste_tours_relus": 0.984,
+        "repris_forme_non_comptes": 11,
+        "premier_coup_juste_toutes_causes": 0.912,
+        "ecarts_releves_avant_remise": 23,
+        "reprises": [
+          {
+            "id": "TF-1917",
+            "date": "2026-10-18",
+            "regle": "mots",
+            "indices": [
+              "parole du porteur citée",
+              "intention"
+            ],
+            "titre": "factory : RT-134 — demande « textes trop verticaux » servie par 4 colonnes au lieu de 2 : aucune mesure ne bor",
+            "demandeur": "Produit-02-agenda-20261018",
+            "source": "Produit-02 - RETOURS - 20261018d + ledger seq 494 (type retour)"
+          }
+        ]
+      },
+      {
+        "mois": "2026-11",
+        "remis": 105,
+        "repris_intention": 6,
+        "premier_coup_juste": 0.943,
+        "livres_lies": 63,
+        "tours_relus": 64,
+        "premier_coup_juste_tours_relus": 0.906,
+        "repris_forme_non_comptes": 16,
+        "premier_coup_juste_toutes_causes": 0.79,
+        "ecarts_releves_avant_remise": 20,
+        "reprises": [
+          {
+            "id": "TF-2078",
+            "date": "2026-11-03",
+            "regle": "mots",
+            "indices": [
+              "parole du porteur citée",
+              "demande du porteur"
+            ],
+            "titre": "pilot : RT-33 — une extension de skill demandée par le porteur déclarée « rien à remonter »",
+            "demandeur": "Produit-84",
+            "source": "Produit-84 - RETOURS - 20261103a + ledger seq 164"
+          },
+          {
+            "id": "TF-2659",
+            "date": "2026-11-13",
+            "regle": "classe",
+            "indices": [
+              "recommandation-hors-usager",
+              "intention-sans-usager"
+            ],
+            "titre": "La recommandation d'une décision n'est pas relue contre l'usager de la demande",
+            "demandeur": "Produit-82",
+            "source": "Produit-82 - RETOURS - 20261113g RT-41, ledger seq 276"
+          },
+          {
+            "id": "TF-2660",
+            "date": "2026-11-13",
+            "regle": "classe",
+            "indices": [
+              "intention-sans-usager"
+            ],
+            "titre": "L'intention d'un produit peut être saisie sans son utilisateur final",
+            "demandeur": "Produit-82",
+            "source": "Produit-82 - RETOURS - 20261113h RT-42, ledger seq 282 et 285"
+          },
+          {
+            "id": "TF-2831",
+            "date": "2026-11-22",
+            "regle": "mots",
+            "indices": [
+              "refus par le porteur",
+              "intention"
+            ],
+            "titre": "pilot : relecture-intention.mjs --preparer ne lit pas le fichier qu une demande par renvoi cite (« exécute le ",
+            "demandeur": "digit-ai-marketing",
+            "source": "digit-ai-marketing - RETOURS - 20261122b (ledger forge/ledger.jsonl seq 818)"
+          },
+          {
+            "id": "TF-2854",
+            "date": "2026-11-25",
+            "regle": "classe",
+            "indices": [
+              "fonction-de-reference-non-derivee"
+            ],
+            "titre": "Une intention qui nomme l'outil à remplacer ne fait pas dériver ses fonctions de base",
+            "demandeur": "Produit-82",
+            "source": "Produit-82 - RETOURS - 20261125a RT-48, ledger seq 315 et 318"
+          },
+          {
+            "id": "TF-2877",
+            "date": "2026-11-23",
+            "regle": "classe",
+            "indices": [
+              "raison-du-porteur-deduite-au-lieu-d-etre-demandee"
+            ],
+            "titre": "Support DA : la session affiche une cause deduite du depot comme raison principale de la reprise, le porteur c",
+            "demandeur": "Produit-87",
+            "source": "Produit-87 - RETOURS - 20261123d, RT-7 ; hors-run seq 7"
+          }
+        ]
+      },
+      {
+        "mois": "2026-12",
+        "remis": 23,
+        "repris_intention": 6,
+        "premier_coup_juste": 0.739,
+        "livres_lies": 13,
+        "tours_relus": 37,
+        "premier_coup_juste_tours_relus": 0.838,
+        "repris_forme_non_comptes": 5,
+        "premier_coup_juste_toutes_causes": 0.522,
+        "ecarts_releves_avant_remise": 9,
+        "reprises": [
+          {
+            "id": "TF-3016",
+            "date": "2026-12-02",
+            "regle": "classe",
+            "indices": [
+              "demande-du-porteur-reduite-par-l-exigence"
+            ],
+            "titre": "Une demande du porteur devient une exigence assortie d'une exception qu'il n'a pas décidée",
+            "demandeur": "Produit-82",
+            "source": "Produit-82 - RETOURS - 20261202c RT-120, ledger seq 632 et 636"
+          },
+          {
+            "id": "TF-3039",
+            "date": "2026-12-03",
+            "regle": "classe",
+            "indices": [
+              "demande-du-porteur-reduite-par-l-exigence"
+            ],
+            "titre": "redige-les-exigences : une exception qu'une exigence ajoute à une demande du porteur cite une décision D-N, si",
+            "demandeur": "Produit-82",
+            "source": "décisions D-263 (a) et D-264 (a) du porteur, 03/12/2026 (retours RT-119 et RT-120 du lot « Produit-82 - RETOURS - 202612"
+          },
+          {
+            "id": "TF-3133",
+            "date": "2026-12-07",
+            "regle": "classe",
+            "indices": [
+              "challenge-sans-document-corrige"
+            ],
+            "titre": "forge-agents : le Trio sur un document s'arrête au challenge, sans version corrigée (RP-241)",
+            "demandeur": "digit-ai-marketing",
+            "source": "digit-ai-marketing - RETOURS - 20261207a (ledger forge/ledger.jsonl)"
+          },
+          {
+            "id": "TF-3134",
+            "date": "2026-12-07",
+            "regle": "classe",
+            "indices": [
+              "challenge-sans-document-corrige"
+            ],
+            "titre": "pilot : la relecture d'intention ne voit pas que le livrable d'un challenge est le document corrigé (RP-242)",
+            "demandeur": "digit-ai-marketing",
+            "source": "digit-ai-marketing - RETOURS - 20261207a (ledger forge/ledger.jsonl)"
+          },
+          {
+            "id": "TF-3153",
+            "date": "2026-12-07",
+            "regle": "classe",
+            "indices": [
+              "suite-de-formation-sans-progression"
+            ],
+            "titre": "pilot : une proposition d'exercice de suite passe la relecture d'intention sans capacité ajoutée (RP-245)",
+            "demandeur": "digit-ai-marketing",
+            "source": "digit-ai-marketing - RETOURS - 20261207c (ledger forge/ledger.jsonl)"
+          },
+          {
+            "id": "TF-3228",
+            "date": "2026-12-15",
+            "regle": "mots",
+            "indices": [
+              "refus par le porteur",
+              "demande du porteur"
+            ],
+            "titre": "digit-ai-page-html : L38 en bloquant et ligne dépliable par défaut pour une liste à détails (demande du porteu",
+            "demandeur": "Produit-90",
+            "source": "Produit-90 - RETOURS - 20261215d RT-7, hors-run seq 14"
+          }
+        ]
+      }
+    ],
+    "cout": {
+      "nature": "enveloppe haute : tous les agents verificateur et relecteur, tests du lecteur et relectures d'intention compris",
+      "rattachable_au_test_du_lecteur": false,
+      "raison": "fiches-agents.jsonl ne porte ni la mission ni le livrable de l'agent ; les journaux couts-pilot-*.jsonl comptent des sessions entières, par étape de run, sans repère de relecture",
+      "premiere_fiche": "2026-11-15T10:47:03.911Z",
+      "ajout_necessaire": "un champ « role » (test du lecteur, relecture d'intention, autre) sur la fiche d'agent, ou le jeton de l'agent consigné avec --consigner",
+      "mois": [
+        {
+          "mois": "2026-09",
+          "releve": false
+        },
+        {
+          "mois": "2026-10",
+          "releve": false
+        },
+        {
+          "mois": "2026-11",
+          "releve": true,
+          "agents_relecture": 72,
+          "duree_s": 6776,
+          "jetons_entree": 19706709,
+          "jetons_sortie": 614924,
+          "par_livrable_remis": {
+            "agents": 0.686,
+            "jetons_entree": 187683
+          }
+        },
+        {
+          "mois": "2026-12",
+          "releve": true,
+          "agents_relecture": 104,
+          "duree_s": 6127,
+          "jetons_entree": 26705137,
+          "jetons_sortie": 542291,
+          "par_livrable_remis": {
+            "agents": 4.522,
+            "jetons_entree": 1161093
+          }
+        }
+      ]
+    }
+  },
+  "tests_du_lecteur": {
+    "source": "todo/relectures-intention.jsonl, lu au commit de départ",
+    "lignes": 382,
+    "bascule": "2026-12-20",
+    "par_point_avant_la_bascule": {
+      "fin-de-tour": 223,
+      "consigne": 140,
+      "sans point": 3,
+      "coherence": 1,
+      "reception": 8
+    },
+    "par_point_depuis_la_bascule": {
+      "fin-de-tour": 2,
+      "lecteur": 5
+    },
+    "tests_du_lecteur_depuis_la_bascule": [
+      {
+        "id": "RI-20261222-01",
+        "jour": "2026-12-22",
+        "resultat": "reussi_apres_correction",
+        "corrections": 11
+      },
+      {
+        "id": "RI-20261222-03",
+        "jour": "2026-12-22",
+        "resultat": "reussi_apres_correction",
+        "corrections": 14
+      },
+      {
+        "id": "RI-20261222-04",
+        "jour": "2026-12-22",
+        "resultat": "reussi_apres_correction",
+        "corrections": 10
+      },
+      {
+        "id": "RI-20261222-02",
+        "jour": "2026-12-22",
+        "resultat": "reussi",
+        "corrections": 0
+      },
+      {
+        "id": "RI-20261223-02",
+        "jour": "2026-12-23",
+        "resultat": "reussi_apres_correction",
+        "corrections": 48
+      }
+    ]
+  },
+  "captures": {
+    "enregistrees": 0,
+    "a_l_heure": null,
+    "entierement_deduites": null,
+    "motif": "sous la 3.1.1 aucune commande n'enregistre la capture ; son affichage ne se relit pas dans la transcription d'une session VS Code (sujet TF-2472 du registre des travaux)"
+  },
+  "ruptures_avant_remise": {
+    "comptees": null,
+    "motif": "le registre des tests du lecteur ne compte ni promesse non tenue, ni orphelin, ni lien qui ne tient pas avant la vague B"
+  },
+  "seuils_fixes_d_avance": [
+    {
+      "controle": "le rappel et l'enregistrement de la capture",
+      "seuil": "8 captures sur 10 précèdent la première écriture"
+    },
+    {
+      "controle": "le fil et sa vérification, étapes 4 et 5",
+      "seuil": "au moins 1 rupture relevée sur les 20 premiers livrables testés"
+    },
+    {
+      "controle": "le coût d'une passe",
+      "seuil": "médiane du mois sous 60 000 jetons"
+    }
+  ],
+  "source_des_seuils": "output/03-etudes/Digit-AI - Proposition - ISTO 3.2 projet de referentiel - 20261223b.md, section « L'outillage »"
+}
