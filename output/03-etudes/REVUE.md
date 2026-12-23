@@ -1,0 +1,91 @@
+# Revue de lecture — Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html — 2026-12-23 09:52
+
+Cette revue dit ce qu'un lecteur voit sur la page du diagnostic, largeur par largeur, et la suite donnée à chaque constat. Elle sert le porteur de la Factory, qui ouvre la page pour choisir les actions à lancer.
+
+Captures lues : 1920 · 1280 · 768 · 390, par section (`[role=tabpanel]`, 9 onglets), coupées en tuiles d'un écran.
+Lecteur : la session pilote du mandat, à la place du porteur de la Factory.
+
+La page a été écrite pour la dernière fois le 23/12/2026 à 09:09. Les captures datent de 09:10 à 09:17. La revue a lu après cette écriture 8 tuiles et 2 captures d'état :
+
+- à 1280 px, les sections 2, 3 et 6 ;
+- à 1920 px, la section 3 ;
+- à 768 px, la section 6 ;
+- à 390 px, les sections 3 et 6.
+
+Les largeurs 3840, 2560, 1440 et 1024 px ont été lues aux retouches précédentes. Après la dernière, seul le contrôle de rendu les a jugées.
+
+## Constats de lecture
+
+Le tableau donne un constat par ligne : la largeur et la section où il se voit, la suite décidée, puis la preuve. La page a reçu 6 retouches ; chaque suite nomme la sienne.
+
+| Largeur | Section | Constat | Suite | Preuve |
+|---|---|---|---|---|
+| 1280 et 1920 | toutes | Un identifiant comme `ACT-01`, `M-28` ou `TF-3310` se coupait au trait d'union en fin de ligne. | Identifiants rendus insécables, retouche 2. | Tuiles 1280 des sections 3 et 6 : identifiants entiers. |
+| 1280 | 1. Décisions | « 2,2 » et « % » se séparaient en fin de ligne. | Espace insécable avant le signe, retouche 2. | Capture d'état à 1280 px : « 2,2 % de ses sujets » d'un seul tenant. |
+| 768 et 390 | 3 à 7, tableaux en cartes | Une cellule qui porte un nom de fichier au milieu de sa phrase se lisait en colonnes d'un mot. | Contenu de chaque cellule enveloppé dans un seul élément : 156 cellules de 6 tableaux, retouche 5. Défaut du socle inscrit en candidat au registre. | Tuile 390 de la section 3 : la cellule « Action » se lit en phrase. |
+| 1280 | 6. Boucle, tableau « Origine des sujets » | Le compteur du tableau restait vide. Une recherche sans correspondance vidait le tableau sans un mot. | La recherche tient le compteur de ce tableau et l'écrit dès l'ouverture, retouche 6. Défaut du socle inscrit en candidat au registre. | Tuile 1280 de la section 6 : « 9 lignes sur 9 ». Contrôle des états vides rouge avant la retouche, vert après. |
+| 1280 | 3. Actions | Le tableau se vide sous 2 filtres sans ligne commune, ou sous une recherche sans correspondance. | Aucune : le compteur dit « 0 ligne sur 25 », une ligne dit « Aucune ligne ne correspond aux filtres » et offre « Tout réafficher ». | 2 captures d'état à 1280 px. |
+| 1024, 768 et 390 | bande des 9 onglets | Les onglets ne tiennent pas sur une ligne : 1 sort de la fenêtre à 1024 px, 3 à 768 px, 6 à 390 px. | Laissé tel quel : la bande défile, forme prévue par le socle. | `render_page.py`, mention « à vérifier visuellement » aux 3 largeurs. |
+| 1280 | 3. Actions | La colonne « Action » reçoit environ 130 px. Son texte se lit sur 9 lignes de 3 mots, et le score sur 5 lignes. À 1920 px, il tient sur 4 lignes. | Laissé tel quel ; premier point de la critique ci-dessous. | Tuiles de la section 3 à 1280 et à 1920 px. |
+| 3840 et 2560 | prose des sections | Un paragraphe court sur toute la largeur : 344 à 442 caractères par ligne à 3840 px, 172 à 2560 px. | Laissé tel quel : une page de données garde sa prose en pleine largeur par défaut ; deuxième point de la critique. | `render_page.py`, mesure V18 publiée « à vérifier à l'œil », non comptée en défaut. |
+| toutes | prose et cellules | Des phrases et des cellules enchaînent 4 à 7 éléments séparés par des virgules ou des points-virgules. | Laissé tel quel : la source Markdown porte les mêmes phrases, jugées par son contrôle d'écriture. | `check_html.py` : 20 avertissements, règle L12. |
+| — | — | aucun autre constat | — | — |
+
+## Contrôles joués après la dernière écriture
+
+Chaque contrôle a été rejoué le 23/12/2026 entre 09:09 et 09:50, sur la page telle qu'elle est remise.
+
+- `check_html.py` : PASS, exit 0, 20 avertissements.
+- `render_page.py` aux 7 largeurs, de 3840 à 390 px : PASS en thème clair, PASS en thème sombre.
+- `render_page.py --sections "[role=tabpanel]"` : PASS, 9 sections à 6 largeurs.
+- `render_page.py --matrice-etats --matrice-paires`, page ouverte sur l'ancre de chacun des 5 onglets à tableau : PASS 5 fois. Chaque passage joue 5 états et 24 croisements de filtres, 0 bloquant.
+- Le même contrôle sur la page telle qu'elle se charge : FAIL, 25 constats « état vide muet », tous faux. La page s'ouvre sur un onglet sans tableau, et le contrôle juge alors des tableaux masqués. 3 causes mesurées :
+  - la révélation de l'onglet s'arrête au champ de recherche, qui contrôle la table, et ne monte pas jusqu'au panneau ;
+  - la recherche sans correspondance se saisit dans un champ masqué ;
+  - les croisements mêlent les facettes de tableaux différents.
+  - Ce défaut du contrôle est inscrit en candidat au registre.
+- Contrôle des états vides écrit pour ce mandat, onglet ouvert, sur les 6 tableaux : PASS, et FAIL sur la page d'avant la retouche 6. Il compte 6 recherches sans correspondance annoncées et 18 colonnes décochées annoncées. Il joue 4 445 croisements de 2 facettes d'un même tableau, sur 28 paires de colonnes : 3 971 sont vides, 3 971 sont annoncés.
+- `oracle-filtres-tableau.mjs` : PASS, exit 0. `check_completude.py` contre la source : PASS, couverture de 100,9 %.
+- `run-oracles-design.mjs` : PASS, exit 0, 10 oracles applicables, 0 écart dur.
+- Lanceur `run-oracles.mjs` : conforme, 12 PASS, 2 SKIP, 0 échec. Son journal vit sous `.oracles/output/03-etudes/`.
+- `oracle-a11y.py` : PASS. `oracle-textes-application` : PASS, 0 écart dur.
+
+## Critique d'implémentation
+
+La critique suit le skill `critique-le-design`, en mode express. Aucune maquette ni promesse de design ne précède cette page : la critique se joue donc sur la grille en 8 dimensions, sans comparaison à une promesse. Chaque note cite le verdict qui la fonde ; une dimension sans verdict reste non jugée.
+
+| Dimension | Note sur 5 | Constat cité |
+|---|---|---|
+| D1 Intention | 4 | `oracle-slop` : 0 écart dur, 0 avertissement. `oracle-taste` : 0 écart dur, 9 avertissements, dont 6 familles d'accent. |
+| D2 Système | 4 | `oracle-tokens` : 0 écart dur, 4 avertissements sur le contraste non textuel du trait de bordure. `oracle-surcouche` : PASS. |
+| D3 Hiérarchie | 4 | `render_page.py` : PASS aux 7 largeurs. `oracle-declencheurs` : PASS. Lecture : colonne « Action » étroite à 1280 px. |
+| D4 Accessibilité | 4 | `oracle-a11y.py` : PASS. Contraste du texte : PASS aux 7 largeurs, dans les 2 thèmes. |
+| D5 Adaptation | 4 | Rendu mesuré à 2560 et 3840 px : PASS. La bande d'onglets défile dès 1024 px. `oracle-mobile` : sans objet, la page n'est pas une cible mobile. |
+| D6 Interaction | 4 | `oracle-saisie` : PASS. États par onglet : PASS 5 fois. `oracle-motion` : 2 avertissements, dont 10 contrôles sans état enfoncé. |
+| D7 Contenu | 4 | `oracle-textes-application` : PASS, 0 écart dur. Lecture par un tiers : PASS. |
+| D8 Lecture de données | non jugée | `oracle-restitution` : SKIP, exit 2. La page ne porte pas le balisage `data-restitution`. |
+
+Aucun red flag : contraste du texte tenu dans les 2 thèmes, focus présent, aucune règle dure d'`oracle-slop`, déclencheurs et saisie conformes.
+
+Note : 4,0 sur 5 sur les 7 dimensions jugées, qui portent 90 % du poids de la grille.
+
+**Verdict calculé : Livrer.** La règle du skill demande 4 sur 5 au moins, aucun red flag et aucune dimension à 1 ou 2.
+
+Les 3 améliorations de plus fort effet, non faites dans ce mandat :
+
+1. Élargir la colonne « Action » à 1280 px. Avant : environ 130 px, 9 lignes de 3 mots. Après : 240 px au moins, pris sur la colonne « Dépendances et preuve de fin ». Effet moyen ; effort simple × court.
+2. Borner la prose à une colonne de lecture au-dessus de 1440 px. Avant : 172 caractères par ligne à 2560 px. Après : 135 au plus, par la classe de lecture du socle. Effet moyen ; effort simple × court.
+3. Baliser les tableaux de mesures pour que la lecture de données soit jugée. Avant : D8 non jugée. Après : `oracle-restitution` rend un verdict. Effet faible ; effort moyen × court.
+
+## Liste de contrôle de la demande — 22/12/2026, 6 points
+
+La demande est celle du prompt du diagnostic, `output/04-plans/Digit-AI - Prompt - SWOT Actions de la Factory - 20261222g.md`, pour sa page. Chaque point est cité dans ses mots.
+
+| # | Point demandé (mots du demandeur) | Correction apportée | Preuve |
+|---|---|---|---|
+| 1 | « La page HTML autoportante du même nom, extension `.html` » | Un seul fichier, au nom de la source, sans ressource distante | `check_html.py` PASS ; lanceur, contrôle du nommage : PASS |
+| 2 | « Skill `digit-ai-page-html` » | Page bâtie sur le socle 1.69.1 de la forge, lu par son chemin ; l'outil Skill charge une copie 1.1.0 | `check_html.py` du socle 1.69.1 : PASS, exit 0 |
+| 3 | « La matrice y garde la disposition de l'image » | Tableau de 3 lignes sur 3 colonnes ; critère comparé : les 9 cases de l'image, coin, 2 familles internes en colonnes, 2 familles externes en lignes et 4 croisements, retrouvées à la même place | Tuile 1280 de la section 2 ; `oracle-swot-croise.mjs` PASS sur la source |
+| 4 | « La liste des actions y est un tableau de données : règle L4 et composant de filtres du socle, jamais un tri maison, garde-fous G1 à G6 » | Tableau `t-actions` filtré par le composant du socle, 6 colonnes à facette, recherche et compteur | `oracle-filtres-tableau.mjs` : PASS, exit 0 |
+| 5 | « `check_html.py` et `render_page.py` sur la page » | Les 2 contrôles joués après la dernière écriture | PASS et PASS, exit 0 ; 7 largeurs, 2 thèmes |
+| 6 | « `run-oracles-design.mjs <page>`, joué après la dernière écriture de la page » | Joué à 09:16, après l'écriture de 09:09 | PASS, exit 0, 0 écart dur |

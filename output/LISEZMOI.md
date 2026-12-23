@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 844 livrable(s) courant(s), 15 archivé(s), 7 famille(s).
+**État** : 848 livrable(s) courant(s), 15 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -243,6 +243,9 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | 20261026-comparaison-task-observer-oeil-critique.md | — | 5.3 Ko | `03-etudes/20261026-comparaison-task-observer-oeil-critique.md` |
 | 20261026-L99-oeil-critique-cible-retravaillee.md | — | 22.8 Ko | `03-etudes/20261026-L99-oeil-critique-cible-retravaillee.md` |
 | Digit-AI - Constat et precos - ISTO face a ses 3 objectifs - 20261222k.md | 20261222k | 6.3 Ko | `03-etudes/Digit-AI - Constat et precos - ISTO face a ses 3 objectifs - 20261222k.md` |
+| Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html | 20261223a | 219.8 Ko | `03-etudes/Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html` |
+| Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.md | 20261223a | 54.5 Ko | `03-etudes/Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.md` |
+| Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.md.mesures.json | — | 63.4 Ko | `03-etudes/Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.md.mesures.json` |
 | Digit-AI - Diagnostic Factory - Oeil critique - 20261020b.md | 20261020b | 23.9 Ko | `03-etudes/Digit-AI - Diagnostic Factory - Oeil critique - 20261020b.md` |
 | Digit-AI - Diagnostic Factory - Oeil critique - 20261020c.md | 20261020c | 31.8 Ko | `03-etudes/Digit-AI - Diagnostic Factory - Oeil critique - 20261020c.md` |
 | Digit-AI - Diagnostic Factory - Oeil critique - 20261021a.md | 20261021a | 48.9 Ko | `03-etudes/Digit-AI - Diagnostic Factory - Oeil critique - 20261021a.md` |
@@ -385,6 +388,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md *(archivé)* | 20261214a | 12.9 Ko | `03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222d.md *(archivé)* | 20261222d | 12.6 Ko | `03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222d.md` |
 | Digit-AI - Proposition - ISTO 3.2 projet de referentiel - 20261223a.md *(archivé)* | 20261223a | 24.2 Ko | `03-etudes/old/Digit-AI - Proposition - ISTO 3.2 projet de referentiel - 20261223a.md` |
+| REVUE.md | — | 10 Ko | `03-etudes/REVUE.md` |
 
 ### 04-plans
 
