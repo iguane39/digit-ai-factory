@@ -10,8 +10,9 @@
  * commande lit le message gardé, jamais un texte que la session lui passe ; elle confronte chaque citation à ce message, date la
  * capture, juge son ORDRE et l'ajoute à `<dossier de l'utilisateur>\captures\captures\<session>.jsonl`, identifiant `C-<8>-<rang>`.
  *
- * LES CITATIONS. Une citation se cherche après normalisation (NFC, casse, espaces, apostrophes et guillemets typographiques) ; une
- * ellipse (« … », « ... », « […] ») la coupe en fragments, tous à retrouver dans un même message. Une citation introuvable est nommée
+ * LES CITATIONS. Une citation se cherche après normalisation (NFC, casse, espaces, apostrophes et guillemets typographiques), sur
+ * des mots entiers ; une ellipse (« … », « ... », « […] ») la coupe en fragments, tous à retrouver dans un même message et dans
+ * son ordre. Un fragment d'un seul mot de moins de 4 lettres, sans chiffre, est trop court pour prouver des mots. Une citation introuvable est nommée
  * en avertissement, et une pièce sans citation retrouvée est « deduite ». Les marques « relayee » et « proxy » se déclarent ; « citee »
  * et « deduite » se calculent. Aucune pièce citée : la capture s'annonce « entièrement déduite ». Avec `--suite`, une pièce absente
  * est héritée de la capture citée, et les citations se confrontent aussi aux messages de toute la chaîne.
@@ -55,7 +56,7 @@ import { decouperCommande } from "../oracles/lib-decoupe-commande.mjs";
 import { ecrituresDuTour, analyserTranscript } from "../oracles/hook-restitution.mjs";
 import { AGENTS_LECTURE_SEULE } from "../oracles/hook-flotte.mjs";
 
-export const VERSION = "1.0.0";
+export const VERSION = "1.0.1";
 /** La fenêtre de lecture d'une transcription, par sa fin : une transcription de ce poste pèse 15 Mo (mesure de la consigne du lot). */
 export const FENETRE_OCTETS = 16 * 1024 * 1024;
 export const PIECES = [["usage", "Usage"], ["succes", "Critère de succès"], ["forme", "Forme du livrable"], ["questions", "Questions à rejouer"]];
@@ -108,10 +109,44 @@ export function fragmentsDe(citation) {
   return String(citation ?? "").split(ELLIPSE).map(normaliserCitation).filter(Boolean);
 }
 
-/** Une citation est retrouvée quand tous ses fragments figurent dans un même texte. `normes` : les textes déjà normalisés. */
+const BORD_GAUCHE = "(?<![\\p{L}\\p{N}])", BORD_DROIT = "(?![\\p{L}\\p{N}])";
+const echapper = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Un fragment prouve des mots quand il en porte au moins 2, ou un mot entier de 4 caractères, ou un sélecteur chiffré (« A1 »,
+ * « 321a »). Une lettre seule ou un mot de 2 lettres se retrouve dans n'importe quel message : il ne prouve rien.
+ */
+export function fragmentSubstantiel(fragment) {
+  const mots = String(fragment ?? "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  return mots.length >= 2 || (mots.length === 1 && (mots[0].length >= 4 || /\p{N}/u.test(mots[0])));
+}
+
+/** Une citation trop courte pour prouver des mots : aucun fragment, ou un fragment qui n'est pas substantiel. */
+export function citationTropCourte(citation) {
+  const fragments = fragmentsDe(citation);
+  return fragments.length === 0 || fragments.some((f) => !fragmentSubstantiel(f));
+}
+
+/**
+ * Une citation est retrouvée quand tous ses fragments figurent dans un même texte, SUR DES MOTS ENTIERS et DANS L'ORDRE du texte.
+ * `normes` : les textes déjà normalisés. Défaut relevé le 23/12/2026 par la revue de code d'une autre session et rejoué : la
+ * recherche par sous-chaîne acceptait une lettre seule (« e »), un morceau de mot (« ptur ») et des fragments dans l'ordre inverse,
+ * de sorte qu'une pièce déduite pouvait sortir « citée ».
+ */
 export function citationRetrouvee(citation, normes) {
   const fragments = fragmentsDe(citation);
-  return fragments.length > 0 && normes.some((t) => fragments.every((f) => t.includes(f)));
+  if (!fragments.length || fragments.some((f) => !fragmentSubstantiel(f))) return false;
+  return normes.some((t) => {
+    let position = 0;
+    for (const f of fragments) {
+      const re = new RegExp(BORD_GAUCHE + echapper(f) + BORD_DROIT, "gu");
+      re.lastIndex = position;
+      const m = re.exec(t);
+      if (!m) return false;
+      position = m.index + m[0].length;
+    }
+    return true;
+  });
 }
 
 /** Résout une pièce (ou une partie prenante) : citations confrontées, marque calculée ou déclarée. Les avertissements s'ajoutent à `av`. */
@@ -124,7 +159,9 @@ function resoudrePiece(libelle, brute, normes, av, heritee_de = null) {
     return false;
   });
   const introuvables = citations.filter((c) => !citationRetrouvee(c, normes));
-  for (const c of introuvables) av.push(`${libelle} : citation introuvable dans le message gardé, « ${c} »`);
+  for (const c of introuvables) av.push(citationTropCourte(c)
+    ? `${libelle} : citation trop courte pour prouver des mots, « ${c} » (au moins 2 mots, un mot de 4 lettres ou un sélecteur chiffré)`
+    : `${libelle} : citation introuvable dans le message gardé, « ${c} »`);
   let marque = null;
   const declaree = brute.marque;
   if (declaree !== undefined && declaree !== null && declaree !== "") {

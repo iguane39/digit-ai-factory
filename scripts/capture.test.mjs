@@ -102,6 +102,27 @@ check("VERT et ROUGE — une ellipse coupe la citation : tous les fragments retr
   const r = poser(P, P.fichier(capture({ usage: piece("u", ["je choisis les marchés … sans écrire de code"]), forme: piece("f", ["je choisis les marchés [...] avant vendredi"]) })), j, 2);
   egal([r.capture.pieces.usage.marque, r.capture.pieces.forme.marque], ["citee", "deduite"]);
 });
+check("ROUGE — une lettre seule, un mot de 2 lettres et un morceau de mot ne font pas une pièce citée : la citation est dite trop courte ou introuvable (défaut relevé le 23/12/2026 par la revue de code d'une autre session)", () => {
+  const P = poste();
+  const j = P.garder(0, DEMANDE);
+  const r = poser(P, P.fichier(capture({ usage: piece("u", ["e"]), succes: piece("s", ["de"]), forme: piece("f", ["arché"]), questions: piece("q", ["hoisis les march"]) })), j, 2);
+  egal(r.code, 0, r.erreur);
+  egal([r.capture.pieces.usage.marque, r.capture.pieces.succes.marque, r.capture.pieces.forme.marque, r.capture.pieces.questions.marque], ["deduite", "deduite", "deduite", "deduite"]);
+  egal(r.capture.entierement_deduite, true);
+  vrai(r.capture.avertissements.some((x) => /trop courte/.test(x) && x.includes("« e »")), JSON.stringify(r.capture.avertissements));
+  vrai(r.capture.avertissements.some((x) => /introuvable/.test(x) && x.includes("« arché »")), JSON.stringify(r.capture.avertissements));
+  egal(C.citationRetrouvee("arché", [C.normaliserCitation(DEMANDE)]), false, "un morceau de mot");
+});
+check("ROUGE — des fragments retrouvés dans l'ordre inverse ne font pas une citation ; dans l'ordre du message, si", () => {
+  const n = [C.normaliserCitation(DEMANDE)];
+  egal(C.citationRetrouvee("sans écrire de code … je choisis les marchés", n), false, "ordre inverse");
+  egal(C.citationRetrouvee("je choisis les marchés … sans écrire de code", n), true, "ordre du message");
+});
+check("VERT — un sélecteur court (« A1 », « 321a »), un mot entier de 4 lettres et une citation à la ponctuation près restent retrouvés", () => {
+  const n = [C.normaliserCitation("321a, puis A1, A2 et le TODO. Pourquoi 6 marchés et pas 7 ?")];
+  egal([C.citationRetrouvee("321a", n), C.citationRetrouvee("A1", n), C.citationRetrouvee("TODO", n), C.citationRetrouvee("A1, A2", n), C.citationRetrouvee("pourquoi 6 marchés et pas 7?", n)], [true, true, true, true, true]);
+  egal([C.citationRetrouvee("A", n), C.citationRetrouvee("et", n), C.citationRetrouvee("21a", n)], [false, false, false], "trop court, ou morceau de mot");
+});
 check("ROUGE — aucune pièce citée : la capture s'annonce entièrement déduite, en avertissement, et s'enregistre (code 0)", () => {
   const P = poste();
   const j = P.garder(0, DEMANDE);
