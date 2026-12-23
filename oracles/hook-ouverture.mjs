@@ -13,9 +13,10 @@
  * Options : --sans-bootstrap · --sans-readme (sessions produit : les README du pilot ne sont
  * pas leur affaire) · --pilot <dossier> (lanceur produit : chemin du pilot résolu) ·
  * --contexte-json (sortie `hookSpecificOutput.additionalContext`, exigée quand le hook est déclaré
- * `async` — voir la fin du fichier).
+ * `async` — voir la fin du fichier) · --recette-hebergee-seule (TF-3333 : les seules lignes de la
+ * recette hébergée du pilot, sans tirage ni relevé — la recette du hook s'y appuie).
  */
-import { existsSync, readFileSync, readdirSync, copyFileSync, mkdirSync, appendFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, copyFileSync, mkdirSync, appendFileSync, writeFileSync, mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir, hostname } from "node:os";
 import { join, dirname, sep, isAbsolute, relative } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -30,6 +31,7 @@ import { skillsInstalles } from "../scripts/lib-config-installee.mjs";
 import { racineDuPoste } from "../scripts/lib-canal-stable.mjs";
 import { projetCommunDeclare } from "./lib-projet-commun-declare.mjs";
 import { LECTEUR_MINUSCULE } from "./hook-flotte.mjs";
+import { retirer } from "./hook-ecriture.mjs";
 import { cheminTrace as cheminTraceWorkflows, lancerReleve as lancerReleveWorkflows, lignesOuverture as lignesWorkflowsHeberges, lignesOuvertureProduit as lignesWorkflowsProduit, aDesWorkflows as aDesWorkflowsHeberges } from "./releve-workflows-heberges.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -55,6 +57,166 @@ const lignes = [];
 // sans relevé, en moins d'une seconde : c'est `hook-gates.mjs` qui l'appelle, en synchrone.
 if (args.includes("--gates-seuls")) {
   console.log(["## Rappel après compactage (TF-3330) : le résumé ne garde pas les règles de session, les voici de nouveau.", ...lignesGates().slice(1)].join("\n"));
+  process.exit(0);
+}
+
+// TF-3333 (ACT-02 du diagnostic « SWOT Actions de la Factory », 23/12/2026) — LE DERNIER VERDICT DE LA RECETTE HÉBERGÉE DU PILOT SE DIT À L'OUVERTURE, ET TROIS ÉCHECS DE SUITE
+// OUVRENT UN CANDIDAT AU REGISTRE. Le fait, mesuré le 23/12/2026 : le workflow « Recette pilot (hébergée) » compte 0 succès sur 400 exécutions du 29/10 au 22/12, et aucun sujet
+// n'en est né ; le relevé de TF-2442 ne lit que les produits du parc, jamais le pilot lui-même. La lecture est directe (`gh run list`, lecture seule, cwd du pilot, branche main,
+// délai de 20 s : 1,8 s mesuré au repos le 23/12/2026, 22 à 119 s sous la charge d'une recette entière et de 6 agents) ; une lecture impossible (gh absent, non connecté, hors ligne, délai dépassé) se dit avec sa cause, jamais comme « sain ».
+// LA SÉRIE : exécutions terminées de la plus récente à la plus ancienne ; failure, timed_out et startup_failure comptent, success l'arrête, le reste est ignoré (même règle que
+// releve-workflows-heberges.mjs). LE CANDIDAT : à 3 échecs de suite, `todo/journaliser.mjs` (seul écrivain des sujets nés hors d'un lot) écrit une création de la classe
+// `echec-de-workflow-heberge-sans-alerte`, marquée `mecanisme`. UNE SEULE FOIS PAR SÉRIE : aucun nouveau sujet tant qu'un sujet ouvert porte la marque, ni tant qu'un sujet marqué
+// date d'après le dernier succès (la série n'a pas été interrompue, même si ce sujet est clos).
+// LE DOUBLON : 2 sessions peuvent s'ouvrir ensemble, une autre peut ingérer un lot. Trois barrières. (1) Un verrou à création exclusive (`wx`) hors du dépôt : la seconde ouverture
+// ne lit ni n'écrit, elle le dit. (2) Sous le verrou, le registre et son archive sont RELUS, le numéro est le plus grand TF + 1 au moment d'écrire, et la présence d'un sujet marqué
+// se juge sur cette relecture. (3) `journaliser.mjs` rejoue `oracle-todo` après l'ajout et reprend le fichier à l'octet près si R2 (une seule création par id) échoue : un numéro pris entre
+// la relecture et l'ajout par un écrivain hors verrou annule l'écriture, et une seconde tentative relit. NON JUGÉ (déclaré) : 2 postes qui frappent le même numéro sans se voir
+// (le tirage `--pull` de cette ouverture les a rapatriés ; la collision restante se règle à la publication) ; une série de plus de 100 exécutions sans succès, dont le début échappe à la lecture.
+// Variables de recette : FORGE_SANS_RECETTE_HEBERGEE=1 (rien n'est lu), FORGE_GH_SCRIPT (faux gh, déjà celui de TF-2442), FORGE_REGISTRE_TODO (registre jetable : sans lui, un faux gh
+// n'écrit JAMAIS au registre réel), FORGE_DELAI_RECETTE_HEBERGEE_MS.
+const RECETTE_HEBERGEE = { workflow: "Recette pilot (hébergée)", branche: "main", seuil: 3, limite: 100, mecanisme: "recette-hebergee-ouverture", classe: "echec-de-workflow-heberge-sans-alerte" };
+const ECHECS_RECETTE = new Set(["failure", "timed_out", "startup_failure"]);
+const MARQUE_CLOS = new Set(["corrige", "ecarte", "archive"]);
+
+/** Lit les exécutions du workflow sur la branche : { runs } ou { non_relevee: <cause en clair> }. Jamais le compte connecté : la sortie d'erreur de gh est classée, pas recopiée. */
+function lireRecetteHebergee(delaiMs) {
+  const args = ["run", "list", "--workflow", RECETTE_HEBERGEE.workflow, "--branch", RECETTE_HEBERGEE.branche, "--limit", String(RECETTE_HEBERGEE.limite), "--json", "databaseId,status,conclusion,createdAt"];
+  const faux = process.env.FORGE_GH_SCRIPT;
+  if (faux && !existsSync(faux)) return { non_relevee: "gh absent du poste (le faux gh désigné n'existe pas)" };
+  const opts = { encoding: "utf8", timeout: delaiMs, cwd: PILOT, windowsHide: true };
+  const r = faux ? spawnSync(process.execPath, [faux, ...args], opts) : spawnSync("gh", args, opts);
+  if (r.error?.code === "ENOENT") return { non_relevee: "gh absent du poste" };
+  if (r.error?.code === "ETIMEDOUT" || (r.signal && !r.error)) return { non_relevee: `délai de ${Math.round(delaiMs / 1000)} s dépassé` };
+  if (r.error) return { non_relevee: `gh n'a pas démarré (${r.error.code || "erreur"})` };
+  if (r.status !== 0) {
+    const e = String(r.stderr || "").toLowerCase();
+    return { non_relevee: /auth login|not logged|authentication|bad credentials|http 401/.test(e) ? "gh non connecté"
+      : /could not resolve|dial tcp|network|connection|no such host|unreachable|timed out/.test(e) ? "hors ligne ou GitHub injoignable" : `gh a rendu le code ${r.status}` };
+  }
+  try { const runs = JSON.parse(r.stdout); return Array.isArray(runs) ? { runs } : { non_relevee: "sortie de gh illisible" }; } catch { return { non_relevee: "sortie de gh illisible" }; }
+}
+
+/** La série d'échecs de suite d'une liste d'exécutions : { n, dernier, plusAncien, succes, lues, tronquee }. */
+function serieRecetteHebergee(runs) {
+  const tri = runs.filter((r) => r && r.createdAt).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  let n = 0, dernier = null, plusAncien = null, succes = null;
+  for (const r of tri) {
+    if (r.status && r.status !== "completed") continue;   // en cours ou en file : ne dit rien du code
+    if (ECHECS_RECETTE.has(r.conclusion)) { n++; plusAncien = r; dernier = dernier || r; continue; }
+    if (r.conclusion === "success") { succes = r; dernier = dernier || r; break; }
+    /* annulée, sautée, neutre, périmée, action requise : ignorée */
+  }
+  return { n, dernier, plusAncien, succes, lues: tri.length, tronquee: !succes && tri.length >= RECETTE_HEBERGEE.limite };
+}
+
+/** Le registre et son archive, relus : le prochain numéro TF et les sujets portant la marque du mécanisme. */
+function etatRegistreRecette(registre) {
+  const lire = (f) => (existsSync(f) ? readFileSync(f, "utf8").split(/\r?\n/).filter((l) => l.trim()).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } }) : []);
+  const actifs = lire(registre), archives = lire(join(dirname(registre), "TODO-ARCHIVE.jsonl"));
+  const marques = new Map();
+  for (const e of actifs) {
+    if (e.ev === "creation" && e.mecanisme === RECETTE_HEBERGEE.mecanisme) marques.set(e.id, { id: e.id, statut: e.statut, ts: e.ts });
+    else if (e.ev === "maj" && e.statut && marques.has(e.id)) marques.get(e.id).statut = e.statut;
+  }
+  for (const e of archives) if (e.ev === "creation" && e.mecanisme === RECETTE_HEBERGEE.mecanisme && !marques.has(e.id)) marques.set(e.id, { id: e.id, statut: "archive", ts: e.ts });
+  const numeros = [...actifs, ...archives].map((e) => /^TF-(\d{4})$/.exec(String(e.id || ""))).filter(Boolean).map((m) => Number(m[1]));
+  const creations = (id) => actifs.filter((e) => e.ev === "creation" && e.id === id).length;
+  return { prochain: (numeros.length ? Math.max(...numeros) : 0) + 1, marques: [...marques.values()], creations };
+}
+
+/** Un sujet marqué qui empêche d'en ouvrir un autre : un sujet ouvert, ou un sujet daté d'après le dernier succès (la série est déjà proposée). */
+function sujetDeLaSerie(marques, succes) {
+  const ouvert = marques.find((m) => !MARQUE_CLOS.has(m.statut));
+  if (ouvert) return { ...ouvert, raison: "ouvert" };
+  const clos = marques.find((m) => !succes || Date.parse(m.ts) > Date.parse(succes.createdAt));
+  return clos ? { ...clos, raison: "série déjà proposée, sujet clos" } : null;
+}
+
+const jourRecette = (ts) => String(ts || "?").slice(0, 10);
+const heureRecette = (ts) => String(ts || "").slice(11, 16);
+
+/** Écrit le candidat sous verrou. Rend { etat: "ecrit" | "present" | "verrou" | "refuse", id?, statut?, motif? }. */
+function ecrireCandidatRecette(registre, serie) {
+  const verrou = join(tmpdir(), `digit-ai-recette-hebergee-${registre.replace(/[^A-Za-z0-9]+/g, "_").slice(-100)}.verrou`);
+  const prendre = () => { try { writeFileSync(verrou, JSON.stringify({ pid: process.pid, ts: new Date().toISOString() }), { encoding: "utf8", flag: "wx" }); return true; } catch (e) { if (e?.code === "EEXIST") return false; throw e; } };
+  if (!prendre()) {
+    let v = null; try { v = JSON.parse(readFileSync(verrou, "utf8")); } catch { /* illisible : tenu pour récent s'il vient d'être écrit */ }
+    let vivant = true;
+    if (v) { try { process.kill(v.pid, 0); } catch (e) { vivant = e.code === "EPERM"; } vivant = vivant && Date.now() - Date.parse(v.ts) <= 120000; }
+    if (vivant || (!v && Date.now() - statSync(verrou).mtimeMs < 5000)) return { etat: "verrou" };
+    retirer(verrou);                         // verrou d'une ouverture morte ou de plus de 2 min : repris
+    if (!prendre()) return { etat: "verrou" };
+  }
+  let dossier = null;
+  try {
+    dossier = mkdtempSync(join(tmpdir(), "recette-hebergee-"));
+    for (let essai = 1; essai <= 2; essai++) {
+      const etat = etatRegistreRecette(registre);
+      const deja = sujetDeLaSerie(etat.marques, serie.succes);
+      if (deja) return { etat: "present", id: deja.id, statut: deja.statut, motif: deja.raison };
+      const id = `TF-${String(etat.prochain).padStart(4, "0")}`;
+      const jour = new Date();
+      const date = `${jour.getFullYear()}-${String(jour.getMonth() + 1).padStart(2, "0")}-${String(jour.getDate()).padStart(2, "0")}`;
+      const plus = serie.tronquee ? " ou plus" : "";   // la série atteint la limite de lecture sans succès : son début échappe
+      const depuis = jourRecette(serie.plusAncien.createdAt), dernierJour = jourRecette(serie.dernier.createdAt);
+      const auPlusTard = serie.tronquee ? " au plus tard" : "";   // série tronquée : la plus ancienne exécution lue n'est pas le début de la série
+      const evenement = {
+        ev: "creation", id,
+        titre: `pilot : la recette hébergée échoue ${serie.n} fois de suite${plus} sur ${RECETTE_HEBERGEE.branche} depuis le ${depuis.split("-").reverse().join("/")}${auPlusTard}, sans sujet ouvert`,
+        contenu: `Le workflow « ${RECETTE_HEBERGEE.workflow} » du pilot échoue ${serie.n} fois de suite${plus} sur ${RECETTE_HEBERGEE.branche}, depuis le ${depuis}${auPlusTard}. `
+          + `La dernière exécution terminée date du ${dernierJour} : n° ${serie.dernier.databaseId}, conclusion ${serie.dernier.conclusion}. `
+          + (serie.succes ? `Le dernier succès date du ${jourRecette(serie.succes.createdAt)}. ` : `Aucun succès dans les ${serie.lues} exécutions lues. `)
+          + `Le relevé d'ouverture ouvre ce candidat au seuil de ${RECETTE_HEBERGEE.seuil} échecs de suite, parce qu'aucun sujet ouvert n'en suivait la panne. `
+          + `Lire les journaux (gh run view ${serie.dernier.databaseId} --log-failed), trouver la cause, la corriger ou décider de retirer le workflow. `
+          + `Le mécanisme n'ouvre qu'un sujet par série d'échecs : un succès de la recette remet le compteur à zéro.`,
+        demandeur: "hook d'ouverture du pilot, relevé de la recette hébergée (TF-3333, ACT-02)",
+        source: `oracles/hook-ouverture.mjs, lecture de gh run list sur « ${RECETTE_HEBERGEE.workflow} », branche ${RECETTE_HEBERGEE.branche}, le ${date}`,
+        date_demande: date, forges_cibles_initiales: ["digit-ai-factory"],
+        score: { gain: 4, preuve: 5, effort: 2, valeur: 10 }, statut: "candidat", classe: RECETTE_HEBERGEE.classe,
+        preuve_du_cout: `${serie.n} échecs de suite${plus} de la recette hébergée sur ${RECETTE_HEBERGEE.branche}, du ${depuis} au ${dernierJour}, sans sujet au registre`,
+        mecanisme: RECETTE_HEBERGEE.mecanisme, serie_depuis: serie.plusAncien.createdAt,
+      };
+      const fichier = join(dossier, `evenement-${essai}.json`);
+      writeFileSync(fichier, JSON.stringify(evenement), "utf8");
+      const r = spawnSync(process.execPath, [join(PILOT, "todo", "journaliser.mjs"), "--fichier", fichier, "--registre", registre], { encoding: "utf8", cwd: PILOT, timeout: 90000 });
+      let corps = {}; try { corps = JSON.parse(r.stdout || "{}"); } catch { /* le code de sortie tranche */ }
+      if (r.status === 0 && etatRegistreRecette(registre).creations(id) === 1) return { etat: "ecrit", id };
+      if (essai === 2 || !/seconde creation|R2/.test(`${corps.message || ""} ${r.stdout || ""}`)) return { etat: "refuse", motif: String(corps.message || r.stderr || `exit ${r.status}`).slice(0, 220) };
+    }
+  } finally { if (dossier) retirer(dossier); retirer(verrou); }
+  return { etat: "refuse", motif: "aucune tentative n'a abouti" };
+}
+
+/** Les lignes de la section : le dernier verdict, puis ce qui s'est écrit ou non au registre. */
+function lignesRecetteHebergee() {
+  const t0 = Date.now();
+  const delai = Number(process.env.FORGE_DELAI_RECETTE_HEBERGEE_MS) > 0 ? Number(process.env.FORGE_DELAI_RECETTE_HEBERGEE_MS) : 20000;
+  const out = ["", `## Recette hébergée du pilot (TF-3333, ACT-02 — « ${RECETTE_HEBERGEE.workflow} », branche ${RECETTE_HEBERGEE.branche}, lecture seule de \`gh run list\`)`];
+  const lu = lireRecetteHebergee(delai);
+  const duree = () => `lu en ${Date.now() - t0} ms`;
+  if (lu.non_relevee) return [...out, `- NON relevée (≠ saine) : ${lu.non_relevee} — ni défaut constaté ni état sain ; lire soi-même \`gh run list --workflow "${RECETTE_HEBERGEE.workflow}" --branch ${RECETTE_HEBERGEE.branche} --limit 10\` (${duree()}).`];
+  const s = serieRecetteHebergee(lu.runs);
+  if (!s.dernier) return [...out, `- aucune exécution terminée, réussie ou en échec, parmi les ${s.lues} lue(s) (${duree()}).`];
+  const quand = `le ${jourRecette(s.dernier.createdAt)} à ${heureRecette(s.dernier.createdAt)} UTC (exécution n° ${s.dernier.databaseId})`;
+  if (s.n === 0) return [...out, `- dernier verdict : **succès** ${quand}, 0 échec de suite (${duree()}).`];
+  out.push(`- dernier verdict : **échec** (${s.dernier.conclusion}) ${quand}, **${s.n} échec(s) de suite${s.tronquee ? " ou plus" : ""}** depuis le ${jourRecette(s.plusAncien.createdAt)}${s.tronquee ? " au plus tard" : ""}`
+    + `${s.succes ? `, dernier succès le ${jourRecette(s.succes.createdAt)}` : s.tronquee ? `, série plus longue que les ${s.lues} exécutions lues` : ", aucun succès antérieur lu"} (${duree()}).`);
+  if (s.n < RECETTE_HEBERGEE.seuil) return out;
+  const registre = process.env.FORGE_REGISTRE_TODO || join(PILOT, "todo", "TODO.jsonl");
+  if (process.env.FORGE_GH_SCRIPT && !process.env.FORGE_REGISTRE_TODO) return [...out, "- aucun candidat écrit : le gh est simulé (FORGE_GH_SCRIPT) et aucun registre jetable n'est désigné (FORGE_REGISTRE_TODO) ; le registre réel n'est jamais écrit sur une lecture simulée."];
+  const r = ecrireCandidatRecette(registre, s);
+  if (r.etat === "ecrit") out.push(`- **candidat ${r.id} ouvert au registre** (${s.n} échecs de suite, seuil de ${RECETTE_HEBERGEE.seuil}, classe \`${RECETTE_HEBERGEE.classe}\`) par \`todo/journaliser.mjs\` : non enregistré dans git, à lire et à trier avec les autres candidats.`);
+  else if (r.etat === "present") out.push(`- aucun nouveau candidat : ${r.id} (${r.statut}) porte déjà cette série d'échecs (${r.motif}).`);
+  else if (r.etat === "verrou") out.push("- aucun candidat écrit par cette ouverture : une autre ouverture tient le verrou d'écriture et propose le sien (un seul par série).");
+  else out.push(`- candidat NON écrit (le registre est resté intact) : ${r.motif}`);
+  return out;
+}
+
+// TF-3333 : `--recette-hebergee-seule` rend les seules lignes de la section « Recette hébergée du pilot » (lecture de `gh run list`, candidat éventuel), sans tirage, sans relevé,
+// en moins de 2 s : c'est ce qui rend la recette de cette section jouable (une ouverture entière dure plusieurs minutes sous charge). Chez le pilot seulement.
+if (args.includes("--recette-hebergee-seule")) {
+  console.log(lignesRecetteHebergee().join("\n"));
   process.exit(0);
 }
 
@@ -716,6 +878,13 @@ if (iPilot >= 0 && existsSync(join(process.cwd(), "forge"))) {
   } catch (e) { lignes.push("", `## Workflows hébergés de ce produit : NON jugés (${String(e.message).slice(0, 120)}) — TF-2899`); }
 }
 
+// TF-3333 : la lecture de la recette hébergée du pilot (définitions en tête de fichier, après `--gates-seuls`) se joue ICI, APRÈS le tirage `--pull`, pour que le numéro du candidat
+// se calcule sur un registre rapatrié.
+if (iPilot < 0 && process.env.FORGE_SANS_RECETTE_HEBERGEE !== "1") {
+  try { lignes.push(...lignesRecetteHebergee()); }
+  catch (e) { lignes.push("", `## Recette hébergée du pilot : NON jugée (${String(e.message).slice(0, 120)}) — TF-3333`); }
+}
+
 // TF-0788 (décision D-3 (a), 03/09/2026) — UNE MONTÉE DE VERSION D'UN SKILL SE LIT CHEZ QUI LE
 // CONSOMME. Le 02/09, une recette de forge-tests a changé de verdict entre deux exécutions sans
 // qu'un octet bouge dans son dépôt : le socle installé sous ~/.claude/skills avait été monté de
@@ -1064,13 +1233,16 @@ if (iPilot < 0) {
 // D-94 (a) du 29/10/2026 — LE RAPPEL DE LANCEMENT NE VISE QUE LE POSTE DONT LE REPÈRE A VIEILLI. Lancé
 // à la main, le skill a tourné 1 fois en 9 jours. Chaque poste n'analyse que ses propres transcripts :
 // l'exécution de l'autre poste ne couvre pas celui-ci, et son repère n'entre pas dans le calcul.
+// TF-3334 (ACT-03, décision du porteur du 23/12/2026 : reconduire l'œil critique chaque semaine) — LA LIGNE DE RAPPEL S'ADRESSE À LA SESSION, qui lance
+// le skill d'elle-même : lancé à la main, le skill a tourné 1 fois en 9 jours (D-94 (a) ci-dessous). `FORGE_REPERES_OEIL` (recette) désigne un dossier de repères jetable.
 const OEIL_RAPPEL_JOURS = 7;
 if (iPilot < 0) {
   lignes.push("", "## Œil critique (D-64 (a) du 21/10/2026, skill oeil-critique)");
   const reperes = [];
+  const dossierReperes = process.env.FORGE_REPERES_OEIL || join(PILOT, "todo");
   try {
-    for (const n of readdirSync(join(PILOT, "todo")).filter((x) => /^oeil-critique-.+\.json$/.test(x))) {
-      try { reperes.push(JSON.parse(readFileSync(join(PILOT, "todo", n), "utf8"))); } catch { lignes.push(`- repère illisible : todo/${n}`); }
+    for (const n of readdirSync(dossierReperes).filter((x) => /^oeil-critique-.+\.json$/.test(x))) {
+      try { reperes.push(JSON.parse(readFileSync(join(dossierReperes, n), "utf8"))); } catch { lignes.push(`- repère illisible : todo/${n}`); }
     }
   } catch { /* dossier todo illisible : dit par l'absence de repère */ }
   const ici = hostname();
@@ -1078,7 +1250,7 @@ if (iPilot < 0) {
   for (const r of reperes.sort((a, b) => String(a.poste).localeCompare(String(b.poste)))) {
     const age = (Date.now() - Date.parse(r.fin)) / 86400000;
     lignes.push(`- poste ${r.poste} : dernière analyse jusqu'au ${r.fin} (${age.toFixed(1)} j)${r.poste === ici ? "" : " — autre poste, sa sortie se lit sur lui"}`);
-    if (r.poste === ici && !(age <= OEIL_RAPPEL_JOURS)) lignes.push(`  - **à lancer** : repère de plus de ${OEIL_RAPPEL_JOURS} jours sur ce poste — dire « œil critique » ; l'exécution de l'autre poste ne couvre pas ses transcripts`);
+    if (r.poste === ici && !(age <= OEIL_RAPPEL_JOURS)) lignes.push(`  - **à lancer** : repère de plus de ${OEIL_RAPPEL_JOURS} jours sur ce poste — la session lance le skill \`oeil-critique\` d'elle-même, une fois la demande du porteur servie, sans la redemander (décision du 23/12/2026, TF-3334) ; l'exécution de l'autre poste ne couvre pas ses transcripts`);
     if (r.poste === ici) for (const l of (r.sortie || []).slice(0, 10)) lignes.push(`  - ${l.replace(/^[-*]\s*/, "")}`);
   }
   lignes.push(...alarmesOeil);
