@@ -29,6 +29,7 @@ import { lignesOuverture as lignesSuggestionSaisie } from "./oracle-suggestion-s
 import { lancerRejeuHebdomadaire, lignesOuverture as lignesConsommateursRouges, lignesRejeuOuverture, traceRouges } from "./consommateurs-skills.mjs";
 import { skillsInstalles } from "../scripts/lib-config-installee.mjs";
 import { racineDuPoste } from "../scripts/lib-canal-stable.mjs";
+import { lignesEssaiNocturne, essaisNocturnes, dernierePose, versionsConnues, essaiEnCours, lireTache } from "../scripts/lib-essai-nocturne.mjs";
 import { projetCommunDeclare } from "./lib-projet-commun-declare.mjs";
 import { LECTEUR_MINUSCULE } from "./hook-flotte.mjs";
 import { retirer } from "./hook-ecriture.mjs";
@@ -216,6 +217,26 @@ function lignesRecetteHebergee() {
 // en moins de 2 s : c'est ce qui rend la recette de cette section jouable (une ouverture entière dure plusieurs minutes sous charge). Chez le pilot seulement.
 if (args.includes("--recette-hebergee-seule")) {
   console.log(lignesRecetteHebergee().join("\n"));
+  process.exit(0);
+}
+
+// TF-3337 (ACT-06 du diagnostic « SWOT Actions de la Factory », 23/12/2026) — L'ESSAI NOCTURNE DE LA PORTE DE VERSION STABLE SE LIT À L'OUVERTURE, ET LE PORTEUR N'EST APPELÉ QUE SUR PORTE VERTE.
+// Le fait, mesuré le 23/12/2026 : une publication de version stable garde le porteur 197 minutes devant la porte, parce qu'elle se joue en session. Une tâche planifiée du poste joue chaque nuit
+// `scripts/lancer-essai-nocturne.mjs` (l'essai de `publier-version-stable.mjs`, rien de publié), qui écrit au journal du canal stable ; cette section le lit. Quatre états, une ligne chacun :
+// tâche absente → la commande qui la pose ; tâche posée sans essai depuis 48 h (2 nuits) → l'essai est muet ; dernier essai vert dont le candidat n'est pas publié → la version peut se publier ;
+// dernier essai rouge → la ligne s'adresse à la session (nombre d'échecs, fichier de sortie), le porteur n'est pas appelé. Un dernier essai vert déjà publié se dit en une ligne plate.
+// Chez le PILOT seulement (sans `--pilot`) : un produit ne publie pas de version. FORGE_SANS_ESSAI_NOCTURNE=1 : rien n'est lu (la recette du hook le pose par défaut ; son banc dédié l'ôte, sur un
+// faux `schtasks` (FORGE_SCHTASKS_SCRIPT) et une racine du poste jetable (FORGE_RACINE_POSTE)). `--essai-nocturne-seul` rend les seules lignes de cette section, sans tirage ni relevé, en moins de 2 s.
+function lignesEssaiNocturneOuverture() {
+  const racine = racineDuPoste(PILOT);
+  return ["", "## Essai nocturne de la version stable (TF-3337, ACT-06 — tâche planifiée du poste, journal du canal stable)",
+    ...lignesEssaiNocturne({
+      tache: lireTache(), essais: essaisNocturnes(racine), pose: dernierePose(racine), publiees: versionsConnues(racine), enCours: essaiEnCours(racine),
+      commandePose: `node ${enSlash(join(PILOT, "scripts", "installer-essai-nocturne.mjs"))} --poser`, commandeEtat: `node ${enSlash(join(PILOT, "scripts", "installer-essai-nocturne.mjs"))} --etat`,
+    })];
+}
+if (args.includes("--essai-nocturne-seul")) {
+  console.log(lignesEssaiNocturneOuverture().join("\n"));
   process.exit(0);
 }
 
@@ -882,6 +903,12 @@ if (iPilot >= 0 && existsSync(join(process.cwd(), "forge"))) {
 if (iPilot < 0 && process.env.FORGE_SANS_RECETTE_HEBERGEE !== "1") {
   try { lignes.push(...lignesRecetteHebergee()); }
   catch (e) { lignes.push("", `## Recette hébergée du pilot : NON jugée (${String(e.message).slice(0, 120)}) — TF-3333`); }
+}
+
+// TF-3337 : l'essai nocturne de la porte de version stable (définitions en tête de fichier, après `--recette-hebergee-seule`). Chez le pilot seulement.
+if (iPilot < 0 && process.env.FORGE_SANS_ESSAI_NOCTURNE !== "1") {
+  try { lignes.push(...lignesEssaiNocturneOuverture()); }
+  catch (e) { lignes.push("", `## Essai nocturne de la version stable : NON jugé (${String(e.message).slice(0, 120)}) — TF-3337`); }
 }
 
 // TF-0788 (décision D-3 (a), 03/09/2026) — UNE MONTÉE DE VERSION D'UN SKILL SE LIT CHEZ QUI LE
