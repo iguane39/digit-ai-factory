@@ -1829,6 +1829,37 @@ if (veut(2951)) {
   } finally { rmSync(parc, { recursive: true, force: true }); }
 }
 
+// ── TF-3331 (23/12/2026) — UNE VERSION DE CLAUDE CODE NON MESURÉE SE DIT À L'OUVERTURE DU PILOT ─────────────────────────────────
+// Rouge : l'exécutable de la session porte une version que la trace du poste n'a jamais mesurée → la section paraît, avec la commande.
+// Vert : `FORGE_SUGGESTION_SAISIE=0` l'éteint ; chez un produit, elle ne paraît jamais (la mesure est l'affaire du pilot).
+if (veut(3331)) {
+  const dExe = mkdtempSync(join(tmpdir(), "hook-ouverture-exe-"));
+  try {
+    const exe = join(dExe, "anthropic.claude-code-9.9.9-test", "resources", "native-binary", "claude.exe");
+    mkdirSync(dirname(exe), { recursive: true });
+    writeFileSync(exe, "");
+    const f = facteurDeCharge();
+    const auPilot = (env) => execFileSync(process.execPath, [hook, "--sans-bootstrap", "--sans-readme"],
+      { cwd: PILOT, encoding: "utf8", timeout: Math.round(120000 * f), env: { ...process.env, FORGE_SANS_OBSERVATION: "1", FORGE_ROOT: racineParcTest, FORGE_DELAI_RELEVE_FLOTTE_S: String(Math.round(60 * f)), CLAUDE_CODE_EXECPATH: exe, ...env } });
+    check("TF-3331 rouge — au pilot, une version de Claude Code jamais mesurée sur le poste est dite, avec la commande de mesure", () => {
+      const s = auPilot({ FORGE_SUGGESTION_SAISIE: "" });
+      if (!s.includes("## Suggestion de saisie (TF-3331)")) throw new Error("la section manque au relevé");
+      if (!/Claude Code 9\.9\.9 n'a pas encore été mesurée sur ce poste/.test(s) || !s.includes("node oracles/oracle-suggestion-saisie.mjs --mesurer")) throw new Error("la version ou la commande manque");
+    });
+    check("TF-3331 vert — `FORGE_SUGGESTION_SAISIE=0` éteint la section", () => {
+      if (auPilot({ FORGE_SUGGESTION_SAISIE: "0" }).includes("## Suggestion de saisie (TF-3331)")) throw new Error("la section paraît malgré l'extinction");
+    });
+    check("TF-3331 vert — chez un produit, la section ne paraît jamais", () => {
+      const P = mkdtempSync(join(tmpdir(), "hook-ouverture-3331-"));
+      try {
+        const s = execFileSync(process.execPath, [hook, "--sans-bootstrap", "--sans-readme", "--pilot", PILOT],
+          { cwd: P, encoding: "utf8", timeout: Math.round(120000 * f), env: { ...process.env, FORGE_SANS_OBSERVATION: "1", FORGE_ROOT: racineParcTest, CLAUDE_CODE_EXECPATH: exe, FORGE_SUGGESTION_SAISIE: "" } });
+        if (s.includes("## Suggestion de saisie (TF-3331)")) throw new Error("la section paraît chez un produit");
+      } finally { rmSync(P, { recursive: true, force: true }); }
+    });
+  } finally { rmSync(dExe, { recursive: true, force: true }); }
+}
+
 if (filtre.actif) { const c = conclureFiltre("hook-ouverture", filtre, fail ? [`${fail} contrôle(s) en échec (lignes [FAIL] ci-dessus)`] : []); (c.code === 0 ? console.log : console.error)(c.ligne); process.exit(c.code); }
 console.log(`${NL}Recette hook d'ouverture (.env local, TF-0869 ; consommateurs, TF-2048 ; rejeu hebdomadaire, D-135 ; journal d'héritage, TF-2067 ; workflows hébergés en échec, TF-2442) : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

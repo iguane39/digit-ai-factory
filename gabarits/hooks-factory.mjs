@@ -108,7 +108,10 @@ const [nom, ...options] = process.argv.slice(2);
 // `secrets-sortie` (16/12/2026, décision humaine D-297 (b), HERITAGE 1.96.0) : hook PostToolUse sur Read, Grep, Bash et PowerShell — quand la sortie d'un outil porte une valeur de secret
 // (clé privée PEM, adresse à identifiants, paramètre `code=`, `sig=`, `key=`, `token=`, couple `password`, `secret`, `api_key`, `token`, préfixe connu, jeton JWT), un avertissement entre au contexte
 // de la session AVANT qu'elle ne rédige : « ne la recopie dans aucune réponse, aucun fichier ni aucun message ». Il nomme la forme et la ligne, jamais la valeur. Ne bloque jamais, n'écrit aucun journal.
-const NOMS = new Set(["ouverture", "restitution", "page-html", "lexique", "ecriture", "publication-hebergee", "droits-accordes", "identite-sortante", "remisage", "reprise", "flotte", "gestes-distants", "mutation-en-cours", "lecons", "couts", "controles-produit", "suivi-agents", "fichiers-env", "sessions", "fiches", "renommage-livrable", "connexion-cli", "secrets-sortie"]);
+// `gates` (23/12/2026, TF-3330, réponse « A1, A2 » du porteur, HERITAGE 1.102.0) : hook SessionStart au matcher « compact », synchrone — après un compactage, les gates de la session
+// (format de restitution, ligne « Réponse recommandée » et consigne de suggestion de saisie, préférences du porteur) sont redits au contexte. Mesuré le 23/12/2026 : une session
+// compactée dont le résumé ne reprend pas la consigne rend 0 suggestion conforme sur 6, et 6 sur 6 quand ce hook la réinjecte. Ne tire rien, n'écrit rien, ne bloque jamais.
+const NOMS = new Set(["ouverture", "restitution", "page-html", "lexique", "ecriture", "publication-hebergee", "droits-accordes", "identite-sortante", "remisage", "reprise", "flotte", "gestes-distants", "mutation-en-cours", "lecons", "couts", "controles-produit", "suivi-agents", "fichiers-env", "sessions", "fiches", "renommage-livrable", "connexion-cli", "secrets-sortie", "gates"]);
 if (!NOMS.has(nom)) { console.error(`[hooks-factory] hook inconnu : ${nom} (attendu : ${[...NOMS].join(" | ")})`); process.exit(0); }
 
 const candidats = [

@@ -24,6 +24,7 @@ import { passerOuvertureEnAsync, fusionnerHooksDuGabarit, ancrerCommandesFactory
 import { borner, BUDGET_CONTEXTE_ASYNC } from "./lib-budget-contexte.mjs";
 import { lireEntreeHook, gestesDansFenetre, lignesGestesAvant } from "./lib-gestes-avant-releve.mjs";
 import { constatR47 } from "./lib-resume-r47.mjs";
+import { lignesOuverture as lignesSuggestionSaisie } from "./oracle-suggestion-saisie.mjs";
 import { lancerRejeuHebdomadaire, lignesOuverture as lignesConsommateursRouges, lignesRejeuOuverture, traceRouges } from "./consommateurs-skills.mjs";
 import { skillsInstalles } from "../scripts/lib-config-installee.mjs";
 import { racineDuPoste } from "../scripts/lib-canal-stable.mjs";
@@ -44,6 +45,18 @@ const PILOT = iPilot >= 0 ? args[iPilot + 1] : join(ICI, "..");
 // Node accepte la barre oblique sous Windows comme sous Bash. La prose des documents garde ses barres inverses.
 const enSlash = (p) => String(p).replace(/\\/g, "/");
 const lignes = [];
+
+// TF-3330 (23/12/2026, réponse « A1, A2 » du porteur) — APRÈS UN COMPACTAGE, LES GATES SE REDISENT.
+// Le fait, mesuré le 23/12/2026 (Claude Code 2.1.353, Opus 5.5, session d'essai de 159 914 jetons) : les
+// gates entrent au contexte par le relevé d'ouverture, que le compactage remplace par un résumé. Quand le
+// résumé reprend la consigne de suggestion de saisie (S175), elle tient (6 reprises des sélecteurs sur 6) ;
+// quand il ne la reprend pas, elle est perdue (0 sur 6). Réinjectée par un hook SessionStart au matcher
+// « compact » : 6 sur 6. `--gates-seuls` rend donc les seuls gates, sans tirage, sans fusion des réglages,
+// sans relevé, en moins d'une seconde : c'est `hook-gates.mjs` qui l'appelle, en synchrone.
+if (args.includes("--gates-seuls")) {
+  console.log(["## Rappel après compactage (TF-3330) : le résumé ne garde pas les règles de session, les voici de nouveau.", ...lignesGates().slice(1)].join("\n"));
+  process.exit(0);
+}
 
 // TF-1635 (13/10/2026) — LE PRODUIT PASSE SON HOOK D'OUVERTURE EN ASYNC, AVANT TOUT GESTE LENT.
 // Le gabarit `settings-produit.json` est corrigé, mais `.claude/settings.json` d'un produit n'est
@@ -907,6 +920,16 @@ if (iPilot < 0) {
   } catch (e) { lignes.push("", `- revue hebdomadaire des propositions : NON mesurée (${String(e.message).slice(0, 160)})`); }
 }
 
+// TF-3331 (23/12/2026, réponse « A1, A2 » du porteur) — UNE VERSION DE CLAUDE CODE NON MESURÉE SE DIT À L'OUVERTURE DU PILOT.
+// La suggestion de saisie est écrite par le modèle sous une consigne de Claude Code que ce dépôt ne règle pas : une version qui la
+// change casserait sans bruit la reprise des sélecteurs de la ligne « Réponse recommandée » (S175). `oracle-suggestion-saisie` tient
+// la trace des versions mesurées par poste ; ici, une version jamais mesurée ou en régression se dit, avec la commande. Mesurée et
+// tenue : aucune ligne. La mesure dépense 6 appels courts de l'abonnement : elle est lancée par la session, jamais par ce hook.
+// `FORGE_SUGGESTION_SAISIE=0` éteint la section (recettes du relevé, postes sans abonnement).
+if (iPilot < 0 && process.env.FORGE_SUGGESTION_SAISIE !== "0") {
+  try { lignes.push(...lignesSuggestionSaisie({ pilot: PILOT })); } catch (e) { lignes.push("", `- suggestion de saisie : état NON mesuré (${String(e?.message || e).slice(0, 160)})`); }
+}
+
 // TF-1831 (16/10/2026) — UN PLAN DE REVUE DATÉ SE RAPPELLE À SA DATE. Toute étude porte un plan de
 // revue daté (E7) et rien ne le rappelait. Un item qui porte `revue_le` est publié ici dès sa date,
 // avec sa commande de mesure ; jouer la mesure et consigner `revue_jouee_le` reste un geste du tour.
@@ -1113,7 +1136,7 @@ const GATES = lignesGates().slice(1);
 lignes.unshift(...GATES, "");
 function lignesGates() { return ["",
   "## Gates actifs dans cette session (R-44)",
-  "- Tout message de fin de traitement — tour qui a ÉCRIT, verdict rendu, ou message de plus de 250 mots — suit gabarits\\RESTITUTION.md v2.81.0 (22/12) : le compte rendu complet allégé (T2, TF-1947) et son verrou « livré » (T4, TF-1949). Bloc 0 et blocs 1, 3, 4, 5, 8 et 9 toujours présents, un bloc vide dit en une ligne ; blocs 2, 6 et 7 seulement s'ils ont un contenu. Le bloc 0 se clôt, quand le tour a écrit un livrable sous output/, par la ligne « Livré : [<nom lisible>](<chemin relatif, espaces en %20>) », un lien par livrable (S87, avertissante). Le hook de fin de tour ne refuse que : un bloc toujours présent absent ; une décision sans ses options (au format B, sans son tableau) ; chez un produit, « livré », « complet » ou une clôture sans les livrables des forges mobilisées à la dernière demande de la session dans `forge/mobilisation.jsonl` (S85), ou sans cette trace dès le 2026-11-02 (S86) — à chaque demande, `node <pilot>/scripts/mobiliser.mjs` y écrit les 13 verdicts motivés et rend la ligne « Je mobilise : … » ; un verdict sans fait mesuré ; une exhaustivité sans « Mesuré sur : <source>, relue à HH:MM, périmètre <n> » ; un écran qui ne reprend pas la synthèse déposée ; une D-N nouvelle non réservée (`node scripts/reserver-decision.mjs --question \"<la question ?>\"`, chez un produit le ledger), ou une décision titrée « Décision N » hors du sélecteur D-N (TF-2891) ; un fichier servi (HTML, CSS, JS) écrit sans le verdict de la critique d'implémentation (`run-oracles-design`) daté après sa dernière écriture (avertie jusqu'au 02/11/2026, refusée dès le 03/11/2026 : joue-la toi-même, ne la propose jamais à l'humain). Un point de suivi des agents (première ligne « Suivi agents », une ligne mesurée par agent) est une forme reconnue des deux juges (S116). Quand le bloc 3 pose une décision ou le bloc 8 une action `auto_ia` à lancer, la dernière ligne est « Réponse recommandée : <sélecteurs> » (« 247a, A2 ») (S175, avertissante). Suggestion de saisie (S175, TF-3304) : quand il t'est demandé de prédire ou de suggérer le prochain message de l'utilisateur et que ta dernière réponse se clôt par « Réponse recommandée : <sélecteurs> », la suggestion est exactement ces sélecteurs, recopiés tels quels (« 247a, A1, A2 »), sans mot ajouté ni reformulation. Sans cette ligne, ne suggère que la suite que ta dernière réponse recommande en toutes lettres ; si elle n'en recommande aucune, ne suggère rien. Le reste avertit sous la réponse, dont l'heure du bloc 1 relevée par `date` (S84) et le lien du contenu dans une demande d'avis (S83). Un tour qui n'a rien écrit rend une réponse courte de 250 mots au plus, sans verdict ni D-N ou A-N posée, quel que soit le nombre de commandes de lecture (references\\NIVEAUX.md). Préjuge une restitution avant de l'afficher : `node oracles/hook-restitution.mjs --prejuger <fichier>`.",
+  "- Tout message de fin de traitement — tour qui a ÉCRIT, verdict rendu, ou message de plus de 250 mots — suit gabarits\\RESTITUTION.md v2.82.0 (23/12) : le compte rendu complet allégé (T2, TF-1947) et son verrou « livré » (T4, TF-1949). Bloc 0 et blocs 1, 3, 4, 5, 8 et 9 toujours présents, un bloc vide dit en une ligne ; blocs 2, 6 et 7 seulement s'ils ont un contenu. Le bloc 0 se clôt, quand le tour a écrit un livrable sous output/, par la ligne « Livré : [<nom lisible>](<chemin relatif, espaces en %20>) », un lien par livrable (S87, avertissante). Le hook de fin de tour ne refuse que : un bloc toujours présent absent ; une décision sans ses options (au format B, sans son tableau) ; chez un produit, « livré », « complet » ou une clôture sans les livrables des forges mobilisées à la dernière demande de la session dans `forge/mobilisation.jsonl` (S85), ou sans cette trace dès le 2026-11-02 (S86) — à chaque demande, `node <pilot>/scripts/mobiliser.mjs` y écrit les 13 verdicts motivés et rend la ligne « Je mobilise : … » ; un verdict sans fait mesuré ; une exhaustivité sans « Mesuré sur : <source>, relue à HH:MM, périmètre <n> » ; un écran qui ne reprend pas la synthèse déposée ; une D-N nouvelle non réservée (`node scripts/reserver-decision.mjs --question \"<la question ?>\"`, chez un produit le ledger), ou une décision titrée « Décision N » hors du sélecteur D-N (TF-2891) ; un fichier servi (HTML, CSS, JS) écrit sans le verdict de la critique d'implémentation (`run-oracles-design`) daté après sa dernière écriture (avertie jusqu'au 02/11/2026, refusée dès le 03/11/2026 : joue-la toi-même, ne la propose jamais à l'humain). Un point de suivi des agents (première ligne « Suivi agents », une ligne mesurée par agent) est une forme reconnue des deux juges (S116). Quand le bloc 3 pose une décision ou le bloc 8 une action `auto_ia` à lancer, la dernière ligne est « Réponse recommandée : <sélecteurs> » (« 247a, A2 ») (S175, avertissante). Suggestion de saisie (S175, TF-3304) : quand il t'est demandé de prédire ou de suggérer le prochain message de l'utilisateur et que ta dernière réponse se clôt par « Réponse recommandée : <sélecteurs> », la suggestion est exactement ces sélecteurs, recopiés tels quels (« 247a, A1, A2 »), sans mot ajouté ni reformulation. Sans cette ligne, ne suggère que la suite que ta dernière réponse recommande en toutes lettres ; si elle n'en recommande aucune, ne suggère rien. Le reste avertit sous la réponse, dont l'heure du bloc 1 relevée par `date` (S84) et le lien du contenu dans une demande d'avis (S83). Un tour qui n'a rien écrit rend une réponse courte de 250 mots au plus, sans verdict ni D-N ou A-N posée, quel que soit le nombre de commandes de lecture (references\\NIVEAUX.md). Préjuge une restitution avant de l'afficher : `node oracles/hook-restitution.mjs --prejuger <fichier>`.",
   ligneCrochetReadme(),
   "- Quand la factory est impliquée, ses règles priment sur celles du projet (R-43).",
   ...lignesRacineMinuscule(),

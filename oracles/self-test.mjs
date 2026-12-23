@@ -109,6 +109,8 @@ writeFileSync(join(verte, ".claude", "settings.json"),
       { type: "command", command: "node forge/hooks/factory.mjs reprise --restaurer", async: true },
       // TF-2181 (HERITAGE 1.52.0, 05/11/2026) : les sessions sans relevé des coûts rattrapées à l'ouverture.
       { type: "command", command: "node forge/hooks/factory.mjs couts --rattraper", async: true }] },
+      // TF-3330 (HERITAGE 1.102.0, 23/12/2026) : les gates redits après un compactage, en synchrone, comme au gabarit.
+      { matcher: "compact", hooks: [{ type: "command", command: "node forge/hooks/factory.mjs gates" }] },
       // D-218 (b) (HERITAGE 1.68.0, 15/11/2026) : le registre des sessions, sur six événements comme au gabarit.
       { hooks: [{ type: "command", command: "node forge/hooks/factory.mjs sessions" }] }],
     SessionEnd: [{ hooks: [{ type: "command", command: "node forge/hooks/factory.mjs couts" }, { type: "command", command: "node forge/hooks/factory.mjs sessions" }] }],
