@@ -7,10 +7,10 @@ Lecteur : la session pilote du mandat, à la place du porteur de la Factory.
 
 La page a été écrite pour la dernière fois le 23/12/2026 à 09:09. Les captures datent de 09:10 à 09:17. La revue a lu après cette écriture 8 tuiles et 2 captures d'état :
 
-- à 1280 px, les sections 2, 3 et 6 ;
-- à 1920 px, la section 3 ;
-- à 768 px, la section 6 ;
-- à 390 px, les sections 3 et 6.
+- à 1280 px : sections 2, 3 et 6 ;
+- à 1920 px : section 3 ;
+- à 768 px : section 6 ;
+- à 390 px : sections 3 et 6.
 
 Les largeurs 3840, 2560, 1440 et 1024 px ont été lues aux retouches précédentes. Après la dernière, seul le contrôle de rendu les a jugées.
 
@@ -46,13 +46,15 @@ Chaque contrôle a été rejoué le 23/12/2026 entre 09:09 et 09:50, sur la page
   - Ce défaut du contrôle est inscrit en candidat au registre.
 - Contrôle des états vides écrit pour ce mandat, onglet ouvert, sur les 6 tableaux : PASS, et FAIL sur la page d'avant la retouche 6. Il compte 6 recherches sans correspondance annoncées et 18 colonnes décochées annoncées. Il joue 4 445 croisements de 2 facettes d'un même tableau, sur 28 paires de colonnes : 3 971 sont vides, 3 971 sont annoncés.
 - `oracle-filtres-tableau.mjs` : PASS, exit 0. `check_completude.py` contre la source : PASS, couverture de 100,9 %.
-- `run-oracles-design.mjs` : PASS, exit 0, 10 oracles applicables, 0 écart dur.
-- Lanceur `run-oracles.mjs` : conforme, 12 PASS, 2 SKIP, 0 échec. Son journal vit sous `.oracles/output/03-etudes/`.
+- `run-oracles-design.mjs` : PASS et exit 0. Ses 10 oracles applicables rendent 0 écart dur.
+- Lanceur `run-oracles.mjs` : conforme. Il compte 12 PASS, 2 SKIP et 0 échec. Son journal vit sous `.oracles/output/03-etudes/`.
 - `oracle-a11y.py` : PASS. `oracle-textes-application` : PASS, 0 écart dur.
 
 ## Critique d'implémentation
 
-La critique suit le skill `critique-le-design`, en mode express. Aucune maquette ni promesse de design ne précède cette page : la critique se joue donc sur la grille en 8 dimensions, sans comparaison à une promesse. Chaque note cite le verdict qui la fonde ; une dimension sans verdict reste non jugée.
+La critique suit le skill `critique-le-design`, en mode express. Aucune maquette ni promesse de design ne précède cette page. La critique se joue donc sur la grille en 8 dimensions, sans comparaison à une promesse.
+
+Chaque note cite le verdict qui la fonde ; une dimension sans verdict reste non jugée.
 
 | Dimension | Note sur 5 | Constat cité |
 |---|---|---|
@@ -65,7 +67,12 @@ La critique suit le skill `critique-le-design`, en mode express. Aucune maquette
 | D7 Contenu | 4 | `oracle-textes-application` : PASS, 0 écart dur. Lecture par un tiers : PASS. |
 | D8 Lecture de données | non jugée | `oracle-restitution` : SKIP, exit 2. La page ne porte pas le balisage `data-restitution`. |
 
-Aucun red flag : contraste du texte tenu dans les 2 thèmes, focus présent, aucune règle dure d'`oracle-slop`, déclencheurs et saisie conformes.
+Aucun red flag :
+
+- le contraste du texte tient dans les 2 thèmes ;
+- le focus est présent ;
+- `oracle-slop` ne déclenche aucune règle dure ;
+- déclencheurs et saisie sont conformes.
 
 Note : 4,0 sur 5 sur les 7 dimensions jugées, qui portent 90 % du poids de la grille.
 
@@ -73,9 +80,18 @@ Note : 4,0 sur 5 sur les 7 dimensions jugées, qui portent 90 % du poids de la g
 
 Les 3 améliorations de plus fort effet, non faites dans ce mandat :
 
-1. Élargir la colonne « Action » à 1280 px. Avant : environ 130 px, 9 lignes de 3 mots. Après : 240 px au moins, pris sur la colonne « Dépendances et preuve de fin ». Effet moyen ; effort simple × court.
-2. Borner la prose à une colonne de lecture au-dessus de 1440 px. Avant : 172 caractères par ligne à 2560 px. Après : 135 au plus, par la classe de lecture du socle. Effet moyen ; effort simple × court.
-3. Baliser les tableaux de mesures pour que la lecture de données soit jugée. Avant : D8 non jugée. Après : `oracle-restitution` rend un verdict. Effet faible ; effort moyen × court.
+1. Élargir la colonne « Action » à 1280 px.
+   - avant : environ 130 px, 9 lignes de 3 mots ;
+   - après : 240 px au moins, pris sur la colonne « Dépendances et preuve de fin » ;
+   - effet moyen, effort simple × court.
+2. Borner la prose à une colonne de lecture au-dessus de 1440 px.
+   - avant : 172 caractères par ligne à 2560 px ;
+   - après : 135 au plus, par la classe de lecture du socle ;
+   - effet moyen, effort simple × court.
+3. Baliser les tableaux de mesures pour que la lecture de données soit jugée.
+   - avant : D8 non jugée ;
+   - après : `oracle-restitution` rend un verdict ;
+   - effet faible, effort moyen × court.
 
 ## Liste de contrôle de la demande — 22/12/2026, 6 points
 

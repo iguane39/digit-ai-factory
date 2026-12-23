@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 848 livrable(s) courant(s), 15 archivé(s), 7 famille(s).
+**État** : 849 livrable(s) courant(s), 15 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -388,7 +388,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md *(archivé)* | 20261214a | 12.9 Ko | `03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222d.md *(archivé)* | 20261222d | 12.6 Ko | `03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222d.md` |
 | Digit-AI - Proposition - ISTO 3.2 projet de referentiel - 20261223a.md *(archivé)* | 20261223a | 24.2 Ko | `03-etudes/old/Digit-AI - Proposition - ISTO 3.2 projet de referentiel - 20261223a.md` |
-| REVUE.md | — | 10 Ko | `03-etudes/REVUE.md` |
+| REVUE.md | — | 10.1 Ko | `03-etudes/REVUE.md` |
 
 ### 04-plans
 
@@ -879,6 +879,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Suivi des agents A1 et A2 - 20261113d.md | 20261113d | 8.7 Ko | `04-plans/Digit-AI - Synthese Mandat - Suivi des agents A1 et A2 - 20261113d.md` |
 | Digit-AI - Synthese Mandat - Suivi des agents toutes les 15 minutes - 20261112j.md | 20261112j | 13.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Suivi des agents toutes les 15 minutes - 20261112j.md` |
 | Digit-AI - Synthese Mandat - Sujets ouverts au 19-10 - 20261019a.md | 20261019a | 9.2 Ko | `04-plans/Digit-AI - Synthese Mandat - Sujets ouverts au 19-10 - 20261019a.md` |
+| Digit-AI - Synthese Mandat - SWOT Actions de la Factory - 20261223a.md | 20261223a | 21.8 Ko | `04-plans/Digit-AI - Synthese Mandat - SWOT Actions de la Factory - 20261223a.md` |
 | Digit-AI - Synthese Mandat - Synchronisation avec GitHub - 20261019i.md | 20261019i | 6.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Synchronisation avec GitHub - 20261019i.md` |
 | Digit-AI - Synthese Mandat - Synchronisation des deux postes publiee - 20261020a.md | 20261020a | 7 Ko | `04-plans/Digit-AI - Synthese Mandat - Synchronisation des deux postes publiee - 20261020a.md` |
 | Digit-AI - Synthese Mandat - Synchronisation GitHub du 26-10 - 20261026q.md | 20261026q | 4.5 Ko | `04-plans/Digit-AI - Synthese Mandat - Synchronisation GitHub du 26-10 - 20261026q.md` |
