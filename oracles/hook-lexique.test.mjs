@@ -598,10 +598,14 @@ check("hook — « 48b » dans une session du pilot consigne la réponse de D-48
   const vraiesCaptures = join(homedir(), ".digit-ai", "captures");
   const etatReel = () => { try { return JSON.stringify(readdirSync(vraiesCaptures, { recursive: true }).sort()); } catch { return "absent"; } };
   const reelAvant = etatReel();
-  const projetIsto = (forme) => {
+  // `version` : celle que dit l'en-tête du référentiel du projet. Chez un produit, la garde ne s'ouvre qu'à partir de la 3.2 ; au pilot, toujours.
+  const projetIsto = (forme, version = "3.2.0") => {
     const d = mkdtempSync(join(tmpdir(), `lexique-isto-${forme}-`));
     mkdirSync(join(d, ".git"));
-    if (forme !== "sans") { mkdirSync(join(d, forme === "pilot" ? "references" : "forge")); writeFileSync(join(d, forme === "pilot" ? "references" : "forge", "INTENTION.md"), "# fixture\n"); }
+    if (forme !== "sans") {
+      mkdirSync(join(d, forme === "pilot" ? "references" : "forge"));
+      writeFileSync(join(d, forme === "pilot" ? "references" : "forge", "INTENTION.md"), version ? `# ISTO\n\nRéférentiel versionné (loi n° 4, daté-éditable) — **version ${version}, 23/12/2026**.\n` : "# fixture sans version\n");
+    }
     return d;
   };
   const envIsto = (U, plus = {}) => { const e = { ...process.env, FORGE_UTILISATEUR_DIR: U, ...plus }; delete e.CLAUDE_PROJECT_DIR; if (!("FORGE_SANS_OBSERVATION" in plus)) delete e.FORGE_SANS_OBSERVATION; return e; };
@@ -654,6 +658,16 @@ check("hook — « 48b » dans une session du pilot consigne la réponse de D-48
       if (r.status !== 0 || lignesIsto(r.stdout).length) throw new Error(`${nom} : exit ${r.status}, ${r.stdout}`);
     if (existsSync(join(U, "captures"))) throw new Error(`un message a été gardé : ${readdirSync(join(U, "captures"), { recursive: true }).join(",")}`);
   });
+  check("ISTO 3.2 rouge — chez un produit dont le référentiel hérité précède la 3.2 (3.1.1, ou sans version), rien n'est gardé ni rappelé ; au pilot, la 3.1.1 en service garde et rappelle", () => {
+    const U = mkdtempSync(join(tmpdir(), "lexique-isto-u-"));
+    for (const [nom, P] of [["produit en 3.1.1", projetIsto("produit", "3.1.1")], ["produit en 3.0.0", projetIsto("produit", "3.0.0")], ["produit sans version", projetIsto("produit", "")]]) {
+      const r = recevoir(U, P, { session_id: S1, prompt: "Ajoute un filtre par date." });
+      if (r.status !== 0 || lignesIsto(r.stdout).length) throw new Error(`${nom} : exit ${r.status}, ${r.stdout}`);
+    }
+    if (existsSync(join(U, "captures"))) throw new Error(`un message a été gardé chez un produit d'avant la 3.2 : ${readdirSync(join(U, "captures"), { recursive: true }).join(",")}`);
+    const pilot = recevoir(U, projetIsto("pilot", "3.1.1"), { session_id: S1, prompt: "Ajoute un filtre par date." });
+    if (lignesIsto(pilot.stdout)[0] !== rappelAttendu("M-a1b2c3d4-1") || gardes(U, S1).length !== 1) throw new Error(`pilot en 3.1.1 : ${pilot.stdout}`);
+  });
   check("ISTO 3.2 — une transcription sans session_id : la session se lit au nom de la transcription", () => {
     const U = mkdtempSync(join(tmpdir(), "lexique-isto-u-")), P = projetIsto("pilot");
     const t = join(U, "e5f6a7b8-1111-4000-8000-000000000002.jsonl");
@@ -681,9 +695,10 @@ check("hook — « 48b » dans une session du pilot consigne la réponse de D-48
   });
   {
     const LEX = await import(pathToFileURL(HOOK).href);
-    check("ISTO 3.2 — referentielIsto : references/INTENTION.md, puis forge/INTENTION.md, sinon null ; ligneRappelCapture rend la ligne, suite comprise", () => {
-      const ref = [LEX.referentielIsto?.(projetIsto("pilot")), LEX.referentielIsto?.(projetIsto("produit")), LEX.referentielIsto?.(projetIsto("sans"))];
-      if (JSON.stringify(ref) !== JSON.stringify(["references\\INTENTION.md", "forge\\INTENTION.md", null])) throw new Error(`référentiels : ${JSON.stringify(ref)}`);
+    check("ISTO 3.2 — referentielIsto : references/INTENTION.md au pilot quelle que soit sa version, forge/INTENTION.md chez un produit à partir de la 3.2, sinon null ; ligneRappelCapture rend la ligne, suite comprise", () => {
+      const ref = [LEX.referentielIsto?.(projetIsto("pilot")), LEX.referentielIsto?.(projetIsto("pilot", "3.1.1")), LEX.referentielIsto?.(projetIsto("produit")), LEX.referentielIsto?.(projetIsto("produit", "4.0.0")),
+        LEX.referentielIsto?.(projetIsto("produit", "3.1.1")), LEX.referentielIsto?.(projetIsto("produit", "")), LEX.referentielIsto?.(projetIsto("sans"))];
+      if (JSON.stringify(ref) !== JSON.stringify(["references\\INTENTION.md", "references\\INTENTION.md", "forge\\INTENTION.md", "forge\\INTENTION.md", null, null, null])) throw new Error(`référentiels : ${JSON.stringify(ref)}`);
       if (LEX.ligneRappelCapture?.("M-a1b2c3d4-3", { pilot: PILOT_ISTO }) !== rappelAttendu("M-a1b2c3d4-3")) throw new Error("ligne sans suite");
       if (LEX.ligneRappelCapture?.("M-a1b2c3d4-3", { pilot: PILOT_ISTO, suite: "C-a1b2c3d4-1" }) !== rappelAttendu("M-a1b2c3d4-3", "C-a1b2c3d4-1")) throw new Error("ligne avec suite");
     });

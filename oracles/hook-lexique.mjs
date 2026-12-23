@@ -524,14 +524,36 @@ export function niveauxEnService(dossier) {
  * BORNES. Une garde impossible (dossier de l'utilisateur non inscriptible, identifiant de session inutilisable) est avalée : une note
  * sur stderr, aucun rappel, exit 0 inchangé. Sous `FORGE_SANS_OBSERVATION=1`, la règle des recettes du dépôt (rien ne s'écrit), rien
  * n'est gardé ni rappelé. Aucun import lourd : `fs` et `path` seuls. Les messages gardés ont la sensibilité d'une transcription.
+ *
+ * CHEZ UN PRODUIT, LA GARDE ATTEND LE TEXTE 3.2. Le porteur a validé que « les produits héritent à la version stable suivante, sur
+ * [son] accord ». Une version stable peut partir pour une autre raison et emporter ce hook : chez un produit, la garde ne s'ouvre donc
+ * que si le référentiel hérité (`forge/INTENTION.md`, copie conforme) dit une version 3.2 ou plus. Tant qu'il dit 3.1.1, le produit
+ * ne reçoit ni garde ni rappel. Au pilot, la garde est en service quelle que soit la version du texte.
  */
 const PILOT_DU_HOOK = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Le référentiel ISTO que porte ce dossier : celui du pilot, celui hérité par un produit, ou null (comme `referentielNiveaux`). */
+/** La version que dit l'en-tête d'un référentiel ISTO (« version 3.1.1 », dans ses 2 000 premiers caractères) : [majeure, mineure], ou null. */
+export function versionDuReferentielIsto(fichier) {
+  try {
+    const m = /version\s+(\d+)\.(\d+)/i.exec(readFileSync(fichier, "utf8").slice(0, 2000));
+    return m ? [Number(m[1]), Number(m[2])] : null;
+  } catch { return null; }
+}
+
+/**
+ * Le référentiel ISTO qui met la garde en service dans ce dossier : celui du pilot (`references/INTENTION.md`, toute version), celui
+ * qu'un produit a hérité (`forge/INTENTION.md`) à partir de la 3.2, ou null.
+ */
 export function referentielIsto(dossier) {
-  for (const rel of [["references", "INTENTION.md"], ["forge", "INTENTION.md"]]) {
-    try { if (dossier && existsSync(join(dossier, ...rel))) return rel.join("\\"); } catch { /* illisible : suivant */ }
-  }
+  try {
+    if (!dossier) return null;
+    if (existsSync(join(dossier, "references", "INTENTION.md"))) return "references\\INTENTION.md";
+    const herite = join(dossier, "forge", "INTENTION.md");
+    if (existsSync(herite)) {
+      const v = versionDuReferentielIsto(herite);
+      if (v && (v[0] > 3 || (v[0] === 3 && v[1] >= 2))) return "forge\\INTENTION.md";
+    }
+  } catch { /* illisible : aucun référentiel */ }
   return null;
 }
 
