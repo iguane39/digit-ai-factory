@@ -215,7 +215,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Opus 5.5 Medium defaut prouve 2 profils - 20261001a.md` | fichier | 8,6 Ko | Synthèse Mandat — Opus 5.5 en effort medium est le défaut des conversations neuves, prouvé |
 | `Digit-AI - Synthese Mandat - Ouverture session correctif arrete - 20261013a.md` | fichier | 9,9 Ko | Synthèse Mandat — correctif d'ouverture arrêté sur une base qui a bougé, 2 candidatures in |
 | `Digit-AI - Synthese Mandat - Ouverture session reparee chez 19 produits - 20261013c.md` | fichier | 9,3 Ko | Synthèse Mandat — ouverture de session VS Code : correctif repris, propagé aux 19 produits |
-| `Digit-AI - Synthese Mandat - Page du registre et lot du sas - 20261223h.md` | fichier | 27,8 Ko | markdown |
+| `Digit-AI - Synthese Mandat - Page du registre et lot du sas - 20261223h.md` | fichier | 28,6 Ko | markdown |
 | `Digit-AI - Synthese Mandat - Parc et Drive synchronises - 20261115e.md` | fichier | 5,7 Ko | Synthèse Mandat — parc aligné sur GitHub, sauvegardes Drive vérifiées (15/11/2026) |
 | `Digit-AI - Synthese Mandat - Parc et Drive synchronises - 20261121b.md` | fichier | 7,5 Ko | Synthèse Mandat — parc aligné sur GitHub, miroir Drive du pilot à jour (21/11/2026) |
 | `Digit-AI - Synthese Mandat - Pilot pousse sur GitHub - 20261026u.md` | fichier | 2,5 Ko | Synthèse Mandat — pilot poussé sur GitHub, aligné à 17:15 (26/10/2026) |

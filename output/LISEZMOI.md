@@ -811,7 +811,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Opus 5.5 Medium defaut prouve 2 profils - 20261001a.md | 20261001a | 8.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Opus 5.5 Medium defaut prouve 2 profils - 20261001a.md` |
 | Digit-AI - Synthese Mandat - Ouverture session correctif arrete - 20261013a.md | 20261013a | 9.9 Ko | `04-plans/Digit-AI - Synthese Mandat - Ouverture session correctif arrete - 20261013a.md` |
 | Digit-AI - Synthese Mandat - Ouverture session reparee chez 19 produits - 20261013c.md | 20261013c | 9.3 Ko | `04-plans/Digit-AI - Synthese Mandat - Ouverture session reparee chez 19 produits - 20261013c.md` |
-| Digit-AI - Synthese Mandat - Page du registre et lot du sas - 20261223h.md | 20261223h | 27.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Page du registre et lot du sas - 20261223h.md` |
+| Digit-AI - Synthese Mandat - Page du registre et lot du sas - 20261223h.md | 20261223h | 28.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Page du registre et lot du sas - 20261223h.md` |
 | Digit-AI - Synthese Mandat - Parc et Drive synchronises - 20261115e.md | 20261115e | 5.7 Ko | `04-plans/Digit-AI - Synthese Mandat - Parc et Drive synchronises - 20261115e.md` |
 | Digit-AI - Synthese Mandat - Parc et Drive synchronises - 20261121b.md | 20261121b | 7.5 Ko | `04-plans/Digit-AI - Synthese Mandat - Parc et Drive synchronises - 20261121b.md` |
 | Digit-AI - Synthese Mandat - Pilot pousse sur GitHub - 20261026u.md | 20261026u | 2.5 Ko | `04-plans/Digit-AI - Synthese Mandat - Pilot pousse sur GitHub - 20261026u.md` |

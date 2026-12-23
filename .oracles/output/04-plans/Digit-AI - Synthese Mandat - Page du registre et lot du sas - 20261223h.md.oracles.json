@@ -1,6 +1,6 @@
 {
   "cible": "output/04-plans/Digit-AI - Synthese Mandat - Page du registre et lot du sas - 20261223h.md",
-  "date_iso": "2026-12-23T21:20:57.206Z",
+  "date_iso": "2026-12-23T21:29:36.795Z",
   "registre_version": "2.85.0",
   "profil": "digit-ai",
   "niveau": "diffuse",
@@ -71,9 +71,9 @@
   "empreinte": {
     "format": "forge-ops/empreinte@1",
     "release": "output\\04-plans\\Digit-AI - Synthese Mandat - Page du registre et lot du sas - 20261223h.md",
-    "ts": "2026-12-23T21:20:57.206Z",
+    "ts": "2026-12-23T21:29:36.795Z",
     "fichiers": {
-      "output\\04-plans\\Digit-AI - Synthese Mandat - Page du registre et lot du sas - 20261223h.md": "38c5f797926c303437c78eb7ef30b19e70cd88755b2c70c3ccba247ee0c2723e"
+      "output\\04-plans\\Digit-AI - Synthese Mandat - Page du registre et lot du sas - 20261223h.md": "98bc70113ee82819e163472e0c8d4d1ede9595d075d4da3998ea6729ce8b9e62"
     }
   },
   "empreinte_motif": null,
