@@ -199,5 +199,5 @@ check("usage invalide : exit 2", () => {
 });
 
 rmSync(T, { recursive: true, force: true });
-console.log(`retirer-arbres-campagne.test : ${pass} PASS, ${fail} FAIL`);
+console.log(`retirer-arbres-campagne.test : ${pass} PASS, ${fail} FAIL — couverture à double sens : arbres retirés, arbres gardés avec leur motif`);
 process.exit(fail ? 1 : 0);

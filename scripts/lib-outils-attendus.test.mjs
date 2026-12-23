@@ -142,4 +142,4 @@ try {
 
 for (const n of nonJuge) console.log(`  NON JUGÉ — ${n}`);
 if (echecs.length) { console.error("lib-outils-attendus : FAIL\n  - " + echecs.join("\n  - ")); process.exit(1); }
-console.log(`lib-outils-attendus : ${joues}/${joues}${nonJuge.length ? ` (+${nonJuge.length} non jugé(s), déclaré(s) plus haut)` : ""} — noms candidats (PATHEXT), recherche au chemin dans les 2 sens, lecture réelle d'un dossier, référentiel (vert, ${defautsNommes} défauts nommés, absent, illisible, invalide), revue prévue, phrase d'un outil absent, relecture des sources`);
+console.log(`lib-outils-attendus : ${joues}/${joues}${nonJuge.length ? ` (+${nonJuge.length} non jugé(s), déclaré(s) plus haut)` : ""} — noms candidats (PATHEXT), recherche au chemin à double sens, lecture réelle d'un dossier, référentiel (vert, ${defautsNommes} défauts nommés, absent, illisible, invalide), revue prévue, phrase d'un outil absent, relecture des sources`);
