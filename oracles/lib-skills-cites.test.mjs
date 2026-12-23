@@ -66,6 +66,14 @@ cas.push(["rouge — une balise fermante n'est pas une commande : « </details> 
   cas.push(["rouge — un commentaire HTML et une feuille de style ne sont pas lus", !noms(t).includes("cache-commentaire") && !noms(t).includes("cache-style")]);
   cas.push(["vert  — les entités numériques se décodent aussi", decoderEntites("&#8594; &#x2192; &laquo;x&raquo;") === "→ → «x»"]);
 }
+{
+  // A2-20261223 (œil critique du 23/12/2026, constat K4) : un « > » dans un attribut entre guillemets ne coupe plus la balise.
+  const t = texteDeHtml("<p><a title=\"x > y\" href=\"z\">lien</a> puis <code class='a>b'>critique-le-design</code></p>");
+  cas.push(["rouge — un « > » dans un attribut ne laisse plus fuir le reste de l'attribut dans le texte", t === "lien puis `critique-le-design`"]);
+  const orphelin = texteDeHtml("<a title='x>lien</a> l'heure <b>gras</b>\n<script type=\"a>b\">`cache-script`</script>fin");
+  cas.push(["vert  — un guillemet orphelin n'avale pas le texte qui suit, et un bloc de script à attribut piégé reste non lu",
+    /lien/.test(orphelin) && /l'heure/.test(orphelin) && /gras/.test(orphelin) && /fin$/.test(orphelin) && !/cache-script/.test(orphelin)]);
+}
 
 // ---- la résolution ----------------------------------------------------------------------------------------------------
 {

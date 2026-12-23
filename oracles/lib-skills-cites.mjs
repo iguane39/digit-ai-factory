@@ -100,12 +100,22 @@ export function decoderEntites(texte) {
 /** Le texte lisible d'une page HTML, LIGNE POUR LIGNE : commentaires, scripts et styles vidés, `<code>` rendu en accents
  *  graves (la forme `skill \`nom\`` s'y retrouve), les autres balises retirées, les entités décodées. Chaque fin de ligne
  *  de la source est gardée, pour qu'un constat se localise par sa ligne dans le fichier remis. */
+/* Œil critique du 23/12/2026 (A2-20261223, constat K4 de sa revue de code) : UNE BALISE SE LIT JUSQU'AU « > » QUI SUIT SES ATTRIBUTS.
+   Le motif d'avant coupait au premier « > » : `<a title="x > y" href="z">` laissait fuir ` y" href="z">` dans le texte que K14 juge.
+   Une valeur entre guillemets peut donc porter un « > », jamais un « < » : une apostrophe sans sa paire ne court pas au-delà de la
+   balise suivante. Ce que ce motif ne reconnaît pas (doctype, balise à guillemet orphelin) garde la lecture d'avant, en dernier. */
+const ATTRIBUTS = String.raw`(?:"[^"<]*"|'[^'<]*'|[^'">])*`;
+const BLOC_SANS_TEXTE = new RegExp(String.raw`<(script|style)\b${ATTRIBUTS}>[\s\S]*?<\/\1\s*>`, "giu");
+const BALISE_DE_CODE = new RegExp(String.raw`<\/?(?:code|kbd|samp|tt)\b${ATTRIBUTS}>`, "giu");
+const BALISE = new RegExp(String.raw`<\/?[a-zA-Z][^\s>\/'"]*${ATTRIBUTS}>`, "g");
+
 export function texteDeHtml(html) {
   const garderLignes = (m) => m.replace(/[^\n]/g, "");
   return decoderEntites(String(html)
     .replace(/<!--[\s\S]*?-->/g, garderLignes)
-    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/giu, garderLignes)
-    .replace(/<\/?(?:code|kbd|samp|tt)\b[^>]*>/giu, "`")
+    .replace(BLOC_SANS_TEXTE, garderLignes)
+    .replace(BALISE_DE_CODE, "`")
+    .replace(BALISE, garderLignes)
     .replace(/<[^>]+>/g, garderLignes));
 }
 
