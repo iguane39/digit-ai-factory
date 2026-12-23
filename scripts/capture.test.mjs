@@ -158,6 +158,17 @@ check("VERT — un agent de lecture seule, une écriture d'un sous-agent (isSide
   const r = poser(P, f, j, 10);
   egal(r.capture.ordre, "a_l_heure", `${r.capture.ordre_motif} ${JSON.stringify(r.capture.premiere_ecriture)}`);
 });
+check("VERT et ROUGE — un agent de lecture seule de la flotte (relecteur, explorateur, verificateur, analyste-echecs) lancé avant la capture ne compte pas ; un agent campagne, qui écrit, compte", () => {
+  for (const type of ["relecteur", "explorateur", "verificateur", "analyste-echecs"]) {
+    const P = poste();
+    const { j } = tourAvec(P, [E.outil(2, "Agent", { subagent_type: type, description: "lecture", prompt: "lis et rends un relevé" })]);
+    const r = poser(P, P.fichier(capture()), j, 10);
+    egal(r.capture.ordre, "a_l_heure", `${type} : ${r.capture.ordre_motif}`);
+  }
+  const P = poste();
+  const { j } = tourAvec(P, [E.outil(2, "Agent", { subagent_type: "campagne", description: "lot", prompt: "corrige" })]);
+  egal(poser(P, P.fichier(capture()), j, 10).capture.ordre, "en_retard");
+});
 check("VERT — le fichier passé à --poser, écrit HORS du dossier temporaire, et l'appel de capture.mjs ne comptent pas (fonction pure) ; un autre fichier du même dossier compte", () => {
   const pose = "D:\\projet-essai\\capture.json";
   const lecture = { ok: true, coupe: false, entrees: [E.humain(-0.011, "x"), E.outil(1, "Write", { file_path: pose, content: "{}" }),
@@ -363,6 +374,30 @@ check("VERT — relevé mensuel : tours de travail, captures, à l'heure, en ret
   egal([nov.a_l_heure, nov.taux_a_l_heure_captures, nov.seuil], [7, 0.7, "non tenu"]);
   egal([dec.captures, dec.seuil], [3, "indéterminé"]);
   egal([r.total.captures, r.total.a_l_heure, r.total.seuil], [23, 18, "non tenu"]);
+});
+check("ROUGE — le seuil se compte sur les tours de travail : 10 captures à l'heure pour 20 tours de travail ne le tiennent pas, 9 tours de travail tous à l'heure restent indéterminés", () => {
+  const P = poste();
+  const fabriquer = (mois, session, nbTours, nbCaptures) => {
+    const jour = (i) => new Date(`${mois}-${String(3 + i).padStart(2, "0")}T10:00:00.000Z`);
+    const entrees = [];
+    for (let i = 0; i < nbTours; i++) {
+      entrees.push({ type: "user", timestamp: new Date(jour(i).getTime() - 650).toISOString(), entrypoint: "cli", message: { role: "user", content: `demande ${i}` } });
+      entrees.push({ type: "assistant", timestamp: new Date(jour(i).getTime() + 120000).toISOString(), message: { id: `s${session.slice(0, 2)}${i}`, role: "assistant", content: [{ type: "tool_use", id: `v${session.slice(0, 2)}${i}`, name: "Write", input: { file_path: ECRIT_DEPOT, content: "x" } }] } });
+    }
+    const t = P.transcript(entrees, `${session}.jsonl`);
+    const captures = [];
+    for (let i = 0; i < nbTours; i++) {
+      const j = garderMessage({ message: `demande ${i}`, sessionId: session, transcript: t, projet: "C:\\dev\\projet-essai", env: P.env, maintenant: jour(i) }).id;
+      if (i < nbCaptures) captures.push({ v: 1, id: `C-${session.slice(0, 8)}-${i + 1}`, ts: new Date(jour(i).getTime() + 60000).toISOString(), message: j, session, revision_de: null, entierement_deduite: false, ordre: "a_l_heure" });
+    }
+    mkdirSync(join(P.U, "captures", "captures"), { recursive: true });
+    writeFileSync(join(P.U, "captures", "captures", `${session}.jsonl`), captures.map((c) => JSON.stringify(c)).join("\n") + "\n");
+  };
+  fabriquer("2027-01", "21cccccc-0000-4000-8000-000000000021", 20, 10);
+  fabriquer("2027-02", "22dddddd-0000-4000-8000-000000000022", 9, 9);
+  const [jan, fev] = C.releve(P.U).mois;
+  egal([jan.tours_de_travail, jan.captures, jan.a_l_heure, jan.taux_a_l_heure_captures, jan.taux_a_l_heure_tours_de_travail, jan.seuil], [20, 10, 10, 1, 0.5, "non tenu"]);
+  egal([fev.tours_de_travail, fev.captures, fev.taux_a_l_heure_tours_de_travail, fev.seuil], [9, 9, 1, "indéterminé"]);
 });
 check("VERT — relevé : --depuis et --jusqua bornent la plage ; un tour d'une session non interactive n'est pas un tour de travail", () => {
   const P = posteDeReleve();

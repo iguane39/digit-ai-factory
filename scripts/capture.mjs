@@ -21,8 +21,12 @@
  * sous-agents (`isSidechain`), du début du tour à l'heure de la capture. Aucune écriture : `a_l_heure`. Au moins une : `en_retard`,
  * la première nommée. Une trace incomplète rend `indetermine` avec son motif, jamais `a_l_heure` : transcription absente, illisible,
  * sans entrée du tour, ou fenêtre de lecture (les 16 derniers Mo) qui ne remonte pas avant le début du tour. L'écriture du fichier
- * passé à `--poser` et l'appel de cette commande ne comptent pas. Une seconde capture du même message est une révision
- * (`revision_de`) : son ordre est celui de la première.
+ * passé à `--poser`, l'appel de cette commande et le lancement d'un agent de lecture seule de la flotte (relecteur, explorateur,
+ * verificateur, analyste-echecs) ne comptent pas. Une seconde capture du même message est une révision (`revision_de`) : son ordre
+ * est celui de la première.
+ *
+ * LE SEUIL. « 8 captures sur 10 précèdent la première écriture » se compte sur les tours de travail (tours d'une session interactive
+ * qui ont écrit) : un tour de travail sans capture compte contre lui. Sous 10 tours de travail, il est « indéterminé ».
  *
  * Usage :
  *   node scripts\capture.mjs --gabarit
@@ -49,14 +53,20 @@ import { fileURLToPath } from "node:url";
 import { dossierUtilisateur } from "../oracles/lib-marqueurs-session.mjs";
 import { decouperCommande } from "../oracles/lib-decoupe-commande.mjs";
 import { ecrituresDuTour, analyserTranscript } from "../oracles/hook-restitution.mjs";
+import { AGENTS_LECTURE_SEULE } from "../oracles/hook-flotte.mjs";
 
 export const VERSION = "1.0.0";
 /** La fenêtre de lecture d'une transcription, par sa fin : une transcription de ce poste pèse 15 Mo (mesure de la consigne du lot). */
 export const FENETRE_OCTETS = 16 * 1024 * 1024;
 export const PIECES = [["usage", "Usage"], ["succes", "Critère de succès"], ["forme", "Forme du livrable"], ["questions", "Questions à rejouer"]];
 export const MARQUES_DECLARABLES = new Set(["relayee", "proxy"]);
-/** Le seuil fixé d'avance (projet ISTO 3.2, outillage) : 8 captures sur 10 précèdent la première écriture, jugé dès 10 captures. */
-export const SEUIL = { regle: "8 captures sur 10 précèdent la première écriture", sur: 10, tenu_a: 8, minimum: 10 };
+/**
+ * Le seuil fixé d'avance (projet ISTO 3.2, outillage) : « 8 captures sur 10 précèdent la première écriture ». Il se compte sur les
+ * TOURS DE TRAVAIL, comme l'indicateur de la section 6 du projet (« captures enregistrées avant la première écriture ÷ tours de
+ * travail ») : un tour de travail sans capture compte contre lui. Compté sur les seules captures, 10 captures à l'heure pour 20 tours
+ * de travail auraient rendu « tenu ». Jugé dès 10 tours de travail ; en dessous, « indéterminé ».
+ */
+export const SEUIL = { regle: "8 captures sur 10 précèdent la première écriture", base: "tours de travail", sur: 10, tenu_a: 8, minimum: 10 };
 const LIBELLE_MARQUE = { citee: "citée", deduite: "déduite", relayee: "relayée", proxy: "proxy" };
 const ECRITURES = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit"]);
 const COMMANDES = new Set(["Bash", "PowerShell"]);
@@ -290,7 +300,10 @@ const cleChemin = (p) => {
 
 /**
  * Le segment sans ce qui ne compte pas : l'appel de `capture.mjs` (une commande dont chaque commande simple est cet appel ou un
- * changement de dossier) et l'écriture du fichier passé à `--poser` (nommé par `fichiersPoses`, ou lu dans les appels du segment).
+ * changement de dossier), l'écriture du fichier passé à `--poser` (nommé par `fichiersPoses`, ou lu dans les appels du segment), et
+ * le lancement d'un agent de lecture seule de la flotte (`AGENTS_LECTURE_SEULE` du hook de lancement : relecteur, explorateur,
+ * verificateur, analyste-echecs). `ecrituresDuTour` compte ce lancement, parce qu'elle juge le niveau d'un tour ; le projet validé
+ * ne retient pour la capture que « le lancement d'un agent qui écrit ».
  */
 export function elaguerCapture(segment, { fichiersPoses = [] } = {}) {
   const poses = new Set(fichiersPoses.filter(Boolean).map((p) => cleChemin(resolve(String(p)))));
@@ -310,6 +323,7 @@ export function elaguerCapture(segment, { fichiersPoses = [] } = {}) {
     const gardes = blocs.filter((b) => {
       if (b?.type !== "tool_use") return true;
       if (ECRITURES.has(b.name)) return !pose(b.input?.file_path || b.input?.notebook_path);
+      if (b.name === "Agent" || b.name === "Task") return !AGENTS_LECTURE_SEULE.has(b.input?.subagent_type);
       if (COMMANDES.has(b.name)) {
         const simples = decouperCommande(String(b.input?.command ?? ""));
         return !(simples.some(estAppelCapture) && simples.every((s) => estAppelCapture(s) || estChangementDeDossier(s)));
@@ -510,13 +524,14 @@ export function compterTours(liste) {
   const captures = liste.filter((x) => x.capture);
   const ordre = (o) => captures.filter((x) => x.ordre === o).length;
   const aLHeure = ordre("a_l_heure");
+  const travailALHeure = travail.filter((x) => x.ordre === "a_l_heure").length;
   return {
     tours: liste.length, tours_de_travail: travail.length, tours_indetermines: liste.filter((x) => x.a_ecrit === null || x.interactif === null).length,
     captures: captures.length, revisions: liste.reduce((s, x) => s + (x.revisions || 0), 0),
     a_l_heure: aLHeure, en_retard: ordre("en_retard"), indeterminees: ordre("indetermine"), entierement_deduites: captures.filter((x) => x.entierement_deduite).length,
     taux_a_l_heure_captures: taux(aLHeure, captures.length),
-    taux_a_l_heure_tours_de_travail: taux(travail.filter((x) => x.ordre === "a_l_heure").length, travail.length),
-    seuil: captures.length < SEUIL.minimum ? "indéterminé" : aLHeure * SEUIL.sur >= captures.length * SEUIL.tenu_a ? "tenu" : "non tenu",
+    taux_a_l_heure_tours_de_travail: taux(travailALHeure, travail.length),
+    seuil: travail.length < SEUIL.minimum ? "indéterminé" : travailALHeure * SEUIL.sur >= travail.length * SEUIL.tenu_a ? "tenu" : "non tenu",
   };
 }
 
@@ -535,7 +550,7 @@ const pct = (x) => (x === null || x === undefined ? "n/d" : `${(x * 100).toFixed
 /** Le relevé en lignes lisibles. */
 export function formaterReleve(r) {
   if (!r.messages_gardes) return `Captures (ISTO 3.2) : ${r.ligne}.`;
-  const L = [`Captures (ISTO 3.2, capture ${r.version}) — ${r.depuis} à ${r.jusqua} — seuil « ${SEUIL.regle} », jugé dès ${SEUIL.minimum} captures.`];
+  const L = [`Captures (ISTO 3.2, capture ${r.version}) — ${r.depuis} à ${r.jusqua} — seuil « ${SEUIL.regle} », compté sur les tours de travail, jugé dès ${SEUIL.minimum} tours de travail.`];
   L.push("mois     tours  de travail  indéterminés  captures  révisions  à l'heure  en retard  indéterminées  déduites  taux/captures  taux/travail  seuil");
   for (const m of [...r.mois, { mois: "total  ", ...r.total }]) {
     L.push(`${m.mois}  ${String(m.tours).padStart(5)}  ${String(m.tours_de_travail).padStart(10)}  ${String(m.tours_indetermines).padStart(12)}  ${String(m.captures).padStart(8)}  ${String(m.revisions).padStart(9)}  ${String(m.a_l_heure).padStart(9)}  ${String(m.en_retard).padStart(9)}  ${String(m.indeterminees).padStart(13)}  ${String(m.entierement_deduites).padStart(8)}  ${pct(m.taux_a_l_heure_captures).padStart(13)}  ${pct(m.taux_a_l_heure_tours_de_travail).padStart(12)}  ${m.seuil}`);
@@ -586,7 +601,7 @@ if (lanceEnDirect) {
   try {
     if (v["--gabarit"]) {
       console.log(JSON.stringify(gabarit(), null, 2));
-      console.error("capture : une pièce porte { texte, citations } ; « marque » ne se déclare que pour relayee ou proxy. Une partie prenante : { qui, texte, citations, marque? }.");
+      console.error("capture : une pièce porte { texte, citations }. « citations » : les mots exacts du message du demandeur qui fondent la pièce ; sans citation retrouvée dans le message gardé, la pièce est marquée déduite. « marque » ne se déclare que pour relayee ou proxy. « accord.attendu » : true quand le travail attend l'accord du demandeur avant de commencer. Une partie prenante : { qui, texte, citations, marque? }.");
     } else if (v["--poser"]) {
       const r = poserCapture({ dir, fichier: v["--poser"], jeton: v["--message"], suite: v["--suite"] || null });
       if (r.code) sortir(r.code, r.erreur);

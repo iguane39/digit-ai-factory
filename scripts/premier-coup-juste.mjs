@@ -36,7 +36,8 @@
  *
  * LES CAPTURES (ISTO 3.2, vague A, D-321 (a) du 23/12/2026). Le relevé ajoute, sous la clé `captures` du JSON et en quelques
  * lignes, les comptes de `scripts\capture.mjs --releve` : par mois, tours de travail, captures à l'heure, en retard, indéterminées
- * et entièrement déduites, leurs taux et le seuil « 8 captures sur 10 précèdent la première écriture ». Ils se lisent dans le
+ * et entièrement déduites, leurs taux et le seuil « 8 captures sur 10 précèdent la première écriture », compté sur les tours de
+ * travail. Ils se lisent dans le
  * dossier de l'utilisateur du poste (`--utilisateur <dossier>` pour la recette, sinon FORGE_UTILISATEUR_DIR, sinon `~\.digit-ai`),
  * sur la plage de `--depuis` et `--jusqua` quand elles sont données. Des comptes seulement, ni message ni projet. Sans message
  * gardé, une ligne le dit et la mesure existante est inchangée ; un dossier illisible se dit de même, sans changer le code de sortie.
