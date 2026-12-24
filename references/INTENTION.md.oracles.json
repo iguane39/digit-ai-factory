@@ -1,9 +1,9 @@
 {
-  "cible": "c:\\dev\\digit-ai-factory\\references\\INTENTION.md",
-  "date_iso": "2026-12-22T08:32:05.642Z",
-  "registre_version": "2.84.0",
+  "cible": "C:\\dev\\digit-ai-factory\\references\\INTENTION.md",
+  "date_iso": "2026-12-24T15:04:07.204Z",
+  "registre_version": "2.85.0",
   "profil": "digit-ai",
-  "niveau": "note",
+  "niveau": "diffuse",
   "verdict": "PASS",
   "perimetre": "disque",
   "perimetre_motif": null,
@@ -71,9 +71,9 @@
   "empreinte": {
     "format": "forge-ops/empreinte@1",
     "release": "references\\INTENTION.md",
-    "ts": "2026-12-22T08:32:05.641Z",
+    "ts": "2026-12-24T15:04:07.204Z",
     "fichiers": {
-      "references\\INTENTION.md": "6ba45fd530ebfa5b903f0a83444af9bb72bc25a0b0932781c05932bad04c2858"
+      "references\\INTENTION.md": "f6b95f59ec4128a57869cf1f9f23699b8c1feae161b75751ae1ec45ee1a5cf3b"
     }
   },
   "empreinte_motif": null,
