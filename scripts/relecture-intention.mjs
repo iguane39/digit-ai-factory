@@ -45,12 +45,19 @@
  *        la réécrire ; une note impossible (aucune fiche de cet agent) se dit sous la ligne, la relecture reste consignée ;
  *        au point « lecteur », la ligne porte `resultat` (reussi, reussi_apres_correction, echec) et `corrections` (le nombre de corrections faites avant le test qui a réussi) ;
  *        un nouveau test après correction reste possible, il n'est plus exigé (D-308 (b)) ;
+ *   --consigner <réponse-du-relecteur> --point fil --type <type> --fichier <livrable testé> [--test <RI-… de la passe 1>] [--rejeu]
+ *        (ISTO 3.2, D-321 (a) du 23/12/2026) inscrit la passe 2 du test du lecteur, les étapes 4 et 5 : ses 3 comptes `promesses_non_tenues`, `orphelins` et `liens_qui_ne_tiennent_pas` se lisent
+ *        dans le bloc JSON de la réponse du relecteur (sans lui, exit 2 et rien n'est consigné) ; le champ `test` la lie à sa passe 1 (point lecteur) : `--test`, sinon la passe 1 la plus récente
+ *        du même livrable et de la même session, sinon aucune (la sortie l'avertit, le relevé la compte « sans test lié ») ;
+ *        `--rejeu`, aux points lecteur et fil, marque un rejeu à écart connu (champ `rejeu: true`, absent par défaut) : il se compte à part, jamais dans les comptes réels, et une passe 2 hérite du rejeu de sa passe 1 ;
  *        le champ `projet` et les citations des écarts sont PSEUDONYMISÉS par les tables du canal avant l'écriture (TF-2146 : le journal
  *        est publié) ; sans tables ni anonymiseur, rien n'est consigné (2) ;
  *   --confirmer <id> <oui|non>                      consigne la réponse humaine à une alerte ;
  *   --releve [--depuis AAAA-MM-JJ]                  par type et par point : relectures, dérives signalées, alertes confirmées et
  *        infirmées, et, pour le test du lecteur, les tests réussis, réussis après correction et en échec. Les lignes anciennes du registre
- *        (points « consigne », passes et chaînes de la boucle de D-26 (a)) restent lues. Exit 0 toujours ;
+ *        (points « consigne », passes et chaînes de la boucle de D-26 (a)) restent lues. Le fil se compte à part (ISTO 3.2) : passes, liées à leur passe 1,
+ *        sans test lié, les 3 comptes et les ruptures ; une passe du fil n'entre ni au tableau ni aux tests du lecteur ; les rejeux à écart connu ont leur
+ *        propre total et n'entrent dans aucun autre compte. Exit 0 toujours ;
  *   --gabarit-consigne --lot <lot> --arbre <copie> [--modele opus] [--sortie <consigne.md>]
  *        (TF-3008) écrit le squelette d'une consigne d'agent, que le hook de lancement `oracles/hook-flotte.mjs` juge (rubriques du contrat d'agent).
  * Options communes : --registre <fichier> (registre autre que celui du pilot, pour un essai), --sortie <dossier>, --json.
@@ -92,13 +99,13 @@ import { decouperCommande } from "../oracles/lib-decoupe-commande.mjs";
 let anonymiserTexte = null;
 try { ({ anonymiser: anonymiserTexte } = await import("../todo/anonymiser-entrant.mjs")); } catch { /* dit au refus de --consigner */ }
 
-export const VERSION = "3.0.1";   // 3.0.1 (22/12/2026, A7) : le point 3 de la consigne du lecteur juge aussi l'effet du message
+export const VERSION = "3.1.0";   // 3.1.0 (24/12/2026, ISTO 3.2) : le registre lie les 2 passes du test du lecteur et compte le fil ; 3.0.1 (22/12/2026, A7) : le point 3 de la consigne du lecteur juge aussi l'effet du message
 const ICI = dirname(fileURLToPath(import.meta.url));
 export const REGISTRE_DEFAUT = join(ICI, "..", "todo", "relectures-intention.jsonl");
 export const REGLES_DEFAUT = join(ICI, "..", "references", "RELECTURE-INTENTION-REGLES.json");
 export const ORACLE_FORME = join(ICI, "..", "oracles", "oracle-ecriture.mjs");
-/** « reception » et « coherence » : D-47 (a), A-2 et A-3 du 19/10/2026 (relire chaque livrable d'agent à sa réception, puis l'ensemble) ; « lecteur » : le test du lecteur (D-308 (b) du 20/12/2026) ; le point « consigne » est retiré (ses lignes anciennes restent lues). */
-export const POINTS = ["fin-de-tour", "reception", "coherence", "lecteur"];
+/** « reception » et « coherence » : D-47 (a), A-2 et A-3 du 19/10/2026 (relire chaque livrable d'agent à sa réception, puis l'ensemble) ; « lecteur » : le test du lecteur (D-308 (b) du 20/12/2026) ; « fil » : sa passe 2, les étapes 4 et 5 (ISTO 3.2) ; le point « consigne » est retiré (ses lignes anciennes restent lues). */
+export const POINTS = ["fin-de-tour", "reception", "coherence", "lecteur", "fil"];
 export const TYPES = ["etude", "restitution", "code", "page", "lot", "consigne", "presentation", "exigences", "autre"];
 export const GRAVITES = ["bloquante", "majeure", "mineure", "aucune"];
 /** La nature d'un écart : ce qui décide si le pilot le corrige (hors_demande) ou le pose tout de suite à l'humain (choix_humain). */
@@ -992,6 +999,8 @@ export function pseudonymiserLigne(ligne) {
   const p = (t) => (typeof t === "string" ? anonymiserTexte(t).texte : t);
   const sortie = { ...ligne, projet: p(ligne.projet) };
   if (Array.isArray(ligne.detail_ecarts)) sortie.detail_ecarts = ligne.detail_ecarts.map((e) => ({ ...e, la_demande_dit: p(e.la_demande_dit), le_livrable_fait: p(e.le_livrable_fait), pourquoi: p(e.pourquoi) }));
+  // ISTO 3.2 : le détail des 3 listes du fil est du texte libre (citations du livrable et de la capture), pseudonymisé comme les écarts.
+  if (ligne.detail_fil && typeof ligne.detail_fil === "object") sortie.detail_fil = Object.fromEntries(Object.entries(ligne.detail_fil).map(([k, liste]) => [k, (Array.isArray(liste) ? liste : []).map((e) => ({ ...e, quoi: p(e.quoi), pourquoi: p(e.pourquoi) }))]));
   return sortie;
 }
 
@@ -1070,9 +1079,25 @@ export function etatChaine(lignes, id) {
   };
 }
 
-/** Le relevé par type et par point. */
+/**
+ * Les comptes du fil sur des lignes de relecture (ISTO 3.2) : les passes du point « fil », celles qu'un `test` lie à une passe 1 connue, celles sans test lié, les 3 comptes,
+ * leur somme (les ruptures) et les passes qui en portent au moins une. `passes1` : les identifiants des passes 1 du registre (point lecteur). Pur.
+ */
+export function compterFil(lignes, passes1 = new Set()) {
+  const fils = lignes.filter((l) => l.point === "fil");
+  const somme = (k) => fils.reduce((s, l) => s + (Number(l[k]) || 0), 0);
+  const liees = fils.filter((l) => l.test && passes1.has(l.test)).length;
+  const c = { passes: fils.length, liees, sans_test: fils.length - liees, promesses_non_tenues: somme("promesses_non_tenues"), orphelins: somme("orphelins"), liens_qui_ne_tiennent_pas: somme("liens_qui_ne_tiennent_pas") };
+  return { ...c, ruptures: c.promesses_non_tenues + c.orphelins + c.liens_qui_ne_tiennent_pas, passes_avec_rupture: fils.filter((l) => LISTES_FIL.some((k) => Number(l[k]) > 0)).length };
+}
+
+/**
+ * Le relevé par type et par point. ISTO 3.2 (24/12/2026) : une passe du fil (point « fil ») et une ligne de rejeu à écart connu (`rejeu: true`) n'entrent ni au tableau ni aux
+ * tests du lecteur ; le fil a son compte (`fil`), les rejeux leur propre total (`rejeux`), jamais mêlé aux autres. Une ligne sans `rejeu`, comme toutes celles d'avant le lot, est réelle.
+ */
 export function releverRegistre(lignes, depuis = null) {
-  const toutes = lignes.filter((l) => l.ev === "relecture");
+  const estRejeu = (l) => l.rejeu === true;
+  const toutes = lignes.filter((l) => l.ev === "relecture" && l.point !== "fil" && !estRejeu(l));
   const relectures = toutes.filter((l) => !depuis || String(l.ts) >= depuis);
   const ids = new Set(relectures.map((l) => l.id));
   const suivies = new Set(toutes.filter((l) => l.suite_de).map((l) => l.suite_de));
@@ -1108,7 +1133,14 @@ export function releverRegistre(lignes, depuis = null) {
   const lec = relectures.filter((l) => l.point === "lecteur");
   const lecteur = { tests: lec.length, reussis: lec.filter((l) => l.resultat === "reussi").length, reussis_apres_correction: lec.filter((l) => l.resultat === "reussi_apres_correction").length,
     echecs: lec.filter((l) => l.resultat === "echec").length, corrections: lec.reduce((s, l) => s + (Number(l.corrections) || 0), 0) };
-  return { depuis, lignes: lignesRel, total, lecteur };
+  // ISTO 3.2 : le fil (passe 2) et les rejeux à écart connu, sur la même fenêtre de dates ; une passe est liée quand son `test` nomme une passe 1 du registre.
+  const passes1 = new Set(lignes.filter((l) => l.ev === "relecture" && l.point === "lecteur").map((l) => l.id));
+  const fenetre = lignes.filter((l) => l.ev === "relecture" && (!depuis || String(l.ts) >= depuis));
+  const fil = compterFil(fenetre.filter((l) => !estRejeu(l)), passes1);
+  const rj = fenetre.filter(estRejeu), filRejeux = compterFil(rj, passes1);
+  const rejeux = { lignes: rj.length, tests: rj.filter((l) => l.point === "lecteur").length, passes_fil: filRejeux.passes, promesses_non_tenues: filRejeux.promesses_non_tenues,
+    orphelins: filRejeux.orphelins, liens_qui_ne_tiennent_pas: filRejeux.liens_qui_ne_tiennent_pas, ruptures: filRejeux.ruptures };
+  return { depuis, lignes: lignesRel, total, lecteur, fil, rejeux };
 }
 
 /**
@@ -1272,6 +1304,33 @@ export function lireResultatLecteur(brut) {
   return { ok: false, raison: `--resultat « ${court(brut, 60)} » : attendu « réussi », « réussi après N correction(s) » (N au moins 1) ou « échec »` };
 }
 
+/** ISTO 3.2 : les 3 listes que rend la passe 2 du test du lecteur, et le nombre d'éléments par liste gardés au détail de la ligne (les comptes, eux, sont entiers). */
+export const LISTES_FIL = ["promesses_non_tenues", "orphelins", "liens_qui_ne_tiennent_pas"];
+export const DETAIL_FIL_MAX = 10;
+
+/**
+ * La réponse du relecteur à la passe 2 : son bloc JSON (la réponse entière, sinon le dernier bloc de code, sinon de la première accolade à la dernière) porte les 3 listes,
+ * une liste vide comprise. Un élément est un objet { quoi, pourquoi } (`piece`, `element` ou `lien` valent `quoi`) ou un texte. Rend { ok, comptes, detail, elements } ou { ok: false, raison }. Pur.
+ */
+export function lireFil(brut) {
+  const texte = String(brut ?? "");
+  const essai = (s) => { try { const j = JSON.parse(s); return j && typeof j === "object" && !Array.isArray(j) ? j : null; } catch { return null; } };
+  let j = essai(texte.trim());
+  if (!j) { const blocs = [...texte.matchAll(/```[a-z]*[ \t]*\r?\n([\s\S]*?)```/gi)].map((m) => m[1]); for (let i = blocs.length - 1; i >= 0 && !j; i--) j = essai(blocs[i].trim()); }
+  if (!j) { const a = texte.indexOf("{"), b = texte.lastIndexOf("}"); if (a >= 0 && b > a) j = essai(texte.slice(a, b + 1)); }
+  if (!j) return { ok: false, raison: `aucun bloc JSON lisible : il porte les 3 listes ${LISTES_FIL.join(", ")}` };
+  const comptes = {}, detail = {};
+  for (const k of LISTES_FIL) {
+    if (!Array.isArray(j[k])) return { ok: false, raison: `liste « ${k} » ${k in j ? "qui n'est pas une liste" : "absente"} : les 3 listes sont exigées, une liste vide se rend []` };
+    comptes[k] = j[k].length;
+    detail[k] = j[k].slice(0, DETAIL_FIL_MAX).map((e) => (e && typeof e === "object"
+      ? { quoi: court(e.quoi ?? e.piece ?? e.element ?? e.lien ?? JSON.stringify(e), BORNES.detailEcart), pourquoi: court(e.pourquoi, BORNES.detailEcart) }
+      : { quoi: court(e, BORNES.detailEcart), pourquoi: "" }));
+  }
+  const n = j.elements_livres;
+  return { ok: true, comptes, detail, elements: Array.isArray(n) ? n.length : (Number.isInteger(n) && n >= 0 ? n : null) };
+}
+
 /** Les questions à rejouer d'un fichier : une par ligne, sans puce ni numéro (« - », « 1. », « Q2 : »), les titres (« # ») et les lignes vides ignorés. Pur. */
 export function lireQuestions(texte) {
   return String(texte ?? "").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !/^#/.test(l))
@@ -1411,7 +1470,7 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
   const cwd = contexte.cwd || process.cwd();
   const projetDir = contexte.projet || env.CLAUDE_PROJECT_DIR || cwd;   // le projet dont on lit la transcription
   const maison = contexte.maison || homedir();
-  const a = { mode: null, preparer: null, fichiers: [], transcript: null, sortie: null, registre: REGISTRE_DEFAUT, regles: REGLES_DEFAUT, point: null, type: null, session: null, depuis: null, json: false, verdict: null, id: null, reponse: null, agent: null, lot: null, arbre: null, modele: null, dossierTemporaire: null, demande: null, livrable: null, questions: null, resultat: null };
+  const a = { mode: null, preparer: null, fichiers: [], transcript: null, sortie: null, registre: REGISTRE_DEFAUT, regles: REGLES_DEFAUT, point: null, type: null, session: null, depuis: null, json: false, verdict: null, id: null, reponse: null, agent: null, lot: null, arbre: null, modele: null, dossierTemporaire: null, demande: null, livrable: null, questions: null, resultat: null, test: null, rejeu: false };
   const usage = (m) => ({ code: 2, sortie: `relecture-intention : ${m}` });
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i];
@@ -1431,6 +1490,8 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
       else if (x === "--livrable") a.livrable = val();
       else if (x === "--questions") a.questions = val();
       else if (x === "--resultat") a.resultat = val();
+      else if (x === "--test") a.test = val();
+      else if (x === "--rejeu") a.rejeu = true;
       else if (x === "--transcript") a.transcript = val();
       else if (x === "--sortie") a.sortie = val();
       else if (x === "--registre") a.registre = val();
@@ -1446,6 +1507,7 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
   }
   if (!a.mode) return usage("aucun mode — --preparer, --consigner, --confirmer, --releve ou --gabarit-consigne");
   if (a.mode !== "gabarit" && (a.lot || a.arbre || a.modele || a.dossierTemporaire)) return usage("--lot, --arbre, --modele et --dossier-temporaire ne valent que pour --gabarit-consigne");
+  if (a.mode !== "consigner" && (a.test !== null || a.rejeu)) return usage("--test et --rejeu ne valent que pour --consigner : --test au point fil, --rejeu aux points lecteur et fil");
 
   if (a.mode === "gabarit") {
     let texte; try { texte = gabaritConsigne({ lot: a.lot, arbre: a.arbre ? resolve(cwd, a.arbre) : cwd, modele: a.modele, dossierTemporaire: a.dossierTemporaire, maintenant }); } catch (e) { return usage(e.message); }
@@ -1470,6 +1532,10 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
       sortie.push("   écarts posés à l'humain = écarts de choix humain ou de nature non précisée relevés par une alerte, et ceux qui résistaient aux 2 passes de la boucle de D-26 (a), retirée par D-308 (b) : ses lignes anciennes restent lues)");
       sortie.push(`  test du lecteur (point lecteur, D-308 (b)) : ${r.lecteur.tests} test(s) — ${r.lecteur.reussis} réussi(s), ${r.lecteur.reussis_apres_correction} réussi(s) après correction (${r.lecteur.corrections} correction(s) faite(s)), ${r.lecteur.echecs} échec(s)`);
     }
+    // ISTO 3.2 : le fil et les rejeux à écart connu, chacun sur sa ligne, même quand le tableau est vide.
+    const f = r.fil, j = r.rejeux;
+    sortie.push(`  fil du test du lecteur (point fil, ISTO 3.2) : ${f.passes} passe(s), ${f.liees} liée(s) à leur passe 1, ${f.sans_test} sans test lié — ${f.ruptures} rupture(s) : ${f.promesses_non_tenues} promesse(s) non tenue(s), ${f.orphelins} orphelin(s), ${f.liens_qui_ne_tiennent_pas} lien(s) qui ne tiennent pas ; ${f.passes_avec_rupture} passe(s) avec au moins une rupture`);
+    sortie.push(`  rejeux à écart connu (--rejeu, comptés à part, hors des comptes ci-dessus) : ${j.lignes} ligne(s) — ${j.tests} test(s) du lecteur, ${j.passes_fil} passe(s) du fil — ${j.ruptures} rupture(s) : ${j.promesses_non_tenues} promesse(s) non tenue(s), ${j.orphelins} orphelin(s), ${j.liens_qui_ne_tiennent_pas} lien(s) qui ne tiennent pas`);
     return { code: 0, sortie: sortie.join("\n"), releve: r };
   }
 
@@ -1491,14 +1557,22 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
     if (a.agent !== null && !ID_AGENT.test(a.agent)) return usage(`--agent attend l'identifiant d'un agent (lettres, chiffres, - et _, 64 au plus), reçu « ${String(a.agent).slice(0, 40)} »`);
     // D-308 (b) du 20/12/2026 : au point « lecteur », le premier argument est la réponse du lecteur et `--resultat` en dit l'issue.
     const lecteur = a.point === "lecteur";
+    // ISTO 3.2 : au point « fil », le premier argument est la réponse du relecteur à la passe 2 (étapes 4 et 5) ; ses 3 listes se lisent dans son bloc JSON.
+    const fil = a.point === "fil";
     if (a.resultat !== null && !lecteur) return usage(`--resultat ne vaut qu'au point lecteur (l'issue d'un test du lecteur) ; ici le point est « ${a.point} »`);
-    let brut; try { brut = readFileSync(resolve(cwd, a.verdict), "utf8"); } catch (e) { return usage(`${lecteur ? "réponse du lecteur" : "verdict"} illisible : ${e.message}`); }
-    let v = null, res = null;
+    if (a.test !== null && !fil) return usage(`--test ne vaut qu'au point fil (la passe 2 du test du lecteur, liée à sa passe 1) ; ici le point est « ${a.point} »`);
+    if (a.rejeu && !lecteur && !fil) return usage(`--rejeu ne vaut qu'aux points lecteur et fil (un rejeu à écart connu du test du lecteur, ses 2 passes) ; ici le point est « ${a.point} »`);
+    let brut; try { brut = readFileSync(resolve(cwd, a.verdict), "utf8"); } catch (e) { return usage(`${lecteur ? "réponse du lecteur" : fil ? "réponse du relecteur" : "verdict"} illisible : ${e.message}`); }
+    let v = null, res = null, lu = null;
     if (lecteur) {
       if (a.resultat === null) return usage("--consigner --point lecteur exige --resultat \"<réussi | réussi après N correction(s) | échec>\"");
       res = lireResultatLecteur(a.resultat);
       if (!res.ok) return usage(res.raison);
       if (!brut.trim()) return usage(`la réponse du lecteur (${a.verdict}) est vide : un résultat se consigne avec la réponse qui le fonde, rien n'est consigné`);
+    } else if (fil) {
+      if (!brut.trim()) return usage(`la réponse du relecteur (${a.verdict}) est vide : les 3 comptes se lisent dans la réponse qui les fonde, rien n'est consigné`);
+      lu = lireFil(brut);
+      if (!lu.ok) return usage(`réponse du relecteur inexploitable (${lu.raison}) : rien n'est consigné`);
     } else {
       v = lireVerdict(brut);
       if (!v.ok) return usage(`verdict inexploitable (${v.raison}) : rien n'est consigné`);
@@ -1506,25 +1580,50 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
     const registre = lireRegistre(a.registre);
     // Au point « reception », le livrable relu est nommé : la fin de tour le cite ensuite par son seul chemin tant qu'il n'a pas changé. Au point « lecteur », le livrable testé l'est aussi.
     let fichier = null;
-    if (a.point === "reception" || lecteur) {
-      if (a.fichiers.length !== 1) return usage(`--consigner --point ${a.point} exige --fichier <${lecteur ? "livrable testé" : "livrable relu"}> (un seul)`);
+    if (a.point === "reception" || lecteur || fil) {
+      if (a.fichiers.length !== 1) return usage(`--consigner --point ${a.point} exige --fichier <${lecteur || fil ? "livrable testé" : "livrable relu"}> (un seul)`);
       fichier = resolve(cwd, a.fichiers[0]).replace(/\\/g, "/");
       if (!existsSync(fichier)) return usage(`--fichier : livrable absent du disque (${fichier})`);
     }
     let session = a.session || env.CLAUDE_SESSION_ID || null;
     if (!session) { const t = transcriptionRecente(projetDir, env, maison); session = t ? basename(t, ".jsonl") : "inconnue"; }
+    // ISTO 3.2 : la passe 2 se lie à sa passe 1, nommée par --test, sinon la plus récente du même livrable et de la même session ; le rejeu d'une passe 1 passe à sa passe 2.
+    let test = null, rejeu = a.rejeu, avisFil = "";
+    if (fil) {
+      const passes1 = registre.filter((l) => l.ev === "relecture" && l.point === "lecteur");
+      if (a.test !== null) {
+        test = passes1.find((l) => l.id === a.test) || null;
+        if (!test) return usage(`--test ${a.test} : aucune passe 1 du test du lecteur (point lecteur) de cet identifiant dans ${a.registre} ; consigner d'abord la passe 1 (--point lecteur), ou omettre --test : la passe se consigne alors sans test lié, et le relevé la compte`);
+        avisFil = ` — liée à sa passe 1 ${test.id}`;
+      } else if (session !== "inconnue") {
+        test = passes1.filter((l) => l.session === session && String(l.fichier || "").toLowerCase() === fichier.toLowerCase()).sort((x, y) => String(x.ts).localeCompare(String(y.ts))).pop() || null;
+        if (test) avisFil = ` — liée par défaut à sa passe 1 ${test.id} (même livrable, même session, la plus récente)`;
+      }
+      if (!test) avisFil = " — AVERTISSEMENT : passe du fil SANS TEST LIÉ (aucune passe 1 de ce livrable dans cette session) : le relecteur reçoit la capture et le fil après avoir essayé l'usage ; le relevé la compte à part";
+      if (test?.rejeu === true && !rejeu) { rejeu = true; avisFil += " ; rejeu à écart connu hérité de sa passe 1"; }
+      else if (test && rejeu && test.rejeu !== true) avisFil += ` ; AVERTISSEMENT : sa passe 1 ${test.id} n'est pas marquée rejeu, elle reste comptée comme un test réel`;
+    }
     const jour = dateLocale(maintenant);
     const n = registre.filter((l) => l.ev === "relecture" && String(l.id).startsWith(`RI-${jour}-`)).length + 1;
     const id = `RI-${jour}-${String(n).padStart(2, "0")}`;
-    const alerte = !lecteur && v.verdict.verdict === "derive" && ["majeure", "bloquante"].includes(v.verdict.gravite);
+    const alerte = v ? v.verdict.verdict === "derive" && ["majeure", "bloquante"].includes(v.verdict.gravite) : false;
     // Le format existant est gardé (passe, suite_de, chaine) : les lignes de la boucle de D-26 (a) restent lisibles, et celles d'aujourd'hui ne portent plus de chaîne.
-    let ligne = lecteur
-      ? { ts: maintenant.toISOString(), ev: "relecture", id, point: a.point, type: a.type, resultat: res.resultat, corrections: res.corrections, alerte: false, passe: 0, suite_de: null, chaine: id, projet: basename(resolve(projetDir)), session, fichier }
-      : { ts: maintenant.toISOString(), ev: "relecture", id, point: a.point, type: a.type, ...v.verdict, alerte, passe: 0, suite_de: null, chaine: id, projet: basename(resolve(projetDir)), session, ...(fichier ? { fichier } : {}), ...(a.agent ? { agent_id: a.agent } : {}) };
+    // ISTO 3.2 : `rejeu` ne s'écrit que vrai ; une ligne qui ne le porte pas est réelle.
+    const tete = { ts: maintenant.toISOString(), ev: "relecture", id, point: a.point, type: a.type };
+    const queue = { alerte: false, passe: 0, suite_de: null, chaine: id, projet: basename(resolve(projetDir)), session, fichier, ...(rejeu ? { rejeu: true } : {}) };
+    let ligne = lecteur ? { ...tete, resultat: res.resultat, corrections: res.corrections, ...queue }
+      : fil ? { ...tete, test: test ? test.id : null, ...lu.comptes, elements_livres: lu.elements, detail_fil: lu.detail, ...queue }
+      : { ...tete, ...v.verdict, alerte, passe: 0, suite_de: null, chaine: id, projet: basename(resolve(projetDir)), session, ...(fichier ? { fichier } : {}), ...(a.agent ? { agent_id: a.agent } : {}) };
     try { ligne = pseudonymiserLigne(ligne); } catch (e) { return usage(`pseudonymisation impossible (tables de pseudonymes ou anonymiseur du canal) : ${e.message} — rien n'est consigné (TF-2146 : le journal est publié)`); }
     mkdirSync(dirname(resolve(a.registre)), { recursive: true });
     appendFileSync(a.registre, JSON.stringify(ligne) + "\n");
-    if (lecteur) return { code: 0, sortie: `relecture-intention : ${id} consignée (lecteur, ${a.type}) — ${res.libelle}${res.resultat === "echec" ? " — un échec est un défaut à corriger avant remise ; un nouveau test après correction reste possible, il n'est plus exigé" : ""}`, ligne };
+    const avisRejeu = rejeu ? " — rejeu à écart connu : compté à part, hors des comptes réels" : "";
+    if (lecteur) return { code: 0, sortie: `relecture-intention : ${id} consignée (lecteur, ${a.type}) — ${res.libelle}${res.resultat === "echec" ? " — un échec est un défaut à corriger avant remise ; un nouveau test après correction reste possible, il n'est plus exigé" : ""}${avisRejeu}`, ligne };
+    if (fil) {
+      const c = lu.comptes, defaut = c.promesses_non_tenues + c.orphelins > 0;
+      return { code: 0, sortie: `relecture-intention : ${id} consignée (fil, ${a.type}) — ${c.promesses_non_tenues} promesse(s) non tenue(s), ${c.orphelins} orphelin(s), ${c.liens_qui_ne_tiennent_pas} lien(s) qui ne tiennent pas${lu.elements === null ? "" : `, sur ${lu.elements} élément(s) livré(s)`}${avisFil}${avisRejeu}`
+        + (defaut ? " — une promesse non tenue ou un orphelin est un défaut à corriger avant remise ; un orphelin reçoit une ligne datée, marquée « ajout » et dite au demandeur, ou se retire, et il reste compté" : ""), ligne };
+    }
     const avis = v.verdict.verdict === "derive" && !alerte ? " — verdict « derive » sans écart majeur ni bloquant : consigné tel quel, pas d'alerte" : "";
     // D-308 (b) : plus de passe de correction obligatoire ; l'alerte se corrige ou se pose à l'humain, et une nouvelle relecture reste possible.
     const alerteTexte = alerte ? ` — ALERTE : écart majeur ou bloquant, à corriger (nature hors_demande) ou à poser à l'humain au bloc 3 (nature choix_humain) ; une nouvelle relecture après correction reste possible, elle n'est plus exigée (D-308 (b)) ; réponse de l'humain par --confirmer ${id} <oui|non>` : "";
@@ -1536,7 +1635,7 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
 
   // --preparer
   if (a.preparer === "consigne") return usage("--preparer consigne est retiré (D-308 (b) du 20/12/2026, ISTO 3.0.0) : la consigne d'un agent est jugée au lancement par le hook `oracles/hook-flotte.mjs` (rubriques du contrat d'agent) ; `--gabarit-consigne` écrit son squelette ; le test du lecteur se prépare par `--preparer lecteur`");
-  if (!POINTS.includes(a.preparer)) return usage(`--preparer attend ${POINTS.join(", ")}`);
+  if (!POINTS.includes(a.preparer) || a.preparer === "fil") return usage(`--preparer attend ${POINTS.filter((p) => p !== "fil").join(", ")}`);
   if (a.preparer === "lecteur") return preparerLecteur(a, { cwd });
   let types = [];
   if (a.type !== null) {
