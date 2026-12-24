@@ -1,6 +1,6 @@
 {
   "schema": "pilot/outils-attendus@1",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "date": "2026-12-24",
   "verifie_le": "2026-12-23",
   "revue_prevue": "2027-03-23",
@@ -111,7 +111,7 @@
       ],
       "consequence": "le profil policy-as-code (démonstrateur, statut expérimental) ne se rejoue pas en direct ; la forge le joue par Docker",
       "repli": "docker run openpolicyagent/conftest (forge-audit, profiles/policy-as-code/README.md, lignes 43 et 44)",
-      "installation": "Absent de winget le 24/12/2026. Archive conftest_<version>_Windows_x86_64.zip de la release GitHub open-policy-agent/conftest, empreinte SHA-256 comparée à checksums.txt, puis conftest.exe posé dans un dossier d'outils déjà au chemin de l'utilisateur. Mesuré le 24/12/2026 sur un poste sous Smart App Control : conftest 0.71.1, premier lancement refusé le temps du verdict de réputation, accepté 2 minutes plus tard ; les 2 fixtures du profil de forge-audit rendent exit 0 et exit 1."
+      "installation": "Absent de winget le 24/12/2026. Archive conftest_<version>_Windows_x86_64.zip de la release GitHub open-policy-agent/conftest, empreinte SHA-256 comparée à checksums.txt, puis conftest.exe posé dans un dossier d'outils déjà au chemin de l'utilisateur. Mesuré le 24/12/2026 sur un poste sous Smart App Control, avec conftest 0.71.1, exécutable non signé : refusé à 17:56, accepté de 17:58 à 18:10 au moins (les 2 fixtures du profil de forge-audit rendent exit 0 et exit 1), puis refusé de nouveau à chaque lancement à partir de 22:47, 22 refus au journal du contrôle d'application, pour le même fichier. Sur un tel poste le lancement n'est pas garanti : l'exécutable a été retiré, et la voie conteneur de la forge reste la seule tenue."
     }
   ]
 }
