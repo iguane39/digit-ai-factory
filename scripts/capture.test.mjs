@@ -667,6 +667,45 @@ check("ROUGE — CLI --fil : sans --message, aucune capture pour le message, cap
   egal(JSON.parse(cli(P, "--fil", f, "--message", j, "--json").stdout).type, "revision");
 });
 
+// ───────────────────────── sujet 3 (vague B) : le fil avertit, sans jamais refuser ─────────────────────────
+check("ROUGE — le fil avertit, sans refuser : l'usage, le critère de succès ou une question à rejouer qu'aucune ligne ne sert ; une pièce servie, non", () => {
+  const P = poste();
+  const j = P.garder(0, "Pourquoi 6 marchés ? Et pourquoi pas à Valcrest ? Je choisis les marchés à couvrir.");
+  const cap = capture({ questions: piece("2 questions", ["Pourquoi 6 marchés ?", "pourquoi pas à Valcrest ?"]) },
+    { fil: { lignes: [ligneFil("F1", ["questions:1"], "elle sait pourquoi 6", "comparer les marchés", ["1 tableau"])] } });
+  const r = poser(P, P.fichier(cap), j, 2);
+  egal([r.code, r.fil?.lignes.length], [0, 1], r.erreur);
+  const av = r.fil.avertissements;
+  vrai(av.some((x) => /^l'usage n'est servi par aucune ligne du fil/.test(x)), JSON.stringify(av));
+  vrai(av.some((x) => /^le critère de succès n'est servi par aucune ligne du fil/.test(x)), JSON.stringify(av));
+  vrai(av.some((x) => /^la question à rejouer n° 2 \(« pourquoi pas à Valcrest \? »\) n'est servie par aucune ligne du fil/.test(x)), JSON.stringify(av));
+  vrai(!av.some((x) => /n° 1/.test(x)), `la question 1 est servie : ${JSON.stringify(av)}`);
+  vrai(/^Avertissement du fil : l'usage n'est servi/m.test(C.afficherFil(C.filDeLaCapture(P.U, r.capture.id))), "l'avertissement ne s'affiche pas avec le fil");
+});
+check("ROUGE — le fil avertit d'une ligne qui ne dit pas sa tactique ou ne nomme pas ses opérations ; une ligne complète, non", () => {
+  const P = poste();
+  const j = P.garder(0, DEMANDE);
+  const lignes = [ligneFil("F1", ["usage", "succes", "questions"], "un effet", "", ["1 tableau"]), ligneFil("F2", ["usage"], "un effet", "un choix", []),
+    { n: "F3", pieces: ["usage"], strategie: "un effet" }, ligneFil("F4", ["usage"], "un effet", "un choix", ["1 section"])];
+  const r = poser(P, P.fichier(capture({}, { fil: { lignes } })), j, 2);
+  egal(r.code, 0, r.erreur);
+  const av = r.fil.avertissements;
+  egal(av.filter((x) => /^ligne F\d/.test(x)), ["ligne F1 : la tactique (le choix retenu) n'est pas dite", "ligne F2 : les opérations (les éléments à produire) ne sont pas nommées",
+    "ligne F3 : la tactique (le choix retenu) n'est pas dite", "ligne F3 : les opérations (les éléments à produire) ne sont pas nommées"]);
+});
+check("ROUGE — le fil de plus d'une page (3 000 signes) avertit avec sa borne et s'enregistre quand même (code 0) ; un fil court, non", () => {
+  egal(C.BORNE_FIL_SIGNES, 3000);
+  const P = poste();
+  const j = P.garder(0, DEMANDE);
+  const longue = (i) => ligneFil(`F${i}`, ["usage", "succes", "questions"], "un effet visé décrit avec soin ".repeat(5), "un choix pesé ".repeat(8), ["un élément nommé ".repeat(6)]);
+  const r = poser(P, P.fichier(capture({}, { fil: { lignes: Array.from({ length: 10 }, (_, i) => longue(i + 1)) } })), j, 2);
+  egal([r.code, r.fil?.lignes?.length], [0, 10], r.erreur);
+  vrai(r.fil.signes > 3000, `signes : ${r.fil.signes}`);
+  const signes = String(r.fil.signes).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  vrai(r.fil.avertissements.some((x) => x.startsWith(`fil de plus d'une page : ${signes} signes pour une borne de 3 000`)), JSON.stringify(r.fil.avertissements));
+  const court = poser(P, P.fichier(capture({}, { fil: FIL })), P.garder(5, "Autre"), 6);
+  vrai(!court.fil.avertissements.some((x) => /plus d'une page/.test(x)), JSON.stringify(court.fil.avertissements));
+});
 check("aucun cas n'a écrit sous le vrai ~/.digit-ai/captures", () => { egal(etatReel(), reelAvant); });
 console.log(`\n${pass} PASS, ${fail} FAIL — recette dans les deux sens (double sens : cas VERT et cas ROUGE)`);
 process.exit(fail ? 1 : 0);

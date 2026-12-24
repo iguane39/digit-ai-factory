@@ -53,20 +53,26 @@
  * leur envoi, et la ligne reprise reste. Son ordre se juge comme celui de la capture, sur le tour de `--message`, à l'heure de
  * l'envoi ; le fichier passé à `--fil` et l'appel de cette commande ne comptent pas. Le fil d'un tour se lit par `ordreDuFil`.
  *
+ * LES AVERTISSEMENTS DU FIL, JAMAIS UN REFUS : l'usage, le critère de succès ou une question à rejouer qu'aucune ligne en vigueur
+ * ne sert (une question est une citation de la pièce « questions », ou la pièce entière quand elle n'en porte pas ; une ligne qui
+ * sert `questions` les sert toutes) ; une ligne qui ne dit pas sa tactique, ou ne nomme pas ses opérations ; un fil de plus d'une
+ * page, soit plus de `BORNE_FIL_SIGNES` = 3 000 signes, espaces comprises, comptés sur les champs de texte des lignes en vigueur,
+ * des contraintes et des non-objectifs (une page dactylographiée : 2 feuillets de 1 500 signes).
+ *
  * LES FORMATS, lus par 4 lots (une ligne JSON par enregistrement, ajoutée, jamais réécrite) :
  *   captures\captures\<session>.jsonl : la capture, format 1.0.1 inchangé (voir `poserCapture`).
  *   captures\fils\<session>.jsonl, un envoi de fil : { v: 1, id: "F-<8>-<rang>", ts, type: "fil" | "revision", capture: <identifiant
  *     de la capture d'origine>, message: <jeton du tour de l'envoi>, session, projet, lignes: [{ n: "F1", marque: "initiale" | "revisee"
  *     | "ajout", pieces: ["usage" | "succes" | "forme" | "questions" | "questions:N"], strategie, tactique: { choix, raison, ecarte },
  *     operations: [..], partie_prenante }], contraintes: [..] | null, non_objectifs: [..] | null (null : inchangés par la révision),
- *     ordre: "a_l_heure" | "en_retard" | "indetermine", ordre_motif, premiere_ecriture: { quoi, ts } | null, avertissements }.
+ *     ordre: "a_l_heure" | "en_retard" | "indetermine", ordre_motif, premiere_ecriture: { quoi, ts } | null, signes, avertissements }.
  *   captures\jugements\<session>.jsonl, un jugement de tour : { v: 1, ts, jeton, session, source: "poser" | "fil" | "tours" | "releve",
  *     clos, a_ecrit: true | false | null, premiere_ecriture: { quoi, ts } | null, interactif: true | false | null, capture: <identifiant>
  *     | null, ordre: "a_l_heure" | "en_retard" | null, ordre_motif }. `a_ecrit` null : la ligne n'enregistre que l'ordre de la capture.
  *   Fonctions exportées : `tours` (champs neufs `jugement` : lu | enregistre | indetermine, et `fil`), `filDeLaCapture` (le fil
- *   assemblé : `lignes` toutes versions, `en_vigueur`, `contraintes`, `non_objectifs`, `revisions`, `ordre`, `evenements`),
- *   `ordreDuFil(dir, jeton)` (pour la règle de fin de tour : { jeton, capture, fil, type, fil_capture, ordre, ordre_motif,
- *   premiere_ecriture, fil_de_la_capture }), `lireJugements`.
+ *   assemblé : `lignes` toutes versions, `en_vigueur`, `contraintes`, `non_objectifs`, `revisions`, `ordre`, `signes`,
+ *   `avertissements`, `evenements`), `ordreDuFil(dir, jeton)` (pour la règle de fin de tour : { jeton, capture, fil, type,
+ *   fil_capture, ordre, ordre_motif, premiere_ecriture, fil_de_la_capture }), `lireJugements`, `controlesDuFil`.
  *
  * Usage :
  *   node scripts\capture.mjs --gabarit
@@ -85,7 +91,8 @@
  *   · l'affichage de la capture au porteur : la commande rend les 5 lignes, elle ne sait pas si la session les a montrées ;
  *   · qu'une capture est la vraie : une citation retrouvée prouve des mots, pas que la pièce dit l'usage réel du demandeur ;
  *   · un programme lancé par une commande qui écrit lui-même (`node x.mjs`) : `ecrituresDuTour` ne le voit pas, le tour passe à l'heure ;
- *   · qu'une ligne du fil sert l'effet qu'elle dit, ni que ses opérations sont livrées : seul le test du lecteur le juge ;
+ *   · qu'une ligne du fil sert l'effet qu'elle dit, ni que ses opérations sont livrées : seul le test du lecteur le juge ; une
+ *     pièce « questions » dont le texte commence par « aucune », « néant », « rien » ou « sans objet » ne porte aucune question ;
  *   · l'ordre d'un envoi de fil ne se rejuge pas : il est celui de son heure d'envoi ;
  *   · les messages gardés ont la sensibilité d'une transcription : ils restent dans le dossier de l'utilisateur du poste et ne se
  *     copient dans aucun dépôt ; le relevé (`--releve`) ne rend que des comptes, ni message ni projet.
@@ -119,6 +126,8 @@ export const dossierMessages = (dir) => join(dir, "captures", "messages");
 export const dossierCaptures = (dir) => join(dir, "captures", "captures");
 export const dossierFils = (dir) => join(dir, "captures", "fils");
 export const dossierJugements = (dir) => join(dir, "captures", "jugements");
+/** Une page de fil : 3 000 signes, espaces comprises (une page dactylographiée, 2 feuillets de 1 500 signes). Au-delà, un avertissement. */
+export const BORNE_FIL_SIGNES = 3000;
 const ORDRES_LUS = new Set(["a_l_heure", "en_retard"]);
 
 /** Une erreur qui porte son code de sortie : 1 pour le disque, 2 pour l'usage. */
@@ -505,11 +514,48 @@ export function lireTousFils(dir) {
   return listerJsonl(dossierFils(dir)).flatMap((f) => lireLignes(join(dossierFils(dir), f))).filter((e) => typeof e.id === "string" && typeof e.capture === "string");
 }
 
+/** Les signes d'un fil : les champs de texte de ses lignes en vigueur, de ses contraintes et de ses non-objectifs, espaces comprises. */
+export function signesDuFil({ en_vigueur = [], contraintes = [], non_objectifs = [] } = {}) {
+  const champs = (l) => [l.n, ...(l.pieces || []), l.strategie, l.tactique?.choix, l.tactique?.raison, l.tactique?.ecarte, ...(l.operations || []), l.partie_prenante];
+  return [...en_vigueur.flatMap(champs), ...(contraintes || []), ...(non_objectifs || [])].reduce((s, x) => s + String(x ?? "").length, 0);
+}
+
+/** Les questions à rejouer d'une capture : les citations de sa pièce « questions », sinon la pièce entière ; aucune quand elle le dit. */
+export function questionsARejouer(capture) {
+  const q = capture?.pieces?.questions;
+  const citations = (Array.isArray(q?.citations) ? q.citations : []).filter((c) => typeof c === "string" && c.trim()).map((c) => c.trim());
+  if (citations.length) return citations;
+  const texte = String(q?.texte ?? "").trim();
+  return !texte || /^(?:aucune?|neant|rien|sans objet)\b/.test(sansAccents(texte)) ? [] : [texte];
+}
+
+const milliers = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+/**
+ * Les avertissements du fil en vigueur, jamais un refus : une pièce (usage, critère de succès, chaque question à rejouer) qu'aucune
+ * ligne ne sert, une ligne sans tactique ou sans opérations, un fil de plus de `BORNE_FIL_SIGNES` signes.
+ */
+export function controlesDuFil(fil, capture) {
+  const av = [];
+  const enVigueur = fil?.en_vigueur || [];
+  const sert = (k) => enVigueur.some((l) => (l.pieces || []).includes(k));
+  if (!sert("usage")) av.push("l'usage n'est servi par aucune ligne du fil");
+  if (!sert("succes")) av.push("le critère de succès n'est servi par aucune ligne du fil");
+  questionsARejouer(capture).forEach((q, i) => { if (!sert("questions") && !sert(`questions:${i + 1}`)) av.push(`la question à rejouer n° ${i + 1} (« ${q} ») n'est servie par aucune ligne du fil`); });
+  for (const l of enVigueur) {
+    if (!l.tactique?.choix) av.push(`ligne ${l.n} : la tactique (le choix retenu) n'est pas dite`);
+    if (!(l.operations || []).length) av.push(`ligne ${l.n} : les opérations (les éléments à produire) ne sont pas nommées`);
+  }
+  const signes = signesDuFil(fil);
+  if (signes > BORNE_FIL_SIGNES) av.push(`fil de plus d'une page : ${milliers(signes)} signes pour une borne de ${milliers(BORNE_FIL_SIGNES)} (une page dactylographiée) ; découpe le travail en lots, chacun avec son fil d'une page`);
+  return av;
+}
+
 /**
  * Le fil assemblé de ses envois : `lignes` (toutes les versions, chaque ligne suivie de ses révisions, datées), `en_vigueur` (la
- * dernière version de chaque numéro), les contraintes et non-objectifs en vigueur, l'ordre de son premier envoi. Null sans envoi.
+ * dernière version de chaque numéro), les contraintes et non-objectifs en vigueur, l'ordre de son premier envoi, et les
+ * avertissements recalculés sur `capture` (la dernière version de ses pièces). Null sans envoi.
  */
-export function assemblerFil(evenements) {
+export function assemblerFil(evenements, capture = null) {
   const evs = (evenements || []).slice().sort(parHeure);
   if (!evs.length) return null;
   const versions = new Map();
@@ -522,15 +568,18 @@ export function assemblerFil(evenements) {
   const p = evs[0];
   const fil = { capture: p.capture, id: p.id, ts: p.ts, message: p.message, ordre: p.ordre ?? null, ordre_motif: p.ordre_motif ?? null, premiere_ecriture: p.premiere_ecriture ?? null,
     revisions: evs.length - 1, lignes: [...versions.values()].flat(), en_vigueur: [...versions.values()].map((v) => v[v.length - 1]), contraintes, non_objectifs };
-  return { ...fil, evenements: evs };
+  return { ...fil, signes: signesDuFil(fil), avertissements: controlesDuFil(fil, capture), evenements: evs };
 }
 
 /** Le fil d'une capture (celui de la capture qu'elle révise, pour une révision), assemblé, ou null. */
 export function filDeLaCapture(dir, id) {
-  const c = lireToutesCaptures(dir).filter((x) => x.id === id).sort((x, y) => String(y.ts).localeCompare(String(x.ts)))[0] || null;
+  const captures = lireToutesCaptures(dir);
+  const c = captures.filter((x) => x.id === id).sort((x, y) => String(y.ts).localeCompare(String(x.ts)))[0] || null;
   const origine = c?.revision_de || id;
   const evs = lireTousFils(dir).filter((e) => e.capture === origine);
-  return evs.length ? assemblerFil(evs) : null;
+  if (!evs.length) return null;
+  const versions = captures.filter((x) => x.id === origine || x.revision_de === origine).sort((x, y) => String(x.ts).localeCompare(String(y.ts)));
+  return assemblerFil(evs, versions[versions.length - 1] || c);
 }
 
 /**
@@ -551,14 +600,17 @@ export function ordreDuFil(dir, jeton) {
 }
 
 /** Écrit un envoi de fil (le premier, ou une révision) au fichier de la session du message, et le rend. */
-function envoiDeFil({ dir, msg, jeton, origine, prep, brut, premier, ordre, maintenant }) {
+function envoiDeFil({ dir, msg, jeton, origine, prep, brut, premier, ordre, maintenant, capturePieces, evenementsAvant }) {
   const session = String(msg.session || "");
   const fichier = join(dossierFils(dir), `${session}.jsonl`);
   const id = `F-${session.slice(0, 8)}-${lignesDejaPresentes(fichier) + 1}`;
   const liste = (x) => (x === undefined ? (premier ? [] : null) : listeDe(x));
   const evenement = { v: 1, id, ts: maintenant.toISOString(), type: premier ? "fil" : "revision", capture: origine, message: jeton, session, projet: String(msg.projet ?? ""),
     lignes: prep.lignes, contraintes: liste(brut.contraintes), non_objectifs: liste(brut.non_objectifs), ordre: ordre.ordre, ordre_motif: ordre.ordre_motif,
-    premiere_ecriture: ordre.premiere_ecriture ?? null, avertissements: prep.avertissements };
+    premiere_ecriture: ordre.premiere_ecriture ?? null, signes: 0, avertissements: [] };
+  const assemble = assemblerFil([...evenementsAvant, evenement], capturePieces);
+  evenement.signes = assemble.signes;
+  evenement.avertissements = [...prep.avertissements, ...assemble.avertissements];
   try {
     mkdirSync(dossierFils(dir), { recursive: true });
     appendFileSync(fichier, JSON.stringify(evenement) + "\n", "utf8");
@@ -779,7 +831,7 @@ export function poserCapture({ dir = dossierUtilisateur(), fichier, jeton, suite
     if (prep) {
       // Posé avec une première capture, le fil a son ordre (même appel, même heure) ; avec une révision, il se juge à son heure.
       const ordreFil = premiere ? ordreDeLaCapture({ lecture: lireUneFois(), debut: msg.ts, fin: borne, fichiersPoses: [fichier], ecritures }) : ordre;
-      fil = envoiDeFil({ dir, msg, jeton, origine, prep, brut: filBrut, premier: !filsAvant.length, ordre: ordreFil, maintenant });
+      fil = envoiDeFil({ dir, msg, jeton, origine, prep, brut: filBrut, premier: !filsAvant.length, ordre: ordreFil, maintenant, capturePieces: capture, evenementsAvant: filsAvant });
     }
     const erreurs = jugerSessionDuMessage(dir, msg, { lecture: lireUneFois(), fenetre, ecritures, maintenant, source: "poser", fichiersPoses: [fichier] });
     return { code: 0, capture, fil, erreurs };
@@ -823,11 +875,12 @@ export function poserFil({ dir = dossierUtilisateur(), fichier, jeton, capture =
     const prep = lignesDuFil(brut.lignes, new Set(assemblerFil(avant)?.en_vigueur.map((l) => l.n) || []));
     if (!avant.length && !prep.lignes.length) throw usage("fil sans ligne remplie : un fil porte au moins une ligne (modèle : la clé « fil » de --gabarit)");
     if (avant.length && !prep.lignes.length && brut.contraintes === undefined && brut.non_objectifs === undefined) throw usage("révision sans ligne remplie, sans contraintes ni non-objectifs : rien à enregistrer");
+    const versions = captures.filter((c) => c.id === origine || c.revision_de === origine).sort((x, y) => String(x.ts).localeCompare(String(y.ts)));
     const lecture = lireFenetre(msg.transcript, { fenetre });
     const borne = trouve.suivant ? Math.min(maintenant.getTime(), instant(trouve.suivant.ts)) : maintenant.getTime();
     const ordre = ordreDeLaCapture({ lecture, debut: msg.ts, fin: borne, fichiersPoses: [fichier], ecritures });
     if (trouve.avertissement) prep.avertissements.unshift(trouve.avertissement);
-    const fil = envoiDeFil({ dir, msg, jeton, origine, prep, brut, premier: !avant.length, ordre, maintenant });
+    const fil = envoiDeFil({ dir, msg, jeton, origine, prep, brut, premier: !avant.length, ordre, maintenant, capturePieces: versions[versions.length - 1] || cible, evenementsAvant: avant });
     const erreurs = jugerSessionDuMessage(dir, msg, { lecture, fenetre, ecritures, maintenant, source: "fil", fichiersPoses: [fichier] });
     return { code: 0, fil, erreurs };
   } catch (e) {
