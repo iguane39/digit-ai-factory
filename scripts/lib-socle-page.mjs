@@ -123,8 +123,11 @@ export const SEUIL_FILTRE = 8;
 // sortie n'est pas une exemption de routine : elle ne tombe que sur une colonne dont les valeurs sont
 // toutes distinctes (le cas de G13) ou presque (le cas de G11), mesuré sur les lignes de CE tableau.
 //
-// Les autres générateurs de ce module (architecture, modèle de données) n'ont pas demandé ce geste :
-// il est porté par l'option `recherche`, absente par défaut, et leur sortie ne change pas d'un octet.
+// Le geste est porté par l'option `recherche` d'`armerTableaux` et de `cablerComposants`, absente par
+// défaut. Les vues d'architecture et de modèle de données le prennent aussi depuis le 24/12/2026
+// (`pageDeVue`, `recherche` vrai par défaut) : mesurées ce jour-là sur un chapitre de douze lignes, les
+// deux rendaient FAIL au même contrôle (G14 : la saisie laissait 12 lignes vues sur 12). Une vue sans
+// tableau de 8 lignes ou plus ne change pas d'un octet.
 
 /** Les seuils de G11 et G13 d'`oracle-filtres-tableau`, repris tels quels (ce module ne les change pas). */
 const SEUIL_VALEURS_DISTINCTES = 15;
@@ -639,9 +642,12 @@ export function indiceDeLaVue(front, version) {
  * Rend une vue de `docs\projet\` sur la coquille du socle. Pur : aucune écriture.
  * @param {object} o — `gabarit` (le boilerplate lu), `poseur` (celui du socle), `titre`,
  *   `description`, `front` (en-tête de la source), `svg` ({ label, corps, legende } ou `null`),
- *   `corpsHtml` (le markdown déjà rendu), `source` (le texte scellé), `surtitre`, `lettre`.
+ *   `corpsHtml` (le markdown déjà rendu), `source` (le texte scellé), `surtitre`, `lettre` ;
+ *   `recherche` (vrai par défaut, TF-3415) : un tableau de `SEUIL_FILTRE` lignes ou plus reçoit sa
+ *   recherche, qui masque les lignes, et ses colonnes déclarées ; `false` rend la sortie d'avant ce
+ *   geste, que la recette garde comme témoin rouge.
  */
-export function pageDeVue({ gabarit, poseur, titre, description, front = {}, svg = null, corpsHtml, source, surtitre, lettre, version }) {
+export function pageDeVue({ gabarit, poseur, titre, description, front = {}, svg = null, corpsHtml, source, surtitre, lettre, version, recherche = true }) {
   const indice = indiceDeLaVue(front, version);
   const titreDocument = /\b\d{8}[a-z]?\b/.test(titre) ? titre : `Digit-AI — ${titre} — ${indice}`;
   // TF-0359 / TF-0615 : le sceau porte la source normalisée LF, par la fonction partagée.
@@ -667,8 +673,8 @@ export function pageDeVue({ gabarit, poseur, titre, description, front = {}, svg
     // jamais câblé ici — cf. le commentaire de `coquilleDuSocle`.
     marqueurIA: front.assistant,
   });
-  const { html, ids } = armerTableaux(brut);
-  return cablerComposants(replierTableaux(html), ids, poseur).replace("</head>", `${sommaire ? STYLE_SOMMAIRE : ""}${STYLE_VUE}</head>`);
+  const { html, ids } = armerTableaux(brut, { recherche });
+  return cablerComposants(replierTableaux(html), ids, poseur, { recherche }).replace("</head>", `${sommaire ? STYLE_SOMMAIRE : ""}${STYLE_VUE}</head>`);
 }
 
 /**

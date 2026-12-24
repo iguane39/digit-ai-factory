@@ -40,16 +40,18 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { svgBoites } from "./lib-vue-html.mjs";
+import { svgBoites, lireSource, mdVersHtml } from "./lib-vue-html.mjs";
+import { rendreVue } from "./lib-socle-page.mjs";
 import { cheminSkillsInstalles } from "./lib-config-installee.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const casse = [];
 const nonJoue = [];
 let nbCas = 0;
+let nbRouges = 0;   // les cas rouges JOUÉS et passés : le contrôle a refusé sa fixture fautive
 const cas = (nom, fn) => {
   nbCas += 1;
-  try { fn(); } catch (e) { casse.push(`${nom} — ${e.message}`); }
+  try { fn(); if (/\bROUGE\b/.test(nom)) nbRouges += 1; } catch (e) { casse.push(`${nom} — ${e.message}`); }
 };
 const ok = (cond, msg) => { if (!cond) throw new Error(msg); };
 
@@ -65,6 +67,12 @@ const PYTHON = ["python", "python3", "py"].find((bin) => {
   return !r.error && r.status === 0;
 });
 const moteurDeRenduAbsent = (stderr) => /playwright non install|Executable doesn't exist|playwright install/i.test(String(stderr || ""));
+// Le contrôle des filtres de tableau (skill quality-oracles) : même résolution que `generer-page-etude.mjs`.
+const ORACLE_FILTRES = [
+  join(cheminSkillsInstalles(), "quality-oracles", "scripts", "oracle-filtres-tableau.mjs"),
+  join(ICI, "..", "..", "digit-ai-forge-agents", ".claude", "skills", "quality-oracles", "scripts", "oracle-filtres-tableau.mjs"),
+  process.env.FORGE_ROOT ? join(process.env.FORGE_ROOT, "digit-ai-forge-agents", ".claude", "skills", "quality-oracles", "scripts", "oracle-filtres-tableau.mjs") : "",
+].find((c) => c && existsSync(c)) || null;
 
 // ── deux sources de vue CONFORMES : chapeaux écrits, tables de moins de huit lignes ───────────────
 const SOURCE_ARCHITECTURE = `---
@@ -280,6 +288,90 @@ try {
       }
     }
 
+    // ── la recherche d'un tableau de la vue masque ses lignes (TF-3415, 24/12/2026) ───────────────
+    // Le fait : mesurées le 24/12/2026 sur un chapitre de douze lignes, les deux vues rendaient FAIL à `oracle-filtres-tableau`
+    // (G14 : la saisie dans le champ de la page laissait 12 lignes vues sur 12). Le geste du générateur des pages d'étude
+    // (`recherche` de lib-socle-page.mjs) n'avait pas été ouvert aux vues ; `pageDeVue` le prend depuis ce jour.
+    // Trois colonnes, chacune pour un cas : « Valeur » et « Moment » portent une valeur distincte par ligne (G13) ;
+    // « Lieu » porte une cellule composée (code puis texte) à 2 valeurs, qui garde sa facette et doit déclarer sa valeur (G12).
+    {
+      const DOUZE = ["ouverte", "confirmée", "payée", "préparée", "expédiée", "livrée", "annulée", "remboursée", "archivée", "contestée", "rouverte", "close"];
+      const chapitreDouze = `\n## Statuts de commande\n\n> Ce chapitre liste les douze statuts qu'une commande traverse, dans l'ordre de son cycle.\n\n| Valeur | Moment | Lieu |\n|---|---|---|\n`
+        + DOUZE.map((s, i) => `| ${s} | étape ${i + 1} du cycle | \`${i % 2 ? "api" : "front"}\` côté ${i % 2 ? "serveur" : "client"} |`).join("\n")
+        + "\n\nExemple de lecture : la ligne « confirmée » dit qu'une commande est acceptée et pas encore payée.\n";
+      const vuesDouze = [
+        ["vue d'architecture", "generer-architecture.mjs", SOURCE_ARCHITECTURE, "ARCHITECTURE.md", "ARCHITECTURE.html"],
+        ["vue du modèle de données", "generer-modele-donnees.mjs", SOURCE_MODELE, "MODELE-DONNEES.md", "MODELE-DONNEES.html"],
+      ].map(([nom, script, source, md, html]) => ({ nom, ...generer(script, source + chapitreDouze, md, html) }));
+      // Le témoin : la MÊME construction que les générateurs (`rendreVue`), avec et sans le geste.
+      const construire = async (texte, recherche) => {
+        const { front, corps } = lireSource(texte);
+        const r = await rendreVue({ titre: "Modèle de données de la fixture", description: "Vue de la fixture du banc des vues.", front, svg: null,
+          corpsHtml: mdVersHtml(corps.replace(/^# .+$\r?\n/m, "")), source: texte, surtitre: "Digit-AI · Modèle de données", recherche });
+        return r.html || "";
+      };
+      const avant = await construire(SOURCE_MODELE + chapitreDouze, false);
+      // Le marquage se lit dans le CORPS de la page : le code embarqué des composants cite lui-même ces attributs.
+      const corpsDe = (h) => h.slice(h.indexOf("<main"), h.indexOf("</main>"));
+      const tableDouze = (html) => (/<table id="tab-\d+" data-filterable[^>]*>(?:(?!<\/table>)[\s\S])*étape 12 du cycle[\s\S]*?<\/table>/.exec(corpsDe(html)) || [])[0] || "";
+      for (const v of vuesDouze) {
+        cas(`la ${v.nom} à tableau de douze lignes pose un champ de recherche nommé sur ce tableau, embarque table-search.js et déclare ses colonnes`, () => {
+          const table = tableDouze(v.html);
+          ok(table, "le tableau de douze lignes n'est pas armé (aucun id, aucun data-filterable)");
+          const id = /<table id="(tab-\d+)"/.exec(table)[1];
+          const champs = (corpsDe(v.html).match(/<input\b[^>]*\bdata-table-search="[^"]*"[^>]*>/g) || []).filter((c) => c.includes(`data-table-search="${id}"`) && /type="search"/.test(c));
+          ok(champs.length === 1 && new RegExp(`<label for="rech-${id}">Rechercher dans le tableau[^<]*du chapitre « Statuts de commande »</label>`).test(v.html), `${champs.length} champ(s) de recherche sur ${id}, ou libellé sans le nom du chapitre`);
+          ok(/data-composant="table-search\.js" data-empreinte="sha256:[0-9a-f]{64}"/.test(v.html) && /DigitAITableSearch\.initAll\(document\)/.test(v.html), "table-search.js n'est pas embarqué sous sceau ou n'est pas initialisé");
+          const tete = (nom) => (table.match(new RegExp(`<th\\b[^>]*>${nom}</th>`)) || [""])[0];
+          ok(["Valeur", "Moment"].every((n) => /data-filter-col="off" data-filter-reason="12 valeurs distinctes pour 12 lignes[^"]*"/.test(tete(n))), `une colonne à valeur distincte par ligne n'est pas sortie de la facette avec son motif : ${tete("Valeur").slice(0, 120)} | ${tete("Moment").slice(0, 120)}`);
+          ok(tete("Lieu") && !/data-filter-col/.test(tete("Lieu")), "la colonne « Lieu », 2 valeurs pour 12 lignes, est sortie de la facette : le geste devient une exemption de routine");
+          const lieux = table.match(/<td[^>]*data-tf-valeur="(?:api côté serveur|front côté client)"[^>]*>/g) || [];
+          ok(lieux.length === 12, `${lieux.length} cellule(s) composée(s) à valeur déclarée sur 12 (colonne « Lieu »)`);
+        });
+      }
+      cas("le témoin d'avant le geste (recherche: false) ne porte ni champ de recherche de tableau, ni table-search.js, ni déclaration de colonne", () => {
+        ok(avant && /étape 12 du cycle/.test(avant), "le témoin ne s'est pas rendu");
+        ok(!/data-composant="table-search\.js"/.test(avant) && !/data-table-search=|data-filter-col=|data-tf-valeur=|class="tab-rech"/.test(corpsDe(avant)), "le témoin porte déjà le geste : il ne prouve plus rien");
+      });
+      const sansGrandTableau = [await construire(SOURCE_MODELE, true), await construire(SOURCE_MODELE, false)];
+      cas("une vue sans tableau de huit lignes ou plus ne change pas d'un octet avec le geste", () => {
+        ok(sansGrandTableau[0] && sansGrandTableau[0] === sansGrandTableau[1], "la sortie diffère alors qu'aucun tableau n'atteint le seuil");
+      });
+      if (CHECK_HTML && PYTHON) {
+        for (const v of vuesDouze) cas(`VERT — la ${v.nom} à tableau de douze lignes passe encore check_html.py`, () => {
+          const r = checkHtml(v.html, `douze-${v.nom.length}.html`);
+          ok(r.verdict === "PASS", `verdict ${r.verdict} — ${r.bloquants.slice(0, 3).map((x) => x.trim().slice(0, 140)).join(" | ")}`);
+        });
+      }
+      if (!ORACLE_FILTRES) {
+        nonJoue.push("oracle-filtres-tableau sur les vues à douze lignes (double sens, G12 à G14) : le contrôle est introuvable sur ce poste — ces cas n'ont PAS tourné");
+      } else {
+        const juger = (html, nom) => {
+          const f = join(dossier, nom);
+          writeFileSync(f, html, "utf8");
+          const r = spawnSync(process.execPath, [ORACLE_FILTRES, f], { encoding: "utf8", maxBuffer: 32 * 1024 * 1024, timeout: 240000 });
+          try { return JSON.parse(r.stdout); } catch { return null; }
+        };
+        const regles = (v) => ((v && v.findings) || []).filter((x) => x.severite === "bloquant").map((x) => x.regle);
+        cas("ROUGE — le témoin d'avant le geste est refusé par oracle-filtres-tableau (G12 au moins : cellule composée sans valeur déclarée)", () => {
+          const v = juger(avant, "douze-avant.html");
+          ok(v, "oracle-filtres-tableau n'a rendu aucun JSON lisible sur le témoin");
+          ok(v.verdict === "FAIL" && regles(v).includes("G12"), `verdict ${v.verdict}, règles ${JSON.stringify(regles(v))} — le cas rouge ne prouve plus rien`);
+        });
+        for (const v of vuesDouze) {
+          const verdict = juger(v.html, `douze-${v.nom.length}-filtres.html`);
+          if (verdict && verdict.verdict === "SKIP" && !regles(verdict).length) {
+            nonJoue.push(`oracle-filtres-tableau sur la ${v.nom} : la saisie de G14 n'a pas pu être jouée (${String(verdict.motif || "navigateur absent").slice(0, 140)}) ; G12 et G13 sont jugés, G14 NON`);
+            continue;
+          }
+          cas(`VERT — la ${v.nom} à tableau de douze lignes passe oracle-filtres-tableau (G12, G13, G14 : la saisie masque les lignes)`, () => {
+            ok(verdict, "oracle-filtres-tableau n'a rendu aucun JSON lisible");
+            ok(verdict.verdict === "PASS" && !regles(verdict).length, `verdict ${verdict.verdict}, règles ${JSON.stringify(regles(verdict))} — ${String(((verdict.findings || [])[0] || {}).message || "").slice(0, 160)}`);
+          });
+        }
+      }
+    }
+
     // ── le schéma : aucune exemption en bloc, aucune flèche à travers une boîte ───────────────────
     cas("le schéma n'exempte rien en bloc : plus de data-overlap-ok, chaque libellé se déclare étiquette de sa boîte", () => {
       ok(!/data-overlap-ok/.test(arch.html), "data-overlap-ok est encore posé");
@@ -407,7 +499,10 @@ if (casse.length) {
 // (TF-0681) lit « N PASS » et verrait une baisse. Le résumé nomme alors l'absence et ne porte aucun compte,
 // comme le banc de coquille sans forge-design — la recette est rendue NON JUGÉE, jamais un échec ni un vert.
 const preuve = "vues d'architecture et de modèle de données générées depuis des sources conformes, jugées par check_html.py "
-  + "(L25 sommaire, L3 légende des jetons, L10 exemple de lecture sous un tableau de huit lignes — TF-2692) et la vue d'architecture par render_page.py aux deux thèmes (V1, V4) ; chaque règle prouvée dans ses deux sens";
+  + "(L25 sommaire, L3 légende des jetons, L10 exemple de lecture sous un tableau de huit lignes — TF-2692), par oracle-filtres-tableau sur un tableau de douze lignes "
+  + "(la recherche masque les lignes, témoin d'avant le geste refusé — TF-3415) et la vue d'architecture par render_page.py aux deux thèmes (V1, V4) ; chaque règle prouvée dans ses deux sens";
+// TF-3427 (24/12/2026) : le résumé sans compte dit aussi combien de cas rouges ont été joués. Sur la machine hébergée, 16 cas tournaient, dont les témoins
+// L25, L3 et L10, et le résumé n'en disait rien : le harnais rangeait la recette parmi celles qui n'ont jamais vu leur contrôle refuser (I6).
 console.log(nonJoue.length
-  ? `generer-vues (TF-2665, TF-2626) : ${nbCas} cas jugés verts sur ce poste, 0 échec — NON JOUÉ : ${nonJoue.join(" ; ")}`
+  ? `generer-vues (TF-2665, TF-2626) : ${nbCas} cas jugés verts sur ce poste, 0 échec${nbRouges ? `, dont ${nbRouges} cas rouge(s) joué(s), chacun refusé par son contrôle` : ""} — NON JOUÉ : ${nonJoue.join(" ; ")}`
   : `generer-vues (TF-2665, TF-2626) : ${nbCas} PASS, 0 FAIL — ${preuve}`);
