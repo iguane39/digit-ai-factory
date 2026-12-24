@@ -30,6 +30,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Prompt - Competences Supabase dans les forges - 20261016b.md` | fichier | 10,0 Ko | Prompt — Ajouter les compétences Supabase aux forges, sur le modèle d'Azure et de Databric |
 | `Digit-AI - Prompt - Competences Supabase dans les forges - 20261016b.md.boucle.json` | fichier | 3,2 Ko | JSON |
 | `Digit-AI - Prompt - Corrections ISTO par produit - 20261222c.md` | fichier | 31,0 Ko | Corrections ISTO par produit — prompts de run de version — 20261222c |
+| `Digit-AI - Prompt - Fonctionnement du Trio par phases - 20261224a.md` | fichier | 17,7 Ko | Fonctionnement du Trio par phases — prompt de l'étude — 20261224a |
 | `Digit-AI - Prompt - Mandat boussole au premier tour et astuces - 20261130d.md` | fichier | 21,8 Ko | Prompt — boussole au premier tour d'une session neuve et astuce « Le saviez-vous ? » |
 | `Digit-AI - Prompt - Plan de mise a jour des competences - 20261121j.md` | fichier | 14,5 Ko | Plan de mise à jour des compétences de la Factory, rattrapage des produits compris |
 | `Digit-AI - Prompt - Serie d animations de la Factory - 20261109g.md` | fichier | 15,0 Ko | Série d'animations « La Factory Digit-AI en action » : cadrage et cinq épisodes |
@@ -82,6 +83,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Conseil - Prompt Supabase passe au crible L99 - 20261016c.md` | fichier | 6,5 Ko | Synthèse Conseil — prompt Supabase passé au crible L99, version b déposée (16/10/2026) |
 | `Digit-AI - Synthese Conseil - Prompt SWOT de la Factory passe au crible L99 - 20261222h.md` | fichier | 16,7 Ko | Synthèse Conseil — Prompt SWOT de la Factory passé au crible L99 (22/12/2026) |
 | `Digit-AI - Synthese Conseil - Prompt tri TikTok et skill passe au crible L99 - 20261102d.md` | fichier | 12,1 Ko | Synthèse Conseil — prompt de tri des favoris TikTok et de skill passé au crible L99 (02/11 |
+| `Digit-AI - Synthese Conseil - Prompt Trio par phases passe au crible L99 - 20261224b.md` | fichier | 11,0 Ko | markdown |
 | `Digit-AI - Synthese Conseil - Skill PDF de la Factory - 20261030a.md` | fichier | 8,7 Ko | Synthèse Conseil — skill PDF de la Factory, étude rendue, 1 décision attendue (30/10/2026) |
 | `Digit-AI - Synthese Conseil - Sujets traitables maintenant - 20261015k.md` | fichier | 8,7 Ko | Synthèse Conseil — 4 sujets traitables tout de suite, 2 sur un mot de vous, le reste atten |
 | `Digit-AI - Synthese Conseil - Test ISTO 3.0 sur Produit-12 - 20261220b.md` | fichier | 17,8 Ko | Synthèse Conseil — test d'ISTO 3.0 sur Produit-12 (20/12/2026) |
@@ -318,4 +320,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` | fichier | 4,4 Ko | Synthèse Mandat — trois chantiers fusionnés sur quatre : écrits à un tiers rejoués au lieu |
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 
-_297 fichier(s), 4 sous-dossier(s)_
+_299 fichier(s), 4 sous-dossier(s)_

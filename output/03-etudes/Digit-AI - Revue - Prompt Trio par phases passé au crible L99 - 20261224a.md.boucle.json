@@ -1,0 +1,560 @@
+{
+ "schema": "l99-boucle@1",
+ "prompt": "Le Trio travaille-t-il par phases consolidées ? (demande du porteur du 24/12/2026)",
+ "arbitre": {
+  "rubrique": "couches.md Ch1, 6 dimensions /100, plafond 40 pour tout bloquant",
+  "arret": "0 bloquant et 0 majeur",
+  "seuil_score": null,
+  "gain_min": 3,
+  "borne": 3,
+  "garde_longueur": 0.15,
+  "retenue": "union_recomptee",
+  "verification_cloture": true,
+  "rejet_regression": true,
+  "recompte_notes": true,
+  "reprise_unique": true,
+  "score_de_passe": "moyenne",
+  "bruit_tolere": "mesure",
+  "arret_atteignable": true,
+  "garde_cumulee": 0.3,
+  "jugement_apparie": true,
+  "fiche_premisses": "completee",
+  "garde_livrable": true,
+  "type_relecteur": "relecteur"
+ },
+ "arbitre_fige_le": "2026-12-24T09:54:44+01:00",
+ "livrables": [
+  {
+   "livrable": "output/03-etudes/Digit-AI - Étude - Fonctionnement du Trio par phases - 20261224a.md",
+   "sujets": [
+    "Trio",
+    "fonctionnement du Trio"
+   ]
+  }
+ ],
+ "fiche_premisses": [
+  {
+   "objet": "existence du livrable que le prompt écrit : output/03-etudes/Digit-AI - Étude - Fonctionnement du Trio par phases - 20261224a.md",
+   "commande": "ls -1d -- \"output/03-etudes/Digit-AI - Étude - Fonctionnement du Trio par phases - 20261224a.md\"",
+   "dossier": "c:/dev/digit-ai-factory",
+   "sortie": "ls: cannot access 'output/03-etudes/Digit-AI - '$'\\303\\211''tude - Fonctionnement du Trio par phases - 20261224a.md': No such file or directory",
+   "heure": "2026-12-24T10:15:41+01:00",
+   "passe": 1,
+   "livrable": "output/03-etudes/Digit-AI - Étude - Fonctionnement du Trio par phases - 20261224a.md",
+   "garde": "existence",
+   "etat": "absent"
+  },
+  {
+   "objet": "livrables voisins par le nom : fichiers de output/03-etudes dont le nom porte l'objet « Fonctionnement du Trio par phases - 20261224a »",
+   "commande": "find \"output/03-etudes\" -type f -not -path \"*/.git/*\" -not -path \"*/node_modules/*\" | grep -i -F -- \"Fonctionnement du Trio par phases - 20261224a\"",
+   "dossier": "c:/dev/digit-ai-factory",
+   "sortie": "(sortie vide)",
+   "heure": "2026-12-24T10:15:43+01:00",
+   "passe": 1,
+   "livrable": "output/03-etudes/Digit-AI - Étude - Fonctionnement du Trio par phases - 20261224a.md",
+   "garde": "voisins",
+   "etat": "absent"
+  },
+  {
+   "objet": "livrables voisins par le contenu : fichiers de output/03-etudes qui citent « Trio »",
+   "commande": "grep -r -l -i -F --exclude-dir=.git --exclude-dir=node_modules -- \"Trio\" \"output/03-etudes\"",
+   "dossier": "c:/dev/digit-ai-factory",
+   "sortie": "output/03-etudes/Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223e.html\noutput/03-etudes/Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223e.md\noutput/03-etudes/Digit-AI - Etude - Leviers de progres du Trio - 20261222c.md\noutput/03-etudes/Digit-AI - Note - Essai Harness2 sur digit-ai-pdf - 20261205b.md\noutput/03-etudes/Digit-AI - Note - Premier controle de l annexe du Trio - 20261216c.md\noutput/03-etudes/Digit-AI - Note - Premier controle de l annexe du Trio - 20261216c.md.jugement.json\noutput/03-etudes/Digit-AI - Note - Premier passage du banc du Trio - 20261223c.md\noutput/03-etudes/Digit-AI - Note - Premier passage du banc du Trio - 20261223c.md.mesures.json\noutput/03-etudes/Digit-AI - Proposition - ISTO 3.0 projet de referentiel - 20261220b.md\noutput/03-etudes/Digit-AI - Proposition - ISTO 3.0 projet de referentiel - 20261220d.md\noutput/03-etudes/Digit-AI - Proposition - ISTO 3.2 projet de referentiel - 20261223b.md\noutput/03-etudes/Digit-AI - Revue - Challenge de la methode ISTO par le Trio - 20261220a.md\noutput/03-etudes/Digit-AI - Revue - Challenge du Trio 1.13.1 par le Trio - 20261215b.md\noutput/03-etudes/Digit-AI - Revue - Challenge du Trio 1.13.1 par le Trio - 20261215b.md.jugement.json\noutput/03-etudes/Digit-AI - Revue - Challenge du Trio 1.17.0 par le Trio - 20261217a.md\noutput/03-etudes/Digit-AI - Revue - Challenge du Trio 1.17.0 par le Trio - 20261217a.md.jugement.json\noutput/03-etudes/Digit-AI - Revue - Challenge du Trio par le Trio - 20261215a.md\noutput/03-etudes/Digit-AI - Revue - Challenge du Trio par le Trio - 20261215a.md.jugement.json\noutput/03-etudes/Digit-AI - Revue - Challenge ISTO du Trio en 3 boucles - 20261218a.md\noutput/03-etudes/Digit-AI - Revue - Prompt SWOT de la Factory passé au crible L99 - 20261222l.md\noutput/03-etudes/Digit-AI - Revue - Prompt SWOT de la Factory passé au crible L99 - 20261222l.md.boucle.json\noutput/03-etudes/Digit-AI - Étude - Acces des tiers du Trio au projet - 20261216b.md\noutput/03-etudes/Digit-AI - Étude - Methode Harness2 pour la Factory - 20261205a.md\noutput/03-etudes/old/Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html\noutput/03-etudes/old/Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.md\noutput/03-etudes/old/Digit-AI - Etude - Leviers de progres du Trio - 20261222b.md\noutput/03-etudes/old/Digit-AI - Proposition - ISTO 3.2 projet de referentiel - 20261223a.md\noutput/03-etudes/old/Digit-AI - Étude - Acces des tiers du Trio au projet - 2026121\n[sortie coupée à 2500 caractères ; 30 lignes au total]",
+   "heure": "2026-12-24T10:15:45+01:00",
+   "passe": 1,
+   "livrable": "output/03-etudes/Digit-AI - Étude - Fonctionnement du Trio par phases - 20261224a.md",
+   "garde": "voisins",
+   "etat": "present"
+  },
+  {
+   "objet": "livrables voisins par le contenu : fichiers de output/03-etudes qui citent « fonctionnement du Trio »",
+   "commande": "grep -r -l -i -F --exclude-dir=.git --exclude-dir=node_modules -- \"fonctionnement du Trio\" \"output/03-etudes\"",
+   "dossier": "c:/dev/digit-ai-factory",
+   "sortie": "output/03-etudes/Digit-AI - Revue - Challenge du Trio par le Trio - 20261215a.md",
+   "heure": "2026-12-24T10:15:45+01:00",
+   "passe": 1,
+   "livrable": "output/03-etudes/Digit-AI - Étude - Fonctionnement du Trio par phases - 20261224a.md",
+   "garde": "voisins",
+   "etat": "present"
+  },
+  {
+   "objet": "version du skill installé",
+   "commande": "grep -m1 \"version:\" ~/.claude/skills/delegue-a-codex-et-gemini/SKILL.md",
+   "sortie": "version: \"1.25.1\"",
+   "heure": "2026-12-24T09:51:00+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "agents tiers disponibles",
+   "commande": "AGENT_TIERS_SONDE_S=170 node ~/.claude/skills/delegue-a-codex-et-gemini/scripts/agent-tiers.mjs etat --verifier",
+   "sortie": "verdict PRET ; disponibles [\"codex\",\"antigravity\"]",
+   "heure": "2026-12-24T09:51:00+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "mots « phase », « cadrage », « consolid » dans le skill",
+   "commande": "grep -n -i -c \"phase\\|cadrage\\|consolid\" scripts/trio.mjs scripts/confronter.mjs scripts/agent-tiers.mjs SKILL.md references/lanceur.md",
+   "sortie": "0 occurrence dans chacun des 5 fichiers",
+   "heure": "2026-12-24T09:51:00+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "version et sections d'ISTO",
+   "commande": "grep -n -m3 -i \"version\\|^# \" references/INTENTION.md ; grep -n \"^## \" references/INTENTION.md",
+   "sortie": "ISTO — servir l'usage du demandeur ; version 3.1.1, 22/12/2026 ; sections 1 à 6 puis Contrôles",
+   "heure": "2026-12-24T09:51:00+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "mot « cadrage » au pilot",
+   "commande": "git grep -n -i cadrage -- references/ETAPES-RUN.md references/INTENTION.md CLAUDE.md references/RUN-CONSEIL.md",
+   "sortie": "1 ligne : references/ETAPES-RUN.md:270, fichier CADRAGE-DESIGN.md",
+   "heure": "2026-12-24T09:51:00+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "séquence d'un run",
+   "commande": "grep -n \"Lancement d'un run\" CLAUDE.md",
+   "sortie": "50:## Lancement d'un run ; 7 étapes : ouvrir, conception, design, development, tests, MEP, clore",
+   "heure": "2026-12-24T09:54:00+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "journal des gestes : demandes par geste et objet",
+   "commande": "node -e \"<compte des demandes de ~/.digit-ai/agents-tiers-journal.jsonl>\"",
+   "sortie": "159 lignes ; 53 demandes ; {\"image/non_dit\":1,\"relire/non_dit\":31,\"concevoir/non_dit\":2,\"relire/porteur\":6,\"relire/banc\":13}",
+   "heure": "2026-12-24T09:52:00+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "fichiers et outils que le prompt nomme",
+   "commande": "test -e sur chacun des 19 chemins",
+   "sortie": "19 présents : 5 études et notes de l'étape 0, ETAPES-RUN.md, INTENTION.md, REGLES-PROJET.md, RESTITUTION.md, allouer-indice.mjs, reserver-decision.mjs, oracle-ecriture.mjs, oracle-synthese.mjs, REGISTRE.jsonl, 2 journaux, run-oracles.mjs, etude-sourcee.md, lanceur.md",
+   "heure": "2026-12-24T09:54:00+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "agent relecteur défini au pilot",
+   "commande": "ls .claude/agents",
+   "sortie": "analyste-echecs.md campagne.md constructeur.md explorateur.md redacteur.md relecteur.md verificateur.md",
+   "heure": "2026-12-24T09:54:00+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "option --angles du parcours",
+   "commande": "grep -c angles ~/.claude/skills/delegue-a-codex-et-gemini/scripts/trio.mjs",
+   "sortie": "36",
+   "heure": "2026-12-24T09:54:00+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "décision D-323",
+   "commande": "grep -n '\"n\":323' decisions/REGISTRE.jsonl",
+   "sortie": "ligne 413 : décision posée le 23/12/2026 ; ligne 420 : réponse a, le 24/12/2026",
+   "heure": "2026-12-24T09:53:00+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "règles du skill sur l'objet, la clôture et l'arbitre",
+   "commande": "grep -n \"7 jours\" ~/.claude/skills/delegue-a-codex-et-gemini/SKILL.md ~/.claude/skills/delegue-a-codex-et-gemini/references/lanceur.md",
+   "sortie": "SKILL.md:81 : restée ouverte, elle bloque 7 jours les demandes neuves du porteur ; lanceur.md:207",
+   "heure": "2026-12-24T09:58:00+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "options exigées par concevoir",
+   "commande": "grep -n \"REQUISES = \" ~/.claude/skills/delegue-a-codex-et-gemini/scripts/trio.mjs ; ls ~/.claude/skills/delegue-a-codex-et-gemini/references/rubrique-conception.json",
+   "sortie": "trio.mjs:187 REQUISES = { relire: [\"--consigne\"], concevoir: [\"--consigne\"], image: [\"--prompt\", \"--nom\"] } ; gabarit de rubrique présent",
+   "heure": "2026-12-24T10:02:00+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "relectures du porteur ouvertes",
+   "commande": "node ~/.claude/skills/delegue-a-codex-et-gemini/scripts/trio.mjs bilan --objet porteur --depuis 2026-12-14",
+   "sortie": "strategies.STR-3.ni_close_ni_abandonnee.ouvertes : [{\"demande\":\"b8be44828489\",\"lancee_le\":\"2026-12-23T16:21:32.935Z\"}]",
+   "heure": "2026-12-24T09:58:00+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "dépôt de la forge et dossier des skills",
+   "commande": "git -C /c/dev/digit-ai-forge-agents status --porcelain | wc -l ; git -C ~/.claude/skills rev-parse --is-inside-work-tree",
+   "sortie": "0 ; fatal: not a git repository",
+   "heure": "2026-12-24T10:00:00+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "durée au journal des gestes",
+   "commande": "tail -1 ~/.digit-ai/agents-tiers-journal.jsonl | grep -o '\"duree_s\":[0-9]*'",
+   "sortie": "\"duree_s\":375",
+   "heure": "2026-12-24T09:58:00+01:00",
+   "passe": 2
+  }
+ ],
+ "passes": [
+  {
+   "n": 1,
+   "fichier": "prompt-p1.md",
+   "mots": 2064,
+   "relecteur": {
+    "agent": "relecteur-p1-a et relecteur-p1-b",
+    "type": "relecteur",
+    "aveugle": true,
+    "interdits": [
+     "analyse",
+     "journal",
+     "autres fichiers du dossier de travail"
+    ],
+    "fiche_remise": "consigne",
+    "appels_outil": [
+     18,
+     16
+    ]
+   },
+   "scores_relecteurs": [
+    78,
+    81
+   ],
+   "score_mesure": 79.5,
+   "defauts": [
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-a"
+     ],
+     "citation": "Tu lances Codex et Gemini par `trio.mjs relire --objet porteur --angles`, puis tu arbitres, tu clos et tu déclares la livraison selon le `SKILL.md` installé.",
+     "defaut": "une relecture du porteur ouverte par une autre session fait refuser la demande pendant 7 jours ; le prompt ne le prévoit pas",
+     "recompte": {
+      "commande": "grep -n b8be44828489 ~/.digit-ai/agents-tiers-journal.jsonl ; grep -c b8be44828489 ~/.digit-ai/agents-tiers-arbitrage.jsonl ; node ~/.claude/skills/delegue-a-codex-et-gemini/scripts/trio.mjs bilan --objet porteur",
+      "resultat": "lignes 158 et 159, objet porteur, session a1fe9a04 ; 0 ligne au journal d'arbitrage ; ouvertes : b8be44828489"
+     },
+     "statut": "retenu"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-a",
+      "relecteur-p1-b"
+     ],
+     "citation": "le fonctionnement décrit, avec une confrontation à chaque phase",
+     "defaut": "l'essai ne nomme ni le geste qui fait produire leur version aux tiers, ni qui consolide, ni la lecture jouée",
+     "recompte": {
+      "commande": "sed -n '51p;97p' ~/.claude/skills/delegue-a-codex-et-gemini/SKILL.md ; grep -c \"concevoir\" prompt-p1.md",
+      "resultat": "SKILL.md:51 document → relire ; l.97 relire en lecture seule ; 0 occurrence de concevoir dans le prompt"
+     },
+     "statut": "retenu"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-a"
+     ],
+     "citation": "garder le fonctionnement actuel, adopter le fonctionnement recommandé, ou adopter le fonctionnement décrit par le porteur tel quel.",
+     "defaut": "si la recommandation est le fonctionnement actuel ou le fonctionnement décrit, 2 des 3 options se confondent",
+     "recompte": {
+      "commande": "grep -n \"garder le fonctionnement actuel\" prompt-p1.md",
+      "resultat": "l.82 : 3 options, aucune règle quand la recommandation coïncide avec l'une des 2 autres"
+     },
+     "statut": "retenu"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-a",
+      "relecteur-p1-b"
+     ],
+     "citation": "`git status` ne montre aucun fichier modifié sous `digit-ai-forge-agents` ni sous `~/.claude/skills`.",
+     "defaut": "~/.claude/skills n'est pas un dépôt git, et la forge est un dépôt distinct du pilot : le point ne se vérifie pas",
+     "recompte": {
+      "commande": "ls -d ~/.claude/skills/.git ; git -C ~/.claude/skills rev-parse --is-inside-work-tree",
+      "resultat": "No such file or directory ; fatal: not a git repository"
+     },
+     "statut": "retenu"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-b"
+     ],
+     "citation": "Le livrable est remis seulement si chaque point se vérifie.",
+     "defaut": "contredit la remise après 3 passes avec la liste des points en échec",
+     "recompte": {
+      "commande": "grep -n \"remis seulement si chaque point\\|Après la troisième\" prompt-p1.md",
+      "resultat": "l.86 et l.104 : 2 règles de remise opposées"
+     },
+     "statut": "retenu"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-b"
+     ],
+     "citation": "2 500 mots au plus hors tableaux (`wc -w`).",
+     "defaut": "wc -w compte les mots des tableaux : la mesure ne mesure pas la borne",
+     "recompte": {
+      "commande": "grep -n \"wc -w\" prompt-p1.md",
+      "resultat": "l.100 : la borne est « hors tableaux », la commande compte tout le fichier"
+     },
+     "statut": "retenu"
+    }
+   ],
+   "majeurs_clos": 0,
+   "rejetee": false,
+   "decision": "continuer"
+  },
+  {
+   "n": 2,
+   "fichier": "prompt-p2.md",
+   "mots": 2457,
+   "fiche_complement": 4,
+   "relecteur": {
+    "agent": "relecteur-p2-a et relecteur-p2-b",
+    "type": "relecteur",
+    "aveugle": true,
+    "interdits": [
+     "analyse",
+     "journal",
+     "autres fichiers du dossier de travail"
+    ],
+    "fiche_remise": "consigne",
+    "appels_outil": [
+     9,
+     7
+    ]
+   },
+   "verification_cloture": {
+    "agent": "verificateur-p2",
+    "note": false,
+    "clotures": 6,
+    "defauts_crees": 3,
+    "detail_clotures": [
+     {
+      "defaut": "relecture du porteur ouverte non prévue",
+      "citation": "Une relecture ouverte depuis moins de 7 jours fait refuser toute demande neuve d'objet `porteur`."
+     },
+     {
+      "defaut": "geste de l'essai non nommé",
+      "citation": "Codex et Gemini produisent chacun la leur par `trio.mjs concevoir --objet challenge"
+     },
+     {
+      "defaut": "options de la décision qui se confondent",
+      "citation": "Si ta recommandation est l'un des 2 derniers, la troisième option est la meilleure de tes alternatives."
+     },
+     {
+      "defaut": "git status sur un dossier hors git",
+      "citation": "12. `git -C <racine du parc>/digit-ai-forge-agents status --porcelain` rend une sortie vide"
+     },
+     {
+      "defaut": "2 règles de remise opposées",
+      "citation": "Le livrable est remis quand chaque point se vérifie, ou après 3 passes de correction avec la liste des points encore en échec"
+     },
+     {
+      "defaut": "mesure des mots qui compte les tableaux",
+      "citation": "2 500 mots au plus hors tableaux (`grep -v '^|' <livrable> | wc -w`)."
+     }
+    ],
+    "detail_defauts_crees": [
+     {
+      "gravite": "mineur",
+      "defaut": "la rubrique de concevoir est un fichier JSON au gabarit du skill, et concevoir exige d'autres options, non dites",
+      "sort": "corrige"
+     },
+     {
+      "gravite": "mineur",
+      "defaut": "cas d'une relecture ouverte par la session elle-même, et sort de l'essai quand les tiers ne relisent pas",
+      "sort": "corrige"
+     },
+     {
+      "gravite": "mineur",
+      "defaut": "le champ ouvertes est sous STR-3.ni_close_ni_abandonnee, pas directement sous STR-3",
+      "sort": "corrige"
+     }
+    ]
+   },
+   "notes_reprises": [
+    {
+     "note": "concevoir exige --consigne et une rubrique JSON au gabarit references/rubrique-conception.json",
+     "recompte": {
+      "commande": "grep -n \"REQUISES = \" ~/.claude/skills/delegue-a-codex-et-gemini/scripts/trio.mjs ; ls ~/.claude/skills/delegue-a-codex-et-gemini/references/rubrique-conception.json",
+      "resultat": "trio.mjs:187 concevoir: [\"--consigne\"] ; gabarit présent"
+     }
+    },
+    {
+     "note": "le blocage ne vise que l'objet porteur : l'essai en objet challenge reste jouable",
+     "recompte": {
+      "commande": "sed -n '206,209p' ~/.claude/skills/delegue-a-codex-et-gemini/references/lanceur.md",
+      "resultat": "lanceur.md:206 : une demande neuve d'objet porteur est refusée ; les autres objets ne le sont pas"
+     }
+    },
+    {
+     "note": "le champ ouvertes est imbriqué sous ni_close_ni_abandonnee",
+     "recompte": {
+      "commande": "node ~/.claude/skills/delegue-a-codex-et-gemini/scripts/trio.mjs bilan --objet porteur --depuis 2026-12-14",
+      "resultat": "strategies.STR-3.ni_close_ni_abandonnee.ouvertes porte b8be44828489"
+     }
+    }
+   ],
+   "jugement_apparie": {
+    "presentation": "sans_etiquette",
+    "relecteurs": [
+     {
+      "agent": "relecteur-p2-a",
+      "ordre": "gardee_en_premier",
+      "prefere": "corrigee",
+      "note_gardee": 67,
+      "note_corrigee": 86
+     },
+     {
+      "agent": "relecteur-p2-b",
+      "ordre": "corrigee_en_premier",
+      "prefere": "corrigee",
+      "note_gardee": 70,
+      "note_corrigee": 90
+     }
+    ],
+    "verdict": "corrigee"
+   },
+   "scores_relecteurs": [
+    86,
+    90
+   ],
+   "score_mesure": 88,
+   "defauts": [
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p2-a"
+     ],
+     "citation": "Tu consolides en choisissant la meilleure des 3 sur la rubrique, et cette version sert d'entrée à la phase suivante avec la demande d'origine.",
+     "defaut": "dans l'essai, Claude écrit l'une des 3 versions et choisit lui-même la meilleure : le risque que la partie 2 demande de juger",
+     "recompte": {
+      "commande": "grep -n \"un juge qui choisit sa propre production\\|Tu consolides en choisissant\" prompt-p2.md",
+      "resultat": "l.56 nomme le risque ; l.62 le fait jouer par Claude"
+     },
+     "statut": "retenu",
+     "origine": "correction"
+    }
+   ],
+   "majeurs_clos": 6,
+   "rejetee": false,
+   "decision": "continuer"
+  },
+  {
+   "n": 3,
+   "fichier": "prompt-p3.md",
+   "mots": 2465,
+   "fiche_complement": 0,
+   "relecteur": {
+    "agent": "relecteur-p3-a et relecteur-p3-b",
+    "type": "relecteur",
+    "aveugle": true,
+    "interdits": [
+     "analyse",
+     "journal",
+     "autres fichiers du dossier de travail"
+    ],
+    "fiche_remise": "consigne",
+    "appels_outil": [
+     6,
+     17
+    ]
+   },
+   "verification_cloture": {
+    "agent": "verificateur-p3",
+    "note": false,
+    "clotures": 1,
+    "defauts_crees": 0,
+    "detail_clotures": [
+     {
+      "defaut": "Claude choisissait la meilleure de 3 versions dont la sienne",
+      "citation": "Un agent `relecteur`, qui ne sait pas qui a écrit quoi, choisit la meilleure des 3 sur la rubrique"
+     }
+    ]
+   },
+   "notes_reprises": [],
+   "jugement_apparie": {
+    "presentation": "sans_etiquette",
+    "relecteurs": [
+     {
+      "agent": "relecteur-p3-a",
+      "ordre": "corrigee_en_premier",
+      "prefere": "corrigee",
+      "note_gardee": 86,
+      "note_corrigee": 90
+     },
+     {
+      "agent": "relecteur-p3-b",
+      "ordre": "gardee_en_premier",
+      "prefere": "corrigee",
+      "note_gardee": 86,
+      "note_corrigee": 90
+     }
+    ],
+    "verdict": "corrigee"
+   },
+   "scores_relecteurs": [
+    90,
+    90
+   ],
+   "score_mesure": 90,
+   "defauts": [
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p3-a"
+     ],
+     "citation": "« L'essentiel » porte 4 phrases, une par affirmation, chacune avec l'un des 3 verdicts.",
+     "defaut": "2 jeux de 3 verdicts existent (existence en partie 1, sort en partie 3), et la partie 1 rend un verdict par type de demande : le point 1 du contrat ne se juge pas sans interprétation",
+     "recompte": {
+      "commande": "grep -n \"l'un des 3 verdicts\" prompt-p1.md prompt-p3.md",
+      "resultat": "prompt-p1.md:88 et prompt-p3.md:95 : la phrase est là depuis la passe 1"
+     },
+     "statut": "retenu",
+     "origine": "anterieur"
+    }
+   ],
+   "majeurs_clos": 1,
+   "rejetee": false,
+   "decision": "arreter"
+  }
+ ],
+ "hors_boucle": {
+  "fichier": "prompt-livre.md",
+  "relu_a_l_aveugle": false,
+  "retouches": [
+   {
+    "retouche": "le point 1 du contrat nomme le verdict d'existence le plus fréquent sur les 6 types de demande, et les types qui s'en écartent",
+    "source": "majeur antérieur du relecteur-p3-a, resté ouvert à l'arrêt",
+    "recompte": {
+     "commande": "grep -n \"l'un des 3 verdicts\" prompt-p3.md",
+     "resultat": "l.95"
+    }
+   },
+   {
+    "retouche": "la commande concevoir de l'essai nomme --entree et --consigne, et --livrables le fichier à produire",
+    "source": "mineur du relecteur-p3-b",
+    "recompte": {
+     "commande": "grep -n \"REQUISES = \" ~/.claude/skills/delegue-a-codex-et-gemini/scripts/trio.mjs ; sed -n '64p' ~/.claude/skills/delegue-a-codex-et-gemini/SKILL.md",
+     "resultat": "concevoir exige --consigne ; SKILL.md:64 : concevoir --objet … --entree <dossier> --consigne <brief.md> --livrables … --rubrique"
+    }
+   },
+   {
+    "retouche": "les 3 notes finales sont données au relecteur sous des noms tirés au hasard",
+    "source": "mineur du relecteur-p3-b",
+    "recompte": {
+     "commande": "grep -c \"tirés au hasard\" prompt-p3.md",
+     "resultat": "0 : le prompt ne disait pas comment rendre les notes anonymes"
+    }
+   }
+  ]
+ },
+ "arret": {
+  "passe": 3,
+  "raison": "zero_majeur_texte_corrige",
+  "majeurs_restants": 1,
+  "liste_au_ch8": true
+ },
+ "score_affiche": {
+  "valeur": 90,
+  "nature": "mesure"
+ }
+}

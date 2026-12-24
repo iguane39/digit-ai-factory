@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 861 livrable(s) courant(s), 18 archivé(s), 7 famille(s).
+**État** : 865 livrable(s) courant(s), 18 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -385,6 +385,8 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Revue - Prompt textes du clip ingénierie logicielle passé au crible L99 - 20261110b.md | 20261110b | 25.7 Ko | `03-etudes/Digit-AI - Revue - Prompt textes du clip ingénierie logicielle passé au crible L99 - 20261110b.md` |
 | Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md | 20261102a | 20 Ko | `03-etudes/Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md` |
 | Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json | — | 9.2 Ko | `03-etudes/Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` |
+| Digit-AI - Revue - Prompt Trio par phases passé au crible L99 - 20261224a.md | 20261224a | 24.8 Ko | `03-etudes/Digit-AI - Revue - Prompt Trio par phases passé au crible L99 - 20261224a.md` |
+| Digit-AI - Revue - Prompt Trio par phases passé au crible L99 - 20261224a.md.boucle.json | — | 22.9 Ko | `03-etudes/Digit-AI - Revue - Prompt Trio par phases passé au crible L99 - 20261224a.md.boucle.json` |
 | Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html *(archivé)* | 20261223a | 219.8 Ko | `03-etudes/old/Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html` |
 | Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.md *(archivé)* | 20261223a | 54.5 Ko | `03-etudes/old/Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.md` |
 | Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.md.mesures.json *(archivé)* | — | 63.4 Ko | `03-etudes/old/Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.md.mesures.json` |
@@ -626,6 +628,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Prompt - Competences Supabase dans les forges - 20261016b.md | 20261016b | 10 Ko | `04-plans/Digit-AI - Prompt - Competences Supabase dans les forges - 20261016b.md` |
 | Digit-AI - Prompt - Competences Supabase dans les forges - 20261016b.md.boucle.json | — | 3.2 Ko | `04-plans/Digit-AI - Prompt - Competences Supabase dans les forges - 20261016b.md.boucle.json` |
 | Digit-AI - Prompt - Corrections ISTO par produit - 20261222c.md | 20261222c | 31 Ko | `04-plans/Digit-AI - Prompt - Corrections ISTO par produit - 20261222c.md` |
+| Digit-AI - Prompt - Fonctionnement du Trio par phases - 20261224a.md | 20261224a | 17.7 Ko | `04-plans/Digit-AI - Prompt - Fonctionnement du Trio par phases - 20261224a.md` |
 | Digit-AI - Prompt - Mandat boussole au premier tour et astuces - 20261130d.md | 20261130d | 21.8 Ko | `04-plans/Digit-AI - Prompt - Mandat boussole au premier tour et astuces - 20261130d.md` |
 | Digit-AI - Prompt - Plan de mise a jour des competences - 20261121j.md | 20261121j | 14.5 Ko | `04-plans/Digit-AI - Prompt - Plan de mise a jour des competences - 20261121j.md` |
 | Digit-AI - Prompt - Serie d animations de la Factory - 20261109g.md | 20261109g | 15 Ko | `04-plans/Digit-AI - Prompt - Serie d animations de la Factory - 20261109g.md` |
@@ -678,6 +681,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Conseil - Prompt Supabase passe au crible L99 - 20261016c.md | 20261016c | 6.5 Ko | `04-plans/Digit-AI - Synthese Conseil - Prompt Supabase passe au crible L99 - 20261016c.md` |
 | Digit-AI - Synthese Conseil - Prompt SWOT de la Factory passe au crible L99 - 20261222h.md | 20261222h | 16.7 Ko | `04-plans/Digit-AI - Synthese Conseil - Prompt SWOT de la Factory passe au crible L99 - 20261222h.md` |
 | Digit-AI - Synthese Conseil - Prompt tri TikTok et skill passe au crible L99 - 20261102d.md | 20261102d | 12.1 Ko | `04-plans/Digit-AI - Synthese Conseil - Prompt tri TikTok et skill passe au crible L99 - 20261102d.md` |
+| Digit-AI - Synthese Conseil - Prompt Trio par phases passe au crible L99 - 20261224b.md | 20261224b | 11 Ko | `04-plans/Digit-AI - Synthese Conseil - Prompt Trio par phases passe au crible L99 - 20261224b.md` |
 | Digit-AI - Synthese Conseil - Skill PDF de la Factory - 20261030a.md | 20261030a | 8.7 Ko | `04-plans/Digit-AI - Synthese Conseil - Skill PDF de la Factory - 20261030a.md` |
 | Digit-AI - Synthese Conseil - Sujets traitables maintenant - 20261015k.md | 20261015k | 8.7 Ko | `04-plans/Digit-AI - Synthese Conseil - Sujets traitables maintenant - 20261015k.md` |
 | Digit-AI - Synthese Conseil - Test ISTO 3.0 sur Produit-12 - 20261220b.md | 20261220b | 17.8 Ko | `04-plans/Digit-AI - Synthese Conseil - Test ISTO 3.0 sur Produit-12 - 20261220b.md` |
