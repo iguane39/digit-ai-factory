@@ -211,6 +211,17 @@ else {
     x.code === 1 && a?.decision === "D-300" && a?.commande === "node scripts/reserver-decision.mjs --appliquer D-300" && (x.j?.goulots || []).some((y) => y.objet === "D-301" && y.etat === "ouverte")
     && /au pilot, aucun ledger de run/.test(x.j?.consigner || ""), JSON.stringify(x.j).slice(0, 400));
   check("P2 : au pilot, la recette lancée tard n'est pas jugée et le dit", (x.j?.non_juge || []).some((y) => /recette lancée tard/.test(y)), JSON.stringify(x.j?.non_juge));
+  // P3 (24/12/2026) : le 24/12, 5 décisions RETIRÉES du registre du pilot étaient dites « ouvertes » par la revue, 14 444 minutes pour la plus ancienne.
+  const q = join(T, "pilot-retrait");
+  const retrait = new Date(Date.parse(pose) + 5 * 60000).toISOString();
+  ecrire(join(q, "decisions", "REGISTRE.jsonl"), [{ type: "registre", version: 1 },
+    { type: "decision", n: 302, question: "Supprime-t-on la base de recette ?", ts: pose, origine: "reservation" },
+    { type: "decision_retiree", n: 302, motif: "réservée par erreur", ts: retrait },
+    { type: "decision", n: 303, question: "Garde-t-on le second gabarit ?", ts: pose, origine: "reservation" }]);
+  const y = lancer(q, "--maintenant", "2026-12-06T12:00:00Z", "--json");
+  check("P3 vert : au pilot, D-302 RETIRÉE 5 min après sa pose n'est plus ouverte ni en goulot ; rouge : D-303, posée au même instant sans retrait, reste ouverte, et elle seule",
+    y.j?.mesures?.decisions?.ouvertes === 1 && !(y.j?.goulots || []).some((g) => g.objet === "D-302") && (y.j?.goulots || []).some((g) => g.objet === "D-303" && g.etat === "ouverte"),
+    JSON.stringify({ m: y.j?.mesures?.decisions, g: (y.j?.goulots || []).map((g) => `${g.objet}:${g.etat}`) }));
 }
 
 // ── S. Ce qui n'est pas jugé se dit ───────────────────────────────────────────────────────────────────────────────────────────

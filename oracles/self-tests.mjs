@@ -64,6 +64,7 @@ import {
 import { confronterSensRouge, verdictSensRouge, SEUIL_I6_BLOQUANT } from "./lib-sens-rouge.mjs";
 import { creerGarde } from "./lib-garde-arbre-suivi.mjs";
 import { jugerForgeRoot, remedeForgeRoot } from "./lib-racine-parc.mjs";
+import { detailDemande, detailDesEchecs } from "./lib-detail-echecs.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 // TF-2895 (27/11/2026) — UNE OPTION INCONNUE NE LANCE PAS LA RECETTE ENTIÈRE. Le 26/11/2026, `--aide` a lancé l'agrégat complet deux fois dans la même
@@ -194,6 +195,7 @@ for (const nom of oracles) {
     detail: resume.slice(0, 72),
     resume,
     sortie: r.stdout,
+    erreur: r.stderr,
     via: interne ? "--self-test" : dedie,
   });
 }
@@ -304,6 +306,7 @@ for (const zone of zonesTests) {
       detail: resume.slice(0, 72),
       resume,
       sortie: r.stdout,
+      erreur: r.stderr,
       via: "I2 (fichier de test du dépôt)",
     });
   }
@@ -657,6 +660,8 @@ for (const { nom, chemins } of garde.ecritures) {
     + "ces chemins sont ceux que la recette a réécrits AUSSI à un rejeu immédiat, seule (TF-1878) : ce n'est pas une autre session.");
 }
 
+// TF-3427 (24/12/2026) : sur la machine hébergée, une recette en échec dit ses cas en échec (`lib-detail-echecs.mjs`) ; sur le poste, elle se rejoue seule et rien ne s'imprime ici.
+if (detailDemande()) for (const l of detailDesEchecs(resultats)) console.log(l);
 const echecs = resultats.filter((r) => r.statut !== "OK");
 const perdus = APPLIQUER ? [] : [...bilan.baisses, ...bilan.disparues];
 const casNonJoues = bilan.nonJoues.reduce((n, x) => n + x.nonJoues, 0);

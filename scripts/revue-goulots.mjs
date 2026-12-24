@@ -107,9 +107,13 @@ export function decisionsDuLedger(entrees) {
 
 /** Les décisions du registre du pilot, sous la même forme que `decisionsDuLedger`. */
 export function decisionsDuPilot(fichier) {
+  // Une décision retirée du registre du pilot (`decision_retiree`, TF-3207 du 14/12/2026) n'attend plus de réponse, comme au ledger d'un produit. Le fait, mesuré le 24/12/2026 : sans cette
+  // lecture, 5 décisions retirées (D-287, D-289, D-292, D-293, D-322) étaient dites « ouvertes », 14 444 minutes pour la plus ancienne, et la revue de soi en tirait 5 signaux.
+  const retraits = new Map();
+  for (const e of lireJsonl(fichier)) if (e?.type === DECISION_RETIREE && Number.isInteger(e.n) && e.ts && !retraits.has(e.n)) retraits.set(e.n, e.ts);
   return [...decisionsDuRegistrePilot(fichier).values()].map((d) => {
     const application = d.application ? { option: d.application.option, ts: d.application.ts, valide: d.application_valide, ...(d.raison_invalide ? { raison: d.raison_invalide } : {}) } : null;
-    const fins = [d.reponse_ts && ["reponse", d.reponse_ts], application?.valide && ["application_par_delai", application.ts]].filter(Boolean).sort((a, b) => t(a[1]) - t(b[1]));
+    const fins = [d.reponse_ts && ["reponse", d.reponse_ts], retraits.has(d.n) && ["retrait", retraits.get(d.n)], application?.valide && ["application_par_delai", application.ts]].filter(Boolean).sort((a, b) => t(a[1]) - t(b[1]));
     return { id: `D-${d.n}`, ts: d.ts, question: d.question, declaration: d.declaration, application, fin_par: fins[0]?.[0] || null, fin_ts: fins[0]?.[1] || null };
   });
 }

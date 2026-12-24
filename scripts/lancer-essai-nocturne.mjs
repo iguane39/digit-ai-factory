@@ -6,8 +6,11 @@
  * `scripts/publier-version-stable.mjs --essai` (le candidat construit depuis l'état publié des 14 dépôts, la porte jouée, rien de publié) ; une tâche planifiée du poste
  * le lance chaque nuit (`installer-essai-nocturne.mjs`), et l'ouverture du pilot n'appelle le porteur que sur une porte verte.
  *
- * Usage : node scripts\lancer-essai-nocturne.mjs [--racine <dossier>] [--duree-max-min <n>] [-- <commande factice> [arguments…]]
+ * Usage : node scripts\lancer-essai-nocturne.mjs [--racine <dossier>] [--duree-max-min <n>] [--rattrapage [--heure HH:MM]] [-- <commande factice> [arguments…]]
  *   · la commande jouée est l'essai de la porte ; après `--`, une commande factice la remplace (recette seulement) ;
+ *   · `--rattrapage` (D-327 (b) du 24/12/2026) : la tâche se déclenche à l'heure dite ET à chaque déverrouillage de la session ; le lanceur ne joue alors qu'UN essai par nuit. Une nuit va de
+ *     l'heure dite (`--heure`, 03:00 par défaut) à la suivante. Un essai vert ou rouge de la nuit, ou 2 essais coupés ou non joués, ou un essai qui tourne : exit 0, rien n'est joué, rien n'est
+ *     écrit au journal (un déverrouillage ne le remplit pas). La ligne d'un essai joué porte alors `declenche` (heure_dite ou rattrapage) et `retard_min`, son retard sur l'heure dite ;
  *   · la sortie ENTIÈRE de la commande va dans `<racine>\_stable\essai-nocturne-AAAAMMJJ-HHMM.log` (heure locale du poste) ;
  *   · une ligne est ajoutée au journal du canal stable (`<racine>\_stable\journal.jsonl`) : `geste: essai_nocturne`, `nocturne: true`, le verdict (vert, rouge, coupe, erreur),
  *     la durée, le candidat, le nombre d'échecs (échecs de la recette du pilot et contrôles d'installabilité rouges), le fichier de sortie ;
@@ -17,13 +20,15 @@
  * Exit : 0 essai vert · 1 essai rouge, coupé ou non joué · 2 usage · 3 lancement refusé (essai déjà en cours, ou plafond de tâches du poste).
  *
  * NON JUGÉ : un essai que quelqu'un joue à la main (`publier-version-stable.mjs --essai`) en même temps ne tient pas le verrou ; les deux candidats sont des dossiers jetables distincts.
+ * BORNE du rattrapage, déclarée : un essai rattrapé se joue pendant les sessions du porteur, sous leur charge ; le poste refermé pendant l'essai le suspend, et il finit coupé si la durée maximale
+ * est passée à la réouverture. Un essai coupé se retente une fois dans la même nuit.
  */
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { dossierCanal, journaliser, racineDuPoste } from "./lib-canal-stable.mjs";
-import { analyserSortie, DUREE_MAX_MIN, essaiEnCours, FICHIER_VERROU, GESTE_ESSAI, GESTE_REFUS, pidVivant } from "./lib-essai-nocturne.mjs";
+import { analyserSortie, DUREE_MAX_MIN, essaiDeLaNuit, essaiEnCours, FICHIER_VERROU, GESTE_ESSAI, GESTE_REFUS, HEURE_PAR_DEFAUT, MOTIF_HEURE, pidVivant, RETARD_RATTRAPAGE_MIN } from "./lib-essai-nocturne.mjs";
 import { arreter } from "./processus-par-pid.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -32,14 +37,27 @@ const sep = argv.indexOf("--");
 const options = sep < 0 ? argv : argv.slice(0, sep);
 const factice = sep < 0 ? null : argv.slice(sep + 1);
 const opt = (n) => { const i = options.indexOf(n); return i >= 0 ? options[i + 1] : undefined; };
-const usage = (m) => { console.error(`lancer-essai-nocturne : ${m}\nusage : node scripts/lancer-essai-nocturne.mjs [--racine <dossier>] [--duree-max-min <n>] [-- <commande factice> [arguments…]]`); process.exit(2); };
+const usage = (m) => { console.error(`lancer-essai-nocturne : ${m}\nusage : node scripts/lancer-essai-nocturne.mjs [--racine <dossier>] [--duree-max-min <n>] [--rattrapage [--heure HH:MM]] [-- <commande factice> [arguments…]]`); process.exit(2); };
 if (factice && !factice.length) usage("« -- » sans commande");
 const dm = opt("--duree-max-min");
 if (dm !== undefined && !(/^\d+(\.\d+)?$/.test(dm) && Number(dm) > 0)) usage("--duree-max-min attend un nombre de minutes positif (0.5 = 30 s)");
 const dureeMaxMin = dm !== undefined ? Number(dm) : DUREE_MAX_MIN;
+const rattrapage = options.includes("--rattrapage");
+const heure = opt("--heure") ?? HEURE_PAR_DEFAUT;
+if (!MOTIF_HEURE.test(heure)) usage(`--heure « ${heure} » : attendu HH:MM sur 24 heures (03:00)`);
+if (options.includes("--heure") && !rattrapage) usage("--heure ne vaut qu'avec --rattrapage : elle dit où commence la nuit");
 const racine = resolve(opt("--racine") || racineDuPoste(resolve(ICI, "..")));
 const canal = dossierCanal(racine);
 mkdirSync(canal, { recursive: true });
+
+// ---- le rattrapage : un essai par nuit (D-327 (b)) ; rien ne s'écrit quand il n'y a rien à jouer, la tâche se déclenche à chaque déverrouillage -----------------------------------
+let nuit = null;
+if (rattrapage) {
+  nuit = essaiDeLaNuit(racine, { heure });
+  const tourne = essaiEnCours(racine);
+  const rien = !nuit.a_jouer ? nuit.raison : tourne ? `un essai nocturne tourne déjà (lanceur PID ${tourne.pid}, démarré le ${tourne.debut})` : null;
+  if (rien) { console.log(`lancer-essai-nocturne : rien à jouer — ${rien}`); process.exit(0); }
+}
 
 const attendre = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 const deux = (n) => String(n).padStart(2, "0");
@@ -114,6 +132,7 @@ const duree_s = Math.round((Date.now() - debut.getTime()) / 1000);
 journaliser(racine, {
   geste: GESTE_ESSAI, nocturne: true, verdict, duree_s, candidat: a.candidat, echecs: a.echecs, p1: a.p1, p2: a.p2,
   code_sortie: detail.code_sortie, ...(detail.arret ? { arret: detail.arret, duree_max_min: dureeMaxMin } : {}), ...(detail.motif ? { motif: String(detail.motif).slice(0, 200) } : {}),
+  ...(nuit ? { declenche: nuit.retard_min > RETARD_RATTRAPAGE_MIN ? "rattrapage" : "heure_dite", retard_min: nuit.retard_min } : {}),
   commande: nomCommande, sortie,
 });
 console.log(`lancer-essai-nocturne : essai ${verdict} en ${duree_s} s — candidat ${a.candidat ?? "inconnu"}, ${a.echecs ?? "?"} échec(s) — sortie : ${sortie}`);

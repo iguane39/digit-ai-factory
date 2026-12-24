@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { debutDeNuit } from "./lib-essai-nocturne.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const LANCEUR = join(ICI, "lancer-essai-nocturne.mjs");
@@ -152,6 +153,69 @@ try {
     const avant = essais().length;
     const r = lancer("--", process.execPath, VERT);
     att(r.code === 0 && essais().length === avant + 1, `exit ${r.code}, ${essais().length - avant} essai(s) joué(s) : ${r.err}`);
+  });
+
+  // ---- le rattrapage : un essai par nuit (D-327 (b) du 24/12/2026) ----
+  // La tâche se déclenche à l'heure dite et à chaque déverrouillage de la session : c'est le lanceur qui ne joue qu'un essai par nuit. L'heure dite des cas est relative à l'instant du banc.
+  const heureIlYA = (minutes) => { const d = new Date(Date.now() - minutes * 60000); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  const lancerSur = (racine, ...a) => { const r = spawnSync(process.execPath, [LANCEUR, "--racine", racine, ...a], { encoding: "utf8", windowsHide: true, env, timeout: 120000 }); return { code: r.status, out: r.stdout || "", err: r.stderr || "" }; };
+  const journalDe = (racine) => { const f = join(racine, "_stable", "journal.jsonl"); return existsSync(f) ? readFileSync(f, "utf8").split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l)) : []; };
+  const essaisDe = (racine) => journalDe(racine).filter((e) => e.geste === "essai_nocturne");
+  const posteAvec = (nom, lignes) => { const p = join(base, nom); mkdirSync(join(p, "_stable"), { recursive: true }); if (lignes.length) writeFileSync(join(p, "_stable", "journal.jsonl"), lignes.join("\n") + "\n", "utf8"); return p; };
+  const essaiDate = (finIlYAMin, dureeS, verdict = "vert") => JSON.stringify({ ts: new Date(Date.now() - finIlYAMin * 60000).toISOString(), geste: "essai_nocturne", nocturne: true, verdict, candidat: "stable-20261223a", echecs: 0, duree_s: dureeS, sortie: "x" });
+
+  check("rattrapage — la nuit déjà jouée (un essai vert ou rouge depuis l'heure dite) : exit 0, « rien à jouer », AUCUNE ligne ajoutée au journal ; rouge : sans `--rattrapage`, le même lancement joue un essai de plus", () => {
+    const avant = journal().length;   // ce poste porte déjà les essais verts et rouges des cas d'avant, tous de la dernière minute
+    const r = lancer("--rattrapage", "--heure", heureIlYA(120), "--", process.execPath, VERT);
+    att(r.code === 0 && /rien à jouer — l'essai de la nuit est déjà joué/.test(r.out), `exit ${r.code} : ${r.out}${r.err}`);
+    att(journal().length === avant, `${journal().length - avant} ligne(s) écrite(s) alors que rien n'est joué`);
+    const sans = lancer("--", process.execPath, VERT);
+    att(sans.code === 0 && journal().length === avant + 1, `sans --rattrapage, l'essai devait se jouer (exit ${sans.code})`);
+  });
+  check("rattrapage — une nuit sans essai : l'essai se joue, sa ligne porte `declenche: rattrapage` et son retard sur l'heure dite ; rouge : parti dans les 10 minutes de l'heure dite, il est dit `heure_dite`", () => {
+    const p = posteAvec("poste-rattrape", []);
+    const r = lancerSur(p, "--rattrapage", "--heure", heureIlYA(120), "--", process.execPath, VERT);
+    const e = essaisDe(p);
+    att(r.code === 0 && e.length === 1 && e[0].verdict === "vert" && e[0].nocturne === true, `exit ${r.code}, lignes : ${JSON.stringify(e)} ${r.err}`);
+    att(e[0].declenche === "rattrapage" && e[0].retard_min >= 119 && e[0].retard_min <= 122, `déclencheur et retard : ${JSON.stringify({ d: e[0].declenche, r: e[0].retard_min })}`);
+    const q = posteAvec("poste-a-l-heure", []);
+    const h = lancerSur(q, "--rattrapage", "--heure", heureIlYA(2), "--", process.execPath, VERT);
+    const f = essaisDe(q);
+    att(h.code === 0 && f.length === 1 && f[0].declenche === "heure_dite" && f[0].retard_min <= 4, `à l'heure dite : ${JSON.stringify(f)}`);
+  });
+  check("rattrapage — un essai coupé ou non joué se retente, 2 essais au plus par nuit : le 3e lancement ne joue rien ; rouge : après 1 seul essai non joué, le 2e lancement rejoue", () => {
+    const p = posteAvec("poste-tentatives", []), h = heureIlYA(120);
+    const un = lancerSur(p, "--rattrapage", "--heure", h, "--", process.execPath, PLANTE);
+    att(un.code === 1 && essaisDe(p).length === 1 && essaisDe(p)[0].verdict === "erreur", `1er lancement : exit ${un.code}, ${JSON.stringify(essaisDe(p))}`);
+    const deux = lancerSur(p, "--rattrapage", "--heure", h, "--", process.execPath, PLANTE);
+    att(deux.code === 1 && essaisDe(p).length === 2, `2e lancement : exit ${deux.code}, ${essaisDe(p).length} essai(s) — après 1 seul essai non joué, il devait rejouer`);
+    const trois = lancerSur(p, "--rattrapage", "--heure", h, "--", process.execPath, VERT);
+    att(trois.code === 0 && /rien à jouer — 2 essais coupés ou non joués/.test(trois.out) && essaisDe(p).length === 2, `3e lancement : exit ${trois.code}, ${essaisDe(p).length} essai(s) : ${trois.out}`);
+  });
+  check("rattrapage — un essai appartient à la nuit par son DÉPART : fini il y a 30 heures, ou parti avant l'heure dite et fini après, il ne clôt pas la nuit et l'essai se rejoue ; rouge : parti après l'heure dite, il la clôt", () => {
+    const h = heureIlYA(120);
+    const veille = posteAvec("poste-veille", [essaiDate(30 * 60, 60)]);
+    att(lancerSur(veille, "--rattrapage", "--heure", h, "--", process.execPath, VERT).code === 0 && essaisDe(veille).length === 2, `essai de la veille : ${essaisDe(veille).length} ligne(s), 2 attendues`);
+    const cheval = posteAvec("poste-a-cheval", [essaiDate(110, 3600)]);   // fini il y a 110 minutes, parti il y a 170 minutes : avant l'heure dite d'il y a 120 minutes
+    att(lancerSur(cheval, "--rattrapage", "--heure", h, "--", process.execPath, VERT).code === 0 && essaisDe(cheval).length === 2, `essai à cheval : ${essaisDe(cheval).length} ligne(s), 2 attendues`);
+    const nuit = posteAvec("poste-de-la-nuit", [essaiDate(60, 60, "rouge")]);
+    const r = lancerSur(nuit, "--rattrapage", "--heure", h, "--", process.execPath, VERT);
+    att(r.code === 0 && /déjà joué \(rouge/.test(r.out) && essaisDe(nuit).length === 1, `essai de la nuit : exit ${r.code}, ${essaisDe(nuit).length} ligne(s) : ${r.out}`);
+  });
+  check("rattrapage — un essai tourne déjà : exit 0, « rien à jouer », AUCUNE ligne de refus (un déverrouillage ne remplit pas le journal) ; rouge : sans `--rattrapage`, le même verrou rend exit 3 et une ligne de refus", () => {
+    const p = posteAvec("poste-occupe", []);
+    writeFileSync(join(p, "_stable", "essai-nocturne.verrou"), JSON.stringify({ pid: process.pid, debut: new Date().toISOString(), duree_max_min: 180 }), "utf8");
+    const r = lancerSur(p, "--rattrapage", "--heure", heureIlYA(120), "--", process.execPath, VERT);
+    att(r.code === 0 && /rien à jouer — un essai nocturne tourne déjà/.test(r.out) && journalDe(p).length === 0, `exit ${r.code}, ${journalDe(p).length} ligne(s) : ${r.out}${r.err}`);
+    const sans = lancerSur(p, "--", process.execPath, VERT);
+    att(sans.code === 3 && journalDe(p).filter((e) => e.geste === "essai_nocturne_refuse").length === 1, `sans --rattrapage : exit ${sans.code}`);
+  });
+  check("rattrapage — le début de la nuit est la dernière heure dite passée : à 02:59 la nuit a commencé la veille, à 03:00 elle commence ; rouge : `--heure 25:00`, et `--heure` sans `--rattrapage`, rendent exit 2", () => {
+    const a = new Date(2026, 11, 24, 2, 59, 0).getTime(), b = new Date(2026, 11, 24, 3, 0, 0).getTime();
+    att(debutDeNuit("03:00", a) === new Date(2026, 11, 23, 3, 0, 0).getTime(), "à 02:59, la nuit devait avoir commencé la veille à 03:00");
+    att(debutDeNuit("03:00", b) === b, "à 03:00, la nuit devait commencer à l'instant");
+    att(lancer("--rattrapage", "--heure", "25:00", "--", process.execPath, VERT).code === 2, "heure 25:00 non refusée");
+    att(lancer("--heure", "03:00", "--", process.execPath, VERT).code === 2, "--heure sans --rattrapage non refusée");
   });
 
   // ---- usage ----
