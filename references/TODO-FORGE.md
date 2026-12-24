@@ -348,7 +348,9 @@ enregistrées ni envoyées le 24/12. **Un produit dont le nom vit déjà sous un
 forme bornée (TF-3428, 24/12/2026)** : à l'inscription, `pseudoProduit` cherche le nom, en mot entier et
 toute casse, dans les fichiers suivis du pilot et des forges publiques. Une occurrence sous une autre
 graphie suffit : l'entrée s'écrit `{ pseudo, formes: [nom] }`, et le message `[BORNÉ]` le dit. La
-session ajoute aux `formes`, au canal, une autre graphie qui désigne bien le produit. Le fait : un nom de
+session ajoute aux `formes`, au canal, une autre graphie qui désigne bien le produit. La mesure ne voit
+pas une graphie qui ne diffère que par ses accents, une variante à séparateurs, un nom collé dans un mot
+plus long, un nom qui est un mot courant à sa casse exacte, ni les dépôts des produits. Le fait : un nom de
 4 capitales, inscrit en chaîne nue, a fait réécrire par le hook de commit un identifiant de code écrit
 en minuscules, et 2 recettes sont parties avec une erreur de syntaxe. **Un identifiant technique inconnu des tables se fait
 qualifier à l'ingestion (TF-0966, 15/09/2026)** : après la substitution, `ingerer-lot.mjs` relève les
