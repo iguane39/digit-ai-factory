@@ -484,7 +484,7 @@ try {
   // (on amende le point 3, on n'en ajoute pas un quatrième). ROUGE : la consigne d'avant (point 3 sur le seul manque) est refusée par le même contrôle, et un livrable qui n'est pas une étude ne gagne aucun E1.
   const VOLETS_EFFET = [/Dire ce qui te manque pour agir, et ce qui dessert le message/, /contredit ce que le livrable promeut/, /sa position/, /sa taille/, /sa couleur/, /ce que le livrable promeut ou défend/, /\(b\) ce qui dessert le message, ou « rien »/];
   const manqueEffet = (consigne) => VOLETS_EFFET.filter((re) => !re.test(consigne)).map(String);
-  check("A7 vert → rouge — la consigne du lecteur (point 3) demande ce qui manque pour agir ET ce qui dessert le message ; l'ancienne consigne du point 3 est refusée par le même contrôle ; la section 4 d'INTENTION.md garde 3 points et dit les deux volets", () => {
+  check("A7 vert → rouge — la consigne du lecteur (point 3) demande ce qui manque pour agir ET ce qui dessert le message ; l'ancienne consigne du point 3 est refusée par le même contrôle ; la section 4 d'INTENTION.md porte 5 étapes depuis la 3.2.0 et son point 3 dit les deux volets", () => {
     const r = lecteur(["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--questions", QUESTIONS_L, "--sortie", join(T, "sortie-effet")]);
     egal(r.code, 0, `exit : ${r.sortie.slice(0, 300)}`);
     egal(JSON.stringify(manqueEffet(r.consigne)), "[]", "la consigne rendue porte les deux volets du point 3");
@@ -496,11 +496,15 @@ try {
     const doctrine = readFileSync(join(RACINE, "references", "INTENTION.md"), "utf8").replace(/\r\n/g, "\n");
     const section4 = doctrine.split(/^## 4\./m)[1].split(/^## 5\./m)[0];
     const points = section4.split("\n").filter((l) => /^\d+\. /.test(l));
-    egal(points.length, 3, `la section 4 garde 3 points (on amende le point 3) : ${points.join(" | ")}`);
+    // ISTO 3.2.0 (24/12/2026) : la section 4 gagne les étapes 4 et 5, la descente et la remontée du fil ; le point 3, amendé par A7, ne bouge pas.
+    egal(points.length, 5, `la section 4 porte 5 étapes (1 à 3 pour l'usage, 4 et 5 pour le fil) : ${points.join(" | ")}`);
     const bloc3 = section4.split(/^3\. /m)[1].split(/\n\n/)[0].replace(/\s+/g, " ");
     for (const m of ["dire ce qui lui manque pour agir", "ce qui dessert le message", "contredit ce que le livrable promeut", "sa position, sa taille ou sa couleur"])
       if (!bloc3.includes(m)) throw new Error(`le point 3 d'INTENTION.md ne dit pas « ${m} » : ${bloc3}`);
-    if (!/version 3\.1\.1, 22\/12\/2026/.test(doctrine) || !/A7/.test(doctrine) || !/n'en ajoute aucune/.test(doctrine)) throw new Error("l'en-tête d'INTENTION.md ne porte pas la version 3.1.1, l'origine A7 et « n'en ajoute aucune » (section 5)");
+    // L'histoire des versions a quitté la méthode avec la 3.2.0 : la version se lit en tête d'INTENTION.md, l'origine A7 dans l'outillage.
+    const outillage = readFileSync(join(RACINE, "references", "ISTO-OUTILLAGE.md"), "utf8").replace(/\r\n/g, "\n");
+    if (!/^Version 3\.2\.0/m.test(doctrine)) throw new Error("l'en-tête d'INTENTION.md ne dit pas « Version 3.2.0 »");
+    if (!/3\.1\.1 et 3\.1\.0 du 22\/12\/2026, décisions A7 et D-312 \(a\)/.test(outillage)) throw new Error("references/ISTO-OUTILLAGE.md ne porte plus l'origine A7 de la version 3.1.1 dans sa ligne « Versions »");
   });
   check("vert — le lecteur d'une ÉTUDE vérifie 3 choses de plus (réponse et recommandation en tête, usages avec leurs données, bornes avec leur alternative) : par --type etude, par le dossier 03-etudes, ou par « - Etude - » dans le nom", () => {
     const dossierEtudes = join(LECT, "output", "03-etudes"); mkdirSync(dossierEtudes, { recursive: true });
