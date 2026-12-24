@@ -171,10 +171,12 @@ try {
     if (!fin.sortie.includes(join(SORTIE, "demande.txt")) || !fin.sortie.includes(join(SORTIE, "livrables.md"))) throw new Error("chemins des deux fichiers absents");
     if (!/Lecture seule : tu lis EXACTEMENT deux fichiers/.test(fin.sortie)) throw new Error("lecture seule non dite");
   });
-  check("vert — le référentiel (2.0.0, D-308 (b)) décrit le test du lecteur, l'outil et le registre, renvoie à INTENTION.md section 4 et dit ce qui est retiré", () => {
+  check("rouge → vert (ISTO 3.2) — le référentiel (2.1.0) décrit le test du lecteur en 2 envois, l'outil, le registre et ses 3 comptes, renvoie à INTENTION.md section 4 (texte 3.2.0) et à ISTO-OUTILLAGE.md, et dit ce qui est retiré (D-308 (b))", () => {
     const ref = readFileSync(join(RACINE, "references", "RELECTURE-INTENTION.md"), "utf8");
-    for (const m of ["version 2.0.1", "22/12/2026", "ce qui dessert le message", "20/12/2026", "D-308 (b)", "references\\INTENTION.md", "section 4", "--preparer lecteur", "--demande", "--livrable", "--questions", "--consigner", "--point lecteur", "--resultat",
-      "réussi après N correction(s)", "todo\\relectures-intention.jsonl", "`resultat`", "`corrections`", "Ce qui est retiré", "`--preparer consigne`", "--actualiser", "--boucle", "règles de cas", "oracles\\hook-flotte.mjs", "--gabarit-consigne", "le Trio", "`relecteur`"])
+    for (const m of ["version 2.1.0", "24/12/2026", "D-321 (a)", "version 2.0.1", "22/12/2026", "ce qui dessert le message", "20/12/2026", "D-308 (b)", "references\\INTENTION.md", "section 4", "3.2.0", "ISTO-OUTILLAGE.md", "2 envois", "--preparer lecteur", "--courant",
+      "--preparer fil", "--capture", "scripts\\capture.mjs --lire", "--demande", "--livrable", "--questions", "--consigner", "--point lecteur", "--point fil", "--test", "--rejeu", "rejeu à écart connu", "`rejeu: true`", "--resultat",
+      "réussi après N correction(s)", "todo\\relectures-intention.jsonl", "`resultat`", "`corrections`", "`test`", "`promesses_non_tenues`", "`orphelins`", "`liens_qui_ne_tiennent_pas`", "`detail_fil`", "au même agent",
+      "Ce qui est retiré", "`--preparer consigne`", "--actualiser", "--boucle", "règles de cas", "oracles\\hook-flotte.mjs", "--gabarit-consigne", "le Trio", "`relecteur`"])
       if (!ref.includes(m)) throw new Error(`référentiel sans « ${m} »`);
     if (ref.split(/\r?\n/).length > 90) throw new Error(`référentiel de ${ref.split(/\r?\n/).length} lignes : il doit rester court`);
   });

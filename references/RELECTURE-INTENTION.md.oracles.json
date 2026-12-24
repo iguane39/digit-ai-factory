@@ -1,9 +1,9 @@
 {
-  "cible": "c:\\dev\\digit-ai-factory\\references\\RELECTURE-INTENTION.md",
-  "date_iso": "2026-12-22T08:33:07.956Z",
-  "registre_version": "2.84.0",
+  "cible": "C:\\dev\\digit-ai-factory\\references\\RELECTURE-INTENTION.md",
+  "date_iso": "2026-12-24T15:46:45.441Z",
+  "registre_version": "2.85.0",
   "profil": "digit-ai",
-  "niveau": "note",
+  "niveau": "diffuse",
   "verdict": "PASS",
   "perimetre": "disque",
   "perimetre_motif": null,
@@ -46,7 +46,7 @@
       "domaine": "Calculs / chiffres",
       "file": "references\\RELECTURE-INTENTION.md",
       "verdict": "SKIP",
-      "detail": "aucune table détectée, aucun effectif annoncé ancré, aucun pourcentage ni unité publiés"
+      "detail": "tables sans ligne de total de contrôle, aucun effectif annoncé ancré"
     },
     {
       "domaine": "Traçabilité des affirmations chiffrées",
@@ -71,9 +71,9 @@
   "empreinte": {
     "format": "forge-ops/empreinte@1",
     "release": "references\\RELECTURE-INTENTION.md",
-    "ts": "2026-12-22T08:33:07.955Z",
+    "ts": "2026-12-24T15:46:45.441Z",
     "fichiers": {
-      "references\\RELECTURE-INTENTION.md": "cdb5d02e810b90fa7649374af922dcac28841b68e472ecdb2631ee76e61b1665"
+      "references\\RELECTURE-INTENTION.md": "22f11f4fb0ccdaef75b5f5c8dc0a462809e1cf8f1667cd705c76e6791e5baf28"
     }
   },
   "empreinte_motif": null,
