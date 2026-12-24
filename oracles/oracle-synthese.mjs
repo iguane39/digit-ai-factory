@@ -4956,8 +4956,9 @@ function juger(texte, cheminJuge = null) {
   // CE QUI EST RETIRÉ. S51 (17/09/2026, TF-0791) exigeait au bloc 1 l'intention de la demande et son test rétro, deux pièces que l'auteur écrit lui-même.
   // La revue du Trio du 20/12/2026 (`output/03-etudes/Digit-AI - Revue - Challenge de la methode ISTO par le Trio - 20261220a.md`) en relève la présence
   // dans 71 restitutions sur 71, sans effet mesuré (compte rapporté par la revue, non recompté ici) : une pièce que l'auteur remplit toujours ne dit pas si
-  // le résultat sert. ISTO 3.0 la retire (section « Les retraits par rapport à la version 2.1.0 ») : le test du lecteur juge les travaux à enjeu (S192),
-  // et l'usage se dit en tête.
+  // le résultat sert. ISTO 3.0 la retire : le test du lecteur juge les travaux à enjeu (S192), et l'usage se dit en tête. Le tableau de ce retrait ne vit plus
+  // au référentiel : il se lit dans l'historique git de `references/INTENTION.md` (section « Les retraits par rapport à la version 2.1.0 » de la 3.1.1, commit
+  // `a3964a69`), et l'histoire des versions dans `references/ISTO-OUTILLAGE.md`.
   //
   // LA RÈGLE. Le bloc 1 porte une ligne « Usage : <qui agit avec le résultat, pour faire quoi juste après> », la première pièce de la capture. La valeur
   // nomme un acteur et un geste en 4 mots au moins hors code ; l'étiquette seule, la valeur du gabarit recopiée entre chevrons et une déclaration de vide
@@ -5055,7 +5056,8 @@ function juger(texte, cheminJuge = null) {
   // | sans objet, motif> », le verdict d'un `verificateur` qui comparait le travail à la demande citée mot pour mot. La revue du Trio du 20/12/2026 relève que
   // cette relecture jugeait contre la lettre, à l'inverse du but d'ISTO (un recadrage non autorisé y « est une dérive, même annoncé, justifié ou validé »),
   // et le test d'ISTO 3.0 sur un produit en service (`output/03-etudes/Digit-AI - Etude - Test ISTO 3.0 sur Produit-12 - 20261220c.md`) en propose le retrait :
-  // le test du lecteur la remplace sur les travaux à enjeu (ISTO 3.0, section « Les retraits par rapport à la version 2.1.0 »).
+  // le test du lecteur la remplace sur les travaux à enjeu (ISTO 3.0 ; le tableau de ce retrait se lit dans l'historique git de `references/INTENTION.md`,
+  // section « Les retraits par rapport à la version 2.1.0 » de la 3.1.1, commit `a3964a69`, et l'histoire des versions dans `references/ISTO-OUTILLAGE.md`).
   //
   // LA RÈGLE. Quand le tour a écrit un livrable sous `output/`, le bloc 4 porte une ligne « Test du lecteur : <réussi | réussi après N correction(s) | échec,
   // motif | sans objet, motif> ». Le test est celui de la section 4 : un relecteur qui n'a pas écrit le livrable reçoit les seuls mots du demandeur et le
