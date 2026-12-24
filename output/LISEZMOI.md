@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 867 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
+**État** : 868 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -737,6 +737,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Competences Supabase dans les forges - 20261016g.md | 20261016g | 9.2 Ko | `04-plans/Digit-AI - Synthese Mandat - Competences Supabase dans les forges - 20261016g.md` |
 | Digit-AI - Synthese Mandat - Conseil avant arbitrage instruit - 20261020f.md | 20261020f | 6.5 Ko | `04-plans/Digit-AI - Synthese Mandat - Conseil avant arbitrage instruit - 20261020f.md` |
 | Digit-AI - Synthese Mandat - Conseiller Fable 5.2 contre plan impose - 20261201b.md | 20261201b | 7.4 Ko | `04-plans/Digit-AI - Synthese Mandat - Conseiller Fable 5.2 contre plan impose - 20261201b.md` |
+| Digit-AI - Synthese Mandat - Controle du noyau leve apres la decision 303 - 20261224f.md | 20261224f | 11.3 Ko | `04-plans/Digit-AI - Synthese Mandat - Controle du noyau leve apres la decision 303 - 20261224f.md` |
 | Digit-AI - Synthese Mandat - Controles Claude SEO repris dans la forge SEO - 20261214f.md | 20261214f | 7.9 Ko | `04-plans/Digit-AI - Synthese Mandat - Controles Claude SEO repris dans la forge SEO - 20261214f.md` |
 | Digit-AI - Synthese Mandat - Correctif d'ouverture reporte et applique - 20261013b.md | 20261013b | 8 Ko | `04-plans/Digit-AI - Synthese Mandat - Correctif d'ouverture reporte et applique - 20261013b.md` |
 | Digit-AI - Synthese Mandat - Correction des actions 1 a 10 du SWOT - 20261223i.md | 20261223i | 18.7 Ko | `04-plans/Digit-AI - Synthese Mandat - Correction des actions 1 a 10 du SWOT - 20261223i.md` |

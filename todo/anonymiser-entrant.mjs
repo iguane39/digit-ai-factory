@@ -47,11 +47,12 @@
  * Usage en ligne de commande : node anonymiser-entrant.mjs --self-test
  */
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, delimiter } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
+import { spawnSync } from "node:child_process";
 import { cheminsTables, pseudoDe, formesDe, nomsCommerciauxDe } from "../scripts/lib-confidentiel.mjs";
-import { PRODUITS_DE_L_ECOSYSTEME, estNomPublicDeLEcosysteme } from "../scripts/lib-parc.mjs";
+import { FORGES, PRODUITS_DE_L_ECOSYSTEME, estNomPublicDeLEcosysteme } from "../scripts/lib-parc.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const RACINE = process.env.FORGE_ROOT || join(ICI, "..", "..");
@@ -249,6 +250,58 @@ export function pseudonymeDeRacine(racine) {
 }
 
 /**
+ * TF-3428 (24/12/2026) — UN NOM QUI VIT DÉJÀ DANS UN DÉPÔT SOUS UNE AUTRE CASSE S'INSCRIT EN FORME BORNÉE.
+ *
+ * Le fait : le 24/12/2026, un produit au nom de 4 capitales a été inscrit en chaîne nue. En dessous de `SEUIL_MOT`,
+ * une chaîne nue se substitue en mot entier SANS égard à la casse : le hook de commit a réécrit un identifiant de code
+ * courant, écrit en minuscules, et 2 recettes du pilot sont parties avec une erreur de syntaxe. Une page d'étude portait
+ * le même dégât depuis la veille. Le remède existait (TF-2130, entrée `{ pseudo, formes }`, mot entier et casse exacte),
+ * mais il se posait à la main, après le dégât. La garde de l'accueil (TF-1289) ne lit pas un nom de moins de 5 caractères.
+ *
+ * La mesure se prend donc à l'INSCRIPTION, au point de passage : `git grep` sur les fichiers SUIVIS du pilot et des
+ * forges publiques, les dépôts que le hook de commit et la porte de publication jugent. Mot entier, toute casse, aux
+ * frontières de `bordé`. Une occurrence dont la graphie n'est pas exactement le nom est une AUTRE graphie, et une seule
+ * suffit : l'entrée s'écrit `{ pseudo, formes: [nom] }`.
+ *
+ * CE QUE LA MESURE NE DIT PAS : si l'autre graphie est un mot courant ou une vraie mention du produit. La session le lit
+ * au message `[BORNÉ]`, et ajoute la graphie aux `formes` de l'entrée, au canal, quand c'en est une. NON MESURÉ : une
+ * graphie qui ne diffère que par ses accents, une variante à séparateurs (`variantes`, `formeCollee`), un nom collé dans
+ * un mot plus long, un nom qui est un mot courant à sa casse exacte, et les dépôts des produits.
+ *
+ * Sous une table jetable, les dépôts lus se DÉSIGNENT (`FORGE_DEPOTS_HOMONYMES`, chemins séparés comme ceux de PATH) :
+ * une recette ne lit jamais le parc du poste par voisinage, et sans désignation elle n'en lit aucun.
+ */
+export function depotsAScruter() {
+  if (process.env.FORGE_DEPOTS_HOMONYMES !== undefined) return process.env.FORGE_DEPOTS_HOMONYMES.split(delimiter).map((x) => x.trim()).filter(Boolean);
+  if (process.env.FORGE_PRODUITS_PSEUDO) return [];
+  return [join(ICI, ".."), ...FORGES.filter((f) => !f.prive).map((f) => join(RACINE, f.nom)).filter((d) => existsSync(join(d, ".git")))];
+}
+
+/**
+ * Les occurrences SUIVIES d'un nom sous une autre graphie : `{ fichiers, occurrences, depots, illisibles }`. Lecture seule.
+ * `illisibles` : les dépôts que `git grep` n'a pas su lire — un dépôt non lu n'est pas un dépôt où le nom est absent.
+ */
+export function autresGraphiesSuivies(nom, depots = depotsAScruter()) {
+  let fichiers = 0, occurrences = 0;
+  const illisibles = [];
+  for (const depot of depots) {
+    // `-w` : les frontières de `bordé` (lettres, chiffres, souligné) ; `-o --null` : « chemin\0graphie trouvée », une ligne par occurrence.
+    const r = spawnSync("git", ["-C", depot, "grep", "--no-color", "--no-line-number", "--no-column", "-I", "-i", "-w", "-F", "-o", "--null", "-e", nom],
+      { encoding: "utf8", maxBuffer: 256 * 1024 * 1024, windowsHide: true });
+    if (r.error || (r.status !== 0 && r.status !== 1)) { illisibles.push(depot); continue; }
+    const porteurs = new Set();
+    for (const ligne of String(r.stdout || "").split("\n")) {
+      const k = ligne.indexOf("\0");
+      if (k < 0 || ligne.slice(k + 1) === nom) continue;
+      occurrences += 1;
+      porteurs.add(ligne.slice(0, k));
+    }
+    fichiers += porteurs.size;
+  }
+  return { fichiers, occurrences, depots: depots.length, illisibles };
+}
+
+/**
  * Pseudonyme STABLE d'un produit ; l'inscrit s'il est inconnu. `racine` : la racine que le lot
  * déclare (`racine_produit`) — un nom neuf dont le dossier a déjà un pseudonyme le rejoint (TF-1432).
  */
@@ -333,8 +386,20 @@ export function pseudoProduit(nom, { racine = null } = {}) {
     // alloué comme avant, et l'ingestion DIT le dédoublement.
     const duDossier = racine ? pseudonymeDeRacine(racine) : null;
     const rattachements = d.rattachements && typeof d.rattachements === "object" && !Array.isArray(d.rattachements) ? d.rattachements : null;
+    // TF-3428 : la forme de l'entrée se décide une fois, avant l'une ou l'autre des deux écritures ci-dessous. Le
+    // message ne cite jamais le nom : il dit ce que la mesure a trouvé, et ce qui reste au jugement de la session.
+    const autres = autresGraphiesSuivies(nom);
+    const entreeDe = (pseudo) => {
+      if (autres.illisibles.length) console.error(`[BORNE NON MESURÉE] ${autres.illisibles.length} dépôt(s) sur ${autres.depots} n'ont pas pu être lus par git grep `
+        + `(${autres.illisibles.map((x) => String(x).replaceAll("\\", "/").split("/").pop()).join(", ")}) : une autre casse du nom peut y vivre (TF-3428)`);
+      if (!autres.fichiers) return pseudo;
+      console.error(`[BORNÉ] ce nom de produit vit déjà sous une autre casse dans ${autres.fichiers} fichier(s) suivi(s) (${autres.occurrences} occurrence(s), `
+        + `${autres.depots} dépôt(s) lus) : inscrit sous ${pseudo} en forme bornée, mot entier et casse exacte. Une autre graphie qui désigne bien le produit `
+        + "s'ajoute à ses formes, dans la table du canal (TF-3428)");
+      return { pseudo, formes: [nom] };
+    };
     if (duDossier && rattachements) {
-      d.produits[nom] = duDossier;
+      d.produits[nom] = entreeDe(duDossier);
       rattachements[nom] = { pseudonyme: duDossier, depuis: jour, motif: "racine déclarée par le lot (racine_produit) : dossier déjà inscrit sous ce pseudonyme (TF-1432)" };
       d.depuis = d.depuis && typeof d.depuis === "object" ? d.depuis : {};
       d.depuis[nom] = jour;
@@ -351,7 +416,7 @@ export function pseudoProduit(nom, { racine = null } = {}) {
     // aurait été ré-attribué au produit suivant.
     const indices = Object.values(d.produits).map((v) => Number(String(pseudoDe(v)).replace(/^Produit-/, ""))).filter((x) => Number.isInteger(x) && x > 0);
     const n = (indices.length ? Math.max(...indices) : 0) + 1;
-    d.produits[nom] = `Produit-${String(n).padStart(2, "0")}`;
+    d.produits[nom] = entreeDe(`Produit-${String(n).padStart(2, "0")}`);
     d.depuis = d.depuis && typeof d.depuis === "object" ? d.depuis : {};
     d.depuis[nom] = jour;
     d.date_derniere_extension = jour;
@@ -960,6 +1025,66 @@ if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase().replaceAll("
     } finally { process.env.FORGE_PRODUITS_PSEUDO = avantTable; }
   }
 
+  // 3 terdecies) TF-3428 (24/12/2026) — UN NOM QUI VIT DÉJÀ DANS UN DÉPÔT SOUS UNE AUTRE CASSE S'INSCRIT EN FORME BORNÉE. Noms INVENTÉS.
+  //            Le fait : le 24/12/2026, un produit au nom de 4 capitales, inscrit en chaîne nue, a fait réécrire par le hook de
+  //            commit un identifiant de code courant écrit en minuscules, et 2 recettes sont parties avec une erreur de syntaxe.
+  //            Sens rouge : le nom vit en minuscules, en mot entier, dans un fichier SUIVI du dépôt désigné : l'entrée devient
+  //            { pseudo, formes: [nom] } et l'identifiant en minuscules ne bouge plus. Sens verts : un nom présent sous sa seule
+  //            graphie exacte, dans un fichier NON suivi, collé dans un mot plus long ou absent s'inscrit en chaîne nue, comme
+  //            avant. Un nom rattaché au pseudonyme de sa racine (TF-1432) est borné lui aussi. Sous une table jetable sans
+  //            dépôt désigné, aucun dépôt n'est lu : une recette désigne sa donnée, elle ne la trouve pas par voisinage.
+  {
+    const { mkdirSync } = await import("node:fs");
+    const depot = join(dir, "depot-homonymes");
+    mkdirSync(depot);
+    const git = (...a) => spawnSync("git", ["-C", depot, ...a], { encoding: "utf8" });
+    git("init", "-q");
+    writeFileSync(join(depot, "calcul.mjs"), "const zorb = 1;\nexport const total = zorb + 1;\nconst xvortexx = 2, zedx = 3;\n", "utf8");
+    writeFileSync(join(depot, "note.md"), "Le produit QUARTZITE est cité ici sous sa seule graphie exacte.\n", "utf8");
+    writeFileSync(join(depot, "non-suivi.md"), "un granit que git ne suit pas\n", "utf8");
+    const ajout = git("add", "calcul.mjs", "note.md");
+    if (ajout.status !== 0) casse.push("TF-3428 : le dépôt jetable du cas n'a pas pu être monté (git add) : " + String(ajout.stderr || ajout.error).trim());
+    const tH = join(dir, "_produits-homonymes.json");
+    writeFileSync(tH, JSON.stringify({ produits: { "atelier-zed": "Produit-01" }, rattachements: {} }), "utf8");
+    const avantT = process.env.FORGE_PRODUITS_PSEUDO, avantD = process.env.FORGE_DEPOTS_HOMONYMES;
+    process.env.FORGE_PRODUITS_PSEUDO = tH;
+    process.env.FORGE_DEPOTS_HOMONYMES = depot;
+    try {
+      const lue = () => JSON.parse(readFileSync(tH, "utf8"));
+      const pZ = pseudoProduit("ZORB");
+      const eZ = lue().produits.ZORB;
+      if (pZ !== "Produit-02" || !eZ || eZ.pseudo !== "Produit-02" || JSON.stringify(eZ.formes) !== '["ZORB"]')
+        casse.push(`TF-3428 : un nom qui vit en minuscules dans un fichier suivi n'est pas inscrit en forme bornée (${pZ}) : ${JSON.stringify(eZ)}`);
+      const rZ = anonymiser("Lot ZORB : const zorb = 1; // zorb", { code: true });
+      if (rZ.texte !== "Lot Produit-02 : const zorb = 1; // zorb")
+        casse.push("TF-3428 : l'identifiant en minuscules est réécrit, ou le nom à sa casse exacte ne l'est plus : " + rZ.texte);
+      if (pseudoProduit("ZORB") !== "Produit-02") casse.push("TF-3428 : le pseudonyme d'une entrée bornée n'est pas stable au second appel");
+      for (const [nom, cas] of [["QUARTZITE", "présent sous sa seule graphie exacte"], ["GRANIT", "présent dans un fichier que git ne suit pas"],
+        ["VORTEX", "collé dans un mot plus long"], ["BASALTE", "absent du dépôt"]]) {
+        const p = pseudoProduit(nom);
+        const e = lue().produits[nom];
+        if (typeof e !== "string" || e !== p) casse.push(`TF-3428 : un nom ${cas} n'est plus inscrit en chaîne nue : ${JSON.stringify(e)}`);
+      }
+      const pR = pseudoProduit("ZEDX", { racine: "c:/dev/atelier-zed" });
+      const tR = lue();
+      if (pR !== "Produit-01" || !tR.produits.ZEDX || tR.produits.ZEDX.pseudo !== "Produit-01" || JSON.stringify(tR.produits.ZEDX.formes) !== '["ZEDX"]'
+        || !tR.rattachements.ZEDX || tR.rattachements.ZEDX.pseudonyme !== "Produit-01")
+        casse.push(`TF-3428 : un nom rattaché au pseudonyme de sa racine, et qui vit en minuscules dans un fichier suivi, n'est pas borné (${pR}) : ${JSON.stringify(tR.produits.ZEDX)}`);
+      delete process.env.FORGE_DEPOTS_HOMONYMES;
+      if (depotsAScruter().length) casse.push("TF-3428 : sous une table jetable sans dépôt désigné, des dépôts sont lus : " + depotsAScruter().length);
+      const pT = pseudoProduit("TOTAL");
+      if (lue().produits.TOTAL !== pT) casse.push("TF-3428 : sans dépôt désigné, un nom est borné quand même : " + JSON.stringify(lue().produits.TOTAL));
+      delete process.env.FORGE_PRODUITS_PSEUDO;
+      const norme = (x) => String(x).replaceAll("\\", "/").toLowerCase();
+      const reels = depotsAScruter();
+      if (norme(reels[0]) !== norme(join(ICI, "..")) || !reels.slice(1).every((x) => /digit-ai-forge-[a-z-]+$/.test(norme(x))))
+        casse.push("TF-3428 : hors table jetable, les dépôts lus ne sont pas le pilot puis les forges publiques du parc : " + reels.length + " dépôt(s)");
+    } finally {
+      process.env.FORGE_PRODUITS_PSEUDO = avantT;
+      if (avantD === undefined) delete process.env.FORGE_DEPOTS_HOMONYMES; else process.env.FORGE_DEPOTS_HOMONYMES = avantD;
+    }
+  }
+
   // 4) référentiel ABSENT → refus, jamais un passage silencieux
   process.env.FORGE_NOMS_INTERDITS = join(dir, "absent.json");
   let refuse = false;
@@ -967,7 +1092,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase().replaceAll("
   if (!refuse) casse.push("référentiel absent et le texte passe quand même — le convoi n'est pas arrêté");
 
   for (const m of casse) console.log("  [FAIL] " + m);
-  console.log(`\nSelf-test anonymiseur d'entrants : ${15 - casse.length}/15 cas, ${casse.length} FAIL`
+  console.log(`\nSelf-test anonymiseur d'entrants : ${16 - casse.length}/16 cas, ${casse.length} FAIL`
     + (casse.length ? "" : " — cas rouges : référentiel absent REFUSÉ sans laisser passer le texte, extension de la table hors banc REFUSÉE avec la variable à poser nommée"));
   process.exit(casse.length ? 1 : 0);
 }
