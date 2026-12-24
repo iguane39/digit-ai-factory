@@ -28,6 +28,14 @@
  * NATURE de ce qui est rendu. Un message final est donc jugé aussi quand il porte un VERDICT ou
  * dépasse 250 mots (150 jusqu'à D-101 (b) du 29/10/2026), écriture ou pas (fonction `jugeable`) ; les exemptions — accusé de réception,
  * réponse courte, question rendue à l'humain — sont écrites au §Portée du gabarit.
+ *
+ * D-325 (b), 24/12/2026 (TF-3421, réponse « 325b » du porteur) — TROIS CAS QUI NE REFUSENT PLUS. (1) Les 250 mots se comptent hors des blocs
+ * de code délimités par des clôtures fermées (`sansBlocsDeCode`) : une clôture jamais fermée n'exclut rien, le code en ligne reste compté.
+ * (2) Une écriture dans un dossier de mémoire (`~/.claude/projects/<dossier>/memory/`, et de même sous `~/.claude-b`), un enregistrement qui ne
+ * nomme que le registre des travaux du pilot (`todo/TODO.jsonl`, son archive et ses 2 vues) et une fusion locale (`git merge`) ne font plus, à eux
+ * seuls, un tour de travail (`gesteHorsTravail`) : tout autre geste, même dans la même commande, garde son effet. (3) Un titre de bloc en gras,
+ * numéroté et seul sur sa ligne, est lu par `oracle-synthese` comme le même titre en Markdown (`titresDeBlocEnGras`). Le détail est écrit à
+ * chacune de ces fonctions.
  */
 import { readFileSync, writeFileSync, mkdtempSync, appendFileSync, existsSync, mkdirSync, readdirSync, statSync, rmSync } from "node:fs";
 import { join, dirname, resolve, basename } from "node:path";
@@ -419,6 +427,149 @@ const sansCorpsDeTexte = (cmd) => String(cmd || "")
 // `git -C <dossier> commit`, `git -c clé=valeur push` : `VERBES_EFFET` n'admet aucune option entre `git` et son verbe.
 const GIT_A_OPTIONS = new RegExp(String.raw`\bgit(?:\s+(?:-C\s+(?:"[^"]*"|'[^']*'|\S+)|-c\s+\S+|--(?:git-dir|work-tree|namespace)(?:=\S+|\s+\S+)|--no-pager|--bare|-P))+\s+(commit|push|reset|rebase|merge|restore|clean|stash(?!\s+(?:list|show)\b)|(?!${TAG_LISTE})tag|cherry-pick|revert|am|apply|rm|mv|filter-repo|worktree\s+(?:add|remove))(?![\w-])`, "i");   // TF-2407 : fin de verbe sans `\b`, comme VERBES_EFFET
 
+// ---- D-325 (b), 24/12/2026 (TF-3421) — TROIS GESTES QUI NE FONT PAS, À EUX SEULS, UN TOUR DE TRAVAIL -----------------------------
+//
+// LE FAIT (œil critique du 23/12/2026, 53 refus du 16 au 22/12/2026 dans 62 sessions) : des tours qui n'avaient écrit aucun livrable ont été
+// jugés « tour de travail », et leur réponse courte a été refusée puis affichée 2 fois. Rejoués sur ce hook : une mise à jour de la mémoire du
+// projet (une seule commande, un `cd` vers le dossier de mémoire puis `sed -i` sur 2 de ses fichiers) et une fusion locale (`git merge`, seule
+// écriture relevée en 12 commandes). Le troisième tour que l'œil critique range ici enregistre une entrée du ledger puis l'ENVOIE (`git push`)
+// dans la même commande : l'envoi garde son effet, ce tour reste un tour de travail.
+// LA RÈGLE (réponse « 325b » du porteur, 24/12/2026) — ne font plus, à eux seuls, un tour de travail :
+//   1. une écriture dans un dossier de mémoire de Claude Code, `<profil>/projects/<dossier>/memory/<fichier>`, sous l'un des 2 profils du poste
+//      (`~/.claude`, `~/.claude-b`) : par Write, Edit, MultiEdit ou NotebookEdit, ou par une commande simple dont TOUTES les cibles d'écriture y
+//      tombent (redirection, `tee`, `sed -i`, destination d'un `cp`, cibles des autres verbes de fichier), en chemin absolu, par `~`, `$HOME`,
+//      `$USERPROFILE`, `%USERPROFILE%`, ou en chemin relatif après un `cd` vers ce dossier dans la même commande (`dansMemoire`) ;
+//   2. un enregistrement (`git commit`, `git -C <dossier> commit`) qui NOMME au moins un chemin, tous du registre des travaux du pilot :
+//      `todo/TODO.jsonl`, son archive `todo/TODO-ARCHIVE.jsonl` et ses 2 vues générées `todo/TODO.md` et `todo/TODO.html` (`cheminsNommesDuCommit`) ;
+//   3. une fusion locale (`git merge`, `git -C <dossier> merge`).
+// Le geste se lit par COMMANDE SIMPLE (`decouperCommande`) : il est retiré de sa commande avant le relevé (`sansGestesHorsTravail`), et le reste
+// de la commande garde son effet. Gardent donc leur effet : un livrable écrit, un enregistrement qui nomme un autre chemin ou n'en nomme aucun
+// (`git commit -m …`, `-a`, `--amend`), un envoi (`git push`), un agent lancé, et toute autre commande à effet jointe au geste par `&&`.
+// Un tour qui joint l'un des 3 gestes à l'écriture d'un livrable reste un tour de travail.
+// NON JUGÉ, dit plutôt que promis : que le dossier de mémoire soit celui de la session (celui d'un autre projet du poste compte aussi) ; les
+// chemins qu'un `git add` antérieur a indexés (seuls comptent ceux que l'enregistrement nomme) ; le registre d'un produit, son ledger et le registre
+// des décisions ; un `Set-Content` sans `-Path` nommé (sa valeur se lit comme une cible) ; le niveau Moyen, dont l'escalade lit toujours tous les
+// effets du tour (`detecterEffets`).
+const PROFILS_MEMOIRE = [".claude", ".claude-b"];
+const echapperRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const ACCUEIL_ECRIT = /^(?:~|\$\{?HOME\}?|\$\{?USERPROFILE\}?|%USERPROFILE%|\$env:USERPROFILE)(?=[\\/]|$)/i;
+/** Ce chemin tombe-t-il dans un dossier de mémoire, `<profil>/projects/<dossier>/memory/<fichier>` ? `dossier` : le `cd` de sa commande, pour un chemin relatif. */
+export function dansMemoire(chemin, dossier = null) {
+  const accueil = homedir().replace(/\\/g, "/").replace(/\/+$/, "");
+  const norme = (p) => String(p || "").trim().replace(/^["']|["']$/g, "").replace(/\\/g, "/").replace(ACCUEIL_ECRIT, accueil).replace(/^\/([a-zA-Z])\//, "$1:/");
+  let n = norme(chemin);
+  if (!n) return false;
+  if (!/^(?:[a-zA-Z]:\/|\/)/.test(n)) {
+    const d = dossier ? norme(dossier) : "";
+    if (!/^(?:[a-zA-Z]:\/|\/)/.test(d)) return false;   // relatif sans `cd` absolu dans sa commande : on ne sait pas où il tombe
+    n = `${d.replace(/\/+$/, "")}/${n.replace(/^\.\//, "")}`;
+  }
+  if (/(?:^|\/)\.{1,2}(?:\/|$)/.test(n)) return false;   // `.` ou `..` dans le chemin : on ne sait pas où il tombe
+  const l = n.toLowerCase(), a = accueil.toLowerCase();
+  return PROFILS_MEMOIRE.some((pr) => new RegExp(`^${echapperRe(a)}/${echapperRe(pr)}/projects/[^/]+/memory/[^/]+$`).test(l));
+}
+const REGISTRE_DES_TRAVAUX = /(?:^|\/)todo\/(?:TODO\.jsonl|TODO-ARCHIVE\.jsonl|TODO\.md|TODO\.html)$/i;
+const TETE_GIT = String.raw`^git(?:\s+(?:-C\s+(?:"[^"]*"|'[^']*'|\S+)|-c\s+\S+|--no-pager))*\s+`;
+const FUSION_LOCALE = new RegExp(TETE_GIT + String.raw`merge(?![\w-])`, "i");
+const ENREGISTREMENT = new RegExp(TETE_GIT + String.raw`commit(?![\w-])([\s\S]*)$`, "i");
+const OPTIONS_COMMIT_A_VALEUR = new Set(["--message", "--file", "--reuse-message", "--reedit-message", "--fixup", "--squash", "--author", "--date", "--template", "--cleanup", "--trailer"]);
+/**
+ * Les chemins qu'un `git commit` NOMME (ce qui suit le verbe) : après `--`, ou les arguments qui ne sont ni une option ni sa valeur. `null` quand
+ * l'enregistrement prend plus que ce qu'il nomme (`-a`, `--all`, `--amend`, `-p`, `--patch`, `--interactive`, `-i`, `--include`,
+ * `--pathspec-from-file`) ou qu'une sortie redirigée s'y joint ; une entrée (`<`, le heredoc du message) ne compte pas.
+ */
+export function cheminsNommesDuCommit(reste) {
+  const jetons = String(reste || "").match(/"(?:\\.|[^"\\])*"|'[^']*'|\S+/g) || [];
+  const chemins = [];
+  let apresTiret = false;
+  for (let k = 0; k < jetons.length; k++) {
+    const j = jetons[k];
+    if (/^(?:\d?>>?|&>)/.test(j)) {   // une sortie redirigée vers un fichier écrit, avant comme après `--` ; vers un descripteur ou le néant, non
+      const cible = j.replace(/^(?:\d?>>?|&>)/, "") || jetons[++k] || "";
+      if (/^&\d?$|^\/dev\/null$|^\$null$|^nul$/i.test(cible)) continue;
+      return null;
+    }
+    if (/^</.test(j)) { if (/^<{1,3}$/.test(j)) k++; continue; }   // une entrée (`< msg.txt`, `<<EOF` du message) n'écrit rien
+    if (apresTiret) { chemins.push(j.replace(/^["']|["']$/g, "")); continue; }
+    if (j === "--") { apresTiret = true; continue; }
+    if (/^--(?:all|amend|patch|interactive|include|pathspec-from-file)(?:=|$)/.test(j)) return null;
+    if (/^--/.test(j)) { if (OPTIONS_COMMIT_A_VALEUR.has(j)) k++; continue; }   // `--message=…` porte sa valeur
+    if (/^-[^-]/.test(j)) {   // options courtes, groupées ou non : `-m` et ses voisines prennent la suite du groupe ou le jeton suivant
+      const lettres = j.slice(1);
+      let valeurSuit = false;
+      for (let q = 0; q < lettres.length; q++) {
+        if ("mFCct".includes(lettres[q])) { valeurSuit = q === lettres.length - 1; break; }
+        if ("api".includes(lettres[q])) return null;
+      }
+      if (valeurSuit) k++;
+      continue;
+    }
+    chemins.push(j.replace(/^["']|["']$/g, ""));
+  }
+  return chemins;
+}
+// Les cibles d'un `sed -i` : ses fichiers, après le programme (le premier argument, sauf `-e` ou `-f`).
+function ciblesDeSed(jetons) {
+  const i = jetons.findIndex((j) => j === "sed");
+  if (i < 0) return [];
+  const args = [], reste = jetons.slice(i + 1);
+  let programmeVu = false;
+  for (let k = 0; k < reste.length; k++) {
+    const j = reste[k];
+    if (/^(?:-e|-f|--expression|--file)$/.test(j)) { programmeVu = true; k++; continue; }
+    if (/^--(?:expression|file)=/.test(j)) { programmeVu = true; continue; }
+    if (/^-/.test(j)) continue;
+    if (!programmeVu) { programmeVu = true; continue; }
+    args.push(j);
+  }
+  return args;
+}
+/** Une commande simple dont toutes les cibles d'écriture tombent dans un dossier de mémoire, et qui n'a aucun autre effet. */
+function ecritureDeMemoire(simple, dossier) {
+  const v = simple.match(VERBES_EFFET);
+  if (v && !VERBES_FICHIER.test(v[0].replace(/^[\s;&|(]+/, "").trim()) && !/^sed\s+-i$/i.test(v[0].trim())) return false;   // git, npm, gh, curl… : un autre effet
+  if (verbeDeploiement(simple)) return false;
+  const cibles = [];
+  const horsChaines = simple.replace(/(?<!>\s*)(["'])(?:\\.|(?!\1)[^\\])*\1/g, "''");
+  for (const [, , , cible] of horsChaines.matchAll(REDIRECTION))
+    if (!/^&\d?$|^\/dev\/null$|^\$null$|^nul$/i.test(cible)) cibles.push(cible);
+  const jetons = (simple.match(/"[^"]*"|'[^']*'|\S+/g) || []).map((j) => j.replace(/^[,\s]+|[,\s]+$/g, "").replace(/^["']|["']$/g, "")).filter(Boolean);
+  const i = jetons.findIndex((j) => VERBES_FICHIER.test(j));
+  if (i >= 0) {
+    const verbe = jetons[i], apres = jetons.slice(i + 1);
+    const nomme = /^(?:Set-Content|Add-Content|Out-File|New-Item)$/i.test(verbe) ? apres.findIndex((j) => /^-(?:Path|LiteralPath|FilePath)$/i.test(j)) : -1;
+    const args = apres.filter((j) => !/^-/.test(j) && !/^\d?>>?$/.test(j));
+    if (nomme >= 0 && apres[nomme + 1]) cibles.push(apres[nomme + 1]);
+    else cibles.push(...(/^(?:cp|Copy-Item)$/i.test(verbe) ? args.slice(-1) : args));
+  }
+  if (/\bsed\s+(?:-[a-zA-Z]*i[a-zA-Z.]*|--in-place)/.test(simple)) cibles.push(...ciblesDeSed(jetons));
+  return cibles.length > 0 && cibles.every((c) => dansMemoire(c, dossier) || TEMPORAIRE_NOMME(c)) && cibles.some((c) => dansMemoire(c, dossier));
+}
+/** L'un des 3 gestes de D-325 (b) que cette commande simple accomplit, ou null. `dossier` : le `cd` qui la précède dans sa commande. */
+export function gesteHorsTravail(simple, dossier = null) {
+  const s = String(simple || "").trim();
+  if (!s) return null;
+  if (FUSION_LOCALE.test(s)) return "fusion locale";
+  const c = ENREGISTREMENT.exec(s);
+  if (c) {
+    const chemins = cheminsNommesDuCommit(c[1]);
+    return chemins && chemins.length && chemins.every((p) => REGISTRE_DES_TRAVAUX.test(p.replace(/\\/g, "/").replace(/^\.\//, ""))) ? "enregistrement du registre des travaux" : null;
+  }
+  return ecritureDeMemoire(s, dossier) ? "écriture de mémoire" : null;
+}
+/** La commande privée de ses commandes simples qui sont l'un des 3 gestes ; les `cd` restent, pour la lecture des chemins relatifs. Inchangée sinon. */
+export function sansGestesHorsTravail(commande) {
+  let dossier = null, retire = false;
+  const gardees = [];
+  for (const brut of decouperCommande(commande)) {
+    const cd = /^(?:cd|Set-Location|pushd)\s+("[^"]+"|'[^']+'|\S+)\s*$/i.exec(brut.trim());
+    if (cd) { dossier = cd[1].replace(/^["']|["']$/g, ""); gardees.push(brut); continue; }
+    if (gesteHorsTravail(brut, dossier)) { retire = true; continue; }
+    gardees.push(brut);
+  }
+  return retire ? gardees.join(" ; ") : String(commande || "");
+}
+
 /** Ce que le tour a écrit, une ligne par écriture relevée ; vide pour un tour de lecture. Voir le bloc ci-dessus. */
 export function ecrituresDuTour(segment) {
   const sortie = [];
@@ -428,8 +579,9 @@ export function ecrituresDuTour(segment) {
     if (e.type !== "assistant") return e;
     const blocs = contenuDe(e);
     if (!blocs.some((b) => b.type === "tool_use" && COMMANDES.has(b.name))) return e;
+    // D-325 (b) : les 3 gestes qui ne font pas un tour de travail sont retirés de leur commande, le reste de la commande est relevé comme avant.
     return { ...e, message: { ...(e.message || {}), content: blocs.map((b) => (b.type === "tool_use" && COMMANDES.has(b.name)
-      ? { ...b, input: { ...(b.input || {}), command: resoudreTemporaires(sansCorpsDeTexte(b.input?.command), TEMPORAIRE) } } : b)) } };
+      ? { ...b, input: { ...(b.input || {}), command: sansGestesHorsTravail(resoudreTemporaires(sansCorpsDeTexte(b.input?.command), TEMPORAIRE)) } } : b)) } };
   });
   for (const e of nettoye) {
     if (e.type !== "assistant") continue;
@@ -438,7 +590,8 @@ export function ecrituresDuTour(segment) {
       // D-101 (b) du 29/10/2026 : un brouillon écrit dans le dossier temporaire n'est pas une écriture du tour ; 2 écritures de
       // travail y ont fait refuser un message d'attente de 12 mots, le 29/10, pendant que des agents tournaient.
       // TF-2740 (21/11/2026) : le fichier de plan du Plan Mode (`~/.claude/plans/<nom>.md`) non plus — voir `PLAN_DE_SESSION`.
-      if (ECRITURES.has(b.name)) { const p = b.input?.file_path || b.input?.notebook_path; if (!BROUILLON_D_OUTIL(p)) ajouter(`${b.name} de ${p || "chemin inconnu"}`); }
+      // D-325 (b) : une écriture d'outil dans un dossier de mémoire (`dansMemoire`) n'en est pas une non plus.
+      if (ECRITURES.has(b.name)) { const p = b.input?.file_path || b.input?.notebook_path; if (!BROUILLON_D_OUTIL(p) && !dansMemoire(p)) ajouter(`${b.name} de ${p || "chemin inconnu"}`); }
       else if (COMMANDES.has(b.name)) {
         const cmd = String(b.input?.command || "");
         if (cmd.trim()) commandes.push(cmd);
@@ -2543,6 +2696,16 @@ const RAPPEL_PROCEDURE = "Une procédure demandée reçoit un guide EN TÊTE, av
 // D-101 (b) du 29/10/2026 : 150 → 250. L'œil critique du 29/10 compte 17 refus sur 51 après une réponse sans écriture, dont
 // des réponses de 151 à 170 mots.
 const SEUIL_MOTS = 250;
+// D-325 (b), 24/12/2026 (TF-3421) — LE PLAFOND NE COMPTE PAS LE TEXTE D'UN BLOC DE CODE. Le fait (œil critique du 23/12/2026) : chez un produit, 3 réponses
+// d'un tour sans écriture ont été refusées comme « message de 254, 276 et 295 mots » ; chacune rendait dans un bloc de code un texte que le porteur avait
+// demandé, une publication à copier, et ne portait hors de lui que 88 à 160 mots. LA RÈGLE : le compte qui décide qu'une réponse sans écriture est jugée
+// (`mots > SEUIL_MOTS` dans `jugeable`) retire les blocs délimités par des clôtures en tête de ligne, trois accents graves ou tildes au moins, fermés par
+// une clôture du même signe au moins aussi longue. Une clôture ouverte et jamais fermée n'exclut rien ; le code en ligne (un accent grave) reste compté.
+// Le reste de la règle tient : un verdict, une décision posée et un tour de travail restent jugés quelle que soit la forme du texte, et le relais
+// (TF-1182), le message d'attente (TF-1649) et la question rendue gardent leur compte entier. NON JUGÉ : une clôture dans une citation ou une puce
+// indentée de plus de 3 espaces (elle n'est pas lue comme une clôture, son texte reste compté).
+const BLOC_DE_CODE = /^ {0,3}(`{3,})[^`\n]*\n(?:[\s\S]*?\n)? {0,3}\1`*[ \t]*$|^ {0,3}(~{3,})[^\n]*\n(?:[\s\S]*?\n)? {0,3}\2~*[ \t]*$/gm;
+export const sansBlocsDeCode = (s = "") => String(s).replace(/\r\n/g, "\n").replace(BLOC_DE_CODE, "");
 // LE VOCABULAIRE DE VERDICT, ET LE PIÈGE QU'IL A TENDU DÈS SA PREMIÈRE EXÉCUTION. Écrit d'abord
 // en un seul motif insensible à la casse, il contenait le jeton PASS — qui a matché « passé »
 // dans « tout s'est bien passé » : le « é » final n'est pas un caractère de mot ASCII, donc la
@@ -2665,7 +2828,10 @@ export function jugeable({ travail, ecritures = 0, commandes = 0, dernierTexte, 
   if (/\?\s*$/.test(dernierTexte.trim()) && mots <= 60 && !POSE_UN_GESTE.test(dernierTexte)) return { juge: false, motif: `question rendue à l'humain (${mots} mots)` };
   if (VERDICT.test(dernierTexte)) return { juge: true, motif: `message portant un VERDICT (${mots} mots, sans écriture)` };
   // TF-1947 (26/10/2026) : « N mots au plus » (D-75 (c), `references\NIVEAUX.md`) — le dernier mot admis n'est plus jugé, comme au relais ; 250 depuis D-101 (b).
-  if (mots > SEUIL_MOTS) return { juge: true, motif: `message de ${mots} mots rendu à l'humain (sans écriture)` };
+  // D-325 (b) : le compte est celui du texte hors des blocs de code délimités par des clôtures (`sansBlocsDeCode`) ; le motif garde sa forme « message de N mots rendu ».
+  const motsHorsCode = compterMots(sansBlocsDeCode(dernierTexte));
+  const codeNonCompte = motsHorsCode < mots ? `, ${mots - motsHorsCode} mot(s) de bloc de code non compté(s)` : "";
+  if (motsHorsCode > SEUIL_MOTS) return { juge: true, motif: `message de ${motsHorsCode} mots rendu à l'humain (sans écriture${codeNonCompte})` };
   // TF-0990 (09/09/2026) — L'EXEMPTION « RIEN DE NEUF » ET SON TROU SYMÉTRIQUE. Le référentiel
   // annonçait depuis la v2.18.0 qu'un tour qui n'apporte rien de neuf — une notification de tâche
   // de fond, un rapport reçu et rien d'autre — relève des exemptions : un accusé bref, jamais une
@@ -2677,7 +2843,7 @@ export function jugeable({ travail, ecritures = 0, commandes = 0, dernierTexte, 
   // ferme par la même écriture qui l'ouvre : ce qui s'assouplit d'un côté se resserre de l'autre.
   if (POSE_UN_GESTE.test(dernierTexte))
     return { juge: true, motif: `message court POSANT une décision D-N ou une action A-N (${mots} mots) — l'exemption « rien de neuf » exige les TROIS absences (§Portée)` };
-  return { juge: false, motif: `${mots} mots, aucune écriture dans le tour (${commandes} commande(s) de lecture), aucun verdict, aucune D-N ni A-N — `
+  return { juge: false, motif: `${mots} mots${codeNonCompte ? ` dont ${motsHorsCode} hors bloc de code` : ""}, aucune écriture dans le tour (${commandes} commande(s) de lecture), aucun verdict, aucune D-N ni A-N — `
     + "accusé de réception, réponse courte ou « rien de neuf » (exemption §Portée, D-75 (c))" };
 }
 
@@ -2813,7 +2979,7 @@ const SUFFIXE_SANS_ECRITURE = " (ce tour n'a rien écrit : S1 et S4 avertissent 
 // se mettent à jour ENSEMBLE ou la doctrine ne s'applique pas. Le même défaut vaut pour la ligne
 // des gates de `hook-ouverture.mjs`, corrigée le même jour et pour la même raison.
 
-const RAPPEL = "Réécris ta réponse finale au format gabarits\\RESTITUTION.md (v2.82.0), le compte rendu complet allégé (T2, TF-1947) et son verrou « livré » (T4, TF-1949). Le bloc 0, une synthèse d'ouverture en langage commanditaire (l'état, ce que ça change, ce qui est attendu du lecteur, sans identifiant, chemin ni sha), clos, quand le tour a écrit un livrable sous output/, par la ligne « Livré : [<nom lisible>](<chemin relatif depuis la racine du dépôt, espaces en %20>) », un lien par livrable (S87, avertissante : seule exception à l'interdit de chemin), et, quand une action manuelle_utilisateur du bloc 8 porte une adresse http(s) hors plateforme tierce, par la ligne « À ouvrir : [<nom>](<adresse>) » (S92, avertissante), puis les blocs numérotés de 1 à 9. Les blocs 0, 1, 3, 4, 5, 8 et 9 sont TOUJOURS présents ; un bloc toujours présent sans contenu se dit en une ligne (« Aucune décision ne vous revient. »). Les blocs 2, 6 et 7 ne viennent que s'ils ont un contenu. · 1 En-tête : quoi, sur quoi, date et heure relevées par `date` dans le tour, qui avec sa version ; la ligne « Usage : <qui agit avec le résultat, pour faire quoi juste après> » (S191, avertissante, qui remplace l'intention et le test rétro de S51 ; une question simple en est dispensée). · 2 Verdict, s'il y en a un : un fait mesuré, un chiffre ou un compteur. · 3 Décisions : chaque D-N réservée avant l'affichage (au pilot `node scripts/reserver-decision.mjs --question \"<la question ?>\"`, chez un produit l'entrée question_humain du ledger), en bloc de citation « > **D-N — <la question ?>** », puis « > - **De quoi s'agit-il** : à quoi sert l'objet, puis son nom interne entre accents graves, plus de trois objets en liste (S88) », « > - **Le problème** : … », « > - **Pourquoi vous** : … », « > - **Recommandation : (a)** — <pourquoi>. Source consultée : [<nom lisible>](<chemin relatif du fichier>) » ; hors citation, le tableau « | Option | Ce qui se passe | Coût | Retour arrière | », une ligne par option (a), (b), (c) ; puis « > **Sans réponse** : … ». Une décision encore demandée se repose EN ENTIER à chaque restitution, point d'étape compris, avec sa source donnée en lien vers son fichier (« [<nom lisible>](<chemin>) ») ; le rappel d'une ligne ne sert qu'à une décision citée sans être demandée ; une décision en attente qui ne bloque rien n'arrête aucun traitement (D-86 b) ; si rien n'attend l'humain, le bloc le dit en une ligne. · 4 Traité : chaque puce avec sa preuve exécutée, et, quand le tour a écrit un livrable sous output/, la ligne « Test du lecteur : <réussi | réussi après N correction(s) | échec, motif | sans objet, motif> » (S192, avertissante, qui remplace la ligne « Relecture d'intention » de S79 ; le test : `references/INTENTION.md` section 4). · 5 Non traité : chaque puce avec son motif. · 6 Écarts à la lettre, s'il y en a : « vous avez demandé → j'ai fait → pourquoi ». · 7 Risques, s'il y en a : énoncé, signal, parade. · 8 Prochaines actions en UN tableau : sélecteur A-N, action (ce qu'elle fait, une phrase en mots du lecteur, S91), identifiant TF-#### ou `neuve`, acteur (auto_ia | manuelle_dev | manuelle_utilisateur), motif de non-exécution ou raison d'impossibilité IA, chemin ou commande, coût de ne pas la faire. · 9 Traces : chemins relatifs vérifiables ; chez un produit, la ligne « Remontée à la factory : rien à remonter. » ou le lot remis ; après une correction du porteur ou le refus d'un hook avant outil dans le tour, « rien à remonter », « rien de neuf » et « reste au produit, parce que <motif> » supposent un retour consigné au ledger du produit (FRICTIONS, avertissante, TF-2141, TF-2156), et un motif « reste au produit » qui nomme un retour le dit déjà écrit (S48, TF-2137). · CE QUI BLOQUE, et rien d'autre : un bloc toujours présent absent (S1) ; une décision sans ses options (S4 : au moins deux options étiquetées, et au format B son tableau) ; chez un produit, une livraison, un produit complet ou une clôture déclarés sans les livrables des forges mobilisées à la dernière demande de la session (S85, le verrou « livré » : `forge/mobilisation.jsonl` contre `references/CARTE-FORGES.json` du pilot ; `node <pilot>/scripts/mobiliser.mjs --verifier` liste ce qui manque), ou sans cette trace à partir du 2026-11-02 (S86) ; un verdict sans fait mesuré (S3) ; un livrable déjà lié « Livré » puis réécrit en place, au lieu de prendre l'indice suivant (S94, TF-2191) ; une exhaustivité sans « Mesuré sur : <source de vérité>, relue à HH:MM, périmètre <n éléments> » (S82, COMPLÉTUDE) ; un écran qui ne reprend pas les blocs 3 et 8 de la synthèse déposée (AFFICHAGE) ; une D-N nouvelle non réservée, ou une décision titrée « Décision N » ou « Décision : » hors du sélecteur D-N (RÉSERVATION, TF-2891) ;un fichier servi (HTML, CSS, JS) écrit dans le tour sans verdict de la critique d'implémentation (`run-oracles-design`) daté après sa dernière écriture (CRITIQUE, TF-1913 : avertie jusqu'au 02/11/2026, refusée dès le 03/11/2026 ; tu la joues toi-même, tu ne la proposes jamais à l'humain). Toutes les autres règles du gabarit avertissent sous la réponse, sans réécriture ; S1 et S4 avertissent aussi, au lieu de refuser, quand le tour n'a rien écrit (D-291 b, 16/12/2026). Un tour qui n'a rien écrit rend une réponse courte, sans restitution (references\\NIVEAUX.md). Préjuge avant d'afficher : `node oracles/hook-restitution.mjs --prejuger <fichier>` (chez un produit : `node forge/hooks/factory.mjs restitution --prejuger <fichier>`), jusqu'à l'exit 0 : il suppose aussi chaque avertissement corrigé, ou motivé à l'appel par `--motif <CODE>=\"<raison>\"` (TF-2171).";
+const RAPPEL = "Réécris ta réponse finale au format gabarits\\RESTITUTION.md (v2.83.0), le compte rendu complet allégé (T2, TF-1947) et son verrou « livré » (T4, TF-1949). Le bloc 0, une synthèse d'ouverture en langage commanditaire (l'état, ce que ça change, ce qui est attendu du lecteur, sans identifiant, chemin ni sha), clos, quand le tour a écrit un livrable sous output/, par la ligne « Livré : [<nom lisible>](<chemin relatif depuis la racine du dépôt, espaces en %20>) », un lien par livrable (S87, avertissante : seule exception à l'interdit de chemin), et, quand une action manuelle_utilisateur du bloc 8 porte une adresse http(s) hors plateforme tierce, par la ligne « À ouvrir : [<nom>](<adresse>) » (S92, avertissante), puis les blocs numérotés de 1 à 9. Les blocs 0, 1, 3, 4, 5, 8 et 9 sont TOUJOURS présents ; un bloc toujours présent sans contenu se dit en une ligne (« Aucune décision ne vous revient. »). Les blocs 2, 6 et 7 ne viennent que s'ils ont un contenu. · 1 En-tête : quoi, sur quoi, date et heure relevées par `date` dans le tour, qui avec sa version ; la ligne « Usage : <qui agit avec le résultat, pour faire quoi juste après> » (S191, avertissante, qui remplace l'intention et le test rétro de S51 ; une question simple en est dispensée). · 2 Verdict, s'il y en a un : un fait mesuré, un chiffre ou un compteur. · 3 Décisions : chaque D-N réservée avant l'affichage (au pilot `node scripts/reserver-decision.mjs --question \"<la question ?>\"`, chez un produit l'entrée question_humain du ledger), en bloc de citation « > **D-N — <la question ?>** », puis « > - **De quoi s'agit-il** : à quoi sert l'objet, puis son nom interne entre accents graves, plus de trois objets en liste (S88) », « > - **Le problème** : … », « > - **Pourquoi vous** : … », « > - **Recommandation : (a)** — <pourquoi>. Source consultée : [<nom lisible>](<chemin relatif du fichier>) » ; hors citation, le tableau « | Option | Ce qui se passe | Coût | Retour arrière | », une ligne par option (a), (b), (c) ; puis « > **Sans réponse** : … ». Une décision encore demandée se repose EN ENTIER à chaque restitution, point d'étape compris, avec sa source donnée en lien vers son fichier (« [<nom lisible>](<chemin>) ») ; le rappel d'une ligne ne sert qu'à une décision citée sans être demandée ; une décision en attente qui ne bloque rien n'arrête aucun traitement (D-86 b) ; si rien n'attend l'humain, le bloc le dit en une ligne. · 4 Traité : chaque puce avec sa preuve exécutée, et, quand le tour a écrit un livrable sous output/, la ligne « Test du lecteur : <réussi | réussi après N correction(s) | échec, motif | sans objet, motif> » (S192, avertissante, qui remplace la ligne « Relecture d'intention » de S79 ; le test : `references/INTENTION.md` section 4). · 5 Non traité : chaque puce avec son motif. · 6 Écarts à la lettre, s'il y en a : « vous avez demandé → j'ai fait → pourquoi ». · 7 Risques, s'il y en a : énoncé, signal, parade. · 8 Prochaines actions en UN tableau : sélecteur A-N, action (ce qu'elle fait, une phrase en mots du lecteur, S91), identifiant TF-#### ou `neuve`, acteur (auto_ia | manuelle_dev | manuelle_utilisateur), motif de non-exécution ou raison d'impossibilité IA, chemin ou commande, coût de ne pas la faire. · 9 Traces : chemins relatifs vérifiables ; chez un produit, la ligne « Remontée à la factory : rien à remonter. » ou le lot remis ; après une correction du porteur ou le refus d'un hook avant outil dans le tour, « rien à remonter », « rien de neuf » et « reste au produit, parce que <motif> » supposent un retour consigné au ledger du produit (FRICTIONS, avertissante, TF-2141, TF-2156), et un motif « reste au produit » qui nomme un retour le dit déjà écrit (S48, TF-2137). · CE QUI BLOQUE, et rien d'autre : un bloc toujours présent absent (S1) ; une décision sans ses options (S4 : au moins deux options étiquetées, et au format B son tableau) ; chez un produit, une livraison, un produit complet ou une clôture déclarés sans les livrables des forges mobilisées à la dernière demande de la session (S85, le verrou « livré » : `forge/mobilisation.jsonl` contre `references/CARTE-FORGES.json` du pilot ; `node <pilot>/scripts/mobiliser.mjs --verifier` liste ce qui manque), ou sans cette trace à partir du 2026-11-02 (S86) ; un verdict sans fait mesuré (S3) ; un livrable déjà lié « Livré » puis réécrit en place, au lieu de prendre l'indice suivant (S94, TF-2191) ; une exhaustivité sans « Mesuré sur : <source de vérité>, relue à HH:MM, périmètre <n éléments> » (S82, COMPLÉTUDE) ; un écran qui ne reprend pas les blocs 3 et 8 de la synthèse déposée (AFFICHAGE) ; une D-N nouvelle non réservée, ou une décision titrée « Décision N » ou « Décision : » hors du sélecteur D-N (RÉSERVATION, TF-2891) ;un fichier servi (HTML, CSS, JS) écrit dans le tour sans verdict de la critique d'implémentation (`run-oracles-design`) daté après sa dernière écriture (CRITIQUE, TF-1913 : avertie jusqu'au 02/11/2026, refusée dès le 03/11/2026 ; tu la joues toi-même, tu ne la proposes jamais à l'humain). Toutes les autres règles du gabarit avertissent sous la réponse, sans réécriture ; S1 et S4 avertissent aussi, au lieu de refuser, quand le tour n'a rien écrit (D-291 b, 16/12/2026). Un tour qui n'a rien écrit rend une réponse courte, sans restitution (references\\NIVEAUX.md). Préjuge avant d'afficher : `node oracles/hook-restitution.mjs --prejuger <fichier>` (chez un produit : `node forge/hooks/factory.mjs restitution --prejuger <fichier>`), jusqu'à l'exit 0 : il suppose aussi chaque avertissement corrigé, ou motivé à l'appel par `--motif <CODE>=\"<raison>\"` (TF-2171).";
 
 // 01/10/2026 — LE CONTRÔLE AVANT AFFICHAGE. Un hook `Stop` juge APRÈS l'affichage : tout refus
 // laisse la version rejetée à l'écran, et la réécriture s'affiche dessous — l'humain lit sa

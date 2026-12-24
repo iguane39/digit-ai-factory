@@ -1,10 +1,10 @@
 # Niveaux d'intervention — proportionner la réponse à la question
 
-Référentiel daté (loi n° 4 : une donnée volatile est datée, sourcée, éditable) — **version 1.9.0,
-12/11/2026** (1.0.0 du 25/09 ; 1.1.0 ajoute la mise en page du niveau Simple ; 1.2.0 met le niveau
+Référentiel daté (loi n° 4 : une donnée volatile est datée, sourcée, éditable) — **version 1.10.0,
+24/12/2026** (1.0.0 du 25/09 ; 1.1.0 ajoute la mise en page du niveau Simple ; 1.2.0 met le niveau
 Moyen en essai ; 1.3.0 ne compte plus une copie vers le dossier temporaire comme un effet ; 1.4.0
 consigne la revue de l'essai ; 1.5.0 engage l'étape 3, la propagation aux produits ; 1.6.0 juge la
-réponse courte sur les écritures du tour, plus sur le nombre de commandes ; 1.7.0 porte la réponse courte à 250 mots et sort le dossier temporaire des écritures, décision D-101 (b) du 29/10/2026 ; 1.8.0 fait lire l'aide d'un outil avant d'en prescrire la mise à jour, TF-2224 ; 1.9.0 nomme `--prejuger` en plus de `--pre-vol` pour préjuger une réponse courte, TF-2464). Source : l'étude `output\03-etudes\2026-09\20260925-etude-opportunite-niveaux-d-intervention.md`,
+réponse courte sur les écritures du tour, plus sur le nombre de commandes ; 1.7.0 porte la réponse courte à 250 mots et sort le dossier temporaire des écritures, décision D-101 (b) du 29/10/2026 ; 1.8.0 fait lire l'aide d'un outil avant d'en prescrire la mise à jour, TF-2224 ; 1.9.0 nomme `--prejuger` en plus de `--pre-vol` pour préjuger une réponse courte, TF-2464 ; 1.10.0 compte les 250 mots hors des blocs de code et ne compte plus comme une écriture la mémoire, le seul registre des travaux ni la fusion locale, réponse « 325b » du porteur à D-325, TF-3421). Source : l'étude `output\03-etudes\2026-09\20260925-etude-opportunite-niveaux-d-intervention.md`,
 verdict O3 (3 niveaux fixés par les effets du tour, déployés en 3 étapes), validé par la décision
 humaine D-3 (a) du 25/09/2026. Candidature au registre : TF-1418 (niveaux d'intervention, étape 1).
 
@@ -34,7 +34,7 @@ comme cible au lieu d'être atteinte par hasard. Ses bornes sont celles de l'exe
 - **Bornes du tour** : lectures libres (Read, Grep, Glob), et commandes de lecture sans limite de nombre
   depuis le 26/10/2026 ; aucune écriture, au sens de la section « Réponse courte sans écriture ». Ni
   lectures d'ouverture de run, ni fichier de synthèse, ni oracle de restitution.
-- **Forme** : première ligne « Niveau : Simple » ; la réponse en 250 mots au plus ; une ligne de source
+- **Forme** : première ligne « Niveau : Simple » ; la réponse en 250 mots au plus, hors code. Une ligne de source
   (un chemin et sa ligne, ou une commande et sa sortie) ; une ligne « Non vérifié : … » s'il le faut.
   Aucun bloc, aucune décision ni action numérotée, aucun mot de verdict (PASS, FAIL, conforme,
   garanti, exhaustif, verdict).
@@ -96,7 +96,9 @@ de lecture lancées.
 - **La règle** : un tour qui n'a rien écrit se rend sans restitution, quel que soit le nombre de
   commandes de lecture. Sa réponse fait 250 mots au plus (150 jusqu'à D-101 (b) du 29/10/2026 : 17 refus
   sur 51 visaient une réponse sans écriture, dont des réponses de 151 à 170 mots), sans mot de verdict ni
-  décision `D-N` ou action `A-N` posée.
+  décision `D-N` ou action `A-N` posée. Les 250 mots se comptent hors des blocs de code délimités par des
+  clôtures fermées (D-325 (b) du 24/12/2026). Le fait : 3 refus d'un texte demandé, rendu à copier dans un
+  bloc de code. Une clôture jamais fermée n'exclut rien, et le code en ligne reste compté.
 - **Écrire, c'est**, dans le tour :
   - un appel Write, Edit, MultiEdit ou NotebookEdit hors du dossier temporaire (voir « Brouillon ») ;
   - une écriture par commande hors du dossier temporaire : redirection, `tee`, `sed -i`,
@@ -105,6 +107,11 @@ de lecture lancées.
     (`awk '…; n>40…'`) n'est ni coupé ni pris pour une redirection (D-101 (b)) ;
   - un commit, un push ou une autre commande à effet, `git -C <dossier> commit` compris ;
   - un agent qui peut écrire, ou un outil connecté qui écrit.
+- **N'est pas écrire, à lui seul** (D-325 (b) du 24/12/2026) : une écriture dans un dossier de mémoire
+  (`~\.claude\projects\<dossier>\memory\`, et de même sous `~\.claude-b`). De même un enregistrement qui ne
+  nomme que le registre des travaux du pilot (`todo\TODO.jsonl`, son archive et ses vues), et une fusion
+  locale (`git merge`). Le juge les lit commande simple par commande simple : tout autre geste de la même
+  commande, un envoi (`git push`) compris, garde son effet.
 - **Le corps d'un heredoc n'est pas une commande** : le brouillon passé à `--pre-vol` ne compte pas.
 - **Ce qui reste jugé sur une réponse courte** : un « oui » à une question de complétude, ou une
   affirmation d'exhaustivité (« tout est à jour »), sans ligne « Mesuré sur » (COMPLÉTUDE, S82). Le
