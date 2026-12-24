@@ -1,5 +1,5 @@
 ---
-role: cascade du produit, annexe d'ISTO 3.0 — intention, stratégie, tactique, opérationnel, puis orphelins et promesses non tenues (references/INTENTION.md) ; vue générée, jamais éditée à la main
+role: cascade du produit, fil d'un produit qui la tient (ISTO 3.2) — intention, stratégie, tactique, opérationnel, puis orphelins et promesses non tenues (references/INTENTION.md, section 3) ; vue générée, jamais éditée à la main
 sources_de_verite: [INSTANCE.json]
 version: 1.2.0
 verifie_le: 2026-12-20
@@ -9,9 +9,9 @@ version_du_gabarit: 2.0.0
 
 # Cascade du produit — Produit-X, outil de réservation de salles
 
-**Version 1.2.0 du 2026-12-20 · statut : ratifiée le 2026-10-10 (D-4 (a)) ; exemplaire ILLUSTRATIF, client pseudonymisé, aucune donnée réelle.** Règle : references/INTENTION.md 3.0.0. Vue générée depuis la source de la cascade par `generer-vue-cascade.mjs` (famille `gd-cascade-produit`) : la modifier, c'est modifier la source puis régénérer.
+**Version 1.2.0 du 2026-12-20 · statut : ratifiée le 2026-10-10 (D-4 (a)) ; exemplaire ILLUSTRATIF, client pseudonymisé, aucune donnée réelle.** Règle : references/INTENTION.md 3.2.0. Vue générée depuis la source de la cascade par `generer-vue-cascade.mjs` (famille `gd-cascade-produit`) : la modifier, c'est modifier la source puis régénérer.
 
-Ce document rattache chaque exigence du produit à un moyen choisi (une **tactique**), chaque moyen à un effet attendu (une **stratégie**), et chaque effet à ce que le demandeur cherche (l'**intention**). Une exigence peut servir plusieurs tactiques. Une **alternative écartée** est l'autre moyen qu'on aurait pu prendre ; un **indicateur** dit à quoi l'on verra qu'un effet est atteint ; un **orphelin** est une exigence ou une opération qu'aucune tactique ne porte ; une **promesse non tenue** est une tactique ou une stratégie qu'aucune opération ne réalise. Cette cascade est l'annexe d'ISTO 3.0 : elle avertit, elle ne bloque pas.
+Ce document rattache chaque exigence du produit à un moyen choisi (une **tactique**), chaque moyen à un effet attendu (une **stratégie**), et chaque effet à ce que le demandeur cherche (l'**intention**). Une exigence peut servir plusieurs tactiques. Une **alternative écartée** est l'autre moyen qu'on aurait pu prendre ; un **indicateur** dit à quoi l'on verra qu'un effet est atteint ; un **orphelin** est une exigence ou une opération qu'aucune tactique ne porte ; une **promesse non tenue** est une tactique ou une stratégie qu'aucune opération ne réalise. Un produit qui tient une cascade l'emploie comme fil (ISTO 3.2, section 3) : elle avertit, elle ne bloque pas.
 
 ## Intention
 
@@ -66,7 +66,7 @@ Mode de lecture : une ligne par tactique ; la troisième colonne liste les exige
 
 ## Orphelins et promesses non tenues
 
-Lu d'`oracle-cascade-isto` à la génération : **0 avertissement(s)**, non bloquant(s) (annexe d'ISTO 3.0 : l'oracle ne juge que l'orphelin et la promesse non tenue).
+Lu d'`oracle-cascade-isto` à la génération : **0 avertissement(s)**, non bloquant(s) (ISTO 3.2 : l'oracle ne juge que l'orphelin et la promesse non tenue).
 
 Orphelins : aucun.
 

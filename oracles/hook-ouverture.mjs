@@ -1260,7 +1260,8 @@ if (iPilot < 0) {
 // et dit les 3 critères de la revue du 2026-11-01. Il ne bloque jamais l'ouverture.
 // De l'ancienne section « Flotte d'agents » ne reste que l'alarme de l'essai de relecture d'intention
 // (D-23 (a) et D-25 du 18/10/2026) : son coût et son plafond de dépense se disent. ISTO 3.0 (D-308 (b) du 20/12/2026) retire la
-// relecture de chaque consigne d'agent, mais le plafond reste jusqu'au bilan du 19/01/2027 (references/INTENTION.md, section 6).
+// relecture de chaque consigne d'agent, mais le plafond reste jusqu'au bilan du 19/01/2027 (source : section 6 d'ISTO 3.0 ; ISTO 3.1.0 a retiré
+// cette phrase du référentiel et l'a remplacée par le seuil d'arrêt de chaque dépense, section 3 de references/INTENTION.md).
 // Les indicateurs de la flotte passent à la mission 5 du skill oeil-critique.
 if (iPilot < 0) {
   const rf = join(PILOT, "scripts", "relever-flotte.mjs");
