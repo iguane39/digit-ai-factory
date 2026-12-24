@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 878 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
+**État** : 879 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -706,6 +706,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Accueil des lots au sas un ingere quatre refuses - 20261004a.md | 20261004a | 9.9 Ko | `04-plans/Digit-AI - Synthese Mandat - Accueil des lots au sas un ingere quatre refuses - 20261004a.md` |
 | Digit-AI - Synthese Mandat - Accueil du sas et trois lots ingeres - 20261012a.md | 20261012a | 10.3 Ko | `04-plans/Digit-AI - Synthese Mandat - Accueil du sas et trois lots ingeres - 20261012a.md` |
 | Digit-AI - Synthese Mandat - Actions 1 a 10 du SWOT de la Factory - 20261223f.md | 20261223f | 37.1 Ko | `04-plans/Digit-AI - Synthese Mandat - Actions 1 a 10 du SWOT de la Factory - 20261223f.md` |
+| Digit-AI - Synthese Mandat - Actions 5 6 et 7 executees - 20261224n.md | 20261224n | 27.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Actions 5 6 et 7 executees - 20261224n.md` |
 | Digit-AI - Synthese Mandat - Actions A-1 a A-4 du 14-11 executees - 20261114c.md | 20261114c | 6.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Actions A-1 a A-4 du 14-11 executees - 20261114c.md` |
 | Digit-AI - Synthese Mandat - Actions A1 et A2 du 30-11 - 20261130b.md | 20261130b | 8.9 Ko | `04-plans/Digit-AI - Synthese Mandat - Actions A1 et A2 du 30-11 - 20261130b.md` |
 | Digit-AI - Synthese Mandat - Actions du Plan Mode executees - 20261121k.md | 20261121k | 8.5 Ko | `04-plans/Digit-AI - Synthese Mandat - Actions du Plan Mode executees - 20261121k.md` |
