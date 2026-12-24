@@ -1059,6 +1059,129 @@ if (veut(2330, 2333)) {
   });
 }
 
+// ---- TF-3358 (ISTO 3.2, vague B, lot P, ligne F2 du fil) : UNE CAPTURE SANS FIL SE DIT À L'OUVERTURE D'UN PRODUIT QUI HÉRITE DE LA 3.2. Le fil
+// d'un produit vit dans `forge/CAPTURE.md`, section « Le fil » : une ligne F-n par effet visé chez une partie prenante. Rouge (double sens) : une
+// capture sans la section, une section sans ligne F-n, une ligne F-n rangée hors de la section, et le modèle `gabarits/CAPTURE-PRODUIT.md` tel
+// qu'il naît (placeholder seul) disent chacun UNE ligne, avec le geste. Vert : une capture dont le fil porte une ligne F-n se tait ; un référentiel
+// hérité en 3.1.1 se tait ; un produit sans `forge/CAPTURE.md` garde le comportement d'avant ; une capture illisible n'arrête pas l'ouverture.
+// Le banc joue contre un pilot factice : le pilot réel recopierait son propre `references/INTENTION.md` par-dessus la version posée au banc.
+if (veut(3358)) {
+  const racine = mkdtempSync(join(tmpdir(), "ouverture-fil-"));
+  try {
+    const initDepot = (d) => { mkdirSync(d, { recursive: true }); execFileSync("git", ["-C", d, "init", "-q"]); execFileSync("git", ["-C", d, "-c", "user.email=banc@example.invalid", "-c", "user.name=banc", "commit", "-q", "--allow-empty", "-m", "banc"]); };
+    const pilotNu = join(racine, "pilot-nu");
+    initDepot(pilotNu);
+    const referentiel = (v) => `# ISTO — servir l'usage du demandeur${NL}${NL}Référentiel versionné — **version ${v}, 23/12/2026**. Texte de banc.${NL}`;
+    const produit = (nom, { version, capture }) => {
+      const P = join(racine, nom);
+      mkdirSync(join(P, "forge"), { recursive: true });
+      if (version) writeFileSync(join(P, "forge", "INTENTION.md"), referentiel(version), "utf8");
+      if (capture !== undefined) writeFileSync(join(P, "forge", "CAPTURE.md"), capture, "utf8");
+      return P;
+    };
+    const jouerFil = (P, pilote = pilotNu) => execFileSync(process.execPath, [hook, "--sans-bootstrap", "--sans-readme", "--pilot", pilote], { cwd: P, encoding: "utf8", timeout: delaiSousCharge(120000) });
+    const lignesFil = (s) => s.split(/\r?\n/).filter((l) => /Capture sans fil/.test(l));
+    const ENTETE = "| N° | Partie prenante | Pièce servie | Stratégie : l'effet visé | Tactique : le choix, l'alternative écartée | Opérations : les éléments à produire |";
+    const SEP = "|---|---|---|---|---|---|";
+    const CAPTURE_SANS_SECTION = `# Capture de l'usage du produit${NL}${NL}## Les pièces de la capture${NL}${NL}| Pièce | Contenu |${NL}|---|---|${NL}| Usage | Le responsable des ventes de Client-A relit la fiche avant sa réunion. |${NL}`;
+    const LIGNE_F1 = "| F1 | Responsable des ventes de Client-A | Usage | La fiche se lit en 2 minutes avant la réunion | Une page d'un seul tenant ; écarté : un tableau de bord | Page de la fiche, exigence EX-1, essai ES-1 |";
+    const captureAvecFil = (corps) => `${CAPTURE_SANS_SECTION}${NL}## Le fil${NL}${NL}${ENTETE}${NL}${SEP}${NL}${corps}${NL}${NL}Contraintes : aucune. Non-objectifs : aucun.${NL}`;
+
+    // Rouge : la capture n'a pas de section « Le fil » (référentiel 3.2).
+    const sansSection = produit("sans-section", { version: "3.2.0", capture: CAPTURE_SANS_SECTION });
+    const sSansSection = jouerFil(sansSection);
+    check("TF-3358 rouge — une capture sans section « Le fil » sous un référentiel 3.2 dit UNE ligne, avec le geste (avant la première exigence ou la première délégation)", () => {
+      const l = lignesFil(sSansSection);
+      if (l.length !== 1) throw new Error(`${l.length} ligne(s) au lieu de 1 : ${l.join(" / ").slice(0, 300)}`);
+      if (!/forge\/CAPTURE\.md/.test(l[0]) || !/le premier travail qui modifie le produit l'y ajoute, avant sa première exigence ou sa première délégation/.test(l[0])) throw new Error(`geste absent : ${l[0].slice(0, 300)}`);
+    });
+    // Rouge : la section existe, son tableau n'a que le placeholder.
+    const placeholder = "| *(à remplir)* | — | — | — | — | — |";
+    const sansLigne = produit("sans-ligne", { version: "3.2.1", capture: captureAvecFil(placeholder) });
+    check("TF-3358 rouge — une section « Le fil » sans aucune ligne F-n (placeholder seul) dit la même ligne", () => {
+      const l = lignesFil(jouerFil(sansLigne));
+      if (l.length !== 1) throw new Error(`${l.length} ligne(s) au lieu de 1`);
+    });
+    // Rouge : une ligne F-n qui n'est pas dans la section (un identifiant de pièce rangé ailleurs ne vaut pas fil).
+    const horsSection = produit("hors-section", { version: "3.2.0", capture: `${CAPTURE_SANS_SECTION}| F1 | rangée ailleurs que dans le fil |${NL}${NL}## Le fil${NL}${NL}${ENTETE}${NL}${SEP}${NL}${placeholder}${NL}` });
+    check("TF-3358 rouge — une ligne F1 rangée hors de la section « Le fil » ne vaut pas fil", () => {
+      if (lignesFil(jouerFil(horsSection)).length !== 1) throw new Error("la ligne F1 d'un autre tableau a fait taire l'avertissement");
+    });
+    // Vert : une ligne F-n dans la section.
+    const avecFil = produit("avec-fil", { version: "3.2.0", capture: captureAvecFil(LIGNE_F1) });
+    const sAvecFil = jouerFil(avecFil);
+    check("TF-3358 vert — une capture dont le fil porte une ligne F1 se tait", () => {
+      if (lignesFil(sAvecFil).length) throw new Error(lignesFil(sAvecFil)[0].slice(0, 200));
+    });
+    check("TF-3358 vert — une révision ajoutée en ligne datée (« révisée ») sans effacer F1 garde le silence", () => {
+      const revisee = captureAvecFil(`${LIGNE_F1}${NL}| F2 | Responsable des ventes de Client-A | Usage | 2026-12-30, révisée : la fiche se lit en 1 minute | Même page ; écarté : une synthèse vocale | Page de la fiche |`);
+      const P = produit("avec-revision", { version: "3.3.0", capture: revisee });
+      if (lignesFil(jouerFil(P)).length) throw new Error("un fil révisé fait parler l'ouverture");
+    });
+    // Vert : référentiel 3.1.1, 3.2 sans capture, capture illisible.
+    check("TF-3358 vert — sous un référentiel hérité en 3.1.1, une capture sans fil se tait", () => {
+      const P = produit("ancienne-version", { version: "3.1.1", capture: CAPTURE_SANS_SECTION });
+      if (lignesFil(jouerFil(P)).length) throw new Error("l'avertissement vaut avant la 3.2");
+    });
+    check("TF-3358 vert — sans forge/INTENTION.md, une capture sans fil se tait", () => {
+      const P = produit("sans-referentiel", { capture: CAPTURE_SANS_SECTION });
+      if (lignesFil(jouerFil(P)).length) throw new Error("l'avertissement vaut sans référentiel hérité");
+    });
+    check("TF-3358 vert — un produit sans forge/CAPTURE.md garde le comportement d'avant : aucune ligne, aucun fichier créé", () => {
+      const P = produit("sans-capture", { version: "3.2.0" });
+      if (lignesFil(jouerFil(P)).length) throw new Error("une ligne est dite sans fichier de capture");
+      if (existsSync(join(P, "forge", "CAPTURE.md"))) throw new Error("l'avertissement a créé forge/CAPTURE.md");
+    });
+    check("TF-3358 garde — l'avertissement n'écrit rien chez le produit : la capture lue reste identique à l'octet", () => {
+      if (readFileSync(join(sansSection, "forge", "CAPTURE.md"), "utf8") !== CAPTURE_SANS_SECTION) throw new Error("forge/CAPTURE.md a été modifié");
+    });
+    check("TF-3358 garde — une capture illisible (forge/CAPTURE.md est un dossier) ne fait pas échouer l'ouverture : exit 0, la lecture manquée est dite en une ligne", () => {
+      const P = produit("illisible", { version: "3.2.0" });
+      mkdirSync(join(P, "forge", "CAPTURE.md"), { recursive: true });
+      const s = jouerFil(P);   // execFileSync lève sur un exit non nul
+      const l = lignesFil(s);
+      if (l.length !== 1 || !/NON lue/.test(l[0])) throw new Error(`ligne attendue « NON lue » : ${l.join(" / ").slice(0, 200)}`);
+    });
+
+    // Le modèle tel qu'il naît : 6 colonnes dans l'ordre du contrat, et un placeholder qui ne vaut pas fil.
+    const pilotModele = join(racine, "pilot-modele");
+    initDepot(pilotModele);
+    mkdirSync(join(pilotModele, "gabarits"), { recursive: true });
+    mkdirSync(join(pilotModele, "references"), { recursive: true });
+    writeFileSync(join(pilotModele, "gabarits", "CAPTURE-PRODUIT.md"), readFileSync(join(PILOT, "gabarits", "CAPTURE-PRODUIT.md"), "utf8"));
+    writeFileSync(join(pilotModele, "references", "INTENTION.md"), referentiel("3.2.0"), "utf8");
+    writeFileSync(join(pilotModele, "gabarits", "HERITAGE.json"), JSON.stringify({ schema: "pilot/heritage@1", version: "0.0.0", artefacts: [
+      { source: "references/INTENTION.md", cible: "forge/INTENTION.md", mode: "copie_conforme" },
+      { source: "gabarits/CAPTURE-PRODUIT.md", cible: "forge/CAPTURE.md", mode: "presence", naissance: "si_absent", marqueurs_a_instancier: ["date: AAAA-MM-JJ", "verifie_le: AAAA-MM-JJ"] },
+    ] }), "utf8");
+    const ne = join(racine, "ne-du-modele");
+    mkdirSync(join(ne, "forge"), { recursive: true });
+    const sNe = jouerFil(ne, pilotModele);
+    const capNee = existsSync(join(ne, "forge", "CAPTURE.md")) ? readFileSync(join(ne, "forge", "CAPTURE.md"), "utf8") : "";
+    const sectionFil = (t) => (t.split(/^## Le fil\s*$/m)[1] || "").split(/^## /m)[0];
+    check("TF-3358 gabarit — le modèle porte la section « Le fil » : un tableau à 6 colonnes dans l'ordre du contrat, et les contraintes et non-objectifs dessous", () => {
+      const s = sectionFil(capNee);
+      if (!s) throw new Error("section « ## Le fil » absente du modèle né à l'ouverture");
+      const entete = s.split(/\r?\n/).find((l) => /^\|\s*N°\s*\|/.test(l));
+      if (!entete) throw new Error("ligne d'en-tête du tableau (N°) introuvable");
+      const attendu = ["N°", "Partie prenante", "Pièce servie", "Stratégie : l'effet visé", "Tactique : le choix, l'alternative écartée", "Opérations : les éléments à produire"];
+      const lu = entete.split("|").slice(1, -1).map((c) => c.trim());
+      if (JSON.stringify(lu) !== JSON.stringify(attendu)) throw new Error(`colonnes : ${JSON.stringify(lu)}`);
+      if (!/Contraintes/i.test(s) || !/Non-objectifs/i.test(s) || !/aucun/i.test(s)) throw new Error("contraintes, non-objectifs ou « aucun » absents sous le tableau");
+      if (!/révisée/.test(s) || !/ajout/.test(s)) throw new Error("la règle de révision (« révisée » ou « ajout », ligne datée) n'est pas dite");
+    });
+    check("TF-3358 rouge → vert — le modèle tel qu'il naît dit la ligne (placeholder seul), et le remède joué (une ligne F1 écrite à sa place) la fait taire", () => {
+      if (lignesFil(sNe).length !== 1) throw new Error(`le modèle né ne dit pas la ligne : ${sNe.slice(0, 200)}`);
+      const rempli = capNee.replace(/^\| \*\(à remplir\)\* \| — \| — \| — \| — \| — \|\r?$/m, LIGNE_F1);
+      if (rempli === capNee) throw new Error("le placeholder du tableau du fil est introuvable : « | *(à remplir)* | — | — | — | — | — | »");
+      writeFileSync(join(ne, "forge", "CAPTURE.md"), rempli, "utf8");
+      if (lignesFil(jouerFil(ne, pilotModele)).length) throw new Error("une ligne F1 écrite dans le modèle ne fait pas taire l'avertissement");
+    });
+  } finally {
+    rmSync(racine, { recursive: true, force: true });
+  }
+}
+
 veut(1635);
 // TF-1635 — LE DÉLAI DU CLIENT EST UNE BORNE, PAS UNE CONSIGNE. Tout hook SessionStart resté
 // synchrone, au pilot comme dans le gabarit des produits, porte un délai d'au plus 45 s : coupé à
@@ -2369,5 +2492,5 @@ if (veut(3346)) {
 }
 
 if (filtre.actif) { const c = conclureFiltre("hook-ouverture", filtre, fail ? [`${fail} contrôle(s) en échec (lignes [FAIL] ci-dessus)`] : []); (c.code === 0 ? console.log : console.error)(c.ligne); process.exit(c.code); }
-console.log(`${NL}Recette hook d'ouverture (.env local, TF-0869 ; consommateurs, TF-2048 ; rejeu hebdomadaire, D-135 ; journal d'héritage, TF-2067 ; workflows hébergés en échec, TF-2442 ; recette hébergée du pilot, TF-3333 ; rappel de l'œil critique, TF-3334 ; essai nocturne de la porte de version stable, TF-3337 ; revue de soi hebdomadaire, TF-3346) : ${pass} PASS, ${fail} FAIL`);
+console.log(`${NL}Recette hook d'ouverture (.env local, TF-0869 ; consommateurs, TF-2048 ; rejeu hebdomadaire, D-135 ; journal d'héritage, TF-2067 ; workflows hébergés en échec, TF-2442 ; recette hébergée du pilot, TF-3333 ; rappel de l'œil critique, TF-3334 ; essai nocturne de la porte de version stable, TF-3337 ; revue de soi hebdomadaire, TF-3346 ; capture sans fil, double sens, TF-3358) : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);
