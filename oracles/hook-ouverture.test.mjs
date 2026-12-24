@@ -1504,7 +1504,12 @@ if (veut(135)) {
   const cwd = mkdtempSync(join(tmpdir(), "ouverture-rejeu-cwd-"));
   const SECTION = "## Rejeu hebdomadaire des consommateurs des skills";
   const lire = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } };
-  const base = { ...process.env, FORGE_SANS_OBSERVATION: "1", FORGE_ROOT: racine, FORGE_TRACE_CONSOMMATEURS: trace, FORGE_TABLE_CONSOMMATEURS: tablePath };
+  // TF-3427 (24/12/2026) : la recette désigne SON dossier de skills installés. Sans lui, le rejeu détaché (`oracle-skills.mjs`) lisait la configuration du
+  // poste : là où `~/.claude` n'existe pas (la machine hébergée), il sortait « SKIP » avant de prendre son verrou, et 4 cas tombaient sans que le rejeu soit
+  // en cause. Reproduit sur le poste avec un répertoire personnel vide : 4 cas en échec ; avec le dossier désigné : 0.
+  const skillsDeLaRecette = join(dossier, "skills-installes");
+  mkdirSync(skillsDeLaRecette, { recursive: true });
+  const base = { ...process.env, FORGE_SANS_OBSERVATION: "1", FORGE_ROOT: racine, FORGE_TRACE_CONSOMMATEURS: trace, FORGE_TABLE_CONSOMMATEURS: tablePath, FORGE_SKILLS_INSTALLES: skillsDeLaRecette };
   // `undefined` retire la variable du processus lancé : c'est ce qui rétablit le lancement.
   const jouerRejeu = (extra = {}, enProduit = false) => {
     const t0 = Date.now();

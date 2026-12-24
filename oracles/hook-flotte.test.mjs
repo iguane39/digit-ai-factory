@@ -598,6 +598,28 @@ check("rouge — ISTO 3.2 : l'avertissement d'usage s'ajoute à celui de la flot
   });
 }
 
+// TF-3427 (24/12/2026) : hors de Windows, un chemin absolu commence par « / ». Le cas « la copie n'est nommée que par la consigne » sortait 0 sur la machine
+// hébergée : le relevé des copies visées ne lisait que « C:\… ». La plateforme s'injecte, les 2 systèmes se jugent sur ce poste.
+{
+  const { motifCheminAbsolu } = await import(pathToFileURL(HOOK).href);
+  const lus = (texte, plateforme) => [...texte.matchAll(motifCheminAbsolu(plateforme))].map((m) => m[0].replace(/[.,;:]+$/, ""));
+  const consigne = "Dépôt de la copie de travail : /tmp/parc/alpha-lie\nCorrige le sujet.";
+  check("rouge — TF-3427 témoin : le motif de Windows ne lit aucun chemin dans une consigne qui nomme sa copie par « /tmp/… »", () => {
+    if (lus(consigne, "win32").length) throw new Error(JSON.stringify(lus(consigne, "win32")));
+  });
+  check("vert — TF-3427 : hors de Windows, la copie « /tmp/parc/alpha-lie » nommée par la consigne est relevée, et « C:\\… » le reste", () => {
+    if (lus(consigne, "linux").join("|") !== "/tmp/parc/alpha-lie") throw new Error(JSON.stringify(lus(consigne, "linux")));
+    if (lus("Copie : C:\\dev\\x\\copie.", "linux").join("|") !== "C:\\dev\\x\\copie") throw new Error(JSON.stringify(lus("Copie : C:\\dev\\x\\copie.", "linux")));
+  });
+  check("rouge — TF-3427 : hors de Windows, ni un chemin relatif ni une adresse ne sont pris pour un chemin absolu", () => {
+    const bruit = lus("Journal forge/avancement.jsonl, page https://exemple.fr/x, option a/b.", "linux");
+    if (bruit.length) throw new Error(JSON.stringify(bruit));
+  });
+  check("vert — TF-3427 : sous Windows, le motif est celui d'avant", () => {
+    if (lus("Copie : C:\\dev\\x\\copie, puis D:/y/z.", "win32").join("|") !== "C:\\dev\\x\\copie|D:/y/z") throw new Error(JSON.stringify(lus("Copie : C:\\dev\\x\\copie, puis D:/y/z.", "win32")));
+  });
+}
+
 rmSync(racine, { recursive: true, force: true });
 console.log(`\nhook-flotte : ${pass} PASS, ${fail} FAIL — recette à double sens (cas rouges et verts)`);
 process.exit(fail ? 1 : 0);

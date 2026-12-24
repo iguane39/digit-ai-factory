@@ -187,11 +187,17 @@ export function ageTranscription(session, { maison = homedir(), env = process.en
   }
   return meilleur;
 }
+// TF-3427 (24/12/2026) : hors de Windows, un chemin absolu commence par « / ». Le relevé ne lisait que « C:\… » : sur une machine Linux, une copie nommée par la
+// seule consigne n'était pas vue, et une seconde session y lançait son agent sans refus (cas rouge de la recette, machine hébergée). La barre qui ouvre le
+// chemin ne suit ni un mot ni une autre barre : « forge/a.md » et « https://… » ne sont pas des chemins absolus. Sous Windows, rien ne change.
+export const motifCheminAbsolu = (plateforme = process.platform) => (plateforme === "win32"
+  ? /[A-Za-z]:[\\/][^\s"'`<>|*?()\[\]]+/g
+  : /(?<![\w.:\\/-])(?:[A-Za-z]:[\\/]|\/)[^\s"'`<>|*?()\[\]]+/g);
 /** Les dossiers que l'appel vise : le dossier courant, puis les chemins absolus de la consigne (au plus 8, dédoublonnés). */
-export function copiesVisees(entree) {
+export function copiesVisees(entree, plateforme = process.platform) {
   const ti = entree?.tool_input || {};
   const candidats = [entree?.cwd];
-  for (const m of `${ti.prompt || ""}\n${ti.description || ""}`.matchAll(/[A-Za-z]:[\\/][^\s"'`<>|*?()\[\]]+/g)) candidats.push(m[0].replace(/[.,;:]+$/, ""));
+  for (const m of `${ti.prompt || ""}\n${ti.description || ""}`.matchAll(motifCheminAbsolu(plateforme))) candidats.push(m[0].replace(/[.,;:]+$/, ""));
   const vus = new Set(), sortie = [];
   for (const c of candidats) {
     if (typeof c !== "string" || !c || !existsSync(c)) continue;

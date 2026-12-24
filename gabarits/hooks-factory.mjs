@@ -13,7 +13,8 @@
  * Pilot introuvable : le hook est sauté en le DISANT (stderr), jamais en silence, exit 0 —
  * un produit ne doit pas devenir inutilisable parce que la factory n'est pas sur ce poste.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readSync } from "node:fs";
+import { isatty } from "node:tty";
 import { join, dirname, resolve } from "node:path";
 import { homedir } from "node:os";
 import { spawnSync } from "node:child_process";
@@ -159,9 +160,30 @@ if (!pilot) {
 // TF-1765 (15/10/2026) : `--prejuger <fichier>` juge un FICHIER et n'a pas l'usage de l'entrée standard ;
 // la lire attendait sa fermeture, et un préjugement lancé avec une entrée ouverte n'a rien rendu en
 // 9 minutes le 14/10. Elle n'est donc pas lue en préjugement, ni quand elle est un terminal.
+// TF-3427 (24/12/2026) : demander `process.stdin.isTTY` ouvre le flux de l'entrée standard, et hors de Windows ce geste rend l'entrée NON BLOQUANTE : une
+// lecture faite avant que l'appelant ait écrit levait EAGAIN, prise ici pour « pas d'entrée ». Le hook jugeait alors une entrée vide et sortait 0
+// (mesuré sur la machine hébergée, Linux : fini en 80 ms, entrée jamais écrite). `isatty(0)` répond sans ouvrir le flux, et la lecture attend
+// la suite quand l'entrée arrive déjà non bloquante. Sous Windows, rien ne change.
+function lireEntree() {
+  if (process.platform === "win32") return readFileSync(0, "utf8");
+  const morceaux = [];
+  const tampon = Buffer.alloc(65536);
+  const pause = new Int32Array(new SharedArrayBuffer(4));
+  for (;;) {
+    let n;
+    try { n = readSync(0, tampon, 0, tampon.length, null); } catch (e) {
+      if (e && e.code === "EAGAIN") { Atomics.wait(pause, 0, 0, 20); continue; }   // rien d'écrit encore : on attend, on ne conclut pas
+      if (e && e.code === "EOF") break;
+      throw e;
+    }
+    if (!n) break;
+    morceaux.push(Buffer.from(tampon.subarray(0, n)));
+  }
+  return Buffer.concat(morceaux).toString("utf8");
+}
 let stdin = "";
-if (!["--prejuger", "--poser", "--ouvrir", "--clore", "--lister", "--revendiquer"].some((o) => options.includes(o)) && !process.stdin.isTTY) {
-  try { stdin = readFileSync(0, "utf8"); } catch { /* pas de stdin (SessionStart) */ }
+if (!["--prejuger", "--poser", "--ouvrir", "--clore", "--lister", "--revendiquer"].some((o) => options.includes(o)) && !isatty(0)) {
+  try { stdin = lireEntree(); } catch { /* pas de stdin (SessionStart) */ }
 }
 const argv = [join(pilot, "oracles", `hook-${nom}.mjs`), ...options];
 if (nom === "ouverture") argv.push("--pilot", pilot);

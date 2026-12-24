@@ -269,6 +269,19 @@ try {
   const stopOuvert = await ouvert(["restitution"], 4000);
   check("9 bis sans --prejuger, le hook de fin de tour attend toujours son entrée (le contrat du hook Stop)",
     !stopOuvert.fini, `fini=${stopOuvert.fini} en ${stopOuvert.ms} ms, code ${stopOuvert.code}, sortie « ${String(stopOuvert.out || "").slice(0, 200)} », erreur « ${String(stopOuvert.err || "").slice(0, 300)} »`);
+  // 9 ter — TF-3427 (24/12/2026) : une entrée écrite APRÈS le lancement arrive au hook. Sous Linux, le lanceur d'avant lisait l'entrée avant qu'elle soit
+  // écrite, recevait EAGAIN, et jouait le hook sur une entrée vide : le `git stash` nu passait (exit 0). Rouge sous Linux sur le code d'avant ; sous
+  // Windows, où l'entrée d'un tube reste bloquante, le cas passait déjà. L'entrée part 400 ms après le lancement, puis se ferme.
+  const tardif = await new Promise((ok) => {
+    const c = spawn(process.execPath, [lanceur, "remisage"], { cwd: P, env, stdio: ["pipe", "pipe", "pipe"] });
+    let err = "";
+    c.stderr.on("data", (d) => { err += d; });
+    const minuteur = setTimeout(() => { c.kill(); ok({ fini: false, err }); }, 60000);
+    c.on("exit", (code) => { clearTimeout(minuteur); ok({ fini: true, code, err }); });
+    setTimeout(() => { c.stdin.end(JSON.stringify({ tool_name: "Bash", cwd: P, tool_input: { command: "git add . && git stash" } })); }, 400);
+  });
+  check("9 ter une entrée écrite 400 ms après le lancement arrive au hook : le `git stash` nu est refusé (exit 2), jamais jugé sur une entrée vide",
+    tardif.fini && tardif.code === 2 && /TF-1754/.test(tardif.err), `fini=${tardif.fini}, code ${tardif.code}, erreur « ${String(tardif.err || "").slice(0, 200)} »`);
   // 12 — TF-1736, reprise par le lanceur (R-64) : le canal déclaré porte un générateur absent du poste,
   // l'ouverture le restaure sans geste humain ; sans feu vert, la fin de tour n'envoie rien ; un produit
   // sans manifeste reste muet.
