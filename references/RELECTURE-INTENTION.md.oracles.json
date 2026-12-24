@@ -1,6 +1,6 @@
 {
   "cible": "C:\\dev\\digit-ai-factory\\references\\RELECTURE-INTENTION.md",
-  "date_iso": "2026-12-24T15:46:45.441Z",
+  "date_iso": "2026-12-24T15:50:52.818Z",
   "registre_version": "2.85.0",
   "profil": "digit-ai",
   "niveau": "diffuse",
@@ -71,9 +71,9 @@
   "empreinte": {
     "format": "forge-ops/empreinte@1",
     "release": "references\\RELECTURE-INTENTION.md",
-    "ts": "2026-12-24T15:46:45.441Z",
+    "ts": "2026-12-24T15:50:52.818Z",
     "fichiers": {
-      "references\\RELECTURE-INTENTION.md": "22f11f4fb0ccdaef75b5f5c8dc0a462809e1cf8f1667cd705c76e6791e5baf28"
+      "references\\RELECTURE-INTENTION.md": "0e0c6f4a92711ea6096dcd92557ba5718cd88437cc0e7c1248878c4e9047937b"
     }
   },
   "empreinte_motif": null,

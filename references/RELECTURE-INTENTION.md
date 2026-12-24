@@ -56,7 +56,7 @@ Trois relectures restent en service, avec le verdict « sert » ou « derive » 
 - un livrable d'agent à sa réception (`--preparer reception`, l'oracle de forme d'abord) ;
 - une campagne, livrables côte à côte (`--preparer coherence`).
 
-Le texte de leur consigne est `CONSIGNE_V2` dans le script. `--type` ajoute à la demande, sous un titre qui les distingue d'elle, les règles de `references\RELECTURE-INTENTION-REGLES.json` (version 2.1.0 du 22/12/2026). Une alerte reste une alerte : elle se corrige ou se pose à l'humain, jamais un blocage.
+Le texte de leur consigne est `CONSIGNE_V2` dans le script. Depuis ISTO 3.2, elles partent avec leur référentiel de règles, `references\RELECTURE-INTENTION-REGLES.json` (version 2.1.0 du 22/12/2026), sous un titre qui le distingue de la demande. Sans `--type`, les règles de `tous`, qui valent pour chaque type ; `--type` y ajoute celles du type. Sans `--type`, un référentiel illisible avertit et la relecture part sans règles ; avec `--type`, il refuse (exit 2). Une alerte reste une alerte : elle se corrige ou se pose à l'humain, jamais un blocage.
 
 ## Ce qui est retiré
 

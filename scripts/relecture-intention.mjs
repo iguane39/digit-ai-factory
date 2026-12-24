@@ -42,7 +42,8 @@
  *        (A-3 du 19/10/2026) relit les livrables d'une campagne CÔTE À CÔTE, leur chapeau et leurs sections de verdict ou de
  *        conclusion : doublons, contradictions et parties de la demande que l'ensemble laisse sans réponse ;
  *        `--type` ajoute à la demande, SOUS UN TITRE QUI LES DISTINGUE d'elle, les règles de la Factory que tout livrable de ce
- *        type doit tenir (`references/RELECTURE-INTENTION-REGLES.json`, ou `--regles <fichier>`) ;
+ *        type doit tenir (`references/RELECTURE-INTENTION-REGLES.json`, ou `--regles <fichier>`) ; depuis ISTO 3.2, les 3 relectures à verdict partent avec ce
+ *        référentiel même sans `--type` : les règles de « tous » y vont alors seules, et un référentiel illisible avertit sans refuser ;
  *   --consigner <verdict.json> --point <fin-de-tour|reception|coherence> --type <type> [--fichier <livrable>] [--agent <identifiant>]
  *   --consigner <réponse-du-lecteur> --point lecteur --type <type> --fichier <livrable testé> --resultat "<réussi | réussi après N correction(s) | échec>"
  *        ajoute une ligne horodatée à todo/relectures-intention.jsonl ; au point « reception », `--fichier` est exigé : le
@@ -427,7 +428,7 @@ export function reglesDesTypes(ref, types) {
 /** Le bloc de demande.txt qui porte les règles, sous un titre qui les distingue de la demande humaine. */
 export function fabriquerRegles(ref, types) {
   const regles = reglesDesTypes(ref, types);
-  const out = ["", `## Règles de la Factory applicables à ce type de travail (${types.join(", ")}) — ce n'est PAS la demande humaine`, "",
+  const out = ["", `## Règles de la Factory applicables à ce type de travail (${types.length ? types.join(", ") : "tous les types : aucun --type donné"}) — ce n'est PAS la demande humaine`, "",
     `Référentiel ${ref.schema}, version ${ref.version} du ${ref.date}. Ces règles s'appliquent au livrable même si la demande ne les nomme pas : un livrable qui en enfreint une est un écart, la règle citée.`, ""];
   if (!regles.length) out.push("(aucune règle déclarée pour ce type)");
   for (const r of regles) out.push(`- [${r.id}] ${r.regle} — source : ${r.source.fichier}:${r.source.ligne} — le fait : ${r.fait}`);
@@ -1788,10 +1789,14 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
     const inconnus = types.filter((t) => !TYPES.includes(t));
     if (!types.length || inconnus.length) return usage(`--type attend ${TYPES.join(", ")}${inconnus.length ? ` (reçu « ${inconnus.join(", ")} »)` : ""}, plusieurs séparés par une virgule`);
   }
-  let regles = null;
-  if (types.length) {
-    regles = chargerRegles(resolve(cwd, a.regles));
-    if (!regles.ok) return usage(regles.raison);
+  // ISTO 3.2 (projet 20261223b, mise en œuvre) : les 3 relectures à verdict partent avec leur référentiel de règles. Ce qui manquait : il ne se chargeait que sur --type, et sans lui
+  // la consigne disait « Aucune règle applicable n'est fournie » ; les règles de « tous », qui valent pour chaque type, n'arrivaient jamais au relecteur. Sans --type, un référentiel
+  // illisible avertit et la relecture part sans règles ; avec --type, le refus d'avant reste.
+  let regles = chargerRegles(resolve(cwd, a.regles)), avisRegles = null;
+  if (!regles.ok) {
+    if (types.length) return usage(regles.raison);
+    avisRegles = `AVERTISSEMENT : ${regles.raison} — la relecture part sans règles (aucun --type : ce n'est pas un refus)`;
+    regles = null;
   }
   let forme = null;
   if (a.preparer === "reception") {
@@ -1887,7 +1892,8 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
   const consigne = consigneRelecteur(a.preparer, fDemande, fLivrables, !!regles);
   const nbRegles = regles ? reglesDesTypes(regles.ref, types).length : 0;
   const sortie = [
-    `relecture-intention ${VERSION} — point « ${a.preparer} » : ${humains.length} message(s) humain(s) cité(s) mot pour mot, ${decisions.length} décision(s) posée(s) retrouvée(s), ${resume}${regles ? `, ${nbRegles} règle(s) applicable(s) au type ${types.join("+")} (référentiel ${regles.ref.version})` : ", aucune règle applicable ajoutée (pas de --type)"}`,
+    `relecture-intention ${VERSION} — point « ${a.preparer} » : ${humains.length} message(s) humain(s) cité(s) mot pour mot, ${decisions.length} décision(s) posée(s) retrouvée(s), ${resume}${regles ? `, ${nbRegles} règle(s) applicable(s) ${types.length ? `au type ${types.join("+")}` : "à tous les types (aucun --type : celles d'un type s'ajoutent par --type)"} (référentiel ${regles.ref.version})` : ", aucune règle applicable jointe (référentiel illisible)"}`,
+    ...(avisRegles ? [avisRegles] : []),
     `transcription lue : ${transcript} (${origine}) ;${avisCwd}`,
     `écrit : ${fDemande} · ${fLivrables}`,
     ...(cites.length ? [`demande par renvoi (TF-2831) : ${cites.length} fichier(s) cité(s) par un message humain recopié(s) dans demande.txt — ${cites.map((c) => `message ${c.n} → ${c.ecrit}${/^\[/.test(c.texte) && c.texte.length < 200 ? ` (${c.texte.replace(/^\[|\]$/g, "")})` : ""}`).join(" ; ")}`] : []),
