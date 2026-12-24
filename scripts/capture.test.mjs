@@ -337,7 +337,8 @@ check("VERT — CLI --gabarit : le modèle JSON du fichier de capture, lisible, 
   const p = cli(poste(), "--gabarit");
   egal(p.status, 0, p.stderr);
   const g = JSON.parse(p.stdout);
-  egal(Object.keys(g), ["pieces", "accord", "parties_prenantes"]);
+  // Version 1.1.0 (ISTO 3.2, vague B) : le modèle porte aussi le fil, rempli dans le même fichier que la capture.
+  egal(Object.keys(g), ["pieces", "accord", "parties_prenantes", "fil"]);
   egal(Object.keys(g.pieces), ["usage", "succes", "forme", "questions"]);
   egal(g.pieces.usage, { texte: "", citations: [] });
   egal(g.parties_prenantes, []);
@@ -535,6 +536,137 @@ check("VERT et ROUGE — les appels --tours et --releve enregistrent les jugemen
     vrai(existsSync(join(P.U, "captures", "jugements", `${S}.jsonl`)) && jugementsDe(P).every((j) => j.source === mode.slice(2)), `${mode} n'a rien enregistré`);
   }
 });
+check("VERT — une capture de la version 1.0.1 se relit : --lire en texte et en JSON (fil null), le relevé garde ses comptes et ne compte aucun fil", () => {
+  const P = posteDeReleve();
+  const r = C.releve(P.U);
+  egal([r.total.captures, r.total.a_l_heure, r.total.tours_de_travail, r.total.captures_avec_fil], [23, 18, 23, 0]);
+  const js = cli(P, "--lire", "C-10aaaaaa-1", "--json");
+  egal(js.status, 0, js.stderr);
+  egal([JSON.parse(js.stdout).id, JSON.parse(js.stdout).fil], ["C-10aaaaaa-1", null]);
+  const tx = cli(P, "--lire", "C-10aaaaaa-1");
+  egal(tx.status, 0, tx.stderr);
+  vrai(/^Fil : aucun enregistré pour cette capture\.$/m.test(tx.stdout), tx.stdout);
+});
+
+// ───────────────────────── sujet 2 (vague B) : le fil enregistré avec la capture ─────────────────────────
+const ligneFil = (n, pieces, strategie, choix, operations, plus = {}) => ({ n, pieces, strategie, tactique: { choix, raison: "", ecarte: "" }, operations, ...plus });
+const FIL = { lignes: [ligneFil("F1", ["usage", "succes"], "la gestionnaire choisit ses marchés", "comparer 6 marchés", ["1 tableau", "3 constats"]),
+  ligneFil("F2", ["questions"], "elle sait pourquoi pas 7", "partir des refus passés", ["1 section"])], contraintes: [], non_objectifs: ["la version stable"] };
+const ecritALaMinute = (P, minute) => {
+  const t = P.transcript([E.humain(-0.011, "Refais la page.", { entrypoint: "cli" }), E.texte(1, "Une question d'abord."),
+    E.humain(9.989, "Oui, garde le bleu.", { entrypoint: "cli" }), E.texte(11, "Je pose le fil."), E.outil(minute, "Write", { file_path: ECRIT_DEPOT, content: "x" })]);
+  const j1 = P.garder(0, "Refais la page.", { transcript: t });
+  const c1 = poser(P, P.fichier(capture({}, { accord: { attendu: true, motif: "une question posée au demandeur" } })), j1, 2).capture;
+  return { t, j1, c1, j2: P.garder(10, "Oui, garde le bleu.", { transcript: t }) };
+};
+check("VERT — --poser avec un fil : le fil s'enregistre dans le même appel, rattaché à la capture et à son ordre ; --lire le rend avec la capture, en texte et en JSON", () => {
+  const P = poste();
+  const { j } = tourAvec(P, [], [E.outil(20, "Write", { file_path: ECRIT_DEPOT, content: "x" })]);
+  const r = poser(P, P.fichier(capture({}, { fil: FIL })), j, 10);
+  egal(r.code, 0, r.erreur);
+  vrai(r.fil, "aucun fil rendu par poserCapture");
+  egal([r.fil.id, r.fil.capture, r.fil.type, r.fil.message, r.fil.ordre, r.fil.avertissements], ["F-d1e2f3a4-1", r.capture.id, "fil", j, "a_l_heure", []]);
+  egal(r.fil.lignes.map((l) => [l.n, l.marque]), [["F1", "initiale"], ["F2", "initiale"]]);
+  egal(readFileSync(join(P.U, "captures", "fils", `${S}.jsonl`), "utf8").trim().split("\n").length, 1);
+  egal(Object.keys(r.capture).includes("fil"), false, "la ligne de capture garde son format 1.0.1");
+  const lu = cli(P, "--lire", r.capture.id);
+  egal(lu.status, 0, lu.stderr);
+  vrai(/^Fil de C-d1e2f3a4-1 · fil F-d1e2f3a4-1 · enregistré le \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2} · ordre : à l'heure/m.test(lu.stdout), lu.stdout);
+  vrai(/^F1 · sert : usage, critère de succès · stratégie : la gestionnaire choisit ses marchés · tactique : comparer 6 marchés · opérations : 1 tableau ; 3 constats$/m.test(lu.stdout), lu.stdout);
+  vrai(/^Contraintes : aucun$/m.test(lu.stdout) && /^Non-objectifs : la version stable$/m.test(lu.stdout), lu.stdout);
+  const js = JSON.parse(cli(P, "--lire", r.capture.id, "--json").stdout);
+  egal([js.id, js.fil.capture, js.fil.en_vigueur.map((l) => l.n), js.fil.contraintes, js.fil.non_objectifs, js.fil.evenements.length], [r.capture.id, r.capture.id, ["F1", "F2"], [], ["la version stable"], 1]);
+});
+check("VERT et ROUGE — --fil après une capture qui pose une question : le fil se rattache à la capture d'origine, son ordre se juge sur le tour de --message (à l'heure avant toute écriture, en retard après) ; ordreDuFil le rend par tour", () => {
+  const P = poste();
+  const { j1, c1, j2 } = ecritALaMinute(P, 13);
+  const f = C.poserFil({ dir: P.U, fichier: P.fichier({ fil: FIL }), jeton: j2, capture: c1.id, maintenant: a(12) });
+  egal(f.code, 0, f.erreur);
+  egal([f.fil.capture, f.fil.message, f.fil.type, f.fil.ordre], [c1.id, j2, "fil", "a_l_heure"], f.fil.ordre_motif);
+  egal([C.ordreDuFil(P.U, j2).fil, C.ordreDuFil(P.U, j2).ordre, C.ordreDuFil(P.U, j2).capture], [f.fil.id, "a_l_heure", null]);
+  egal([C.ordreDuFil(P.U, j1).fil, C.ordreDuFil(P.U, j1).ordre, C.ordreDuFil(P.U, j1).fil_de_la_capture], [null, null, f.fil.id], "aucun fil enregistré dans le tour de la question");
+  const P2 = poste();
+  const d = ecritALaMinute(P2, 11.5);
+  const g = C.poserFil({ dir: P2.U, fichier: P2.fichier({ fil: FIL }), jeton: d.j2, capture: d.c1.id, maintenant: a(12) });
+  egal(g.fil.ordre, "en_retard", g.fil.ordre_motif);
+  egal(g.fil.premiere_ecriture, { quoi: `Write de ${ECRIT_DEPOT}`, ts: iso(11.5) });
+  egal(C.ordreDuFil(P2.U, d.j2).ordre, "en_retard");
+});
+check("VERT — une révision s'ajoute, datée, marquée « révisée » ou « ajout », sans effacer la ligne qu'elle reprend ; --lire rend les deux versions, et le fil en vigueur", () => {
+  const P = poste();
+  const j = P.garder(0, DEMANDE);
+  const c = poser(P, P.fichier(capture({}, { fil: FIL })), j, 2).capture;
+  const rev = C.poserFil({ dir: P.U, fichier: P.fichier({ lignes: [ligneFil("F2", ["questions"], "elle sait pourquoi pas 7, chiffres à l'appui", "partir des refus passés", ["1 section", "1 tableau des refus"]),
+    ligneFil("", ["succes"], "un orphelin relevé au test du lecteur", "le garder", ["1 annexe"])] }), jeton: j, capture: c.id, maintenant: a(30) });
+  egal(rev.code, 0, rev.erreur);
+  egal([rev.fil.type, rev.fil.lignes.map((l) => [l.n, l.marque])], ["revision", [["F2", "revisee"], ["F3", "ajout"]]]);
+  const fil = C.filDeLaCapture(P.U, c.id);
+  egal(fil.lignes.map((l) => [l.n, l.marque]), [["F1", "initiale"], ["F2", "initiale"], ["F2", "revisee"], ["F3", "ajout"]]);
+  // l'ordre du fil est celui de son premier enregistrement (ici sans transcription : indéterminé, jamais à l'heure)
+  egal([fil.en_vigueur.map((l) => [l.n, l.operations.length]), fil.revisions, fil.ordre, fil.id], [[["F1", 2], ["F2", 2], ["F3", 1]], 1, "indetermine", "F-d1e2f3a4-1"]);
+  egal(fil.non_objectifs, ["la version stable"], "une révision sans non-objectifs les garde");
+  const lu = cli(P, "--lire", c.id).stdout;
+  vrai(/^F2 · sert : questions à rejouer · stratégie : elle sait pourquoi pas 7 ·/m.test(lu) && /^F2 révisée le \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2} · sert : questions à rejouer · stratégie : elle sait pourquoi pas 7, chiffres/m.test(lu), lu);
+  vrai(/^F3 ajout le \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2} · sert : critère de succès/m.test(lu), lu);
+});
+check("VERT — --gabarit montre le fil ; des contraintes ou des non-objectifs vides ou absents se lisent « aucun » ; le fil du gabarit laissé vide ne s'enregistre pas", () => {
+  const g = JSON.parse(cli(poste(), "--gabarit").stdout);
+  egal([Object.keys(g.fil), Object.keys(g.fil.lignes[0]), g.fil.lignes[0].tactique], [["lignes", "contraintes", "non_objectifs"], ["n", "pieces", "strategie", "tactique", "operations", "partie_prenante"], { choix: "", raison: "", ecarte: "" }]);
+  const P = poste();
+  const j = P.garder(0, DEMANDE);
+  const r = poser(P, P.fichier(capture({}, { fil: { lignes: FIL.lignes } })), j, 2);
+  egal([r.fil.contraintes, r.fil.non_objectifs], [[], []]);
+  const t = C.afficherFil(C.filDeLaCapture(P.U, r.capture.id));
+  vrai(/^Contraintes : aucun$/m.test(t) && /^Non-objectifs : aucun$/m.test(t), t);
+  const vide = poser(P, P.fichier({ ...capture(), fil: g.fil }), P.garder(5, "Autre demande"), 6);
+  egal([vide.code, vide.fil], [0, null]);
+  vrai(vide.capture.avertissements.some((x) => /fil sans ligne remplie/.test(x)), JSON.stringify(vide.capture.avertissements));
+});
+check("VERT — --releve compte les captures qui portent un fil (JSON par mois et au total, une ligne en texte)", () => {
+  const P = poste();
+  const j1 = P.garder(0, DEMANDE);
+  poser(P, P.fichier(capture({}, { fil: FIL })), j1, 2);
+  poser(P, P.fichier(capture()), P.garder(30, "Autre demande"), 32);
+  const r = C.releve(P.U);
+  egal([r.total.captures, r.total.captures_avec_fil, r.mois[0].captures_avec_fil], [2, 1, 1]);
+  vrai(/^Captures qui portent un fil : 1 sur 2\.$/m.test(C.formaterReleve(r)), C.formaterReleve(r));
+});
+check("VERT — le fichier passé à --fil et l'appel de capture.mjs --fil ne comptent pas comme écriture ; un autre fichier du même dossier, si", () => {
+  const pose = "D:\\projet-essai\\fil.json";
+  const lecture = { ok: true, coupe: false, entrees: [E.humain(-0.011, "x"), E.outil(1, "Write", { file_path: pose, content: "{}" }),
+    E.outil(2, "Bash", { command: `node "C:/dev/digit-ai-factory/scripts/capture.mjs" --fil "${pose}" --message M-d1e2f3a4-2 --capture C-d1e2f3a4-1` })] };
+  const o = C.ordreDeLaCapture({ lecture, debut: iso(0), fin: iso(10) });
+  egal(o.ordre, "a_l_heure", `${o.ordre_motif} ${JSON.stringify(o.premiere_ecriture)}`);
+  const autre = { ...lecture, entrees: [...lecture.entrees, E.outil(3, "Write", { file_path: "D:\\projet-essai\\page.html", content: "x" })] };
+  egal(C.ordreDeLaCapture({ lecture: autre, debut: iso(0), fin: iso(10) }).ordre, "en_retard");
+});
+check("ROUGE — ordreDuFil : null sans fil enregistré dans le tour ; indéterminé sur une trace incomplète, jamais à l'heure", () => {
+  const P = poste();
+  const j = P.garder(0, DEMANDE, { transcript: join(P.U, "absente.jsonl") });
+  const c = poser(P, P.fichier(capture()), j, 2).capture;
+  egal([C.ordreDuFil(P.U, j).fil, C.ordreDuFil(P.U, j).ordre], [null, null]);
+  const f = C.poserFil({ dir: P.U, fichier: P.fichier({ fil: FIL }), jeton: j, maintenant: a(3) });
+  egal([f.code, f.fil?.ordre, f.fil?.capture], [0, "indetermine", c.id], f.erreur);
+  const o = C.ordreDuFil(P.U, j);
+  egal([o.fil, o.ordre, o.capture, o.type], [f.fil.id, "indetermine", c.id, "fil"]);
+  vrai(/absente/.test(o.ordre_motif), o.ordre_motif);
+});
+check("ROUGE — CLI --fil : sans --message, aucune capture pour le message, capture inconnue, fichier illisible : code 2 ; avec une capture, code 0 et le fil affiché", () => {
+  const P = poste();
+  const j = P.garder(0, DEMANDE);
+  const f = P.fichier({ fil: FIL });
+  egal(cli(P, "--fil", f).status, 2, "sans --message");
+  egal(cli(P, "--fil", f, "--message", j).status, 2, "aucune capture pour ce message");
+  poser(P, P.fichier(capture()), j, 2);
+  egal(cli(P, "--fil", f, "--message", j, "--capture", "C-00000000-9").status, 2, "capture inconnue");
+  egal(cli(P, "--fil", P.fichier("{ pas du json"), "--message", j).status, 2, "fichier illisible");
+  egal(cli(P, "--fil", f, "--poser", f, "--message", j).status, 2, "deux modes");
+  const ok = cli(P, "--fil", f, "--message", j);
+  egal(ok.status, 0, ok.stderr);
+  vrai(/^Fil de C-d1e2f3a4-1 · fil F-d1e2f3a4-1 · /m.test(ok.stdout), ok.stdout);
+  egal(JSON.parse(cli(P, "--fil", f, "--message", j, "--json").stdout).type, "revision");
+});
+
 check("aucun cas n'a écrit sous le vrai ~/.digit-ai/captures", () => { egal(etatReel(), reelAvant); });
 console.log(`\n${pass} PASS, ${fail} FAIL — recette dans les deux sens (double sens : cas VERT et cas ROUGE)`);
 process.exit(fail ? 1 : 0);
