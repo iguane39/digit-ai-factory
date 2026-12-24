@@ -146,6 +146,8 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Note - Essais d Antigravity en ligne de commande - 20261121f.md` | fichier | 4,5 Ko | Essais d'Antigravity en ligne de commande |
 | `Digit-AI - Note - Essais de Codex et Gemini en ligne de commande - 20261121e.md` | fichier | 5,4 Ko | Essais de Codex et Gemini en ligne de commande |
 | `Digit-AI - Note - Harvey compare a digit-ai-prospection - 20261102q.md` | fichier | 8,3 Ko | Note — Harvey comparé à digit-ai-prospection |
+| `Digit-AI - Note - Mesure de la règle de tri du Trio - 20261224l.md` | fichier | 4,0 Ko | Mesure de la règle de tri du Trio — 20261224l |
+| `Digit-AI - Note - Mesure de la règle de tri du Trio - 20261224l.md.mesures.json` | fichier | 10,0 Ko | JSON |
 | `Digit-AI - Note - Nettoyage du dossier dev - 20261214b.md` | fichier | 7,2 Ko | Note — nettoyage du dossier `C:\dev` — 20261214b |
 | `Digit-AI - Note - Niveau des LLM par activite d agent - 20261123a.md` | fichier | 4,0 Ko | Niveau des LLM par activité d'agent |
 | `Digit-AI - Note - Niveau des LLM par activite d agent - 20261123b.md` | fichier | 5,8 Ko | Niveau des LLM par activité d'agent |
@@ -212,4 +214,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt Trio par phases passé au crible L99 - 20261224a.md.boucle.json` | fichier | 22,9 Ko | JSON |
 | `REVUE.md` | fichier | 18,6 Ko | Revue de lecture — Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html — 2 |
 
-_192 fichier(s), 3 sous-dossier(s)_
+_194 fichier(s), 3 sous-dossier(s)_

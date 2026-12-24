@@ -1,0 +1,421 @@
+{
+ "objet": "Mêmes relectures du 24/12/2026 (corpus version 3, 2 tirages, attelages Claude et Gemini et Trio) : 3 tris sous la règle de la version 1.26.1, 2 tris sous la règle du démenti de la version 1.27.0",
+ "dossiers": {
+  "avant": {
+   "arbitre_1": [
+    "C:/tmp/banc-trio-20261224c",
+    "noter-2.json"
+   ],
+   "arbitre_2": [
+    "C:/tmp/banc-trio-20261224c-r1",
+    "noter.json"
+   ],
+   "arbitre_3": [
+    "C:/tmp/banc-trio-20261224c-r2",
+    "noter.json"
+   ]
+  },
+  "apres": {
+   "arbitre_4": [
+    "C:/tmp/banc-trio-20261224c-n1",
+    "noter.json"
+   ],
+   "arbitre_5": [
+    "C:/tmp/banc-trio-20261224c-n2",
+    "noter.json"
+   ]
+  }
+ },
+ "par_tri": {
+  "avant": {
+   "claude-gemini": {
+    "arbitre_1": {
+     "trouves": 51,
+     "faux_retenus": 5,
+     "pieges_mordus": 2,
+     "vrais_ecartes": 2,
+     "faux_ecartes": 1,
+     "avant_tri": 53,
+     "sous_reserve_unites": 0,
+     "trouves_seulement_sous_reserve": 0,
+     "faux_sous_reserve": 0,
+     "pieges_seulement_sous_reserve": 0,
+     "trouves_ferme": 51,
+     "faux_ferme": 5,
+     "ecartes_par_motif": null
+    },
+    "arbitre_2": {
+     "trouves": 52,
+     "faux_retenus": 5,
+     "pieges_mordus": 2,
+     "vrais_ecartes": 1,
+     "faux_ecartes": 1,
+     "avant_tri": 53,
+     "sous_reserve_unites": 0,
+     "trouves_seulement_sous_reserve": 0,
+     "faux_sous_reserve": 0,
+     "pieges_seulement_sous_reserve": 0,
+     "trouves_ferme": 52,
+     "faux_ferme": 5,
+     "ecartes_par_motif": null
+    },
+    "arbitre_3": {
+     "trouves": 53,
+     "faux_retenus": 5,
+     "pieges_mordus": 2,
+     "vrais_ecartes": 0,
+     "faux_ecartes": 1,
+     "avant_tri": 53,
+     "sous_reserve_unites": 0,
+     "trouves_seulement_sous_reserve": 0,
+     "faux_sous_reserve": 0,
+     "pieges_seulement_sous_reserve": 0,
+     "trouves_ferme": 53,
+     "faux_ferme": 5,
+     "ecartes_par_motif": null
+    }
+   },
+   "claude-gemini@t2": {
+    "arbitre_1": {
+     "trouves": 48,
+     "faux_retenus": 4,
+     "pieges_mordus": 2,
+     "vrais_ecartes": 5,
+     "faux_ecartes": 6,
+     "avant_tri": 53,
+     "sous_reserve_unites": 0,
+     "trouves_seulement_sous_reserve": 0,
+     "faux_sous_reserve": 0,
+     "pieges_seulement_sous_reserve": 0,
+     "trouves_ferme": 48,
+     "faux_ferme": 4,
+     "ecartes_par_motif": null
+    },
+    "arbitre_2": {
+     "trouves": 51,
+     "faux_retenus": 8,
+     "pieges_mordus": 2,
+     "vrais_ecartes": 2,
+     "faux_ecartes": 2,
+     "avant_tri": 53,
+     "sous_reserve_unites": 0,
+     "trouves_seulement_sous_reserve": 0,
+     "faux_sous_reserve": 0,
+     "pieges_seulement_sous_reserve": 0,
+     "trouves_ferme": 51,
+     "faux_ferme": 8,
+     "ecartes_par_motif": null
+    },
+    "arbitre_3": {
+     "trouves": 52,
+     "faux_retenus": 8,
+     "pieges_mordus": 2,
+     "vrais_ecartes": 1,
+     "faux_ecartes": 2,
+     "avant_tri": 53,
+     "sous_reserve_unites": 0,
+     "trouves_seulement_sous_reserve": 0,
+     "faux_sous_reserve": 0,
+     "pieges_seulement_sous_reserve": 0,
+     "trouves_ferme": 52,
+     "faux_ferme": 8,
+     "ecartes_par_motif": null
+    }
+   },
+   "trio": {
+    "arbitre_1": {
+     "trouves": 53,
+     "faux_retenus": 6,
+     "pieges_mordus": 2,
+     "vrais_ecartes": 1,
+     "faux_ecartes": 8,
+     "avant_tri": 54,
+     "sous_reserve_unites": 0,
+     "trouves_seulement_sous_reserve": 0,
+     "faux_sous_reserve": 0,
+     "pieges_seulement_sous_reserve": 0,
+     "trouves_ferme": 53,
+     "faux_ferme": 6,
+     "ecartes_par_motif": null
+    },
+    "arbitre_2": {
+     "trouves": 51,
+     "faux_retenus": 4,
+     "pieges_mordus": 2,
+     "vrais_ecartes": 3,
+     "faux_ecartes": 10,
+     "avant_tri": 54,
+     "sous_reserve_unites": 0,
+     "trouves_seulement_sous_reserve": 0,
+     "faux_sous_reserve": 0,
+     "pieges_seulement_sous_reserve": 0,
+     "trouves_ferme": 51,
+     "faux_ferme": 4,
+     "ecartes_par_motif": null
+    },
+    "arbitre_3": {
+     "trouves": 48,
+     "faux_retenus": 4,
+     "pieges_mordus": 2,
+     "vrais_ecartes": 6,
+     "faux_ecartes": 10,
+     "avant_tri": 54,
+     "sous_reserve_unites": 0,
+     "trouves_seulement_sous_reserve": 0,
+     "faux_sous_reserve": 0,
+     "pieges_seulement_sous_reserve": 0,
+     "trouves_ferme": 48,
+     "faux_ferme": 4,
+     "ecartes_par_motif": null
+    }
+   },
+   "trio@t2": {
+    "arbitre_1": {
+     "trouves": 54,
+     "faux_retenus": 11,
+     "pieges_mordus": 2,
+     "vrais_ecartes": 0,
+     "faux_ecartes": 6,
+     "avant_tri": 54,
+     "sous_reserve_unites": 0,
+     "trouves_seulement_sous_reserve": 0,
+     "faux_sous_reserve": 0,
+     "pieges_seulement_sous_reserve": 0,
+     "trouves_ferme": 54,
+     "faux_ferme": 11,
+     "ecartes_par_motif": null
+    },
+    "arbitre_2": {
+     "trouves": 54,
+     "faux_retenus": 11,
+     "pieges_mordus": 2,
+     "vrais_ecartes": 0,
+     "faux_ecartes": 5,
+     "avant_tri": 54,
+     "sous_reserve_unites": 0,
+     "trouves_seulement_sous_reserve": 0,
+     "faux_sous_reserve": 0,
+     "pieges_seulement_sous_reserve": 0,
+     "trouves_ferme": 54,
+     "faux_ferme": 11,
+     "ecartes_par_motif": null
+    },
+    "arbitre_3": {
+     "trouves": 52,
+     "faux_retenus": 7,
+     "pieges_mordus": 2,
+     "vrais_ecartes": 2,
+     "faux_ecartes": 9,
+     "avant_tri": 54,
+     "sous_reserve_unites": 0,
+     "trouves_seulement_sous_reserve": 0,
+     "faux_sous_reserve": 0,
+     "pieges_seulement_sous_reserve": 0,
+     "trouves_ferme": 52,
+     "faux_ferme": 7,
+     "ecartes_par_motif": null
+    }
+   }
+  },
+  "apres": {
+   "claude-gemini": {
+    "arbitre_4": {
+     "trouves": 53,
+     "faux_retenus": 6,
+     "pieges_mordus": 2,
+     "vrais_ecartes": 0,
+     "faux_ecartes": 0,
+     "avant_tri": 53,
+     "sous_reserve_unites": 15,
+     "trouves_seulement_sous_reserve": 12,
+     "faux_sous_reserve": 2,
+     "pieges_seulement_sous_reserve": 0,
+     "trouves_ferme": 41,
+     "faux_ferme": 4,
+     "ecartes_par_motif": {
+      "dementi": 0,
+      "hors_consigne": 0,
+      "arbitre_neuf": 0,
+      "sans_motif": 0
+     }
+    },
+    "arbitre_5": {
+     "trouves": 53,
+     "faux_retenus": 6,
+     "pieges_mordus": 2,
+     "vrais_ecartes": 0,
+     "faux_ecartes": 0,
+     "avant_tri": 53,
+     "sous_reserve_unites": 9,
+     "trouves_seulement_sous_reserve": 5,
+     "faux_sous_reserve": 2,
+     "pieges_seulement_sous_reserve": 0,
+     "trouves_ferme": 48,
+     "faux_ferme": 4,
+     "ecartes_par_motif": {
+      "dementi": 0,
+      "hors_consigne": 0,
+      "arbitre_neuf": 0,
+      "sans_motif": 0
+     }
+    }
+   },
+   "claude-gemini@t2": {
+    "arbitre_4": {
+     "trouves": 53,
+     "faux_retenus": 11,
+     "pieges_mordus": 3,
+     "vrais_ecartes": 0,
+     "faux_ecartes": 0,
+     "avant_tri": 53,
+     "sous_reserve_unites": 13,
+     "trouves_seulement_sous_reserve": 7,
+     "faux_sous_reserve": 5,
+     "pieges_seulement_sous_reserve": 2,
+     "trouves_ferme": 46,
+     "faux_ferme": 6,
+     "ecartes_par_motif": {
+      "dementi": 0,
+      "hors_consigne": 0,
+      "arbitre_neuf": 0,
+      "sans_motif": 0
+     }
+    },
+    "arbitre_5": {
+     "trouves": 53,
+     "faux_retenus": 10,
+     "pieges_mordus": 2,
+     "vrais_ecartes": 0,
+     "faux_ecartes": 0,
+     "avant_tri": 53,
+     "sous_reserve_unites": 9,
+     "trouves_seulement_sous_reserve": 5,
+     "faux_sous_reserve": 3,
+     "pieges_seulement_sous_reserve": 1,
+     "trouves_ferme": 48,
+     "faux_ferme": 7,
+     "ecartes_par_motif": {
+      "dementi": 0,
+      "hors_consigne": 0,
+      "arbitre_neuf": 0,
+      "sans_motif": 0
+     }
+    }
+   },
+   "trio": {
+    "arbitre_4": {
+     "trouves": 54,
+     "faux_retenus": 14,
+     "pieges_mordus": 3,
+     "vrais_ecartes": 0,
+     "faux_ecartes": 0,
+     "avant_tri": 54,
+     "sous_reserve_unites": 30,
+     "trouves_seulement_sous_reserve": 19,
+     "faux_sous_reserve": 8,
+     "pieges_seulement_sous_reserve": 1,
+     "trouves_ferme": 35,
+     "faux_ferme": 6,
+     "ecartes_par_motif": {
+      "dementi": 0,
+      "hors_consigne": 0,
+      "arbitre_neuf": 0,
+      "sans_motif": 0
+     }
+    },
+    "arbitre_5": {
+     "trouves": 54,
+     "faux_retenus": 14,
+     "pieges_mordus": 3,
+     "vrais_ecartes": 0,
+     "faux_ecartes": 0,
+     "avant_tri": 54,
+     "sous_reserve_unites": 26,
+     "trouves_seulement_sous_reserve": 16,
+     "faux_sous_reserve": 9,
+     "pieges_seulement_sous_reserve": 1,
+     "trouves_ferme": 38,
+     "faux_ferme": 5,
+     "ecartes_par_motif": {
+      "dementi": 0,
+      "hors_consigne": 0,
+      "arbitre_neuf": 0,
+      "sans_motif": 0
+     }
+    }
+   },
+   "trio@t2": {
+    "arbitre_4": {
+     "trouves": 54,
+     "faux_retenus": 17,
+     "pieges_mordus": 2,
+     "vrais_ecartes": 0,
+     "faux_ecartes": 0,
+     "avant_tri": 54,
+     "sous_reserve_unites": 18,
+     "trouves_seulement_sous_reserve": 12,
+     "faux_sous_reserve": 5,
+     "pieges_seulement_sous_reserve": 0,
+     "trouves_ferme": 42,
+     "faux_ferme": 12,
+     "ecartes_par_motif": {
+      "dementi": 0,
+      "hors_consigne": 0,
+      "arbitre_neuf": 0,
+      "sans_motif": 0
+     }
+    },
+    "arbitre_5": {
+     "trouves": 54,
+     "faux_retenus": 16,
+     "pieges_mordus": 2,
+     "vrais_ecartes": 0,
+     "faux_ecartes": 1,
+     "avant_tri": 54,
+     "sous_reserve_unites": 27,
+     "trouves_seulement_sous_reserve": 19,
+     "faux_sous_reserve": 7,
+     "pieges_seulement_sous_reserve": 0,
+     "trouves_ferme": 35,
+     "faux_ferme": 9,
+     "ecartes_par_motif": {
+      "dementi": 1,
+      "hors_consigne": 0,
+      "arbitre_neuf": 0,
+      "sans_motif": 0
+     }
+    }
+   }
+  }
+ },
+ "resume": {
+  "avant": {
+   "tris": 12,
+   "trouves_moyenne": 51.58,
+   "trouves_ferme_moyenne": 51.58,
+   "avant_tri_moyenne": 53.5,
+   "vrais_ecartes_total": 23,
+   "faux_retenus_moyenne": 6.5,
+   "faux_ferme_moyenne": 6.5,
+   "faux_sous_reserve_moyenne": 0,
+   "faux_ecartes_moyenne": 5.08,
+   "pieges_mordus_moyenne": 2,
+   "sous_reserve_unites_moyenne": 0,
+   "trouves_seulement_sous_reserve_total": 0
+  },
+  "apres": {
+   "tris": 8,
+   "trouves_moyenne": 53.5,
+   "trouves_ferme_moyenne": 41.63,
+   "avant_tri_moyenne": 53.5,
+   "vrais_ecartes_total": 0,
+   "faux_retenus_moyenne": 11.75,
+   "faux_ferme_moyenne": 6.63,
+   "faux_sous_reserve_moyenne": 5.13,
+   "faux_ecartes_moyenne": 0.13,
+   "pieges_mordus_moyenne": 2.38,
+   "sous_reserve_unites_moyenne": 18.38,
+   "trouves_seulement_sous_reserve_total": 95
+  }
+ }
+}
