@@ -42,18 +42,42 @@
  * sur la plage de `--depuis` et `--jusqua` quand elles sont données. Des comptes seulement, ni message ni projet. Sans message
  * gardé, une ligne le dit et la mesure existante est inchangée ; un dossier illisible se dit de même, sans changer le code de sortie.
  *
+ * LE FIL ET LE COÛT (ISTO 3.2, vague B, lot M, section 6 de `references\INTENTION.md`). Le relevé ajoute, sous la clé `fil` du JSON et dans un bloc « Fil et
+ * coût » du texte, placé après les captures et avant le détail des reprises : des COMPTES, jamais un nom de produit, de client, de personne ni de livrable.
+ *   · RUPTURES RELEVÉES AVANT REMISE, par mois : les 3 comptes (promesses non tenues, orphelins, liens qui ne tiennent pas) de la passe 2 du test du lecteur,
+ *     lus au registre `todo\relectures-intention.jsonl` (point `fil`), à côté des reprises après remise que la mesure compte déjà. Une ligne `rejeu: true` (rejeu à
+ *     écart connu) ne compte ni dans les ruptures réelles ni dans les livrables : elle se compte à part.
+ *   · CAPTURES QUI PORTENT UN FIL : lues au relevé de `scripts\capture.mjs` (`captures_avec_fil`), par mois.
+ *   · COÛT DES PASSES DE RELECTEUR (points `lecteur` et `fil`, rejeux exclus), en jetons (entrée + sortie de la fiche) et en minutes, par passe et par livrable, lu aux
+ *     fiches d'exécution des agents `todo\observabilite\fiches-agents.jsonl`. Les lignes du registre ne portent aucun identifiant d'agent (hors le point `reception`) :
+ *     le RATTACHEMENT est donc une INFÉRENCE, dite comme telle — l'identifiant d'agent quand la ligne le porte, sinon la même session (8 premiers caractères), un
+ *     agent `relecteur` ou `verificateur`, terminé au plus FENETRE_FICHE_MIN minutes avant la passe, la plus récente fiche non déjà prise. Une passe sans fiche
+ *     se compte « coût inconnu », jamais zéro ; une fiche sans jetons rend les jetons inconnus.
+ *   · PRODUITS DONT LA CAPTURE PORTE UN FIL : la section `## Le fil` de `forge\CAPTURE.md` (au moins une ligne F-n, la règle de `oracles\hook-ouverture.mjs`), lue en
+ *     lecture seule dans chaque dossier de la racine du parc (`--parc`, sinon FORGE_ROOT, sinon le parent du pilot) ; les arbres `_wt-*` et les dossiers cachés
+ *     sont ignorés. Le relevé rend des comptes (captures lues, avec fil, sans fil, illisibles), jamais un nom.
+ *   · UN COMPTE SANS SOURCE SE DIT « sans mesure », jamais zéro (section 6 : un indicateur n'est recevable que si son capteur a produit au moins une valeur).
+ *   · LES 3 SEUILS, fixés d'avance (projet 20261223b, outillage) : captures (8 sur 10 avant la première écriture, repris de `capture.mjs`), fil (au moins 1 rupture
+ *     sur les 20 premiers livrables au fil), coût (médiane mensuelle d'une passe sous 60 000 jetons, « sous » : strictement). Sous 20 livrables testés (livrables
+ *     distincts qui portent au moins une passe du fil réelle, cumulés depuis la première passe jusqu'au dernier mois du relevé, `--depuis` ne les borne pas), le
+ *     verdict des deux seuils du fil et du coût est « indéterminé » et la revue se reporte d'un mois. Le relevé donne compte et verdict ; il ne décide rien.
+ *   Limites déclarées : (1) le rattachement d'une fiche à une passe est une inférence, pas un identifiant ; (2) `jetons_entree` d'une fiche compte le cache écrit et
+ *   relu : la médiane en jetons est celle de la fiche, comparable au seuil du projet seulement à ce titre ; (3) un livrable est reconnu par son chemin, sans casse ni
+ *   sens des barres ; (4) un mois se lit sur l'horodatage UTC de la ligne du registre, celui des captures sur l'heure locale.
+ *
  * Usage : node scripts\premier-coup-juste.mjs [--depuis AAAA-MM] [--jusqua AAAA-MM] [--json] [--cout]
- *                                              [--reperes TF-1,TF-2] [--racine <dossier du pilot>] [--utilisateur <dossier>]
+ *                                              [--reperes TF-1,TF-2] [--racine <dossier du pilot>] [--utilisateur <dossier>] [--parc <dossier>]
  * Exit  : 0 = mesure rendue · 1 = source absente ou illisible · 2 = usage.
  * Recette : scripts\premier-coup-juste.test.mjs (données factices).
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { releve as releveCaptures, formaterReleve as formaterCaptures } from "./capture.mjs";
+import { releve as releveCaptures, formaterReleve as formaterCaptures, SEUIL as SEUIL_CAPTURES } from "./capture.mjs";
+import { compterFil } from "./relecture-intention.mjs";
 import { dossierUtilisateur } from "../oracles/lib-marqueurs-session.mjs";
 
-export const VERSION = "1.1.0";
+export const VERSION = "1.2.0";   // 1.2.0 (24/12/2026, ISTO 3.2, lot M) : le fil, le coût des passes de relecteur, les produits qui portent un fil, les 3 seuils ; 1.1.0 : les captures
 const ICI = dirname(fileURLToPath(import.meta.url));
 
 // ───────────────────────── la règle de classement (mots-clés, déclarée) ─────────────────────────
@@ -285,6 +309,235 @@ export function formaterTexteCaptures(captures) {
   return formaterCaptures(captures);
 }
 
+// ───────────────────────── le fil et le coût (ISTO 3.2, lot M) ─────────────────────────
+
+export const SEUIL_FIL = { regle: "les étapes 4 et 5 relèvent au moins 1 rupture sur leurs 20 premiers livrables", livrables: 20, ruptures_min: 1 };
+export const SEUIL_COUT = { regle: "la médiane mensuelle d'une passe tient sous 60 000 jetons", jetons: 60000 };
+export const LIVRABLES_MIN = 20;
+export const FENETRE_FICHE_MIN = 60;
+export const TYPES_RELECTEUR = ["relecteur", "verificateur"];
+const SANS_MESURE = "sans mesure";
+
+const nombre = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const somme = (liste) => liste.reduce((s, x) => s + x, 0);
+const arrondi1 = (x) => (x === null ? null : Math.round(x * 10) / 10);
+const espaces = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+const cleLivrable = (fichier, id) => (fichier ? String(fichier).replace(/\\/g, "/").toLowerCase() : `sans-fichier:${id}`);
+
+/** La médiane d'une liste de nombres ; null quand elle est vide. */
+export function mediane(liste) {
+  if (!liste.length) return null;
+  const t = [...liste].sort((a, b) => a - b), m = t.length >> 1;
+  return t.length % 2 ? t[m] : (t[m - 1] + t[m]) / 2;
+}
+
+/**
+ * Les passes du test du lecteur au registre (points `lecteur` et `fil`, rejeux compris, marqués) : un objet par ligne, avec les 3 comptes du fil tels que la ligne les
+ * porte. Le livrable se désigne par son chemin sans casse ni sens des barres (`fichier`), jamais rendu au relevé.
+ */
+export function lirePassesDuFil(racine, fichier = null) {
+  return lireJsonl(fichier ?? join(racine, "todo", "relectures-intention.jsonl"))
+    .filter((l) => l.ev === "relecture" && (l.point === "lecteur" || l.point === "fil"))
+    .map((l) => ({
+      id: l.id, ts: l.ts, mois: moisDe(l.ts), point: l.point, test: l.test ?? null, fichier: cleLivrable(l.fichier, l.id), session: String(l.session ?? ""), agent_id: l.agent_id ?? null,
+      rejeu: l.rejeu === true, promesses_non_tenues: Number(l.promesses_non_tenues) || 0, orphelins: Number(l.orphelins) || 0, liens_qui_ne_tiennent_pas: Number(l.liens_qui_ne_tiennent_pas) || 0,
+    }));
+}
+
+/** Les fiches d'exécution des agents : { etat: "lu" | "absent" | "illisible", fiches }. Une source absente ou illisible ne fait pas tomber le relevé : toutes les passes seront « coût inconnu ». */
+export function lireFiches(racine, fichier = null) {
+  const f = fichier ?? join(racine, "todo", "observabilite", "fiches-agents.jsonl");
+  if (!existsSync(f)) return { etat: "absent", fiches: [] };
+  try { return { etat: "lu", fiches: lireJsonl(f) }; } catch { return { etat: "illisible", fiches: [] }; }
+}
+
+/**
+ * Le rattachement d'une fiche d'agent à chaque passe : Map identifiant de passe → { fiche, rattachement: "agent_id" | "session_heure" | null }. Les passes se prennent dans l'ordre
+ * du temps ; une fiche ne sert qu'une passe. 1) l'identifiant d'agent de la ligne, quand elle en porte un ; 2) sinon la même session (8 premiers caractères), un agent
+ * relecteur ou verificateur, terminé au plus `fenetreMin` minutes avant la passe : la plus récente non prise. Sinon null : la passe est « coût inconnu ». Pur.
+ */
+export function rattacherFiches(passes, fiches, { fenetreMin = FENETRE_FICHE_MIN } = {}) {
+  const prises = new Set(), res = new Map();
+  const t = (x) => Date.parse(x);
+  for (const p of [...passes].sort((a, b) => String(a.ts).localeCompare(String(b.ts)))) {
+    let fiche = null, mode = null;
+    if (p.agent_id) { fiche = fiches.find((f) => f.agent_id === p.agent_id && !prises.has(f)) || null; if (fiche) mode = "agent_id"; }
+    if (!fiche && p.session && p.session !== "inconnue") {
+      const fin = t(p.ts), pre = p.session.slice(0, 8);
+      fiche = fiches.filter((f) => !prises.has(f) && TYPES_RELECTEUR.includes(f.type) && String(f.session ?? "").slice(0, 8) === pre && t(f.ts) <= fin && fin - t(f.ts) <= fenetreMin * 60000)
+        .sort((a, b) => t(b.ts) - t(a.ts))[0] || null;
+      if (fiche) mode = "session_heure";
+    }
+    if (fiche) prises.add(fiche);
+    res.set(p.id, { fiche, rattachement: mode });
+  }
+  return res;
+}
+
+/** Le coût d'une fiche : des jetons (entrée + sortie) et des minutes, chacun null quand la fiche ne le porte pas. */
+function coutDeLaFiche(fiche) {
+  if (!fiche) return { jetons: null, minutes: null };
+  const e = nombre(fiche.jetons_entree), s = nombre(fiche.jetons_sortie), d = nombre(fiche.duree_s);
+  return { jetons: e !== null && s !== null ? e + s : null, minutes: d !== null ? d / 60 : null };
+}
+
+/** Le coût des passes d'un mois, par passe et par livrable. Rien n'est jamais ramené à zéro : un compte sans valeur connue est null. */
+function coutDuMois(passes, rattachement) {
+  const lignes = passes.map((p) => ({ p, fiche: rattachement.get(p.id)?.fiche ?? null, mode: rattachement.get(p.id)?.rattachement ?? null, ...coutDeLaFiche(rattachement.get(p.id)?.fiche ?? null) }));
+  const jetons = lignes.map((l) => l.jetons).filter((x) => x !== null), minutes = lignes.map((l) => l.minutes).filter((x) => x !== null);
+  const parLivrable = new Map();
+  for (const l of lignes) { if (!parLivrable.has(l.p.fichier)) parLivrable.set(l.p.fichier, []); parLivrable.get(l.p.fichier).push(l); }
+  const livrables = [...parLivrable.values()].map((ls) => ({ connus: ls.filter((l) => l.jetons !== null).length, total: ls.length, jetons: somme(ls.filter((l) => l.jetons !== null).map((l) => l.jetons)) }));
+  const complets = livrables.filter((v) => v.connus === v.total);
+  return {
+    passes: lignes.length, passes_sans_fiche: lignes.filter((l) => !l.fiche).length, passes_jetons_connus: jetons.length, passes_minutes_connues: minutes.length,
+    cout_inconnu: lignes.length - jetons.length,
+    jetons_total: jetons.length ? somme(jetons) : null, mediane_jetons_par_passe: mediane(jetons), minutes_total: minutes.length ? arrondi1(somme(minutes)) : null,
+    rattachement: { agent_id: lignes.filter((l) => l.mode === "agent_id").length, session_heure: lignes.filter((l) => l.mode === "session_heure").length },
+    livrables: {
+      total: livrables.length, cout_complet: complets.length, cout_partiel: livrables.filter((v) => v.connus > 0 && v.connus < v.total).length, cout_inconnu: livrables.filter((v) => v.connus === 0).length,
+      mediane_jetons_par_livrable: mediane(complets.map((v) => v.jetons)),
+    },
+  };
+}
+
+/** Une ligne F-n dans la section « Le fil » d'un fichier de capture : la règle de `oracles\hook-ouverture.mjs`. */
+export function capturePorteUnFil(texte) {
+  const section = (String(texte).split(/^##[ \t]+Le fil[ \t]*\r?$/m)[1] || "").split(/^##[ \t]/m)[0];
+  return /^\|[ \t]*F\d+[ \t]*\|/m.test(section);
+}
+
+/**
+ * Les produits dont la capture porte un fil : des comptes sur les `forge\CAPTURE.md` des dossiers de la racine du parc, lus en lecture seule. Les arbres `_wt-*` et les
+ * dossiers cachés sont ignorés. Rend { etat: "mesuré", captures_de_produit, lisibles, avec_fil, sans_fil, illisibles } ou { etat: "sans mesure", raison }. Jamais un nom.
+ */
+export function produitsAvecFil(parc) {
+  let entrees;
+  try { entrees = readdirSync(parc, { withFileTypes: true }); } catch { return { etat: SANS_MESURE, raison: "racine du parc illisible ou absente" }; }
+  let captures = 0, lisibles = 0, avec = 0, illisibles = 0;
+  for (const e of entrees) {
+    if (!e.isDirectory() || e.name.startsWith(".") || e.name.startsWith("_wt-")) continue;
+    const f = join(parc, e.name, "forge", "CAPTURE.md");
+    if (!existsSync(f)) continue;
+    captures++;
+    try { if (capturePorteUnFil(readFileSync(f, "utf8"))) avec++; lisibles++; } catch { illisibles++; }
+  }
+  if (!captures) return { etat: SANS_MESURE, raison: "aucune forge\\CAPTURE.md de produit sous la racine du parc" };
+  return { etat: "mesuré", captures_de_produit: captures, lisibles, avec_fil: avec, sans_fil: lisibles - avec, illisibles };
+}
+
+/** Le verdict du seuil du fil : « sans mesure » sans livrable testé, « indéterminé » sous 20 livrables, puis tenu ou non tenu. */
+export function verdictFil({ livrables, ruptures }) {
+  if (!livrables) return SANS_MESURE;
+  if (livrables < LIVRABLES_MIN) return "indéterminé";
+  return ruptures >= SEUIL_FIL.ruptures_min ? "tenu" : "non tenu";
+}
+
+/** Le verdict du seuil du coût : « sans mesure » sans coût connu, « indéterminé » sous 20 livrables testés, puis la médiane contre 60 000 jetons (« sous » : strictement). */
+export function verdictCout({ mediane: m, livrables }) {
+  if (m === null || m === undefined) return SANS_MESURE;
+  if (livrables < LIVRABLES_MIN) return "indéterminé";
+  return m < SEUIL_COUT.jetons ? "tenu" : "non tenu";
+}
+
+/**
+ * Le fil et le coût du relevé. `mois` : les mois du relevé [{ mois, repris_intention }] (le premier coup juste existant les rend) ; `captures` : le relevé de `capture.mjs`
+ * ou { erreur } ; `parc` : la racine du parc, ou null. Lecture seule. Rend { depuis, jusqua, mois, seuils, produits, cout_source }.
+ */
+export function mesurerFil({ racine, mois, captures = null, parc = null, relectures = null, fiches = null }) {
+  const passes = lirePassesDuFil(racine, relectures);
+  const lu = lireFiches(racine, fiches);
+  const reelles = passes.filter((p) => !p.rejeu), rejeux = passes.filter((p) => p.rejeu);
+  const passes1 = new Set(passes.filter((p) => p.point === "lecteur").map((p) => p.id));
+  const rattachement = rattacherFiches(reelles, lu.fiches);
+  const capOk = Boolean(captures && !captures.erreur && captures.messages_gardes > 0);
+  const capParMois = new Map((capOk ? captures.mois : []).map((m) => [m.mois, m]));
+  const filsJusque = (m) => reelles.filter((p) => p.point === "fil" && p.mois && p.mois <= m).sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
+  const livrablesJusque = (m) => new Set(filsJusque(m).map((p) => p.fichier)).size;
+  const lignes = mois.map(({ mois: m, repris_intention }) => {
+    const du = (liste) => liste.filter((p) => p.mois === m);
+    const fils = du(reelles).filter((p) => p.point === "fil");
+    const c = compterFil(fils, passes1), mesure = fils.length > 0;
+    const rj = du(rejeux), rf = compterFil(rj, passes1);
+    const cap = capParMois.get(m), capMesure = Boolean(cap && cap.captures > 0);
+    return {
+      mois: m, passes_du_fil: fils.length, livrables: new Set(fils.map((p) => p.fichier)).size, sans_test_lie: c.sans_test,
+      etat_ruptures: mesure ? "mesuré" : SANS_MESURE,
+      promesses_non_tenues: mesure ? c.promesses_non_tenues : null, orphelins: mesure ? c.orphelins : null, liens_qui_ne_tiennent_pas: mesure ? c.liens_qui_ne_tiennent_pas : null,
+      ruptures: mesure ? c.ruptures : null, passes_avec_rupture: mesure ? c.passes_avec_rupture : null,
+      reprises_apres_remise: repris_intention ?? null,
+      etat_captures: capMesure ? "mesuré" : SANS_MESURE, captures: capMesure ? cap.captures : null, captures_avec_fil: capMesure ? cap.captures_avec_fil : null,
+      rejeux: { lignes: rj.length, tests: rj.filter((p) => p.point === "lecteur").length, passes_fil: rf.passes, ruptures: rf.ruptures, promesses_non_tenues: rf.promesses_non_tenues, orphelins: rf.orphelins, liens_qui_ne_tiennent_pas: rf.liens_qui_ne_tiennent_pas },
+      cout: coutDuMois(du(reelles), rattachement),
+    };
+  });
+  const fin = mois.length ? mois[mois.length - 1].mois : null;
+  // Seuil 1 — les captures : le verdict est celui de capture.mjs, qui garde son propre minimum de tours de travail.
+  const total = capOk ? captures.total : null;
+  const sCaptures = { id: "captures", regle: SEUIL_CAPTURES.regle, tours_de_travail: total ? total.tours_de_travail : null, a_l_heure: total ? total.travail_a_l_heure : null,
+    taux: total ? total.taux_a_l_heure_tours_de_travail : null, minimum_de_tours: SEUIL_CAPTURES.minimum, verdict: total ? total.seuil : SANS_MESURE };
+  // Seuil 2 — le fil : les 20 premiers livrables au fil (ordre de leur première passe), cumulés jusqu'au dernier mois du relevé.
+  const fils = fin ? filsJusque(fin) : [];
+  const ordre = [...new Set(fils.map((p) => p.fichier))], vingt = new Set(ordre.slice(0, SEUIL_FIL.livrables));
+  const ruptures20 = somme(fils.filter((p) => vingt.has(p.fichier)).map((p) => p.promesses_non_tenues + p.orphelins + p.liens_qui_ne_tiennent_pas));
+  const vFil = verdictFil({ livrables: ordre.length, ruptures: ruptures20 });
+  const sFil = { id: "fil", regle: SEUIL_FIL.regle, livrables_testes: ordre.length, ruptures_dans_les_20_premiers: ordre.length ? ruptures20 : null, verdict: vFil,
+    suite: vFil === "indéterminé" ? "sous 20 livrables testés, le verdict est indéterminé et la revue se reporte d'un mois"
+      : vFil === "non tenu" ? "le projet prévoit : un rejeu à écart connu vérifie que les étapes 4 et 5 détectent, puis la décision revient au porteur"
+      : vFil === SANS_MESURE ? "aucune passe du fil réelle au registre : le capteur n'a produit aucune valeur" : "seuil tenu" };
+  // Seuil 3 — le coût : la médiane des jetons par passe, mois par mois ; les livrables testés se cumulent jusqu'à chaque mois.
+  const moisCout = lignes.map((l) => {
+    const livrables = livrablesJusque(l.mois);
+    return { mois: l.mois, passes_a_cout_connu: l.cout.passes_jetons_connus, mediane_jetons: l.cout.mediane_jetons_par_passe, livrables_testes: livrables, verdict: verdictCout({ mediane: l.cout.mediane_jetons_par_passe, livrables }) };
+  });
+  const dernier = moisCout[moisCout.length - 1];
+  const sCout = { id: "cout", regle: SEUIL_COUT.regle, mois: moisCout, verdict: dernier ? dernier.verdict : SANS_MESURE,
+    suite: dernier && dernier.verdict === "indéterminé" ? "sous 20 livrables testés, le verdict est indéterminé et la revue se reporte d'un mois"
+      : dernier && dernier.verdict === "non tenu" ? "le projet prévoit : la décision revient au porteur, alléger la passe ou la garder ; les passes continuent d'ici là" : "" };
+  return { depuis: mois.length ? mois[0].mois : null, jusqua: fin, mois: lignes, seuils: [sCaptures, sFil, sCout], produits: parc ? produitsAvecFil(parc) : { etat: SANS_MESURE, raison: "racine du parc non désignée" },
+    cout_source: { fiches: lu.etat, fenetre_fiche_min: FENETRE_FICHE_MIN, types_de_fiche: TYPES_RELECTEUR } };
+}
+
+/** Le fil et le coût pour le relevé : une erreur de lecture rend { erreur } et ne fait pas tomber la mesure existante. */
+export function filDuReleve(args) {
+  try { return mesurerFil(args); } catch (e) { return { erreur: String(e?.message || e) }; }
+}
+
+/** Le bloc « Fil et coût » en lignes contiguës (aucune ligne vide). */
+export function formaterFil(f) {
+  if (f?.erreur) return `Fil et coût (ISTO 3.2) : relevé impossible, ${f.erreur}.`;
+  const v = (x) => (x === null || x === undefined ? SANS_MESURE : String(x));
+  const tableau = (colonnes, rangs) => {
+    const cases = [colonnes, ...rangs];
+    const largeurs = colonnes.map((_, k) => Math.max(...cases.map((r) => r[k].length)));
+    return cases.map((r) => r.map((c, k) => (k === 0 ? c.padEnd(largeurs[k]) : c.padStart(largeurs[k]))).join(" | "));
+  };
+  const L = [`Fil et coût (ISTO 3.2, premier-coup-juste ${VERSION}) — ${f.depuis} à ${f.jusqua}`];
+  L.push("Ruptures relevées avant remise : les 3 comptes de la passe 2 du test du lecteur (étapes 4 et 5), lus au registre des tests du lecteur, rejeux à écart connu exclus ; « sans mesure » : aucune valeur ce mois, ce n'est pas zéro.");
+  L.push(...tableau(["mois", "passes du fil", "livrables", "promesses non tenues", "orphelins", "liens qui ne tiennent pas", "ruptures", "reprises après remise", "captures avec fil"],
+    f.mois.map((m) => [m.mois, String(m.passes_du_fil), String(m.livrables), v(m.promesses_non_tenues), v(m.orphelins), v(m.liens_qui_ne_tiennent_pas), v(m.ruptures), v(m.reprises_apres_remise),
+      m.etat_captures === "mesuré" ? `${m.captures_avec_fil} sur ${m.captures}` : SANS_MESURE])));
+  L.push("Coût des passes de relecteur, lu aux fiches d'agents : une passe sans fiche se compte « coût inconnu », jamais zéro ; les jetons sont l'entrée et la sortie de la fiche.");
+  L.push(...tableau(["mois", "passes", "à coût connu", "coût inconnu", "jetons connus", "jetons médians par passe", "minutes connues", "livrables : complet / partiel / inconnu", "jetons médians par livrable complet"],
+    f.mois.map((m) => { const c = m.cout, l = c.livrables; return [m.mois, String(c.passes), String(c.passes_jetons_connus), String(c.cout_inconnu), c.jetons_total === null ? SANS_MESURE : espaces(c.jetons_total),
+      c.mediane_jetons_par_passe === null ? SANS_MESURE : espaces(c.mediane_jetons_par_passe), c.minutes_total === null ? SANS_MESURE : String(c.minutes_total), `${l.cout_complet} / ${l.cout_partiel} / ${l.cout_inconnu}`,
+      l.mediane_jetons_par_livrable === null ? SANS_MESURE : espaces(l.mediane_jetons_par_livrable)]; })));
+  const rattaches = f.mois.reduce((s, m) => ({ agent_id: s.agent_id + m.cout.rattachement.agent_id, session_heure: s.session_heure + m.cout.rattachement.session_heure }), { agent_id: 0, session_heure: 0 });
+  const etatFiches = f.cout_source.fiches === "lu" ? "" : ` Fiches d'agents ${f.cout_source.fiches === "absent" ? "absentes" : "illisibles"} : toutes les passes sont « coût inconnu ».`;
+  L.push(`Rattachement des fiches : ${rattaches.agent_id} par identifiant d'agent, ${rattaches.session_heure} par inférence (même session, agent ${TYPES_RELECTEUR.join(" ou ")}, terminé au plus ${f.cout_source.fenetre_fiche_min} min avant la passe).${etatFiches}`);
+  const rj = f.mois.reduce((s, m) => ({ lignes: s.lignes + m.rejeux.lignes, tests: s.tests + m.rejeux.tests, passes_fil: s.passes_fil + m.rejeux.passes_fil, ruptures: s.ruptures + m.rejeux.ruptures }), { lignes: 0, tests: 0, passes_fil: 0, ruptures: 0 });
+  L.push(`Rejeux à écart connu (comptés à part, hors des comptes ci-dessus) : ${rj.lignes} ligne(s), ${rj.tests} test(s) du lecteur, ${rj.passes_fil} passe(s) du fil, ${rj.ruptures} rupture(s).`);
+  const p = f.produits;
+  L.push(p.etat === "mesuré" ? `Produits dont la capture porte un fil : ${p.avec_fil} sur ${p.lisibles} captures de produit lues (${p.illisibles} illisible(s)) ; aucun nom au relevé.`
+    : `Produits dont la capture porte un fil : ${SANS_MESURE} (${p.raison}).`);
+  const [sc, sf, so] = f.seuils;
+  L.push("Seuils fixés d'avance (le relevé donne le compte et le verdict, il ne décide rien) :");
+  L.push(`  1. « ${sc.regle} » : ${sc.tours_de_travail === null ? SANS_MESURE : `${sc.a_l_heure} à l'heure sur ${sc.tours_de_travail} tours de travail${sc.taux === null ? "" : ` (${pct(sc.taux)})`}, jugé dès ${sc.minimum_de_tours} tours de travail`} — ${sc.verdict}.`);
+  L.push(`  2. « ${sf.regle} » : ${sf.livrables_testes} livrable(s) testé(s) au fil, ${sf.ruptures_dans_les_20_premiers === null ? `${SANS_MESURE} de rupture` : `${sf.ruptures_dans_les_20_premiers} rupture(s) dans les 20 premiers`} — ${sf.verdict} (${sf.suite}).`);
+  L.push(`  3. « ${so.regle} » : ${so.mois.map((m) => `${m.mois} médiane ${m.mediane_jetons === null ? SANS_MESURE : espaces(m.mediane_jetons)} sur ${m.passes_a_cout_connu} passe(s) à coût connu, ${m.livrables_testes} livrable(s) testé(s) au fil : ${m.verdict}`).join(" ; ")}${so.suite ? ` (${so.suite})` : ""}.`);
+  return L.join("\n");
+}
+
 // ───────────────────────── le rendu ─────────────────────────
 
 const pct = (x) => (x === null ? "n/d" : `${(x * 100).toFixed(1)} %`);
@@ -292,8 +545,9 @@ const pct = (x) => (x === null ? "n/d" : `${(x * 100).toFixed(1)} %`);
 /**
  * Le relevé en texte. `captures` (le relevé de `capture.mjs`, ou { erreur }) se place avec les indicateurs, avant le détail des
  * reprises : test du lecteur du 23/12/2026, le bloc qui porte le seuil ne se lit pas sous le détail. Sans lui, le texte est celui d'avant.
+ * `fil` (le résultat de `mesurerFil`, ou { erreur }) se place juste après, au même titre : sans lui non plus, le texte est celui d'avant.
  */
-export function formaterTexte(res, cout = null, captures = null) {
+export function formaterTexte(res, cout = null, captures = null, fil = null) {
   const L = [];
   L.push(`Premier coup juste — ${res.depuis} à ${res.jusqua} (premier-coup-juste ${res.version})`);
   L.push("");
@@ -306,6 +560,8 @@ export function formaterTexte(res, cout = null, captures = null) {
   L.push("SÉRIE B (« tours relus ») : tours de fin de relecture d'intention, tous projets, depuis le 18/10/2026 ; elle dépend de l'instrument que ISTO 3.0 réduit.");
   L.push("Repris = retours du registre classés par une règle de MOTS-CLÉS (voir l'en-tête du script) : tendance, pas taux absolu. Un mois sans remis ou à repris supérieur aux remis rend n/d.");
   if (captures) { L.push(""); L.push(formaterTexteCaptures(captures)); }
+  // Lot M : le bloc du fil et du coût suit celui des captures, avant le détail des reprises, pour la même raison (il porte les seuils).
+  if (fil) { L.push(""); L.push(formaterFil(fil)); }
   for (const m of res.mois) {
     if (!m.reprises.length) continue;
     L.push("");
@@ -331,11 +587,11 @@ export function formaterTexte(res, cout = null, captures = null) {
 const lanceEnDirect = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (lanceEnDirect) {
   const args = process.argv.slice(2);
-  const usage = (m) => { if (m) console.error(m); console.error("usage : node premier-coup-juste.mjs [--depuis AAAA-MM] [--jusqua AAAA-MM] [--json] [--cout] [--reperes TF-1,TF-2] [--racine <dossier>] [--utilisateur <dossier>]"); process.exit(2); };
+  const usage = (m) => { if (m) console.error(m); console.error("usage : node premier-coup-juste.mjs [--depuis AAAA-MM] [--jusqua AAAA-MM] [--json] [--cout] [--reperes TF-1,TF-2] [--racine <dossier>] [--utilisateur <dossier>] [--parc <dossier>]"); process.exit(2); };
   const valeur = (nom) => { const i = args.indexOf(nom); if (i < 0) return null; if (!args[i + 1] || args[i + 1].startsWith("--")) usage(`${nom} attend une valeur`); return args[i + 1]; };
-  const inconnues = args.filter((a) => a.startsWith("--") && !["--depuis", "--jusqua", "--json", "--cout", "--reperes", "--racine", "--utilisateur"].includes(a));
+  const inconnues = args.filter((a) => a.startsWith("--") && !["--depuis", "--jusqua", "--json", "--cout", "--reperes", "--racine", "--utilisateur", "--parc"].includes(a));
   if (inconnues.length) usage(`option inconnue : ${inconnues.join(", ")}`);
-  const depuis = valeur("--depuis"), jusqua = valeur("--jusqua"), reperes = valeur("--reperes"), racineArg = valeur("--racine"), utilisateurArg = valeur("--utilisateur");
+  const depuis = valeur("--depuis"), jusqua = valeur("--jusqua"), reperes = valeur("--reperes"), racineArg = valeur("--racine"), utilisateurArg = valeur("--utilisateur"), parcArg = valeur("--parc");
   for (const [n, v] of [["--depuis", depuis], ["--jusqua", jusqua]]) if (v && !/^\d{4}-(0[1-9]|1[0-2])$/.test(v)) usage(`${n} attend AAAA-MM, reçu « ${v} »`);
   if (depuis && jusqua && depuis > jusqua) usage("--depuis est postérieur à --jusqua");
   const racine = resolve(racineArg ?? join(ICI, ".."));
@@ -344,10 +600,13 @@ if (lanceEnDirect) {
     const cout = args.includes("--cout") ? coutParMois(racine, res.mois) : null;
     const rep = reperes ? reperes.split(",").map((id) => { const r = res.retours.find((x) => x.id === id.trim()); return r ? { id: r.id, date: r.date, classe: r.classe, regle: r.regle, indices: r.indices } : { id: id.trim(), classe: "absent du registre" }; }) : null;
     const captures = capturesDuReleve(resolve(utilisateurArg ?? dossierUtilisateur()), { depuis, jusqua });
+    // Lot M : la racine du parc se lit comme partout dans la Factory — `--parc`, sinon FORGE_ROOT, sinon le parent du pilot.
+    const parc = resolve(parcArg ?? (process.env.FORGE_ROOT || dirname(racine)));
+    const fil = filDuReleve({ racine, mois: res.mois, captures, parc });
     const { retours, ...sortie } = res;
-    if (args.includes("--json")) console.log(JSON.stringify({ ...sortie, ...(cout ? { cout } : {}), ...(rep ? { reperes: rep } : {}), captures }, null, 2));
+    if (args.includes("--json")) console.log(JSON.stringify({ ...sortie, ...(cout ? { cout } : {}), ...(rep ? { reperes: rep } : {}), captures, fil }, null, 2));
     else {
-      console.log(formaterTexte(res, cout, captures));
+      console.log(formaterTexte(res, cout, captures, fil));
       if (rep) { console.log("\nRepères"); for (const r of rep) console.log(`  ${r.id}  ${r.classe}${r.regle ? ` [${r.regle}: ${r.indices.join(", ")}]` : ""}`); }
     }
     process.exit(0);
