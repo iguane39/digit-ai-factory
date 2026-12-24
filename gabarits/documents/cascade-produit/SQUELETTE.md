@@ -1,5 +1,5 @@
 ---
-role: cascade du produit, annexe d'ISTO 3.0 — intention, stratégie, tactique, opérationnel, puis orphelins et promesses non tenues (references/INTENTION.md) ; vue générée, jamais éditée à la main
+role: cascade du produit, fil d'un produit qui la tient (ISTO 3.2) — intention, stratégie, tactique, opérationnel, puis orphelins et promesses non tenues (references/INTENTION.md, section 3) ; vue générée, jamais éditée à la main
 sources_de_verite: [../../CASCADE-ISTO.json]
 version: 1.0.0
 verifie_le: AAAA-MM-JJ
@@ -9,9 +9,9 @@ version_du_gabarit: 2.0.0
 
 # Cascade du produit — <nom du produit>
 
-**Version 1.0.0 du AAAA-MM-JJ · statut : <proposée | ratifiée le AAAA-MM-JJ (décision)>.** Règle : references/INTENTION.md 3.0.0. Vue générée depuis la source de la cascade par `generer-vue-cascade.mjs` (famille `gd-cascade-produit`) : la modifier, c'est modifier la source puis régénérer.
+**Version 1.0.0 du AAAA-MM-JJ · statut : <proposée | ratifiée le AAAA-MM-JJ (décision)>.** Règle : references/INTENTION.md 3.2.0. Vue générée depuis la source de la cascade par `generer-vue-cascade.mjs` (famille `gd-cascade-produit`) : la modifier, c'est modifier la source puis régénérer.
 
-Ce document rattache chaque exigence du produit à un moyen choisi (une **tactique**), chaque moyen à un effet attendu (une **stratégie**), et chaque effet à ce que le demandeur cherche (l'**intention**). Une exigence peut servir plusieurs tactiques. Une **alternative écartée** est l'autre moyen qu'on aurait pu prendre ; un **indicateur** dit à quoi l'on verra qu'un effet est atteint ; un **orphelin** est une exigence ou une opération qu'aucune tactique ne porte ; une **promesse non tenue** est une tactique ou une stratégie qu'aucune opération ne réalise. Cette cascade est l'annexe d'ISTO 3.0 : elle avertit, elle ne bloque pas.
+Ce document rattache chaque exigence du produit à un moyen choisi (une **tactique**), chaque moyen à un effet attendu (une **stratégie**), et chaque effet à ce que le demandeur cherche (l'**intention**). Une exigence peut servir plusieurs tactiques. Une **alternative écartée** est l'autre moyen qu'on aurait pu prendre ; un **indicateur** dit à quoi l'on verra qu'un effet est atteint ; un **orphelin** est une exigence ou une opération qu'aucune tactique ne porte ; une **promesse non tenue** est une tactique ou une stratégie qu'aucune opération ne réalise. Un produit qui tient une cascade l'emploie comme fil (ISTO 3.2, section 3) : elle avertit, elle ne bloque pas.
 
 ## Intention
 

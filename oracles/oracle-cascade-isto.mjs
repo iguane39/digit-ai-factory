@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * oracle-cascade-isto — l'ANNEXE d'ISTO 3.0 : la cascade d'un produit ne juge que l'orphelin et la promesse non tenue.
+ * oracle-cascade-isto — le fil d'un produit qui tient une cascade : elle ne juge que l'orphelin et la promesse non tenue.
  *
- * ISTO 3.0.0 (`references\INTENTION.md`, 20/12/2026, D-308 (b)) range la cascade Intention → Stratégie → Tactique →
- * Opération en ANNEXE, pour la seule conception d'un produit, et la rend NON BLOQUANTE : son usage n'est pas encore
- * mesuré, et ISTO 3.0 ne garde un contrôle que s'il fait monter le « premier coup juste » (section 6). Jusqu'à la
+ * ISTO 3.2.0 (`references\INTENTION.md`, section 3) : « Un produit qui tient une cascade l'emploie comme fil. » La cascade
+ * Intention → Stratégie → Tactique → Opération est NON BLOQUANTE depuis ISTO 3.0.0 (20/12/2026, D-308 (b)), qui l'avait rangée
+ * en annexe ; ISTO 3.1.0 a retiré l'annexe (D-312 (a), 22/12/2026) et la cascade est restée facultative. Jusqu'à la
  * version 1.1.0 de cet oracle (ISTO 2.0.0), vingt règles bloquaient la cascade — présence d'une citation, validation
  * tracée de l'intention, indicateurs structurés, valeur actuelle datée, justification des tactiques, historique…
  * Le fait : elles jugeaient la FORME d'une cascade, jamais qu'elle serve ; le contrôle qui dit si un livrable sert est
@@ -19,7 +19,7 @@
  *   O1  ORPHELIN — une exigence (ou une opération) rattachée à AUCUNE tactique active : une exigence du référentiel
  *       qu'aucune tactique active ne cite (avec `--exigences`), une exigence ou un autre élément que seule porte une
  *       tactique retirée. Remplace O1 de la version 1.1.0 SANS sa clause « une seule tactique » : un rattachement
- *       MULTIPLE est admis, une exigence peut servir plusieurs tactiques (ISTO 3.0.0, retraits).
+ *       MULTIPLE est admis, une exigence peut servir plusieurs tactiques (ISTO 3.0.0, retraits : historique git de INTENTION.md).
  *   T3  PROMESSE NON TENUE (tactique) — une tactique active qu'aucune opération ne réalise (ni exigence, ni autre
  *       élément). Reprend T3 de la version 1.1.0.
  *   S3  PROMESSE NON TENUE (stratégie) — une stratégie active qu'aucune tactique active portant au moins une opération
@@ -30,7 +30,7 @@
  * inconnu sont des erreurs d'usage (exit 2) : l'oracle n'a pas pu juger.
  *
  * ============================================================================================
- * CE QUI EST RETIRÉ (ISTO 3.0.0, section « Les retraits par rapport à la version 2.1.0 »)
+ * CE QUI EST RETIRÉ (ISTO 3.0.0 ; le tableau des retraits se lit dans l'historique git de `references\INTENTION.md`)
  * ============================================================================================
  *
  *   F1 (version et date), U1 (identifiants uniques), I1 à I4 (citation, validation tracée, arbitrage, contraintes et
@@ -44,7 +44,7 @@
  * CE QUI SE GARDE COMME INFORMATION (`mesures`, sans jugement) :
  *   M3  exigences qu'aucun test ne cite (avec `--tests`) — alimente la colonne « Citées par un test » de la vue ;
  *   M5  aucune partie prenante n'est l'utilisateur final (`utilisateur_final: true`) — le rappel de la section 1
- *       d'ISTO 3.0 (l'usage se capture chez celui qui s'en sert), sans bloquer ni avertir ;
+ *       d'ISTO 3.2 (l'usage se capture chez celui qui s'en sert), sans bloquer ni avertir ;
  *   M6  exigences que la cascade cite et que le référentiel ignore (ancien O1, troisième clause) ;
  *   M7  exigences rattachées à plusieurs tactiques — la preuve que le rattachement multiple est lu.
  *
@@ -60,7 +60,7 @@
  */
 import { readFileSync, readdirSync, statSync, existsSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, extname } from "node:path";
+import { join, extname, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
@@ -189,7 +189,7 @@ export const avertissementsDe = (f) => f.filter((x) => x.statut === "AVERTISSEME
 export function fixtureVerte() {
   return {
     format: FORMAT, projet: "Recette", version: "1.1.0", date: "2026-12-20", statut: "ratifiée",
-    regle: "references/INTENTION.md 3.0.0",
+    regle: "references/INTENTION.md 3.2.0",
     intention: {
       citations: [{ texte: "Je veux passer moins de temps sur le courrier sans rien perdre.", source: "BRIEF.md § Problème" }],
       reformulation: "Rendre au cabinet le temps du courrier de faible valeur.",
@@ -240,6 +240,17 @@ function selfTest() {
   const verte = juger(fixtureVerte(), { referentiel: ref });
   cas.push({ nom: "fixture verte : aucun avertissement", attendu: "PASS",
     ok: verdictDe(verte.findings) === "PASS" && avertissementsDe(verte.findings).length === 0 && verte.erreur === false });
+
+  // Le texte courant : le gabarit et la fixture citent la règle d'aujourd'hui, ni la 3.0.0 ni « annexe » (ISTO 3.2, section 3 : un produit
+  // qui tient une cascade l'emploie comme fil). Double sens : le détecteur refuse les formes d'avant, le gabarit et la fixture le passent.
+  {
+    const perime = (t) => /annexe|INTENTION\.md 3\.0\.0/i.test(t);
+    const gabarit = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "gabarits", "CASCADE-ISTO.json"), "utf8"));
+    cas.push({ nom: "cas rouge — le détecteur refuse « annexe d'ISTO 3.0 » et « INTENTION.md 3.0.0 »", attendu: "périmé",
+      ok: perime("ANNEXE d'ISTO 3.0 (references/INTENTION.md 3.0.0)") && perime("references/INTENTION.md 3.0.0") && !perime("references/INTENTION.md 3.2.0, section 3") });
+    cas.push({ nom: "le gabarit CASCADE-ISTO.json cite la règle d'aujourd'hui, la même que la fixture verte, sans « annexe » ni 3.0.0", attendu: "à jour",
+      ok: gabarit.regle === fixtureVerte().regle && !perime(gabarit.regle) && !perime(gabarit._mode_emploi) });
+  }
 
   // L'orphelin.
   rouge("exigence du référentiel rattachée à aucune tactique", "O1", () => {}, { referentiel: [...ref, "E-003"] });
@@ -345,7 +356,7 @@ function selfTest() {
   }
   for (const c of cas) console.log(`  [${c.ok ? "PASS" : "FAIL"}] ${c.nom} → ${c.attendu}`);
   const casse = cas.filter((c) => !c.ok);
-  console.log(`\noracle-cascade-isto self-test : ${cas.length - casse.length}/${cas.length} PASS`);
+  console.log(`\noracle-cascade-isto self-test : ${cas.length - casse.length}/${cas.length} PASS (double sens : chaque règle avertit sur sa fixture rouge sans jamais bloquer, et le gabarit à jour passe là où le texte périmé est refusé)`);
   process.exit(casse.length ? 1 : 0);
 }
 

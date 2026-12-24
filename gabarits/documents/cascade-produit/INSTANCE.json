@@ -4,7 +4,7 @@
  "version": "1.2.0",
  "date": "2026-12-20",
  "statut": "ratifiée le 2026-10-10 (D-4 (a)) ; exemplaire ILLUSTRATIF, client pseudonymisé, aucune donnée réelle",
- "regle": "references/INTENTION.md 3.0.0",
+ "regle": "references/INTENTION.md 3.2.0",
  "intention": {
   "citations": [
    { "texte": "On perd une demi-heure par jour à chercher une salle libre, et les salles réservées restent vides.", "source": "BRIEF.md, § Problème (brief du client)" }

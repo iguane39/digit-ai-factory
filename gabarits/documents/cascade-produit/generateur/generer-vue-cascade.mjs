@@ -73,7 +73,7 @@ export function rendreVue(cascade, { jugement = null, sources = [], citees = nul
   const v = intention.validation || {};
   const L = [];
   L.push("---");
-  L.push("role: cascade du produit, annexe d'ISTO 3.0 — intention, stratégie, tactique, opérationnel, puis orphelins et promesses non tenues (references/INTENTION.md) ; vue générée, jamais éditée à la main");
+  L.push("role: cascade du produit, fil d'un produit qui la tient (ISTO 3.2) — intention, stratégie, tactique, opérationnel, puis orphelins et promesses non tenues (references/INTENTION.md, section 3) ; vue générée, jamais éditée à la main");
   L.push(`sources_de_verite: [${sources.join(", ")}]`);
   L.push(`version: ${c.version ?? "—"}`);
   L.push(`verifie_le: ${c.date ?? "—"}`);
@@ -88,7 +88,7 @@ export function rendreVue(cascade, { jugement = null, sources = [], citees = nul
     "attendu (une **stratégie**), et chaque effet à ce que le demandeur cherche (l'**intention**). Une exigence peut servir plusieurs tactiques. Une **alternative " +
     "écartée** est l'autre moyen qu'on aurait pu prendre ; un **indicateur** dit à quoi l'on verra qu'un effet est " +
     "atteint ; un **orphelin** est une exigence ou une opération qu'aucune tactique ne porte ; une **promesse non tenue** est une " +
-    "tactique ou une stratégie qu'aucune opération ne réalise. Cette cascade est l'annexe d'ISTO 3.0 : elle avertit, elle ne bloque pas.", "");
+    "tactique ou une stratégie qu'aucune opération ne réalise. Un produit qui tient une cascade l'emploie comme fil (ISTO 3.2, section 3) : elle avertit, elle ne bloque pas.", "");
 
   // 1. Intention
   L.push("## Intention", "", "Ce que le demandeur cherche, dans ses mots :", "");
@@ -147,7 +147,7 @@ export function rendreVue(cascade, { jugement = null, sources = [], citees = nul
     const av = jugement.findings.filter((f) => f.statut === "AVERTISSEMENT");
     const de = (...ids) => av.filter((f) => ids.includes(f.regle));
     const orphelins = de("O1"), promesses = de("T3", "S3");
-    L.push(`Lu d'\`oracle-cascade-isto\` à la génération : **${av.length} avertissement(s)**, non bloquant(s) (annexe d'ISTO 3.0 : l'oracle ne juge que l'orphelin et la promesse non tenue).`, "");
+    L.push(`Lu d'\`oracle-cascade-isto\` à la génération : **${av.length} avertissement(s)**, non bloquant(s) (ISTO 3.2 : l'oracle ne juge que l'orphelin et la promesse non tenue).`, "");
     L.push(orphelins.length ? "Orphelins, à rattacher à une tactique ou à retirer :" : "Orphelins : aucun.", "");
     for (const f of orphelins) L.push(`- ${f.message}`);
     if (orphelins.length) L.push("");
@@ -208,6 +208,11 @@ function selfTest() {
     cas.push({ nom: "« Orphelins et promesses non tenues » est lue de l'oracle : 0 avertissement, ni orphelin ni promesse", ok: jugement.avertissements === 0 && vue.includes("**0 avertissement(s)**") && vue.includes("Orphelins : aucun.") && vue.includes("Promesses non tenues : aucune.") });
     cas.push({ nom: "l'ancienne partie « Test rétro » n'existe plus", ok: !vue.includes("## Test rétro") });
     cas.push({ nom: "le couple gabarit et version est rendu", ok: vue.includes(`gabarit: ${GABARIT}`) && vue.includes(`version du gabarit ${VERSION_GABARIT}`) });
+    // ISTO 3.2 : la vue dit le rôle de fil (section 3 du référentiel), ni « annexe » ni la version 3.0. Double sens : le détecteur refuse l'ancien texte.
+    const perimee = (v) => /annexe|INTENTION\.md 3\.0\.0/i.test(v);
+    cas.push({ nom: "la vue dit le fil d'ISTO 3.2 (INTENTION.md, section 3) : ni « annexe » ni la version 3.0", ok: vue.includes("ISTO 3.2") && vue.includes("comme fil") && !perimee(vue) });
+    cas.push({ nom: "cas rouge — le détecteur refuse l'ancien texte « annexe d'ISTO 3.0 » ; il laisse passer la vue à jour",
+      ok: perimee("Cette cascade est l'annexe d'ISTO 3.0 : elle avertit, elle ne bloque pas.") && perimee("role: cascade du produit, annexe d'ISTO 3.0 — intention") && !perimee(vue) });
     cas.push({ nom: "une stratégie retirée porte son motif", ok: /STR-2\*\* \*\(retirée : fusionnée dans STR-1\)\*/.test(vue) });
     // Une barre verticale dans un champ ne casse pas le tableau.
     const piege = fixtureVerte(); piege.tactiques[0].moyen = "brouillon | déposé";
@@ -238,6 +243,7 @@ function selfTest() {
       cas.push({ nom: "INSTANCE.md de la famille = vue régénérée depuis INSTANCE.json", ok: memeVue(readFileSync(join(fam, "INSTANCE.md"), "utf8"), inst) });
       const sq = generer(gab, { squelette: true, racine: fam }).vue;
       cas.push({ nom: "SQUELETTE.md de la famille = vue régénérée depuis gabarits/CASCADE-ISTO.json", ok: memeVue(readFileSync(join(fam, "SQUELETTE.md"), "utf8"), sq) });
+      cas.push({ nom: "INSTANCE.md et SQUELETTE.md de la famille ne disent ni « annexe » ni la version 3.0 d'ISTO", ok: ["INSTANCE.md", "SQUELETTE.md"].every((f) => !perimee(readFileSync(join(fam, f), "utf8"))) });
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }
   for (const c of cas) console.log(`  [${c.ok ? "PASS" : "FAIL"}] ${c.nom}`);
