@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 865 livrable(s) courant(s), 18 archivé(s), 7 famille(s).
+**État** : 866 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -628,7 +628,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Prompt - Competences Supabase dans les forges - 20261016b.md | 20261016b | 10 Ko | `04-plans/Digit-AI - Prompt - Competences Supabase dans les forges - 20261016b.md` |
 | Digit-AI - Prompt - Competences Supabase dans les forges - 20261016b.md.boucle.json | — | 3.2 Ko | `04-plans/Digit-AI - Prompt - Competences Supabase dans les forges - 20261016b.md.boucle.json` |
 | Digit-AI - Prompt - Corrections ISTO par produit - 20261222c.md | 20261222c | 31 Ko | `04-plans/Digit-AI - Prompt - Corrections ISTO par produit - 20261222c.md` |
-| Digit-AI - Prompt - Fonctionnement du Trio par phases - 20261224a.md | 20261224a | 17.7 Ko | `04-plans/Digit-AI - Prompt - Fonctionnement du Trio par phases - 20261224a.md` |
+| Digit-AI - Prompt - Fonctionnement du Trio par phases - 20261224c.md | 20261224c | 17.9 Ko | `04-plans/Digit-AI - Prompt - Fonctionnement du Trio par phases - 20261224c.md` |
 | Digit-AI - Prompt - Mandat boussole au premier tour et astuces - 20261130d.md | 20261130d | 21.8 Ko | `04-plans/Digit-AI - Prompt - Mandat boussole au premier tour et astuces - 20261130d.md` |
 | Digit-AI - Prompt - Plan de mise a jour des competences - 20261121j.md | 20261121j | 14.5 Ko | `04-plans/Digit-AI - Prompt - Plan de mise a jour des competences - 20261121j.md` |
 | Digit-AI - Prompt - Serie d animations de la Factory - 20261109g.md | 20261109g | 15 Ko | `04-plans/Digit-AI - Prompt - Serie d animations de la Factory - 20261109g.md` |
@@ -827,6 +827,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Premier passage du banc du Trio - 20261223e.md | 20261223e | 12.3 Ko | `04-plans/Digit-AI - Synthese Mandat - Premier passage du banc du Trio - 20261223e.md` |
 | Digit-AI - Synthese Mandat - Prompt cible oeil critique adapte a oeil-critique 1.1.0 - 20261026d.md | 20261026d | 10.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Prompt cible oeil critique adapte a oeil-critique 1.1.0 - 20261026d.md` |
 | Digit-AI - Synthese Mandat - Prompt d activation du releve des couts - 20261105i.md | 20261105i | 5.7 Ko | `04-plans/Digit-AI - Synthese Mandat - Prompt d activation du releve des couts - 20261105i.md` |
+| Digit-AI - Synthese Mandat - Prompt Trio par phases et ses 3 essais - 20261224d.md | 20261224d | 4.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Prompt Trio par phases et ses 3 essais - 20261224d.md` |
 | Digit-AI - Synthese Mandat - Publication 48a du pilot et forge-agents - 20261001i.md | 20261001i | 4 Ko | `04-plans/Digit-AI - Synthese Mandat - Publication 48a du pilot et forge-agents - 20261001i.md` |
 | Digit-AI - Synthese Mandat - Publication D-52 du pilot - 20261020d.md | 20261020d | 4.1 Ko | `04-plans/Digit-AI - Synthese Mandat - Publication D-52 du pilot - 20261020d.md` |
 | Digit-AI - Synthese Mandat - Publication du pilot constatee - 20261104e.md | 20261104e | 3.3 Ko | `04-plans/Digit-AI - Synthese Mandat - Publication du pilot constatee - 20261104e.md` |
@@ -918,6 +919,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md | 20261026o | 4.4 Ko | `04-plans/Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` |
 | Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md | 20261115b | 7.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` |
 | Digit-AI - Prompt - Competences Supabase dans les forges - 20261016a.md *(archivé)* | 20261016a | 4.5 Ko | `04-plans/old/Digit-AI - Prompt - Competences Supabase dans les forges - 20261016a.md` |
+| Digit-AI - Prompt - Fonctionnement du Trio par phases - 20261224a.md *(archivé)* | 20261224a | 17.7 Ko | `04-plans/old/Digit-AI - Prompt - Fonctionnement du Trio par phases - 20261224a.md` |
 | Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102e.md *(archivé)* | 20261102e | 18.4 Ko | `04-plans/old/Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102e.md` |
 | Digit-AI - Synthese Mandat - Campagne ISTO 3.0 - 20261220c.md *(archivé)* | 20261220c | 10.5 Ko | `04-plans/old/Digit-AI - Synthese Mandat - Campagne ISTO 3.0 - 20261220c.md` |
 | 00-audit-environnement.md | — | 20.2 Ko | `04-plans/plateforme-pentest-gate-a-20261102/00-audit-environnement.md` |

@@ -17,7 +17,8 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | Élément | Type | Taille | Titre / nature |
 |---|---|---|---|
 | `Digit-AI - Prompt - Competences Supabase dans les forges - 20261016a.md` | fichier | 4,5 Ko | Prompt — Ajouter les compétences Supabase aux forges, sur le modèle d'Azure et de Databric |
+| `Digit-AI - Prompt - Fonctionnement du Trio par phases - 20261224a.md` | fichier | 17,7 Ko | Fonctionnement du Trio par phases — prompt de l'étude — 20261224a |
 | `Digit-AI - Prompt - Skill make-it-better et page de versions - 20261102e.md` | fichier | 18,4 Ko | Prompt — construire le skill make-it-better et sa page de versions |
 | `Digit-AI - Synthese Mandat - Campagne ISTO 3.0 - 20261220c.md` | fichier | 10,5 Ko | Synthèse Mandat — campagne ISTO 3.0 (20/12/2026) |
 
-_3 fichier(s), 0 sous-dossier(s)_
+_4 fichier(s), 0 sous-dossier(s)_

@@ -18,7 +18,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 |---|---|---|---|
 | [`2026-08\`](2026-08/README.md) | dossier (39 fichiers) | — | Livrables de la famille `04-plans\` du mois clos 2026-08, classés par `node scripts\ranger-dossiers.mjs` ; le mois en cours reste à la racine de la famille, où … |
 | [`2026-09\`](2026-09/README.md) | dossier (176 fichiers) | — | Livrables de la famille `04-plans\` du mois clos 2026-09, classés par `node scripts\ranger-dossiers.mjs` ; le mois en cours reste à la racine de la famille, où … |
-| [`old\`](old/README.md) | dossier (3 fichiers) | — | Versions remplacées des plans et prompts de `output\04-plans\`, gardées pour trace (règle 7 des règles du projet). Une session y déplace par `git mv` l'ancienne… |
+| [`old\`](old/README.md) | dossier (4 fichiers) | — | Versions remplacées des plans et prompts de `output\04-plans\`, gardées pour trace (règle 7 des règles du projet). Une session y déplace par `git mv` l'ancienne… |
 | [`plateforme-pentest-gate-a-20261102\`](plateforme-pentest-gate-a-20261102/README.md) | dossier (10 fichiers) | — | Dossier de conception Gate A (option O3, décision humaine D-146 a du 02/11/2026) de la plateforme de pentest autorisé automatisé étudiée dans `output/03-etudes/… |
 | `Digit-AI - Dossier - Mise a jour des competences - 20261121l.md` | fichier | 72,4 Ko | Plan de mise à jour des compétences de la Factory, rattrapage des produits compris |
 | `Digit-AI - Fiche - Produit plateforme de pentest autorise a construire pour Client-A - 20261103a.md` | fichier | 14,6 Ko | Digit-AI — Fiche produit : plateforme de pentest autorisé automatisé, à construire pour Cl |
@@ -30,7 +30,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Prompt - Competences Supabase dans les forges - 20261016b.md` | fichier | 10,0 Ko | Prompt — Ajouter les compétences Supabase aux forges, sur le modèle d'Azure et de Databric |
 | `Digit-AI - Prompt - Competences Supabase dans les forges - 20261016b.md.boucle.json` | fichier | 3,2 Ko | JSON |
 | `Digit-AI - Prompt - Corrections ISTO par produit - 20261222c.md` | fichier | 31,0 Ko | Corrections ISTO par produit — prompts de run de version — 20261222c |
-| `Digit-AI - Prompt - Fonctionnement du Trio par phases - 20261224a.md` | fichier | 17,7 Ko | Fonctionnement du Trio par phases — prompt de l'étude — 20261224a |
+| `Digit-AI - Prompt - Fonctionnement du Trio par phases - 20261224c.md` | fichier | 17,9 Ko | Fonctionnement du Trio par phases — prompt de l'étude — 20261224c |
 | `Digit-AI - Prompt - Mandat boussole au premier tour et astuces - 20261130d.md` | fichier | 21,8 Ko | Prompt — boussole au premier tour d'une session neuve et astuce « Le saviez-vous ? » |
 | `Digit-AI - Prompt - Plan de mise a jour des competences - 20261121j.md` | fichier | 14,5 Ko | Plan de mise à jour des compétences de la Factory, rattrapage des produits compris |
 | `Digit-AI - Prompt - Serie d animations de la Factory - 20261109g.md` | fichier | 15,0 Ko | Série d'animations « La Factory Digit-AI en action » : cadrage et cinq épisodes |
@@ -229,6 +229,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Premier passage du banc du Trio - 20261223e.md` | fichier | 12,3 Ko | markdown |
 | `Digit-AI - Synthese Mandat - Prompt cible oeil critique adapte a oeil-critique 1.1.0 - 20261026d.md` | fichier | 10,6 Ko | Synthèse Mandat — prompt « retravaille la cible » adapté au skill oeil-critique 1.1.0 (26/ |
 | `Digit-AI - Synthese Mandat - Prompt d activation du releve des couts - 20261105i.md` | fichier | 5,7 Ko | Synthèse Mandat — prompt court pour activer le relevé des coûts dans un produit (05/11/202 |
+| `Digit-AI - Synthese Mandat - Prompt Trio par phases et ses 3 essais - 20261224d.md` | fichier | 4,8 Ko | markdown |
 | `Digit-AI - Synthese Mandat - Publication 48a du pilot et forge-agents - 20261001i.md` | fichier | 4,0 Ko | Synthèse Mandat — publication « 48a » faite : le pilot et forge-agents sont à jour sur Git |
 | `Digit-AI - Synthese Mandat - Publication D-52 du pilot - 20261020d.md` | fichier | 4,1 Ko | Synthèse Mandat — D-52 exécutée, pilot publié jusqu'à 1855a4df (20/10/2026) |
 | `Digit-AI - Synthese Mandat - Publication du pilot constatee - 20261104e.md` | fichier | 3,3 Ko | Synthèse Mandat — publication du pilot constatée, mes commits publiés sous de nouveaux num |
@@ -320,4 +321,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` | fichier | 4,4 Ko | Synthèse Mandat — trois chantiers fusionnés sur quatre : écrits à un tiers rejoués au lieu |
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 
-_299 fichier(s), 4 sous-dossier(s)_
+_300 fichier(s), 4 sous-dossier(s)_
