@@ -27,6 +27,11 @@ export const GESTE_REFUS = "essai_nocturne_refuse";
 export const GESTE_POSE = "tache_nocturne_posee";
 export const GESTE_RETRAIT = "tache_nocturne_retiree";
 export const FICHIER_VERROU = "essai-nocturne.verrou";
+/** Le nombre d'essais qu'une même nuit peut compter avec le rattrapage : un essai coupé (poste refermé pendant l'essai) ou non joué se retente une fois, jamais plus. */
+export const TENTATIVES_PAR_NUIT = 2;
+/** Au-delà de ce retard sur l'heure dite, en minutes, un essai joué par la tâche est un rattrapage. */
+export const RETARD_RATTRAPAGE_MIN = 10;
+export const MOTIF_HEURE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const deuxChiffres = (n) => String(n).padStart(2, "0");
 /** « jj/mm/aaaa à hh:mm » en heure locale du poste. */
@@ -52,6 +57,36 @@ export function lireJournal(racine) {
 export function essaisNocturnes(racine, n = null) {
   const e = lireJournal(racine).filter((x) => x.geste === GESTE_ESSAI && x.nocturne === true);
   return n ? e.slice(-n) : e;
+}
+
+// ---- le rattrapage : un essai par nuit (D-327 (b) du 24/12/2026) ----------------------------------------------------------------------------------------------------------------------
+// Le fait : la première nuit, du 23 au 24/12/2026, le poste était fermé à l'heure dite et la tâche n'a rien joué. Le porteur a retenu l'option (b) : « l'essai manqué de la nuit se joue quand vous
+// rouvrez le poste, branché ». La tâche se déclenche donc aussi au déverrouillage de la session, plusieurs fois par jour : c'est le lanceur qui ne joue qu'un essai par nuit.
+/** Le début de la nuit en cours, en millisecondes : la dernière occurrence de l'heure dite (HH:MM, heure locale du poste) à `maintenant` ou avant. */
+export function debutDeNuit(heure = HEURE_PAR_DEFAUT, maintenant = Date.now()) {
+  const [h, m] = String(heure).split(":").map(Number);
+  const d = new Date(maintenant);
+  d.setHours(h, m, 0, 0);
+  if (d.getTime() > maintenant) d.setDate(d.getDate() - 1);
+  return d.getTime();
+}
+
+/**
+ * L'essai de la nuit reste-t-il à jouer ? Une nuit va de l'heure dite à la suivante. Un essai lui appartient par son DÉPART (l'instant de sa ligne moins sa durée) : un essai parti avant l'heure dite
+ * et fini après elle reste celui de la nuit d'avant. Un essai vert ou rouge clôt la nuit. Un essai coupé ou non joué se retente, `TENTATIVES_PAR_NUIT` essais au plus par nuit.
+ * Rend { a_jouer, raison, debut (ms), tentatives, retard_min }.
+ */
+export function essaiDeLaNuit(racine, { heure = HEURE_PAR_DEFAUT, maintenant = Date.now() } = {}) {
+  const debut = debutDeNuit(heure, maintenant);
+  const depart = (e) => { const t = Date.parse(e.ts); return Number.isNaN(t) ? NaN : t - (Number.isFinite(e.duree_s) ? e.duree_s * 1000 : 0); };
+  const delaNuit = essaisNocturnes(racine).filter((e) => { const t = depart(e); return !Number.isNaN(t) && t >= debut; });
+  const retard_min = Math.round((maintenant - debut) / 60000);
+  const juge = delaNuit.filter((e) => e.verdict === "vert" || e.verdict === "rouge").pop();
+  if (juge) return { a_jouer: false, raison: `l'essai de la nuit est déjà joué (${juge.verdict}, ligne du ${dateLocale(juge.ts)})`, debut, tentatives: delaNuit.length, retard_min };
+  if (delaNuit.length >= TENTATIVES_PAR_NUIT) {
+    return { a_jouer: false, raison: `${delaNuit.length} essais coupés ou non joués depuis le ${dateLocale(new Date(debut).toISOString())}, ${TENTATIVES_PAR_NUIT} au plus par nuit`, debut, tentatives: delaNuit.length, retard_min };
+  }
+  return { a_jouer: true, raison: null, debut, tentatives: delaNuit.length, retard_min };
 }
 
 /** La dernière pose de la tâche, si le journal en porte une. */
@@ -127,6 +162,64 @@ export function lireTache(env = process.env) {
   const l = r.out.split(/\r?\n/).map(champsCsv).find((c) => c.length >= 15);
   if (!l) return { etat: "illisible", motif: `sortie de schtasks non reconnue (${r.out.slice(0, 80) || "vide"})` };
   return { etat: "posee", prochaine: l[2], statut: l[3], derniere: l[5], dernier_resultat: l[6], commande: l[8], compte: l[14] };
+}
+
+const texteXml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/**
+ * La définition de la tâche AVEC RATTRAPAGE (D-327 (b)), au format que `schtasks /Create /XML` lit : les drapeaux de `schtasks` ne savent poser ni 2 déclencheurs ni le départ manqué rattrapé.
+ *   · 2 déclencheurs : l'heure dite, chaque jour ; le déverrouillage de la session du compte (le poste rouvert) ;
+ *   · `StartWhenAvailable` : un départ manqué (poste éteint à l'heure dite) part dès que le planificateur le peut ;
+ *   · pas de réveil du poste (`WakeToRun` à false), pas de départ sur batterie, arrêt au passage sur batterie, une seule instance à la fois ;
+ *   · session ouverte (`InteractiveToken`), droits ordinaires, aucun mot de passe : comme la pose par drapeaux (`/IT`, `/RL LIMITED`).
+ * Mesuré le 24/12/2026 sur le planificateur de Windows 11, sans élévation : une tâche jetable de cette forme se crée, se relit et se retire (exit 0 aux 3 gestes).
+ * `jour` est la date locale AAAA-MM-JJ du premier départ. Le texte rendu s'écrit en UTF-16 avec sa marque d'ordre, l'encodage que son en-tête déclare.
+ */
+export function definitionAvecRattrapage({ compte, heure, jour, programme, argumentsLigne }) {
+  return [
+    '<?xml version="1.0" encoding="UTF-16"?>',
+    '<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">',
+    "  <RegistrationInfo><Description>Essai nocturne de la porte de version stable de la Factory, rattrapé au déverrouillage de la session (installer-essai-nocturne.mjs --poser --rattrapage)</Description></RegistrationInfo>",
+    "  <Triggers>",
+    `    <CalendarTrigger><StartBoundary>${jour}T${heure}:00</StartBoundary><Enabled>true</Enabled><ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay></CalendarTrigger>`,
+    `    <SessionStateChangeTrigger><Enabled>true</Enabled><StateChange>SessionUnlock</StateChange><UserId>${texteXml(compte)}</UserId></SessionStateChangeTrigger>`,
+    "  </Triggers>",
+    `  <Principals><Principal id="Author"><UserId>${texteXml(compte)}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>`,
+    "  <Settings>",
+    "    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>",
+    "    <DisallowStartIfOnBatteries>true</DisallowStartIfOnBatteries>",
+    "    <StopIfGoingOnBatteries>true</StopIfGoingOnBatteries>",
+    "    <StartWhenAvailable>true</StartWhenAvailable>",
+    "    <WakeToRun>false</WakeToRun>",
+    "    <Enabled>true</Enabled>",
+    "    <ExecutionTimeLimit>PT72H</ExecutionTimeLimit>",
+    "  </Settings>",
+    `  <Actions Context="Author"><Exec><Command>${texteXml(programme)}</Command><Arguments>${texteXml(argumentsLigne)}</Arguments></Exec></Actions>`,
+    "</Task>",
+    "",
+  ].join("\r\n");
+}
+
+/**
+ * Le réglage de la tâche, lu dans sa définition (`schtasks /Query /TN <nom> /XML`) : le départ manqué rattrapé, le déclencheur de déverrouillage, le réveil du poste, le départ sur batterie.
+ * `rattrapage` vaut les 2 premiers ensemble. Rend null quand la définition ne se lit pas (tâche absente, `schtasks` absent).
+ */
+export function lireReglage(env = process.env) {
+  const r = schtasks(["/Query", "/TN", NOM_TACHE, "/XML"], env);
+  if (r.introuvable || r.status !== 0 || !/<Task[\s>]/.test(r.out)) return null;
+  const vrai = (balise) => new RegExp(`<${balise}>\\s*true\\s*</${balise}>`, "i").test(r.out);
+  const depart_manque = vrai("StartWhenAvailable");
+  const deverrouillage = /<SessionStateChangeTrigger>[\s\S]*?<StateChange>\s*SessionUnlock\s*<\/StateChange>[\s\S]*?<\/SessionStateChangeTrigger>/i.test(r.out);
+  return { rattrapage: depart_manque && deverrouillage, depart_manque, deverrouillage, reveil: vrai("WakeToRun"), sur_batterie: !vrai("DisallowStartIfOnBatteries") };
+}
+
+/** Le réglage en une phrase, pour l'état de l'installateur. */
+export function reglageDit(g) {
+  if (!g) return "réglage non lu";
+  const rattrapage = g.rattrapage ? "rattrapage à l'ouverture du poste (déverrouillage de la session, départ manqué rattrapé)"
+    : g.depart_manque || g.deverrouillage ? `rattrapage PARTIEL (${g.depart_manque ? "départ manqué rattrapé, sans déclencheur de déverrouillage" : "déclencheur de déverrouillage, sans départ manqué rattrapé"})`
+      : "sans rattrapage (réglage le plus sûr)";
+  return `${rattrapage}, ${g.reveil ? "RÉVEIL du poste" : "sans réveil du poste"}, ${g.sur_batterie ? "départ sur batterie PERMIS" : "pas de départ sur batterie"}`;
 }
 
 // ---- la sortie de la porte ---------------------------------------------------------------------------------------------------------------------------------------------------------------

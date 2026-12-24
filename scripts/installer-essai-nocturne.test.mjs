@@ -42,6 +42,17 @@ writeFileSync(faux, [
   "if (a[0] === '/Create') {",
   "  if (process.env.FAUX_SCHTASKS_REFUSE === 'create') { console.error('ERREUR : Accès refusé.'); process.exit(1); }",
   "  if (taches[nom] && !a.includes('/F')) { console.error('ERREUR : la tâche existe déjà.'); process.exit(1); }",
+  "  if (val('/XML')) {",   // une tâche née d'une définition : le fichier doit être en UTF-16 avec sa marque d'ordre, comme le vrai planificateur le lit
+  "    const brut = readFileSync(val('/XML'));",
+  "    if (!(brut[0] === 0xff && brut[1] === 0xfe)) { console.error('ERREUR : la définition est illisible (UTF-16 attendu).'); process.exit(1); }",
+  "    let x = brut.toString('utf16le').slice(1);",
+  "    if (process.env.FAUX_SCHTASKS_OUBLIE === 'rattrapage') x = x.replace('<StartWhenAvailable>true</StartWhenAvailable>', '<StartWhenAvailable>false</StartWhenAvailable>');",
+  "    const clair = (s) => s.split('&quot;').join(String.fromCharCode(34)).split('&lt;').join('<').split('&gt;').join('>').split('&amp;').join('&');",
+  "    const balise = (n) => { const d = x.indexOf('<' + n + '>'), f = x.indexOf('</' + n + '>'); return d < 0 || f < 0 ? '' : clair(x.slice(d + n.length + 2, f)); };",
+  "    const sb = x.indexOf('<StartBoundary>');",
+  "    taches[nom] = { sc: 'XML', st: x.slice(sb + 26, sb + 31), tr: process.env.FAUX_SCHTASKS_COMMANDE ? process.env.FAUX_SCHTASKS_COMMANDE : balise('Command') + ' ' + balise('Arguments'), xml: x };",
+  "    ecrire(taches); console.log('Opération réussie : la tâche ' + nom + ' a été créée.'); process.exit(0);",
+  "  }",
   "  for (const requis of ['/SC', '/ST', '/TR']) if (!val(requis)) { console.error('ERREUR : ' + requis + ' manque'); process.exit(1); }",
   "  taches[nom] = { sc: val('/SC'), st: val('/ST'), tr: process.env.FAUX_SCHTASKS_COMMANDE ? process.env.FAUX_SCHTASKS_COMMANDE : val('/TR') };",
   "  ecrire(taches); console.log('Opération réussie : la tâche ' + nom + ' a été créée.'); process.exit(0);",
@@ -49,6 +60,8 @@ writeFileSync(faux, [
   "if (a[0] === '/Delete') { if (!taches[nom]) { console.error('ERREUR : introuvable'); process.exit(1); } delete taches[nom]; ecrire(taches); console.log('réussi'); process.exit(0); }",
   "if (a[0] === '/Query') {",
   "  if (!taches[nom]) { console.error('Erreur : Le fichier spécifié est introuvable.'); process.exit(1); }",
+  // `/Query /XML` : la définition posée ; une tâche née des drapeaux se relit avec les réglages par défaut de schtasks (un déclencheur, aucun départ manqué rattrapé).
+  "  if (a.includes('/XML')) { console.log(taches[nom].xml || '<Task><Triggers><CalendarTrigger></CalendarTrigger></Triggers><Settings><DisallowStartIfOnBatteries>true</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>true</StopIfGoingOnBatteries><StartWhenAvailable>false</StartWhenAvailable></Settings></Task>'); process.exit(0); }",
   "  const t = taches[nom], q = (x) => '\"' + String(x).replace(/\"/g, '\"\"') + '\"';",
   "  const c = new Array(28).fill('N/A'); c[0] = 'POSTE'; c[1] = '\\\\' + nom; c[2] = '24/12/2026 ' + t.st + ':00'; c[3] = 'Prêt'; c[5] = '23/12/2026 18:00:00'; c[6] = '0'; c[8] = t.tr; c[14] = 'POSTE\\\\session';",
   "  console.log(c.map(q).join(',')); process.exit(0);",
@@ -56,8 +69,9 @@ writeFileSync(faux, [
   "console.error('appel non prévu : ' + a.join(' ')); process.exit(1);",
 ].join(String.fromCharCode(10)) + String.fromCharCode(10), "utf8");
 
-const env = { ...process.env, FORGE_SCHTASKS_SCRIPT: faux, FAUX_SCHTASKS_ETAT: etat, FAUX_SCHTASKS_APPELS: appels, FORGE_RACINE_POSTE: "" };
-delete env.FAUX_SCHTASKS_REFUSE; delete env.FAUX_SCHTASKS_COMMANDE;
+// Le compte de la session est celui du banc, jamais celui du poste : la définition avec rattrapage le nomme, et une machine sans USERDOMAIN (Linux) joue la même recette.
+const env = { ...process.env, FORGE_SCHTASKS_SCRIPT: faux, FAUX_SCHTASKS_ETAT: etat, FAUX_SCHTASKS_APPELS: appels, FORGE_RACINE_POSTE: "", USERDOMAIN: "POSTE", USERNAME: "session" };
+delete env.FAUX_SCHTASKS_REFUSE; delete env.FAUX_SCHTASKS_COMMANDE; delete env.FAUX_SCHTASKS_OUBLIE;
 const jouer = (args, extraEnv = {}) => {
   const r = spawnSync(process.execPath, [INSTALLATEUR, ...args, "--racine", poste, "--pilot", pilot], { encoding: "utf8", windowsHide: true, env: { ...env, ...extraEnv }, timeout: 120000 });
   return { code: r.status, out: r.stdout || "", err: r.stderr || "" };
@@ -157,6 +171,54 @@ try {
     const r = jouer(["--poser"], { FAUX_SCHTASKS_COMMANDE: "cmd.exe /c rien" });
     att(r.code === 1 && /pose NON conforme à la relecture/.test(r.out), `exit ${r.code} : ${r.out}${r.err}`);
     att(journal().filter((e) => e.geste === "tache_nocturne_posee").length === poses, "la pose non conforme est au journal");
+  });
+
+  // ---- le rattrapage à l'ouverture du poste (D-327 (b) du 24/12/2026) ----
+  check("rattrapage — `--poser --rattrapage` : la tâche naît d'une DÉFINITION (`/XML`, UTF-16), 2 déclencheurs (heure dite, déverrouillage de la session), départ manqué rattrapé, sans réveil ni départ sur batterie, session ouverte sans mot de passe ; la commande porte `--rattrapage --heure` ; le fichier de définition est retiré ; journal `rattrapage: true`", () => {
+    const r = jouer(["--poser", "--rattrapage"]);
+    att(r.code === 0 && /rattrapée à l'ouverture du poste/.test(r.out) && /un seul essai par nuit/.test(r.out), `exit ${r.code} : ${r.out}${r.err}`);
+    const creation = lesAppels().filter((a) => a[0] === "/Create").pop();
+    att(creation.includes("/XML") && creation.includes("/F") && !creation.includes("/SC") && !creation.some((x) => /^\/(RU|RP|P)$/i.test(x)), `arguments : ${JSON.stringify(creation)}`);
+    const fichier = creation[creation.indexOf("/XML") + 1];
+    att(fichier.startsWith(canal) && !existsSync(fichier), `le fichier de définition est resté, ou n'était pas dans le dossier du canal : ${fichier}`);
+    const t = lesTaches()[NOM];
+    att(Object.keys(lesTaches()).length === 1 && t.sc === "XML" && t.st === "03:00", `tâche : ${JSON.stringify({ sc: t.sc, st: t.st })}`);
+    att(/<CalendarTrigger>[\s\S]*<DaysInterval>1<\/DaysInterval>/.test(t.xml) && /<SessionStateChangeTrigger>[\s\S]*<StateChange>SessionUnlock<\/StateChange>[\s\S]*<UserId>POSTE\\session<\/UserId>/.test(t.xml), "il manque un des 2 déclencheurs, ou le compte du déverrouillage");
+    att(/<StartWhenAvailable>true<\/StartWhenAvailable>/.test(t.xml) && /<WakeToRun>false<\/WakeToRun>/.test(t.xml) && /<DisallowStartIfOnBatteries>true<\/DisallowStartIfOnBatteries>/.test(t.xml) && /<StopIfGoingOnBatteries>true<\/StopIfGoingOnBatteries>/.test(t.xml) && /<MultipleInstancesPolicy>IgnoreNew<\/MultipleInstancesPolicy>/.test(t.xml), "réglages : départ manqué, réveil, batterie ou instance unique");
+    att(/<LogonType>InteractiveToken<\/LogonType>/.test(t.xml) && /<RunLevel>LeastPrivilege<\/RunLevel>/.test(t.xml) && !/password/i.test(t.xml), "principal : session ouverte, droits ordinaires, aucun mot de passe");
+    att(t.tr.startsWith('conhost.exe --headless "') && t.tr.includes(`"${join(pilot, "scripts", "lancer-essai-nocturne.mjs")}"`) && t.tr.endsWith(`--racine "${poste}" --rattrapage --heure 03:00`), `commande : ${t.tr}`);
+    const pose = journal().filter((e) => e.geste === "tache_nocturne_posee").pop();
+    att(pose.rattrapage === true && pose.heure === "03:00", `journal : ${JSON.stringify(pose)}`);
+  });
+
+  check("rattrapage — l'état dit le réglage RELU (« rattrapage à l'ouverture du poste », sans réveil) ; rouge, le retour arrière : une pose SANS `--rattrapage` repasse par les drapeaux, l'état dit « sans rattrapage (réglage le plus sûr) » et la commande ne porte plus `--rattrapage`", () => {
+    const e1 = JSON.parse(jouer(["--etat", "--json"]).out);
+    att(e1.reglage && e1.reglage.rattrapage === true && e1.reglage.reveil === false && e1.reglage.sur_batterie === false, `réglage : ${JSON.stringify(e1.reglage)}`);
+    att(/réglage : rattrapage à l'ouverture du poste/.test(jouer(["--etat"]).out), "l'état ne dit pas le rattrapage");
+    const r = jouer(["--poser"]);
+    att(r.code === 0 && /sans rattrapage/.test(r.out) && /REMPLACÉE \(une seule tâche\)/.test(r.out), `exit ${r.code} : ${r.out}${r.err}`);
+    const derniere = lesAppels().filter((a) => a[0] === "/Create").pop();
+    att(derniere.includes("/SC") && !derniere.includes("/XML"), `le retour arrière n'est pas passé par les drapeaux : ${JSON.stringify(derniere)}`);
+    const e2 = JSON.parse(jouer(["--etat", "--json"]).out);
+    att(e2.reglage && e2.reglage.rattrapage === false && !e2.tache.commande.includes("--rattrapage"), `réglage : ${JSON.stringify(e2.reglage)}, commande : ${e2.tache.commande}`);
+    att(/réglage : sans rattrapage \(réglage le plus sûr\)/.test(jouer(["--etat"]).out), "l'état ne dit pas le réglage le plus sûr");
+    att(journal().filter((e) => e.geste === "tache_nocturne_posee").pop().rattrapage === false, "le retour arrière n'est pas au journal");
+  });
+
+  check("rouge — un planificateur qui relit la définition SANS le départ manqué rattrapé : exit 1 « NON conforme », le réglage relu est dit, la pose n'est pas journalisée", () => {
+    const poses = journal().filter((e) => e.geste === "tache_nocturne_posee").length;
+    const r = jouer(["--poser", "--rattrapage"], { FAUX_SCHTASKS_OUBLIE: "rattrapage" });
+    att(r.code === 1 && /pose NON conforme à la relecture : réglage relu « rattrapage PARTIEL/.test(r.out), `exit ${r.code} : ${r.out}${r.err}`);
+    att(journal().filter((e) => e.geste === "tache_nocturne_posee").length === poses, "la pose non conforme est au journal");
+  });
+
+  check("rouge — `--rattrapage` sans compte de session lisible (USERNAME vide) : exit 2, AUCUN appel à `schtasks`", () => {
+    const avant = lesAppels().length;
+    // La variable est vidée, pas retirée : sous Windows, le lancement d'un processus remet USERNAME quand l'environnement donné ne le porte pas.
+    const sansCompte = { ...env, USERNAME: "" };
+    const r = spawnSync(process.execPath, [INSTALLATEUR, "--poser", "--rattrapage", "--racine", poste, "--pilot", pilot], { encoding: "utf8", windowsHide: true, env: sansCompte });
+    att(r.status === 2 && /compte de la session ne se lit pas/.test(r.stderr), `exit ${r.status} : ${r.stderr}`);
+    att(lesAppels().length === avant, "schtasks a été appelé sans compte");
   });
 } finally {
   rmSync(base, { recursive: true, force: true });
