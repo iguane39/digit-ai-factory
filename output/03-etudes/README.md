@@ -207,6 +207,6 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` | fichier | 9,2 Ko | JSON |
 | `Digit-AI - Revue - Prompt Trio par phases passé au crible L99 - 20261224a.md` | fichier | 24,8 Ko | Prompt « Trio par phases » passé au crible L99 — 20261224a |
 | `Digit-AI - Revue - Prompt Trio par phases passé au crible L99 - 20261224a.md.boucle.json` | fichier | 22,9 Ko | JSON |
-| `REVUE.md` | fichier | 13,3 Ko | Revue de lecture — Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html — 2 |
+| `REVUE.md` | fichier | 14,6 Ko | Revue de lecture — Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html — 2 |
 
 _189 fichier(s), 3 sous-dossier(s)_

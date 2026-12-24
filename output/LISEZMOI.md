@@ -397,7 +397,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md *(archivé)* | 20261214a | 12.9 Ko | `03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222d.md *(archivé)* | 20261222d | 12.6 Ko | `03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222d.md` |
 | Digit-AI - Proposition - ISTO 3.2 projet de referentiel - 20261223a.md *(archivé)* | 20261223a | 24.2 Ko | `03-etudes/old/Digit-AI - Proposition - ISTO 3.2 projet de referentiel - 20261223a.md` |
-| REVUE.md | — | 13.3 Ko | `03-etudes/REVUE.md` |
+| REVUE.md | — | 14.6 Ko | `03-etudes/REVUE.md` |
 
 ### 04-plans
 

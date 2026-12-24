@@ -143,3 +143,19 @@ Chaque contrôle a été joué le 23/12/2026 après la dernière écriture de la
 | `run-oracles-design.mjs` | PASS, 10 oracles applicables | 21:13 |
 
 Le défaut laissé : `oracle-filtres-tableau.mjs` refuse la page sur 2 règles. La recherche de la page surligne sans filtrer 3 tableaux de 8 lignes ou plus, et 3 colonnes portent des cellules composées sans valeur de filtre. Le générateur ne pose pas ces éléments ; les 5 pages d'étude de `2026-09/` échouent de la même façon. La page n'a pas non plus de section « Historique du document ». Le défaut est inscrit au registre sous TF-3415 ; la source Markdown de l'étude, elle, passe ses 4 contrôles.
+
+## Page de l'étude « Revue de soi hebdomadaire » — réparation du 24/12/2026
+
+Le script de recherche de la page ne s'exécutait plus depuis son enregistrement du 23/12/2026. À l'enregistrement, la porte des noms du pilot avait mis le pseudonyme d'un produit à la place d'une variable de ce script, dans 7 lignes. Une autre session du pilot l'a vu le 24/12/2026 et a borné l'entrée de la table en cause ; le sujet est au registre sous TF-3428.
+
+La réparation remet la variable d'origine, celle du gabarit `gabarits/documents/guide-de-reference/SQUELETTE.html`. Le texte de la page ne change pas. Les contrôles du 23/12/2026 avaient jugé la page avant son enregistrement : ils ne pouvaient pas voir ce défaut.
+
+Chaque contrôle a été joué le 24/12/2026 après la réparation. Les heures sont relevées par `date`.
+
+| Contrôle | Verdict | Heure |
+|---|---|---|
+| Syntaxe des 6 blocs de script de la page, par `node --check` | 6 valides sur 6 ; la page enregistrée le 23/12/2026 en rendait 5 sur 6 | 11:39 |
+| `run-oracles-design.mjs --rendu`, 7 largeurs de 390 à 3840 px | PASS, 17 oracles | 11:20 à 11:32 |
+| Syntaxe des 8 blocs de script du diagnostic à l'indice e | 8 valides sur 8 | 11:39 |
+
+Ce que ces contrôles ne jugent pas : la recherche jouée à la main dans un navigateur.

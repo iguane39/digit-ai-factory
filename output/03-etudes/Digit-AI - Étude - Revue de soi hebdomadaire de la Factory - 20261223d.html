@@ -1607,23 +1607,23 @@ tr[data-tf-empty] td {
         }
         if (!morceaux.length) continue;
         var svg = tn.parentNode.namespaceURI === SVG_NS;
-        var Produit-94 = document.createDocumentFragment(), last = 0;
+        var frag = document.createDocumentFragment(), last = 0;
         for (var q = 0; q < morceaux.length; q++) {
-          if (morceaux[q][0] > last) Produit-94.appendChild(document.createTextNode(txt.slice(last, morceaux[q][0])));
+          if (morceaux[q][0] > last) frag.appendChild(document.createTextNode(txt.slice(last, morceaux[q][0])));
           var mk = svg ? document.createElementNS(SVG_NS, 'tspan') : document.createElement('mark');
           mk.setAttribute('class', 'find-hit');   // jamais 'find' : cf. avertissement en tête de fichier
           mk.textContent = txt.slice(morceaux[q][0], morceaux[q][1]);
-          Produit-94.appendChild(mk);
+          frag.appendChild(mk);
           last = morceaux[q][1];
         }
-        if (last < txt.length) Produit-94.appendChild(document.createTextNode(txt.slice(last)));
+        if (last < txt.length) frag.appendChild(document.createTextNode(txt.slice(last)));
         if (!svg && boiteAElementsIndependants(tn.parentNode)) {   // TF-2919 : un seul élément, comme le texte nu
           var run = document.createElement('span');
           run.setAttribute('class', 'find-run');
-          run.appendChild(Produit-94);
-          Produit-94 = run;
+          run.appendChild(frag);
+          frag = run;
         }
-        tn.parentNode.replaceChild(Produit-94, tn);
+        tn.parentNode.replaceChild(frag, tn);
       }
     }
     return count;
