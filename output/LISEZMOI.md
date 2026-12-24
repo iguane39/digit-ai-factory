@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 879 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
+**État** : 880 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -338,6 +338,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Note - Premier passage du banc du Trio - 20261223c.md.mesures.json | — | 20.4 Ko | `03-etudes/Digit-AI - Note - Premier passage du banc du Trio - 20261223c.md.mesures.json` |
 | Digit-AI - Note - Recompte des graves par angle des relecteurs - 20261123a.md | 20261123a | 14.7 Ko | `03-etudes/Digit-AI - Note - Recompte des graves par angle des relecteurs - 20261123a.md` |
 | Digit-AI - Note - Refine de Prime Agent compare a oeil-critique - 20261102r.md | 20261102r | 9.1 Ko | `03-etudes/Digit-AI - Note - Refine de Prime Agent compare a oeil-critique - 20261102r.md` |
+| Digit-AI - Note - Rejeux de la vague B d ISTO 3.2 - 20261224o.md | 20261224o | 7.9 Ko | `03-etudes/Digit-AI - Note - Rejeux de la vague B d ISTO 3.2 - 20261224o.md` |
 | Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121o.md | 20261121o | 4.9 Ko | `03-etudes/Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121o.md` |
 | Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121q.md | 20261121q | 5.2 Ko | `03-etudes/Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121q.md` |
 | Digit-AI - Note - Second essai des skills Wondel.ai sur une page critiquee - 20261222i.md | 20261222i | 11.2 Ko | `03-etudes/Digit-AI - Note - Second essai des skills Wondel.ai sur une page critiquee - 20261222i.md` |

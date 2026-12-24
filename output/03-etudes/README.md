@@ -158,6 +158,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Note - Premier passage du banc du Trio - 20261223c.md.mesures.json` | fichier | 20,4 Ko | JSON |
 | `Digit-AI - Note - Recompte des graves par angle des relecteurs - 20261123a.md` | fichier | 14,7 Ko | Recompte des graves par angle des relecteurs — 20261123a |
 | `Digit-AI - Note - Refine de Prime Agent compare a oeil-critique - 20261102r.md` | fichier | 9,1 Ko | Refine de Prime Agent contre oeil-critique — 20261102r |
+| `Digit-AI - Note - Rejeux de la vague B d ISTO 3.2 - 20261224o.md` | fichier | 7,9 Ko | Rejeux de la vague B d'ISTO 3.2 — 20261224o |
 | `Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121o.md` | fichier | 4,9 Ko | Relais de Claude, Codex et Antigravity |
 | `Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121q.md` | fichier | 5,2 Ko | Relais de Claude, Codex et Antigravity |
 | `Digit-AI - Note - Second essai des skills Wondel.ai sur une page critiquee - 20261222i.md` | fichier | 11,2 Ko | Second essai des skills Wondel.ai sur une page critiquée — 20261222i |
@@ -214,4 +215,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt Trio par phases passé au crible L99 - 20261224a.md.boucle.json` | fichier | 22,9 Ko | JSON |
 | `REVUE.md` | fichier | 18,6 Ko | Revue de lecture — Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html — 2 |
 
-_194 fichier(s), 3 sous-dossier(s)_
+_195 fichier(s), 3 sous-dossier(s)_
