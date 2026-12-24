@@ -1,0 +1,211 @@
+{
+ "schema": "pilot/revue-de-soi@1",
+ "version": "1.0.0",
+ "date": "2026-12-24",
+ "verifie_le": "2026-12-24",
+ "revue_prevue": "2027-02-22",
+ "role": "Les règles écrites de la revue de soi hebdomadaire (scripts/revue-de-soi.mjs) : chacune lit la mesure d'un capteur existant du pilot, la compare à un seuil sourcé, et tire un candidat au registre avec le modèle de sa fiche de décision. Le script lit cette table à chaque revue ; il ne l'écrit jamais. Une règle se change par un commit motivé.",
+ "decision": "D-324 (c) du 24/12/2026, réponse « 324c » du porteur : « Le script inscrit aussi 5 candidats au plus par revue, chacun avec sa fiche de décision ; 4 revues d'essai, puis 1 tour de modèle joué à la main ; la planification d'un tour de modèle chaque lundi se décide à part, le 22/02/2027 ».",
+ "etude": "output/03-etudes/Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.md",
+ "bornes": "Les bornes de l'étude (plafond de 5 candidats, 2 relevés de suite pour une règle d'indicateur, pause après 2 revues sans candidat tranché, arrêt sous 1 candidat tranché retenu sur 2 à 30 jours, fenêtre de 30 jours glissants, 4 revues d'essai) sont figées dans le script (BORNES), pas ici : une borne de l'étude ne se change pas.",
+ "sources": [
+  "Étude 20261223d, section « Les usages possibles », lignes 1 et 2 : le relevé hebdomadaire et les candidats nommés (preuve d'une forge trop vieille, revue due, récidive qui monte).",
+  "Consigne du lot swot-c10 (24/12/2026), point 2 : 6 règles nommées, dont le seuil d'un indicateur d'agents franchi sur 2 relevés de suite, le goulot de décision et l'outil attendu absent.",
+  "Diagnostic « SWOT Actions de la Factory » 20261223e : M-23 (82 minutes d'attente médiane d'une décision), M-32 et M-33 (un sujet créé sur 4 est une récidive), M-39 (4 revues de sujets dues), M-43 (12 forges sur 13 sans preuve de moins de 7 jours).",
+  "Durées des capteurs mesurées le 24/12/2026 sur le poste du lot swot-c10 : rapport du lot."
+ ],
+ "regles": [
+  {
+   "id": "preuve-forge",
+   "rang": 1,
+   "capteur": "preuves-forges",
+   "indicateur": "forge_sans_preuve_a_jour",
+   "nature": "echeance",
+   "releves_de_suite": 1,
+   "seuil": { "valeur": 7, "unite": "jours", "sens": "un dernier verdict autre que PASS, ou un dernier verdict de 7 jours ou plus", "source": "scripts/rejouer-preuves-forges.mjs, JOURS_FRAICHEUR = 7, définition « à jour » de --etat ; diagnostic 20261223e, M-43" },
+   "classe": null,
+   "nature_registre": "opportunite",
+   "cible": "du_signal",
+   "cle": "preuve-forge:{objet}",
+   "score": { "gain": 3, "preuve": 4, "effort": 2 },
+   "source": "étude 20261223d, usages possibles, ligne 2 : « preuve d'une forge trop vieille »",
+   "titre": "{objet} : sa preuve propre n'est pas à jour ({etat})",
+   "contenu": "Revue de soi du {revue_du}, poste {poste}. La preuve propre de {objet} n'est pas à jour au sens de scripts/rejouer-preuves-forges.mjs --etat : un dernier verdict PASS daté de moins de {seuil} jours. Constat : {etat}. La revue lit le journal des preuves de tous les postes, elle ne rejoue rien. Rejouer : node scripts/rejouer-preuves-forges.mjs --forge {objet}, puis lire le motif du verdict et corriger la forge si elle reste rouge.",
+   "fiche": {
+    "question": "Que faire de la preuve de {objet}, qui n'est pas à jour ({etat}) ?",
+    "de_quoi": "la preuve propre de la forge {objet}, rejouée sur son commit publié par scripts/rejouer-preuves-forges.mjs",
+    "probleme": "{etat} ; une forge sans preuve verte de moins de {seuil} jours peut entrer cassée dans une version stable (M-45)",
+    "pourquoi_vous": "pour information : rejouer une preuve et corriger une forge sont des gestes de session, sous le mandat permanent d'écriture des forges",
+    "options": {
+     "a": { "libelle": "rejouer la preuve, puis corriger la forge si elle reste rouge", "effet": "un verdict de moins de 7 jours entre au journal ; un rouge ouvre sa correction dans la forge", "cout": "simple × court, une recette de forge sans appel payant", "retour": "possible : un commit de forge se renverse" },
+     "b": { "libelle": "rejouer la preuve seulement", "effet": "le verdict est daté, la cause d'un rouge reste à instruire", "cout": "simple × court", "retour": "possible" },
+     "c": { "libelle": "ne rien faire cette semaine", "effet": "la forge reste sans preuve à jour, et ce candidat ouvert retient la règle", "cout": "nul", "retour": "sans objet" }
+    },
+    "recommandation": "a",
+    "pourquoi": "une preuve rouge ou vieille ne protège plus la version stable",
+    "source": "journaux todo/observabilite/preuves-forges-*.jsonl, lus par rejouer-preuves-forges.mjs --etat le {revue_du}",
+    "ressort": { "humain": false, "pourquoi": "rejouer une preuve et corriger une forge relèvent du mandat permanent d'écriture des forges, sans dépense ni doctrine" }
+   }
+  },
+  {
+   "id": "revue-due",
+   "rang": 2,
+   "capteur": "revues-datees",
+   "indicateur": "revue_due",
+   "nature": "echeance",
+   "releves_de_suite": 1,
+   "seuil": { "valeur": 0, "unite": "jours de retard", "sens": "une revue_le atteinte sans revue_jouee_le postérieure ou égale", "source": "todo/revues-datees.mjs, règle de TF-1831 du 16/10/2026 ; diagnostic 20261223e, M-39" },
+   "classe": null,
+   "nature_registre": "opportunite",
+   "cible": ["digit-ai-factory"],
+   "cle": "revue-due:{objet}:{revue_le}",
+   "score": { "gain": 2, "preuve": 4, "effort": 1 },
+   "source": "étude 20261223d, usages possibles, ligne 2 : « revue due » ; section 2, ligne des revues datées : « chaque échéance dépassée en candidat plutôt qu'en rappel »",
+   "titre": "{objet} : sa revue datée du {revue_le} est due depuis {retard_j} jour(s)",
+   "contenu": "Revue de soi du {revue_du}, poste {poste}. Le sujet {objet} porte une revue datée du {revue_le}, que rien n'a soldée : aucun revue_jouee_le postérieur ou égal. Mesure prévue : {commande}. Jouer la mesure, consigner revue_jouee_le au sujet {objet}, puis clore ce candidat.",
+   "fiche": {
+    "question": "Faut-il jouer maintenant la revue datée de {objet}, due depuis le {revue_le} ?",
+    "de_quoi": "la revue datée du sujet {objet}, champ revue_le du registre",
+    "probleme": "due depuis {retard_j} jour(s) ; une revue datée sans invocateur reste une intention (TF-1831)",
+    "pourquoi_vous": "pour information : jouer une mesure et consigner revue_jouee_le sont des gestes de session",
+    "options": {
+     "a": { "libelle": "jouer la mesure et consigner revue_jouee_le", "effet": "la revue est soldée et son résultat est au registre", "cout": "simple × court", "retour": "possible : une nouvelle revue_le se pose" },
+     "b": { "libelle": "reporter la revue à une nouvelle date", "effet": "la revue_le est repoussée, avec sa raison consignée", "cout": "simple × court", "retour": "possible" },
+     "c": { "libelle": "ne rien faire", "effet": "la revue reste due, et l'ouverture du pilot la redit", "cout": "nul", "retour": "sans objet" }
+    },
+    "recommandation": "a",
+    "pourquoi": "la mesure est écrite au sujet et se rejoue en un geste",
+    "source": "todo/revues-datees.mjs --jour {revue_du}",
+    "ressort": { "humain": false, "pourquoi": "une mesure à rejouer et un champ à consigner, sans dépense ni doctrine" }
+   }
+  },
+  {
+   "id": "outil-absent",
+   "rang": 3,
+   "capteur": "outils-attendus",
+   "indicateur": "outil_absent",
+   "nature": "constat",
+   "releves_de_suite": 1,
+   "seuil": { "valeur": null, "unite": "présence au chemin", "sens": "aucun exécutable de l'outil au chemin du poste", "source": "references/OUTILS-ATTENDUS.json du 2026-12-23, lu par scripts/lib-outils-attendus.mjs (TF-3338, ACT-07)" },
+   "classe": null,
+   "nature_registre": "opportunite",
+   "cible": "du_signal",
+   "cle": "outil-absent:{objet}",
+   "score": { "gain": 2, "preuve": 4, "effort": 2 },
+   "source": "consigne du lot swot-c10, point 2 : « outil attendu absent »",
+   "titre": "{objet} : outil attendu par {forges}, absent du chemin du poste {poste}",
+   "contenu": "Revue de soi du {revue_du}. L'outil {objet}, attendu par {forges} (references/OUTILS-ATTENDUS.json), n'est pas au chemin du poste {poste}. Sans lui : {consequence}. Repli prévu : {repli}. Installation : {installation}.",
+   "fiche": {
+    "question": "Faut-il installer {objet} sur le poste {poste} ?",
+    "de_quoi": "l'outil {objet}, attendu par {forges}",
+    "probleme": "absent du chemin du poste {poste} ; sans lui : {consequence}",
+    "pourquoi_vous": "installer un exécutable sur le poste demande vos mots (FORGE_POSTE_GO, D-298 (b) du 16/12/2026)",
+    "options": {
+     "a": { "libelle": "l'installer", "effet": "le contrôle qui l'attend tourne sur ce poste", "cout": "simple × court ; installation : {installation}", "retour": "possible : le désinstaller" },
+     "b": { "libelle": "retirer l'attente du référentiel", "effet": "la forge ne l'attend plus, et son contrôle reste sans lui", "cout": "simple × court", "retour": "possible : rétablir la ligne du référentiel" },
+     "c": { "libelle": "garder l'absence", "effet": "le contrôle reste muet ou en repli ({repli}) ; ce candidat ouvert retient la règle", "cout": "nul", "retour": "sans objet" }
+    },
+    "recommandation": "a",
+    "pourquoi": "une forge attend l'outil, et son absence fait taire un contrôle",
+    "source": "references/OUTILS-ATTENDUS.json, lu au chemin du poste {poste} le {revue_du}",
+    "ressort": { "humain": true, "motif": "arbitrage" }
+   }
+  },
+  {
+   "id": "decision-en-attente",
+   "rang": 4,
+   "capteur": "goulots",
+   "indicateur": "decision_ouverte",
+   "nature": "indicateur",
+   "releves_de_suite": 2,
+   "seuil": { "valeur": 60, "unite": "minutes d'attente", "sens": "une décision ouverte au-delà du seuil de la revue des goulots", "source": "scripts/revue-goulots.mjs, SEUIL_DECISION_MIN = 60 (D-270 (a) du 06/12/2026) ; diagnostic 20261223e, M-23" },
+   "classe": null,
+   "nature_registre": "opportunite",
+   "cible": ["digit-ai-factory"],
+   "cle": "decision-en-attente:{objet}",
+   "score": { "gain": 2, "preuve": 4, "effort": 1 },
+   "source": "consigne du lot swot-c10, point 2 : « goulot de décision » ; étude 20261223d, section 2 : « la revue de soi l'appelle comme capteur et rend ses goulots en candidats »",
+   "titre": "{objet} attend sa réponse depuis {attente_j} jour(s), ouverte à {releves} revues de soi de suite",
+   "contenu": "Revue de soi du {revue_du}, poste {poste}. La décision {objet} du registre des décisions attend sa réponse depuis {attente_j} jour(s) (état : {etat}) ; la revue des goulots la compte au-delà de son seuil de {seuil} minutes, à {releves} relevés de suite. Sa question est au registre des décisions (decisions/REGISTRE.jsonl). Lancer ce qui n'en dépend pas (TF-2999), puis la reposer en entier au bloc 3 de la prochaine synthèse (S93).",
+   "fiche": {
+    "question": "Que faire de {objet}, ouverte depuis {attente_j} jour(s) ?",
+    "de_quoi": "la décision {objet} du registre des décisions du pilot",
+    "probleme": "ouverte depuis {attente_j} jour(s), vue à {releves} revues de soi de suite ; ce qui en dépend attend",
+    "pourquoi_vous": "pour information : reposer une décision est un geste de session ; la réponse à {objet} reste la vôtre",
+    "options": {
+     "a": { "libelle": "la reposer en entier au bloc 3 de la prochaine synthèse", "effet": "la décision revient devant vous avec ses options, sans avoir à la chercher", "cout": "simple × court", "retour": "possible" },
+     "b": { "libelle": "la retirer, motif consigné", "effet": "la décision sort des rappels ; ce qui en dépendait se rouvre ou s'écarte", "cout": "simple × court", "retour": "possible : la reposer" },
+     "c": { "libelle": "la laisser ouverte", "effet": "elle reste dans les rappels d'ouverture, et ce candidat ouvert retient la règle", "cout": "nul", "retour": "sans objet" }
+    },
+    "recommandation": "a",
+    "pourquoi": "une décision ouverte plus d'une semaine retient le travail qui en dépend",
+    "source": "scripts/revue-goulots.mjs sur le registre des décisions du pilot, fenêtre de {fenetre} jours, le {revue_du}",
+    "ressort": { "humain": false, "pourquoi": "reposer une décision ouverte est un geste de session ; seule sa réponse revient au porteur" }
+   }
+  },
+  {
+   "id": "indicateur-agents",
+   "rang": 5,
+   "capteur": "indicateurs-agents",
+   "indicateur": "seuil_qualite_franchi",
+   "nature": "indicateur",
+   "releves_de_suite": 2,
+   "seuil": { "valeur": null, "unite": "plancher du référentiel", "sens": "un indicateur de qualité sous son plancher, état « franchi »", "source": "references/INDICATEURS-AGENTS.json, lu par scripts/indicateurs-agents.mjs (D-219 (e) du 15/11/2026) ; étude 20261223d, borne « Relevés avant un candidat d'indicateur »" },
+   "classe": null,
+   "nature_registre": "opportunite",
+   "cible": ["digit-ai-factory"],
+   "cle": "indicateur-agents:{objet}",
+   "score": { "gain": 3, "preuve": 3, "effort": 2 },
+   "source": "consigne du lot swot-c10, point 2 : « seuil d'un indicateur d'agents franchi sur 2 relevés de suite » ; étude 20261223d, section 2, ligne des indicateurs d'agents",
+   "titre": "Agents : l'indicateur {objet} « {libelle} » est sous son plancher à {releves} relevés de suite ({valeur_lisible} pour {plancher_lisible})",
+   "contenu": "Revue de soi du {revue_du}, poste {poste}. L'indicateur de qualité {objet} (« {libelle} ») vaut {valeur_lisible} sur {n}, sous son plancher de {plancher_lisible}, à {releves} relevés de suite, sur une fenêtre de {fenetre} jours. Lire la page des indicateurs (todo/observabilite/indicateurs-agents.md) et les fiches des agents en cause ; un plancher ne se change que par un commit motivé (étude 20261114d, Q5).",
+   "fiche": {
+    "question": "Que faire de l'indicateur {objet}, sous son plancher à {releves} relevés de suite ?",
+    "de_quoi": "l'indicateur de qualité {objet} des agents, « {libelle} »",
+    "probleme": "{valeur_lisible} pour un plancher de {plancher_lisible}, sur {n} ; un gain de délai se paierait en défauts",
+    "pourquoi_vous": "pour information : instruire la cause est un travail de session ; changer le plancher vous reviendrait",
+    "options": {
+     "a": { "libelle": "instruire la cause sur les fiches des agents en cause", "effet": "la cause est nommée et sa correction proposée", "cout": "moyen × court", "retour": "possible" },
+     "b": { "libelle": "revoir le plancher par un commit motivé", "effet": "le seuil change, et l'alerte cesse ou se déplace", "cout": "simple × court", "retour": "possible : rétablir le plancher" },
+     "c": { "libelle": "attendre un relevé de plus", "effet": "l'alerte reste dite à l'ouverture du pilot", "cout": "nul", "retour": "sans objet" }
+    },
+    "recommandation": "a",
+    "pourquoi": "un seuil franchi 2 semaines de suite n'est pas le pic d'une semaine",
+    "source": "scripts/indicateurs-agents.mjs --jours {fenetre}, relevé du {revue_du}",
+    "ressort": { "humain": false, "pourquoi": "instruire la cause d'une alerte est un travail de session, sans dépense ni doctrine ; changer un plancher resterait humain" }
+   }
+  },
+  {
+   "id": "recidive-en-hausse",
+   "rang": 6,
+   "capteur": "recidives",
+   "indicateur": "classe_en_hausse",
+   "nature": "indicateur",
+   "releves_de_suite": 2,
+   "seuil": { "valeur": 1, "unite": "récidive de plus que le relevé d'avant", "sens": "le compte des récidives de la classe monte d'au moins 1 entre 2 relevés du poste", "source": "todo/generer-recidives.mjs, section 1 de la vue RECIDIVES.md (récidives par classe) ; diagnostic 20261223e, M-32 et M-33" },
+   "classe": null,
+   "nature_registre": "opportunite",
+   "cible": ["digit-ai-factory"],
+   "cle": "recidive-en-hausse:{objet}",
+   "score": { "gain": 4, "preuve": 3, "effort": 2 },
+   "source": "étude 20261223d, usages possibles, ligne 2 : « récidive qui monte »",
+   "titre": "Récidives : la classe {objet} monte à {releves} relevés de suite ({suite}, {total} au total)",
+   "contenu": "Revue de soi du {revue_du}, poste {poste}. La classe {objet} gagne des récidives à {releves} relevés de suite ({suite}), {total} au total au registre. Une récidive se clôt par une barrière (R17 d'oracle-todo) : lire les récidives de la classe au tableau todo/RECIDIVES.md, puis proposer le hook, l'oracle, le défaut ou le script qui ferme le chemin.",
+   "fiche": {
+    "question": "Faut-il instruire une barrière contre la classe {objet}, qui récidive à {releves} relevés de suite ?",
+    "de_quoi": "la classe de défaut {objet} du référentiel todo/CLASSES.json",
+    "probleme": "{suite} récidives sur les derniers relevés, {total} au total ; la descente de sa correction ne tient pas",
+    "pourquoi_vous": "pour information : instruire une barrière est un travail de session ; l'adopter, si elle s'oppose aux produits, vous reviendra",
+    "options": {
+     "a": { "libelle": "instruire une barrière : hook, oracle, défaut ou script", "effet": "une barrière proposée, avec sa preuve à double sens", "cout": "moyen × moyen", "retour": "possible" },
+     "b": { "libelle": "relire le classement des récidives de la classe", "effet": "les retours mal classés sortent du compte", "cout": "simple × court", "retour": "possible" },
+     "c": { "libelle": "ne rien faire", "effet": "la classe continue de monter ; ce candidat ouvert retient la règle", "cout": "nul", "retour": "sans objet" }
+    },
+    "recommandation": "a",
+    "pourquoi": "une classe qui récidive 2 semaines de suite n'a pas de barrière qui tienne",
+    "source": "todo/generer-recidives.mjs, vue RECIDIVES.md du {revue_du}, comparée au relevé d'avant du poste {poste}",
+    "ressort": { "humain": false, "pourquoi": "instruire une barrière est un travail de session ; seule son adoption, si elle crée une règle opposable aux produits, reviendrait au porteur" }
+   }
+  }
+ ]
+}
