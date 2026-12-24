@@ -444,6 +444,46 @@ check("vert — TF-3171 : un générique `model: opus` dont la consigne dit « l
 const AVERT_FIL = /USAGE ET LIGNE DU FIL ABSENTS DE LA CONSIGNE \(ISTO 3\.2/;
 const lanceFil = (tool_input, tool_name = "Agent", cwd = projet) => jouer({ tool_name, tool_input: { description: "Travail du lot", ...tool_input }, cwd });
 const sansFil = (r) => r.code === 0 && !r.err.trim() && !AVERT_FIL.test(r.ctx);
+// RIEN NE CHANGE POUR QUI N'EST PAS CONCERNÉ (intégration de la vague B, 24/12/2026). L'avertissement ne vaut que là où le texte 3.2 s'applique : le pilot (son
+// `references/INTENTION.md`), ou un produit dont le référentiel hérité `forge/INTENTION.md` dit la 3.2 ou plus — la garde du hook de réception (`referentielIsto`), importée.
+// Les 2 dossiers de banc des cas de ce bloc portent donc un référentiel de pilot ; les cas de garde, plus bas, jouent un produit en 3.1.1, un produit en 3.2.0, un dossier
+// sans référentiel et un sous-dossier d'un projet qui en porte un.
+const REFERENTIEL = (v) => `# ISTO — servir l'usage du demandeur\n\nRéférentiel versionné — **version ${v}, 24/12/2026**. Texte de banc.\n`;
+for (const d of [projet, depotConsigne]) { mkdirSync(join(d, "references"), { recursive: true }); writeFileSync(join(d, "references", "INTENTION.md"), REFERENTIEL("3.2.0"), "utf8"); }
+{
+  const dossier = (nom, fichier, version) => {
+    const d = join(racine, nom);
+    mkdirSync(join(d, "sous", "dossier"), { recursive: true });
+    if (fichier) { mkdirSync(dirname(join(d, fichier)), { recursive: true }); writeFileSync(join(d, fichier), REFERENTIEL(version), "utf8"); }
+    return d;
+  };
+  const sansUsage = { subagent_type: "campagne", prompt: "Corrige les trois sujets du lot dans le dépôt de l'atelier, recette ciblée." };
+  const produit311 = dossier("produit-311", join("forge", "INTENTION.md"), "3.1.1");
+  const produit320 = dossier("produit-320", join("forge", "INTENTION.md"), "3.2.0");
+  const produit400 = dossier("produit-400", join("forge", "INTENTION.md"), "4.0.0");
+  const sansReferentiel = dossier("sans-referentiel", null, null);
+  const pilotBanc = dossier("pilot-banc", join("references", "INTENTION.md"), "3.2.0");
+  check("vert — ISTO 3.2, garde : un produit dont le référentiel hérité dit la 3.1.1 n'est pas averti (son texte ne connaît pas le fil) ; exit 0, rien sur stderr", () => {
+    const r = lanceFil(sansUsage, "Agent", produit311);
+    if (!sansFil(r)) throw new Error(`un produit en 3.1.1 est averti : ${r.ctx.slice(0, 300)} ${r.err.slice(0, 200)}`);
+  });
+  check("vert — ISTO 3.2, garde : un dossier sans référentiel ISTO (ni `references/INTENTION.md`, ni `forge/INTENTION.md`) n'est pas averti", () => {
+    const r = lanceFil(sansUsage, "Agent", sansReferentiel);
+    if (!sansFil(r)) throw new Error(`un dossier sans référentiel est averti : ${r.ctx.slice(0, 300)}`);
+  });
+  check("rouge — ISTO 3.2, garde : un produit dont le référentiel hérité dit la 3.2.0, ou une version majeure suivante, est averti comme le pilot", () => {
+    for (const [d, nom] of [[produit320, "3.2.0"], [produit400, "4.0.0"], [pilotBanc, "pilot"]]) {
+      const r = lanceFil(sansUsage, "Agent", d);
+      if (r.code !== 0 || r.err.trim() || !AVERT_FIL.test(r.ctx)) throw new Error(`${nom} : aucun avertissement (exit ${r.code}) : ${r.out.slice(0, 200)}`);
+    }
+  });
+  check("rouge — ISTO 3.2, garde : depuis un sous-dossier, le référentiel se cherche à la racine du projet (`CLAUDE_PROJECT_DIR`), pas dans le sous-dossier : le produit en 3.2.0 est averti, celui en 3.1.1 ne l'est pas", () => {
+    const depuis = (d) => jouer({ tool_name: "Agent", tool_input: { description: "Travail du lot", ...sansUsage }, cwd: join(d, "sous", "dossier") }, d);
+    const a = depuis(produit320), b = depuis(produit311);
+    if (a.code !== 0 || !AVERT_FIL.test(a.ctx)) throw new Error(`sous-dossier d'un produit en 3.2.0 : aucun avertissement : ${a.out.slice(0, 200)}`);
+    if (!sansFil(b)) throw new Error(`sous-dossier d'un produit en 3.1.1 : averti : ${b.ctx.slice(0, 200)}`);
+  });
+}
 for (const [ti, nom] of [
   [{ subagent_type: "campagne" }, "campagne"], [{ subagent_type: "redacteur" }, "redacteur"],
   [{ subagent_type: "general-purpose", model: "sonnet", effort: "high" }, "un générique qui déclare modèle et effort"],
@@ -549,7 +589,8 @@ check("rouge — ISTO 3.2 : l'avertissement d'usage s'ajoute à celui de la flot
     if (jugerUsageEtFil({ tool_name: "Bash", tool_input: { prompt: "x" } }) !== null) throw new Error("un autre outil est jugé");
     if (jugerUsageEtFil({}) !== null || jugerUsageEtFil(null) !== null) throw new Error("une entrée vide est jugée");
     const long = "Usage ".repeat(40000) + "\n" + "Ligne du fil ".repeat(10000) + "\n" + "x".repeat(100000);
-    const t0 = Date.now(); const m = jugerUsageEtFil({ tool_name: "Agent", tool_input: { subagent_type: "campagne", prompt: long } }); const ms = Date.now() - t0;
+    // Le dossier du banc porte un référentiel : sans lui, la garde rendrait null avant de lire le prompt, et le cas ne mesurerait rien.
+    const t0 = Date.now(); const m = jugerUsageEtFil({ tool_name: "Agent", tool_input: { subagent_type: "campagne", prompt: long } }, { dossier: projet }); const ms = Date.now() - t0;
     if (ms > 2000) throw new Error(`${ms} ms pour un prompt de ${long.length} caractères`);
     if (!m) throw new Error("un prompt géant sans rubrique propre n'est pas averti");
     const e = etatUsageEtFil(USAGE_FIL);

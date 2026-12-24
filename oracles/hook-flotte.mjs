@@ -28,7 +28,8 @@
  * RETIRÉ avec le contrôle qu'il annonçait (`--preparer consigne` du script de relecture). Les consignes d'agent restent jugées ici, au lancement, par les refus nommés plus bas (rubriques, isolation, copie occupée).
  *
  * Depuis le 24/12/2026 (ISTO 3.2, ligne F3), il AVERTIT aussi quand la consigne d'un agent qui écrit ne recopie ni l'usage ni sa ligne du fil (`jugerUsageEtFil`) : un avertissement, jamais
- * un refus, jugé hors des rubriques qui font refuser une consigne de constructeur ; un agent de lecture seule n'est pas averti.
+ * un refus, jugé hors des rubriques qui font refuser une consigne de constructeur ; un agent de lecture seule n'est pas averti. Le contrôle ne vaut que sous un référentiel ISTO
+ * qui porte le fil : celui du pilot, ou celui qu'un produit a hérité en 3.2 ou plus (`referentielIsto` de `hook-lexique.mjs`) ; ailleurs, rien ne change.
  *
  * Et quand l'appel demande `isolation: "worktree"` depuis une racine de session dont la lettre de lecteur est en minuscule
  * (`c:\…`), il avertit que le harnais refusera l'isolation et nomme la racine canonique (TF-2443, voir `racineEnMinuscule`).
@@ -48,6 +49,7 @@ import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { racineDuProjet } from "./lib-racine-projet.mjs";
 import { jugerForgeRoot, remedeForgeRoot } from "./lib-racine-parc.mjs";
+import { referentielIsto } from "./hook-lexique.mjs";
 
 export const OUTILS = new Set(["Agent", "Task"]);
 export const GENERIQUES = new Set(["general-purpose", "claude", "Explore", "Plan", ""]);
@@ -373,8 +375,13 @@ export function agentEcrit(entree) {
   return !LECTURE_SEULE.test(`${ti.prompt || ""}\n${description}`);
 }
 const LIBELLE_ETAT = { absente: "absente", vide: "vide : le marqueur du squelette est resté", courte: `trop courte : moins de ${LONGUEUR_MIN_RUBRIQUE} caractères` };
-export function jugerUsageEtFil(entree) {
+export function jugerUsageEtFil(entree, options = {}) {
   if (!agentEcrit(entree)) return null;
+  // RIEN NE CHANGE POUR QUI N'EST PAS CONCERNÉ (intégration de la vague B, 24/12/2026). Le contrôle ne vaut que là où le texte 3.2 s'applique : le pilot, ou un produit dont le
+  // référentiel hérité dit la 3.2 ou plus — la garde du hook de réception (`referentielIsto` de `hook-lexique.mjs`), importée et non recopiée. Sans elle, un produit resté en
+  // 3.1.1 recevait un avertissement sur une « ligne du fil » que son référentiel ne connaît pas. Le référentiel se cherche à la racine du projet, jamais dans le sous-dossier
+  // où la session s'est déplacée (TF-1943). Une lecture qui échoue vaut « non concerné » : le hook se tait, il ne refuse ni n'échoue.
+  if (!referentielIsto(options.dossier ?? racineDuProjet(entree?.cwd, options.env ?? process.env))) return null;
   const ti = entree.tool_input || {};
   const e = etatUsageEtFil(typeof ti.prompt === "string" ? ti.prompt : "");
   const manque = [e.usage !== "renseignee" && `l'usage (${LIBELLE_ETAT[e.usage]})`, e.fil !== "renseignee" && `la ligne du fil (${LIBELLE_ETAT[e.fil]})`].filter(Boolean);
@@ -397,7 +404,7 @@ export function juger(entree, options = {}) {
   if (sansRubriques) return { decision: "refuse", message: sansRubriques };
   const v = jugerFlotte(entree, options);
   const racine = OUTILS.has(entree?.tool_name) ? racineEnMinuscule(entree) : null;
-  const avertissements = [racine && messageRacine(racine), jugerForgeRootHerite(entree, options.env ?? process.env), jugerLectureSeule(entree), jugerUsageEtFil(entree)].filter(Boolean);
+  const avertissements = [racine && messageRacine(racine), jugerForgeRootHerite(entree, options.env ?? process.env), jugerLectureSeule(entree), jugerUsageEtFil(entree, { env: options.env })].filter(Boolean);
   if (!avertissements.length) return v;
   return { decision: "avertit", message: avertissements.join("\n\n") + (v.message ? "\n\n" + v.message : "") };
 }
