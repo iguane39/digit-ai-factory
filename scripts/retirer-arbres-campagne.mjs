@@ -20,7 +20,8 @@
  * Usage : node scripts/retirer-arbres-campagne.mjs [--racine <dossier>] [--retirer] [--arbre <chemin>]… [--age-min <n>]
  *                                                  [--depot <dépôt>]… [--sans-fetch] [--json] [--temporaire <dossier>]
  *   sans --retirer : relevé seul, rien n'est touché ;  --arbre : borne le relevé aux arbres nommés (clôture d'une campagne) ;
- *   --depot : relève les arbres liés que ce dépôt enregistre, où qu'ils soient (D-286 (a)) ;
+ *   --depot : relève les arbres liés que ce dépôt enregistre, où qu'ils soient (D-286 (a)) ; avec --arbre, il ne fait que les
+ *   relever : seuls les arbres nommés se retirent, les autres retirables sont dits « hors borne » (24/12/2026) ;
  *   --temporaire : le dossier temporaire du poste (défaut : celui du système), seul lieu où un arbre vidé se retire de force.
  * D-286 (a) du 14/12/2026 ajoute 2 cas retirables : une branche intégrée par rebase (chaque commit a un équivalent publié,
  * `git cherry` sans ligne « + »), et un arbre sous le dossier temporaire que le nettoyage de ce dossier a vidé.
@@ -149,6 +150,11 @@ export function executer(argv, env = process.env, maintenant = Date.now()) {
     } catch (e) { return usage(e.message); }
   }
   if (!existsSync(a.racine)) return usage(`racine absente : ${a.racine}`);
+  // --arbre BORNE LE RETRAIT, MÊME AVEC --depot (24/12/2026). Le fait : `--depot . --arbre <4 arbres> --age-min 0 --retirer` a retiré 8 arbres,
+  // dont 4 qu'une autre session venait de créer pour ses agents, sans marqueur d'occupation. --depot ajoutait à la liste tous les arbres
+  // enregistrés, et la borne de --arbre, tenue sans --depot, ne tenait plus. Les arbres que --depot ajoute se relèvent ; dès qu'un arbre est
+  // nommé, seuls les arbres nommés se retirent, et les autres retirables sont dits « hors borne ».
+  const nommes = new Set(a.arbres.map((c) => c.toLowerCase()));
   // --depot (D-286 (a)) : les arbres liés que ce dépôt enregistre, où qu'ils soient (dossier du dépôt, dossier temporaire).
   for (const d of a.depots) {
     const l = git(d, "worktree", "list", "--porcelain");
@@ -162,22 +168,26 @@ export function executer(argv, env = process.env, maintenant = Date.now()) {
   const fetches = new Set();
   const juges = cibles.map((c) => jugerArbre(c, { env, maintenant, ageMinMs: a.ageMin * 60000, fetch: a.fetch, fetches, temporaire: a.temporaire }));
   let echecs = 0;
-  if (a.retirer) for (const j of juges.filter((x) => x.retirable)) {
+  for (const j of juges) if (j.retirable && nommes.size && !nommes.has(resolve(j.arbre).toLowerCase())) j.hors_borne = true;
+  if (a.retirer) for (const j of juges.filter((x) => x.retirable && !x.hors_borne)) {
     const r = retirerArbre(j);
     j.retire = r.ok;
     if (!r.ok) { j.erreur = r.erreur; echecs++; }
   }
   const retirables = juges.filter((j) => j.retirable);
   const gardes = juges.filter((j) => !j.retirable);
+  const horsBorne = retirables.filter((j) => j.hors_borne).length;
   const resume = { racine: a.racine, mode: a.retirer ? "retrait" : "releve", arbres: juges.length,
-    retirables: retirables.length, retires: juges.filter((j) => j.retire).length, gardes: gardes.length, echecs };
+    retirables: retirables.length, retires: juges.filter((j) => j.retire).length, gardes: gardes.length, hors_borne: horsBorne, echecs };
   if (a.json) return { code: echecs ? 1 : 0, sortie: JSON.stringify({ ...resume, detail: juges }) };
   const portee = a.arbres.length ? "arbre(s) nommé(s) ou enregistré(s)" : `arbre(s) _wt-* sous ${a.racine}`;
   const lignes = [`retirer-arbres-campagne (${resume.mode}) : ${juges.length} ${portee} ; ` +
-    (a.retirer ? `${resume.retires} retiré(s), ${echecs} échec(s), ${gardes.length} gardé(s)` : `${retirables.length} retirable(s), ${gardes.length} gardé(s)`)];
+    (a.retirer ? `${resume.retires} retiré(s), ${echecs} échec(s), ${gardes.length} gardé(s)` : `${retirables.length} retirable(s), ${gardes.length} gardé(s)`) +
+    (horsBorne ? `, dont ${horsBorne} hors borne` : "")];
   for (const j of gardes) lignes.push(`  [gardé]   ${j.nom} — ${j.motif}`);
-  for (const j of retirables) lignes.push(`  [${j.retire ? "retiré" : j.erreur ? "ÉCHEC" : "retirable"}] ${j.nom} — ${j.erreur || j.motif}`);
-  if (!a.retirer && retirables.length) lignes.push("  → relancer avec --retirer pour les retirer (D-281 (a)).");
+  for (const j of retirables) lignes.push(`  [${j.retire ? "retiré" : j.erreur ? "ÉCHEC" : j.hors_borne ? "hors borne" : "retirable"}] ${j.nom} — ${j.erreur || j.motif}${j.hors_borne ? " ; non nommé par --arbre, laissé en place" : ""}`);
+  if (horsBorne) lignes.push(`  → --arbre borne le retrait aux arbres nommés : ${horsBorne} autre(s) arbre(s) retirable(s) restent en place. Sans --arbre, ils se retirent.`);
+  if (!a.retirer && retirables.length > horsBorne) lignes.push("  → relancer avec --retirer pour les retirer (D-281 (a)).");
   return { code: echecs ? 1 : 0, sortie: lignes.join("\n") };
 }
 
