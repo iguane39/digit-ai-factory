@@ -1248,6 +1248,8 @@ export function rubriquesDeConsigne(texte, { depot = null, modeleFort = false } 
  * départ (`git log -1 --format=%h` de la copie) et le commit porteur. Reste à l'orchestrateur ce que la machine ne peut pas savoir, marqué `<à écrire : …>` :
  * la raison de l'affectation à Opus (si `--modele opus` ou `constructeur`) et le delta de la mission. Un squelette laissé au gabarit est REFUSÉ par
  * le hook de lancement (`oracles/hook-flotte.mjs`, rubrique « gabarit-non-rempli ») : on ne peut pas lancer l'agent sans l'avoir complété, ni sans ses rubriques.
+ * ISTO 3.2, ligne F3 (24/12/2026) : le squelette porte 2 rubriques de plus, « Usage » et « Ligne du fil », que la session recopie de la capture ; leur marqueur est entre CROCHETS
+ * (`[à recopier : …]`), jamais entre chevrons, pour que `MARQUEUR_GABARIT` ne les lise pas : vides, elles ne font rien refuser, seul l'avertissement du hook de lancement les dit.
  * NON JUGÉ : la justesse de ce que l'orchestrateur écrit à la place des marqueurs.
  */
 export const MARQUEUR_GABARIT = /<à (?:écrire|remplir)\b[^>\n]*>/i;
@@ -1263,7 +1265,7 @@ export function gabaritConsigne({ lot, arbre, modele = null, dossierTemporaire =
   return [
     `# Consigne — lot ${lot}`,
     "",
-    `Gabarit pré-rempli le ${maintenant.toISOString().slice(0, 10)} par \`scripts\\relecture-intention.mjs --gabarit-consigne\` (TF-3008) : les rubriques que la machine relève sont remplies ; chaque marqueur à écrire, entre chevrons, est à remplacer avant le lancement.`,
+    `Gabarit pré-rempli le ${maintenant.toISOString().slice(0, 10)} par \`scripts\\relecture-intention.mjs --gabarit-consigne\` (TF-3008) : les rubriques que la machine relève sont remplies ; chaque marqueur à écrire, entre chevrons, est à remplacer avant le lancement. Les rubriques « Usage » et « Ligne du fil » (ISTO 3.2) se recopient de même, mais leur marqueur est entre crochets : laissées vides, elles ne font rien refuser, le hook de lancement avertit.`,
     "",
     "## Rubriques du contrat d'agent (TF-2663)",
     "",
@@ -1276,6 +1278,14 @@ export function gabaritConsigne({ lot, arbre, modele = null, dossierTemporaire =
     "## Mission",
     "",
     "<à écrire : sujets, périmètre, vérifications natives du dépôt, ce que l'agent ne touche pas>",
+    "",
+    "## Usage et ligne du fil",
+    "",
+    "La consigne d'un agent qui écrit recopie l'usage et sa ligne du fil en entier (`references/INTENTION.md`, section 3). Le hook de lancement ne lit que le `prompt` de l'appel : une consigne qui renvoie à un fichier les recopie aussi dans le `prompt`. Un agent de lecture seule ne les reçoit pas.",
+    "",
+    "**Usage** (les mots du demandeur, recopiés avec leur date) : [à recopier : ce que le demandeur fera du livrable, entre guillemets]",
+    "",
+    "**Ligne du fil** (recopiée en entier, de la capture ou de la demande) : [à recopier : l'identifiant de la ligne, l'effet visé, le choix et l'écarté, l'élément de ce lot]",
     "",
   ].join("\n");
 }
@@ -1658,7 +1668,7 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
     let texte; try { texte = gabaritConsigne({ lot: a.lot, arbre: a.arbre ? resolve(cwd, a.arbre) : cwd, modele: a.modele, dossierTemporaire: a.dossierTemporaire, maintenant }); } catch (e) { return usage(e.message); }
     const cible = a.sortie ? resolve(cwd, a.sortie) : null;
     if (cible) { mkdirSync(dirname(cible), { recursive: true }); writeFileSync(cible, texte, "utf8"); }
-    return { code: 0, gabarit: texte, sortie: [cible ? `gabarit de consigne écrit : ${cible}` : texte, "Ensuite : remplacer chaque marqueur « <à écrire … > » (la mission, et la raison de l'affectation si le modèle est Opus ou constructeur), puis passer le texte complet en `prompt` de l'appel : le hook de lancement `oracles/hook-flotte.mjs` refuse un agent `constructeur`, ou `model: opus`, dont la consigne n'a pas ses rubriques ou garde un marqueur (D-308 (b) : `--preparer consigne` est retiré)."].join("\n") };
+    return { code: 0, gabarit: texte, sortie: [cible ? `gabarit de consigne écrit : ${cible}` : texte, "Ensuite : remplacer chaque marqueur « <à écrire … > » (la mission, et la raison de l'affectation si le modèle est Opus ou constructeur), recopier l'usage et la ligne du fil aux 2 marqueurs « [à recopier … ] » (vides, ils ne refusent rien : le hook avertit), puis passer le texte complet en `prompt` de l'appel : le hook de lancement `oracles/hook-flotte.mjs` refuse un agent `constructeur`, ou `model: opus`, dont la consigne n'a pas ses rubriques ou garde un marqueur (D-308 (b) : `--preparer consigne` est retiré)."].join("\n") };
   }
 
   if (a.mode === "releve") {

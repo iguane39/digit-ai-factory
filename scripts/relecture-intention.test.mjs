@@ -1562,6 +1562,27 @@ try {
       egal(existsSync(GAB), false, "un refus a écrit le gabarit");
       egal(executer(["--lot", "p9z", "--releve"], {}, new Date(), CTX).code, 2, "--lot hors du mode gabarit");
     });
+    // ISTO 3.2, ligne F3 (24/12/2026) : le squelette porte les rubriques « Usage » et « Ligne du fil », à recopier par la session. Elles se marquent entre CROCHETS, jamais entre chevrons :
+    // le contrôle « gabarit-non-rempli » ne lit que `<à écrire … >`, et une rubrique vide ne refuse aucun lancement (seul l'avertissement du hook de lancement la dit).
+    check("rouge → vert (double sens, ISTO 3.2 F3) — le gabarit porte « Usage » et « Ligne du fil » marquées « [à recopier … ] » ; laissées vides, elles ne sont PAS refusées par le contrôle des rubriques, alors que le marqueur « <à écrire … > » l'est toujours", () => {
+      for (const modele of [["--modele", "opus"], []]) {
+        const g = jouerGabarit(modele);
+        egal(g.code, 0, `exit : ${g.sortie.slice(0, 300)}`);
+        const texte = readFileSync(GAB, "utf8");
+        if (!/^\*\*Usage\*\*[^\n]*\[à recopier[^\]\n]*\]/m.test(texte)) throw new Error(`la rubrique Usage manque ou n'est pas à recopier : ${texte.slice(-700)}`);
+        if (!/^\*\*Ligne du fil\*\*[^\n]*\[à recopier[^\]\n]*\]/m.test(texte)) throw new Error(`la rubrique Ligne du fil manque ou n'est pas à recopier : ${texte.slice(-700)}`);
+        const chevrons = texte.match(/<à (?:écrire|remplir)\b[^>\n]*>/gi) || [];
+        egal(chevrons.length, modele.length ? 2 : 1, `les 2 rubriques neuves ne doivent pas porter de marqueur de refus (chevrons trouvés : ${chevrons.join(" | ")})`);
+      }
+      jouerGabarit(["--modele", "opus"]);
+      const texte = readFileSync(GAB, "utf8");
+      writeFileSync(GAB, texte.replace(/<à écrire : complexité[^>]*>/, "complexité manifeste : 3 fichiers couplés").replace(/<à écrire : sujets[^>]*>/, "Corriger les trois sujets du lot."));
+      const ok = preparerConsigne();
+      egal(ok.code, 0, `les 2 rubriques laissées vides font refuser la consigne : ${ok.sortie.slice(0, 400)}`);
+      if (!/\[à recopier/.test(readFileSync(GAB, "utf8"))) throw new Error("le cas ne laisse plus les rubriques vides : il ne prouve rien");
+      writeFileSync(GAB, readFileSync(GAB, "utf8") + "\n<à écrire : un marqueur resté>\n");
+      egal(preparerConsigne().code, 1, "un marqueur « <à écrire … > » resté n'est plus refusé");
+    });
   }
   check("borne — le registre du pilot n'a pas été touché par la recette", () => {
     const pilote = join(RACINE, "todo", "relectures-intention.jsonl");
