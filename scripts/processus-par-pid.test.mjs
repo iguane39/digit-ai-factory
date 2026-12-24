@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn, spawnSync } from "node:child_process";
-import { arreter, descendants, envDuLancement, listerProcessus, MASQUE_PYTHON, present, tachesActives } from "./processus-par-pid.mjs";
+import { arreter, descendants, envDuLancement, listerProcessus, MASQUE_PYTHON, present, tableDepuisPs, tachesActives } from "./processus-par-pid.mjs";
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "processus-par-pid.mjs");
 let pass = 0, fail = 0;
@@ -295,6 +295,21 @@ try {
     att(jouer("lancer", "--", process.execPath, "-e", "1").code === 2, "lancer sans --fichier-pid accepté (un PID non noté ne s'arrête pas par son PID)");
     att(jouer("lancer", "--fichier-pid", join(base, "x.json")).code === 2, "lancer sans commande accepté");
     att(jouer("tuer").code === 2, "un mode inconnu accepté");
+  });
+
+  check("POSIX — un processus défunt (état Z de `ps`) n'entre pas dans la table : un enfant arrêté que son parent n'a pas encore relevé ne fait pas dire « arrêt non vérifié » ; rouge : le même PID à l'état S y reste, et `arreter` le dit encore dans la liste", () => {
+    const t = tableDepuisPs("  10     1 S\n  11    10 Z\n  12    10 R+\n  13    10 Zs\n  14    10\n");
+    att(t.has(10) && t.has(12) && t.has(14) && t.get(12).ppid === 10, `processus vivants perdus : ${[...t.keys()].join(",")}`);
+    att(!t.has(11) && !t.has(13), `un processus défunt est resté dans la table : ${[...t.keys()].join(",")}`);
+    // `arreter` sur une liste fabriquée : la cible devenue défunte après l'arrêt est vérifiée absente ; restée à l'état S, elle ne l'est pas.
+    let tue = false;
+    const liste = (etatApres) => () => tableDepuisPs(`  ${process.pid} 1 S\n  999990 ${process.pid} ${tue ? etatApres : "S"}\n`);
+    const tuerFaux = () => { tue = true; return { status: 0 }; };
+    const defunt = arreter(999990, { attenteS: 0, lister: liste("Z"), tuerPid: tuerFaux });
+    att(defunt.code === 0 && /arrêt vérifié/.test(defunt.dits.join(" ")), `défunt : ${JSON.stringify(defunt.dits)}`);
+    tue = false;
+    const vivant = arreter(999990, { attenteS: 0, lister: liste("S"), tuerPid: tuerFaux });
+    att(vivant.code === 1 && /ENCORE DANS LA LISTE/.test(vivant.dits.join(" ")), `vivant : ${JSON.stringify(vivant.dits)}`);
   });
 } finally {
   for (const p of aTuer) { try { if (present(listerProcessus(), p)) arreter(p, { arbre: true, attenteS: 5 }); } catch { /* déjà parti */ } }

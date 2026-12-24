@@ -76,8 +76,23 @@ export function listerProcessus() {
     let lignes = []; try { lignes = JSON.parse(r.stdout || "[]"); } catch { /* liste illisible : table vide, dite par l'appelant */ }
     for (const l of [].concat(lignes)) if (l && Number.isInteger(l.ProcessId)) table.set(l.ProcessId, { ppid: l.ParentProcessId, debut: l.D || "" });
   } else {
-    const r = spawnSync("ps", ["-eo", "pid=,ppid="], { encoding: "utf8" });
-    for (const l of String(r.stdout || "").split("\n")) { const m = /^\s*(\d+)\s+(\d+)\s*$/.exec(l); if (m) table.set(Number(m[1]), { ppid: Number(m[2]), debut: "" }); }
+    const r = spawnSync("ps", ["-eo", "pid=,ppid=,stat="], { encoding: "utf8" });
+    return tableDepuisPs(r.stdout);
+  }
+  return table;
+}
+
+/**
+ * La table des processus lue dans la sortie de `ps -eo pid=,ppid=,stat=` (POSIX) : Map pid → { ppid, debut }. Un processus FINI que son parent n'a pas encore relevé (état « Z », défunt) ne
+ * tourne plus : il n'entre pas dans la table. Hypothèse du 24/12/2026, à confirmer par la recette hébergée (Linux) : un enfant arrêté par SIGKILL restait dans la liste tant que son parent, occupé
+ * dans la boucle synchrone d'`arreter`, ne l'avait pas relevé, et un arrêt réussi y était dit « non vérifié » (2 cas rouges de `rejouer-preuves-forges.test.mjs` sur la machine hébergée,
+ * verts sur un poste Windows, où cet état n'existe pas). Une ligne sans colonne d'état reste lue : l'ancienne forme de la commande.
+ */
+export function tableDepuisPs(texte) {
+  const table = new Map();
+  for (const l of String(texte || "").split("\n")) {
+    const m = /^\s*(\d+)\s+(\d+)(?:\s+(\S+))?\s*$/.exec(l);
+    if (m && !/^Z/i.test(m[3] || "")) table.set(Number(m[1]), { ppid: Number(m[2]), debut: "" });
   }
   return table;
 }

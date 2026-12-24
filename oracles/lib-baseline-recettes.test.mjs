@@ -285,7 +285,7 @@ check("TF-1434 — la lecture : plusieurs déclarations s'additionnent, fins de 
   const TG = mkdtempSync(join(tmpdir(), "cliquet-arbres-"));
   const principal = join(TG, "principal"), lie = join(TG, "lie");
   mk(join(principal, "oracles"), { recursive: true });
-  for (const f of ["self-tests.mjs", "lib-baseline-recettes.mjs", "lib-sens-rouge.mjs", "lib-garde-arbre-suivi.mjs", "lib-recettes-dediees.mjs", "lib-racine-parc.mjs"]) copyFileSync(join(ICI, f), join(principal, "oracles", f));
+  for (const f of ["self-tests.mjs", "lib-baseline-recettes.mjs", "lib-sens-rouge.mjs", "lib-garde-arbre-suivi.mjs", "lib-recettes-dediees.mjs", "lib-racine-parc.mjs", "lib-detail-echecs.mjs"]) copyFileSync(join(ICI, f), join(principal, "oracles", f));
   // TF-2720 : `self-tests.mjs` charge `lib-racine-parc.mjs`, qui lit `scripts/lib-parc.mjs` ; sans eux le harnais copié meurt à l'import, avant tout verdict.
   mk(join(principal, "scripts"), { recursive: true });
   copyFileSync(join(ICI, "..", "scripts", "lib-parc.mjs"), join(principal, "scripts", "lib-parc.mjs"));
@@ -326,7 +326,7 @@ check("TF-1434 — la lecture : plusieurs déclarations s'additionnent, fins de 
     const TF = mkdtempSync(join(tmpdir(), "avancement-recette-"));
     try {
       mk(join(TF, "oracles"), { recursive: true }); mk(join(TF, "scripts"), { recursive: true });
-      for (const f of ["self-tests.mjs", "lib-baseline-recettes.mjs", "lib-sens-rouge.mjs", "lib-garde-arbre-suivi.mjs", "lib-recettes-dediees.mjs", "lib-racine-parc.mjs"]) copyFileSync(join(ICI, f), join(TF, "oracles", f));
+      for (const f of ["self-tests.mjs", "lib-baseline-recettes.mjs", "lib-sens-rouge.mjs", "lib-garde-arbre-suivi.mjs", "lib-recettes-dediees.mjs", "lib-racine-parc.mjs", "lib-detail-echecs.mjs"]) copyFileSync(join(ICI, f), join(TF, "oracles", f));
       copyFileSync(join(ICI, "..", "scripts", "lib-parc.mjs"), join(TF, "scripts", "lib-parc.mjs"));
       writeFileSync(join(TF, "oracles", "oracle-casse.mjs"), "if (process.argv.includes(\"--self-test\")) { console.log(\"oracle-casse : 1 PASS, 1 FAIL\"); process.exit(1); }\n");
       const journal = join(TF, "avancement.jsonl");
@@ -340,7 +340,7 @@ check("TF-1434 — la lecture : plusieurs déclarations s'additionnent, fins de 
     const TF = mkdtempSync(join(tmpdir(), "battement-recette-"));
     try {
       mk(join(TF, "oracles"), { recursive: true }); mk(join(TF, "scripts"), { recursive: true });
-      for (const f of ["self-tests.mjs", "lib-baseline-recettes.mjs", "lib-sens-rouge.mjs", "lib-garde-arbre-suivi.mjs", "lib-recettes-dediees.mjs", "lib-racine-parc.mjs"]) copyFileSync(join(ICI, f), join(TF, "oracles", f));
+      for (const f of ["self-tests.mjs", "lib-baseline-recettes.mjs", "lib-sens-rouge.mjs", "lib-garde-arbre-suivi.mjs", "lib-recettes-dediees.mjs", "lib-racine-parc.mjs", "lib-detail-echecs.mjs"]) copyFileSync(join(ICI, f), join(TF, "oracles", f));
       copyFileSync(join(ICI, "..", "scripts", "lib-parc.mjs"), join(TF, "scripts", "lib-parc.mjs"));
       writeFileSync(join(TF, "oracles", "oracle-lent.mjs"), "if (process.argv.includes(\"--self-test\")) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2500); console.log(\"oracle-lent : 1 PASS, 0 FAIL (cas rouge joué)\"); process.exit(0); }\n");
       const { err } = jouerAvecErreur(TF, { FORGE_RECETTE_BATTEMENT_S: "0.5" });
