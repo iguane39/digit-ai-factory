@@ -139,7 +139,9 @@ function juger(racine, precedent = undefined) {
   // dossier d'un AUTRE dépôt (trouvé le 03/09 dans ETAPES-RUN.md dès la première lecture transitive).
   const RE_CITATION = /(?<![\\/\w])references\\([\w-]+\.(?:md|json))/g;
   // Un `<X>.md.oracles.json` ou `<X>.md.oracles-cache.json` est le sidecar GÉNÉRÉ de son document `<X>.md` (81 suivis au 05/11/2026) : il se juge par sa source, jamais orphelin à part.
-  const SIDECAR_ORACLES = /\.md\.oracles(?:-cache)?\.json$/;
+  // Il en va de même du sidecar d'un RÉFÉRENTIEL `<X>.json` (24/12/2026, TF-3267) : jugé par quality-oracles comme tout livrable, `references\CLES-ENV-LISIBLES.json`
+  // a laissé son journal à côté de lui, et N3 l'a pris pour un référentiel orphelin. La source, elle, reste jugée : non citée, elle est orpheline.
+  const SIDECAR_ORACLES = /\.(?:md|json)\.oracles(?:-cache)?\.json$/;
   const citer = (contenu) => new Set([...contenu.matchAll(RE_CITATION)].map((m) => m[1]));
   // Clôture des citations depuis le noyau (D-3 (b), 03/09/2026) : un document atteint est lu à son
   // tour, et ce qu'il cite devient atteint — l'index n'est pas un cas spécial, c'est une référence
@@ -217,6 +219,14 @@ function selfTest() {
   cas.push(["rouge N2 — entrée d'index vers un référentiel .json absent", echoue(jsonAbsent, "N2")]);
   const sidecar = juger(monter("cite `references\\INDEX.md`.\n", { "INDEX.md": "cite `references\\ACCUEIL.md`", "ACCUEIL.md": "x", "ACCUEIL.md.oracles.json": "{}", "ACCUEIL.md.oracles-cache.json": "{}" }));
   cas.push(["N3  — sidecar généré d'un .md : jugé par sa source, jamais orphelin à part", !echoue(sidecar, "N3")]);
+  // Le sidecar d'un RÉFÉRENTIEL .json (24/12/2026, TF-3267) : `references\CLES-ENV-LISIBLES.json`, cité par l'index, a été jugé par quality-oracles comme
+  // tout livrable, et son journal `…json.oracles.json` a rendu N3 rouge sur la branche principale : l'exemption ne connaissait que les sidecars des .md.
+  // Le sidecar se juge par sa source dans les 2 cas ; il ne la blanchit pas : un référentiel non cité reste orphelin, compté une fois.
+  const sidecarJson = juger(monter("cite `references\\INDEX.md`.\n", { "INDEX.md": "cite `references\\ACCUEIL.md` et `references\\LECONS.json`", "ACCUEIL.md": "x", "LECONS.json": "{}", "LECONS.json.oracles.json": "{}", "LECONS.json.oracles-cache.json": "{}" }));
+  cas.push(["N3  — sidecar généré d'un référentiel .json cité : jugé par sa source, jamais orphelin à part", !echoue(sidecarJson, "N3")]);
+  const sidecarDOrphelin = juger(monter("cite `references\\INDEX.md`.\n", { "INDEX.md": "cite `references\\ACCUEIL.md`", "ACCUEIL.md": "x", "LECONS.json": "{}", "LECONS.json.oracles.json": "{}" }));
+  cas.push(["rouge N3 — le sidecar ne blanchit pas sa source : un référentiel .json non cité reste orphelin, compté 1 fois",
+    sidecarDOrphelin.filter((f) => f.regle === "N3" && f.statut === "FAIL").length === 1]);
 
   // N4 (TF-1010) — dans ses TROIS sens, sans git : le texte commis est passé directement.
   const regle = "- Livrable accepté sur verdict d'oracle exécuté seulement ; jamais de réponse inventée.\n";
