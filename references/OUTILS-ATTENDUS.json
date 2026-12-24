@@ -1,7 +1,7 @@
 {
   "schema": "pilot/outils-attendus@1",
-  "version": "1.0.0",
-  "date": "2026-12-23",
+  "version": "1.1.0",
+  "date": "2026-12-24",
   "verifie_le": "2026-12-23",
   "revue_prevue": "2027-03-23",
   "pourquoi": "Loi transverse n° 4 : les outils qu'une forge attend sur le poste sont une donnée volatile, datée et sourcée, jamais une liste en dur dans bootstrap.mjs. Le 23/12/2026, 5 outils attendus par 4 forges manquaient au chemin de ce poste (mesure M-69 du diagnostic) et rien ne le disait à l'ouverture : l'absence se découvrait quand un contrôle se taisait ou rendait SKIP. bootstrap.mjs lit ce fichier à chaque exécution et dit en une ligne [avert] chaque outil attendu et absent du chemin. Un outil absent n'est pas un défaut du poste : le verdict « Poste prêt » ne change pas.",
@@ -34,7 +34,7 @@
       ],
       "consequence": "les 4 gates de file refusent l'appel par prudence (exit 2) : G0 pour un ticket à budget plafonné, G1, G2 et G3 pour un ticket parallel",
       "repli": null,
-      "installation": null
+      "installation": "winget install --id jqlang.jq -e (paquet portable, sans élévation). Mesuré le 24/12/2026 sur un poste sous Smart App Control : jq 1.8.2 se lance, de PowerShell comme de Git Bash."
     },
     {
       "nom": "semgrep",
@@ -58,7 +58,7 @@
       ],
       "consequence": "oracle-sast juge sur ses seules règles intégrées (couverture moindre) quand uvx et Docker ne le remplacent pas, et le volet sécurité de forge-tests en hérite",
       "repli": "uvx semgrep, puis l'image Docker semgrep/semgrep:1.140.0 si elle est déjà sur le poste",
-      "installation": "pip install --user semgrep (forge-agents : node .claude/skills/quality-oracles/scripts/bootstrap.mjs --install)"
+      "installation": "pip install --user semgrep (forge-agents : node .claude/skills/quality-oracles/scripts/bootstrap.mjs --install). Mesuré le 24/12/2026 sur un poste sous Smart App Control : les lanceurs semgrep.exe et pysemgrep.exe posés par uv sont refusés (erreur 4551), `uvx semgrep` aussi, et semgrep-core appelle pysemgrep ; pip pose des lanceurs de même nature. Sur un tel poste, seule la voie conteneur reste."
     },
     {
       "nom": "zap",
@@ -75,7 +75,7 @@
       ],
       "consequence": "oracle-dast rend SKIP motivé (DAST-SKIP) : aucun balayage dynamique, aucun verdict",
       "repli": "l'image Docker de ZAP, épinglée par la forge, si elle est déjà sur le poste",
-      "installation": "installer ZAP, ou docker pull ghcr.io/zaproxy/zaproxy@sha256:781a2bdaea47324e7bab583e2263f21d257b0aee61ed51521a5be45f5f5081ef (forge-websec, oracle-dast.mjs:746 et :805)"
+      "installation": "installer ZAP, ou docker pull ghcr.io/zaproxy/zaproxy@sha256:781a2bdaea47324e7bab583e2263f21d257b0aee61ed51521a5be45f5f5081ef (forge-websec, oracle-dast.mjs:746 et :805). L'installation native demande un JRE, donc un installateur avec élévation, et ne pose que zap.bat : oracle-dast ne l'admet qu'en mode actif. Le mode passif veut zap-baseline.py, donc l'image épinglée (relu le 24/12/2026, oracle-dast.mjs, fonction resoudreZap)."
     },
     {
       "nom": "osv-scanner",
@@ -92,7 +92,7 @@
       ],
       "consequence": "l'audit de dépendances multi-écosystème n'existe pas : oracle-sca ne l'enveloppe pas en v0, faute de poste équipé pour le prouver par fixture",
       "repli": null,
-      "installation": null
+      "installation": "winget install --id Google.OSVScanner -e (paquet portable, sans élévation). Mesuré le 24/12/2026 sur un poste sous Smart App Control : osv-scanner 2.8.1 se lance."
     },
     {
       "nom": "conftest",
@@ -111,7 +111,7 @@
       ],
       "consequence": "le profil policy-as-code (démonstrateur, statut expérimental) ne se rejoue pas en direct ; la forge le joue par Docker",
       "repli": "docker run openpolicyagent/conftest (forge-audit, profiles/policy-as-code/README.md, lignes 43 et 44)",
-      "installation": null
+      "installation": "Absent de winget le 24/12/2026. Archive conftest_<version>_Windows_x86_64.zip de la release GitHub open-policy-agent/conftest, empreinte SHA-256 comparée à checksums.txt, puis conftest.exe posé dans un dossier d'outils déjà au chemin de l'utilisateur. Mesuré le 24/12/2026 sur un poste sous Smart App Control : conftest 0.71.1, premier lancement refusé le temps du verdict de réputation, accepté 2 minutes plus tard ; les 2 fixtures du profil de forge-audit rendent exit 0 et exit 1."
     }
   ]
 }
