@@ -29,17 +29,17 @@
    "cle": "preuve-forge:{objet}",
    "score": { "gain": 3, "preuve": 4, "effort": 2 },
    "source": "étude 20261223d, usages possibles, ligne 2 : « preuve d'une forge trop vieille »",
-   "titre": "{objet} : sa preuve propre n'est pas à jour ({etat})",
-   "contenu": "Revue de soi du {revue_du}, poste {poste}. La preuve propre de {objet} n'est pas à jour au sens de scripts/rejouer-preuves-forges.mjs --etat : un dernier verdict PASS daté de moins de {seuil} jours. Constat : {etat}. La revue lit le journal des preuves de tous les postes, elle ne rejoue rien. Rejouer : node scripts/rejouer-preuves-forges.mjs --forge {objet}, puis lire le motif du verdict et corriger la forge si elle reste rouge.",
+   "titre": "{objet} : aucune preuve verte de moins de {seuil} jours ({etat})",
+   "contenu": "Revue de soi du {revue_du}, poste {poste}. La preuve propre de {objet} n'est pas à jour au sens de scripts/rejouer-preuves-forges.mjs --etat : un dernier verdict PASS daté de moins de {seuil} jours. Constat : {etat}. Un verdict DELAI ou PREREQUIS_ABSENT peut tenir au poste et non à la forge : lire son motif avant de corriger la forge. La revue lit le journal des preuves de tous les postes, elle ne rejoue rien. Rejouer : node scripts/rejouer-preuves-forges.mjs --forge {objet}, puis lire le motif du verdict et corriger la forge si elle reste rouge.",
    "fiche": {
-    "question": "Que faire de la preuve de {objet}, qui n'est pas à jour ({etat}) ?",
+    "question": "Que faire de {objet}, sans preuve verte de moins de {seuil} jours ({etat}) ?",
     "de_quoi": "la preuve propre de la forge {objet}, rejouée sur son commit publié par scripts/rejouer-preuves-forges.mjs",
-    "probleme": "{etat} ; une forge sans preuve verte de moins de {seuil} jours peut entrer cassée dans une version stable (M-45)",
-    "pourquoi_vous": "pour information : rejouer une preuve et corriger une forge sont des gestes de session, sous le mandat permanent d'écriture des forges",
+    "probleme": "{etat} ; une forge sans preuve verte de moins de {seuil} jours peut entrer cassée dans une version stable",
+    "pourquoi_vous": "aucune décision ne vous est demandée : rejouer une preuve et corriger une forge sont des gestes de session, sous le mandat permanent d'écriture des forges ; la session qui joue la revue prend l'option recommandée et vous la rend pour information",
     "options": {
      "a": { "libelle": "rejouer la preuve, puis corriger la forge si elle reste rouge", "effet": "un verdict de moins de 7 jours entre au journal ; un rouge ouvre sa correction dans la forge", "cout": "simple × court, une recette de forge sans appel payant", "retour": "possible : un commit de forge se renverse" },
      "b": { "libelle": "rejouer la preuve seulement", "effet": "le verdict est daté, la cause d'un rouge reste à instruire", "cout": "simple × court", "retour": "possible" },
-     "c": { "libelle": "ne rien faire cette semaine", "effet": "la forge reste sans preuve à jour, et ce candidat ouvert retient la règle", "cout": "nul", "retour": "sans objet" }
+     "c": { "libelle": "ne rien faire cette semaine", "effet": "la forge reste sans preuve à jour, et tant que ce candidat reste ouvert, la revue n'en inscrit pas d'autre pour le même objet", "cout": "nul", "retour": "sans objet" }
     },
     "recommandation": "a",
     "pourquoi": "une preuve rouge ou vieille ne protège plus la version stable",
@@ -62,19 +62,19 @@
    "score": { "gain": 2, "preuve": 4, "effort": 1 },
    "source": "étude 20261223d, usages possibles, ligne 2 : « revue due » ; section 2, ligne des revues datées : « chaque échéance dépassée en candidat plutôt qu'en rappel »",
    "titre": "{objet} : sa revue datée du {revue_le} est due depuis {retard_j} jour(s)",
-   "contenu": "Revue de soi du {revue_du}, poste {poste}. Le sujet {objet} porte une revue datée du {revue_le}, que rien n'a soldée : aucun revue_jouee_le postérieur ou égal. Mesure prévue : {commande}. Jouer la mesure, consigner revue_jouee_le au sujet {objet}, puis clore ce candidat.",
+   "contenu": "Revue de soi du {revue_du}, poste {poste}. Le sujet {objet} porte une revue datée du {revue_le}, que rien n'a soldée : aucune revue jouée n'est consignée depuis (champ revue_jouee_le). Mesure prévue : {commande} ; elle se lit en entier au sujet {objet}. Jouer la mesure, consigner revue_jouee_le au sujet {objet}, puis clore ce candidat.",
    "fiche": {
     "question": "Faut-il jouer maintenant la revue datée de {objet}, due depuis le {revue_le} ?",
     "de_quoi": "la revue datée du sujet {objet}, champ revue_le du registre",
-    "probleme": "due depuis {retard_j} jour(s) ; une revue datée sans invocateur reste une intention (TF-1831)",
-    "pourquoi_vous": "pour information : jouer une mesure et consigner revue_jouee_le sont des gestes de session",
+    "probleme": "due depuis {retard_j} jour(s) ; une revue datée que rien n'appelle reste une intention",
+    "pourquoi_vous": "aucune décision ne vous est demandée : jouer une mesure et consigner sa date sont des gestes de session ; la session qui joue la revue prend l'option recommandée et vous la rend pour information",
     "options": {
      "a": { "libelle": "jouer la mesure et consigner revue_jouee_le", "effet": "la revue est soldée et son résultat est au registre", "cout": "simple × court", "retour": "possible : une nouvelle revue_le se pose" },
      "b": { "libelle": "reporter la revue à une nouvelle date", "effet": "la revue_le est repoussée, avec sa raison consignée", "cout": "simple × court", "retour": "possible" },
      "c": { "libelle": "ne rien faire", "effet": "la revue reste due, et l'ouverture du pilot la redit", "cout": "nul", "retour": "sans objet" }
     },
     "recommandation": "a",
-    "pourquoi": "la mesure est écrite au sujet et se rejoue en un geste",
+    "pourquoi": "la mesure est écrite au sujet : elle se rejoue sans décision",
     "source": "todo/revues-datees.mjs --jour {revue_du}",
     "ressort": { "humain": false, "pourquoi": "une mesure à rejouer et un champ à consigner, sans dépense ni doctrine" }
    }
@@ -103,7 +103,7 @@
     "options": {
      "a": { "libelle": "l'installer", "effet": "le contrôle qui l'attend tourne sur ce poste", "cout": "simple × court ; installation : {installation}", "retour": "possible : le désinstaller" },
      "b": { "libelle": "retirer l'attente du référentiel", "effet": "la forge ne l'attend plus, et son contrôle reste sans lui", "cout": "simple × court", "retour": "possible : rétablir la ligne du référentiel" },
-     "c": { "libelle": "garder l'absence", "effet": "le contrôle reste muet ou en repli ({repli}) ; ce candidat ouvert retient la règle", "cout": "nul", "retour": "sans objet" }
+     "c": { "libelle": "garder l'absence", "effet": "le contrôle reste muet ou en repli ({repli}) ; tant que ce candidat reste ouvert, la revue n'en inscrit pas d'autre pour le même objet", "cout": "nul", "retour": "sans objet" }
     },
     "recommandation": "a",
     "pourquoi": "une forge attend l'outil, et son absence fait taire un contrôle",
@@ -135,7 +135,7 @@
     "options": {
      "a": { "libelle": "la reposer en entier au bloc 3 de la prochaine synthèse", "effet": "la décision revient devant vous avec ses options, sans avoir à la chercher", "cout": "simple × court", "retour": "possible" },
      "b": { "libelle": "la retirer, motif consigné", "effet": "la décision sort des rappels ; ce qui en dépendait se rouvre ou s'écarte", "cout": "simple × court", "retour": "possible : la reposer" },
-     "c": { "libelle": "la laisser ouverte", "effet": "elle reste dans les rappels d'ouverture, et ce candidat ouvert retient la règle", "cout": "nul", "retour": "sans objet" }
+     "c": { "libelle": "la laisser ouverte", "effet": "elle reste dans les rappels d'ouverture, et tant que ce candidat reste ouvert, la revue n'en inscrit pas d'autre pour le même objet", "cout": "nul", "retour": "sans objet" }
     },
     "recommandation": "a",
     "pourquoi": "une décision ouverte plus d'une semaine retient le travail qui en dépend",
@@ -199,7 +199,7 @@
     "options": {
      "a": { "libelle": "instruire une barrière : hook, oracle, défaut ou script", "effet": "une barrière proposée, avec sa preuve à double sens", "cout": "moyen × moyen", "retour": "possible" },
      "b": { "libelle": "relire le classement des récidives de la classe", "effet": "les retours mal classés sortent du compte", "cout": "simple × court", "retour": "possible" },
-     "c": { "libelle": "ne rien faire", "effet": "la classe continue de monter ; ce candidat ouvert retient la règle", "cout": "nul", "retour": "sans objet" }
+     "c": { "libelle": "ne rien faire", "effet": "la classe continue de monter ; tant que ce candidat reste ouvert, la revue n'en inscrit pas d'autre pour le même objet", "cout": "nul", "retour": "sans objet" }
     },
     "recommandation": "a",
     "pourquoi": "une classe qui récidive 2 semaines de suite n'a pas de barrière qui tienne",

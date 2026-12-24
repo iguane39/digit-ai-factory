@@ -119,6 +119,9 @@ const num = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null);
 const virgule = (x, d = 1) => (Number.isFinite(x) ? (Math.round(x * 10 ** d) / 10 ** d).toString().replace(".", ",") : "?");
 const pour100 = (x) => (Number.isFinite(x) ? `${virgule(x * 100, 1)} %` : "non calculable");
 const enSlash = (p) => String(p).replace(/\\/g, "/");
+// Un texte libre cité dans une fiche : sans accent grave (la fiche l'encadre des siens), coupé à un mot, la coupe dite. Le 24/12/2026, une mesure coupée à 200 caractères finissait au
+// milieu d'un mot, sur un accent grave orphelin : le lecteur ne pouvait pas la rejouer.
+const abreger = (s, n = 200) => { const t = String(s).replace(/`/g, "'").replace(/\s+/g, " ").trim(); if (t.length <= n) return t; const c = t.slice(0, n); return `${c.slice(0, Math.max(c.lastIndexOf(" "), n - 40)).trimEnd()} […]`; };
 const lignesJson = (f) => { if (!f || !existsSync(f)) return []; return readFileSync(f, "utf8").split(/\r?\n/).filter((l) => l.trim()).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } }); };
 
 /** Le vocabulaire contrôlé des objets : un objet de signal qui ne s'y lit pas est écarté sans être écrit (le pilot est public). */
@@ -188,7 +191,7 @@ export const CAPTEURS = Object.freeze({
       const o = JSON.parse(stdout);
       if (!Array.isArray(o?.dues)) throw new Error("sortie sans liste « dues »");
       return { dues: o.dues.filter((d) => MOTIFS.sujet.test(String(d?.id)) && DATE.test(String(d?.revue_le)))
-        .map((d) => ({ id: d.id, revue_le: d.revue_le, commande: typeof d.commande === "string" ? d.commande.slice(0, 200) : null })), a_venir: Array.isArray(o.a_venir) ? o.a_venir.length : null };
+        .map((d) => ({ id: d.id, revue_le: d.revue_le, commande: typeof d.commande === "string" ? abreger(d.commande) : null })), a_venir: Array.isArray(o.a_venir) ? o.a_venir.length : null };
     },
     pourJournal: (m) => ({ ...m, dues: m.dues.map(({ id, revue_le }) => ({ id, revue_le })) }),
     chiffres: (m) => ({ "revues dues": m.dues.length, "revues à venir": m.a_venir }),
@@ -817,8 +820,12 @@ export function releveLisible(r) {
   const jour = l.revue.slice(0, 10);
   L.push(`# Revue de soi du ${jour}, poste ${l.poste} — ${l.rang <= l.essai_sur ? `revue d'essai ${l.rang} sur ${l.essai_sur}` : `revue n° ${l.rang}, hors essai`}${r.essai ? " — ESSAI : rien n'est écrit" : ""}`);
   L.push("");
-  L.push(`Fenêtre de ${l.fenetre.jours} jours glissants depuis le ${l.fenetre.depuis.slice(0, 10)}. Relevé d'avant du poste : ${p ? `${p.revue.slice(0, 16).replace("T", " ")} UTC` : "aucun"}. Capteurs joués en ${virgule(l.duree_capteurs_s, 1)} s. Table de règles ${l.table.version} du ${l.table.date}.`);
+  L.push(`Fenêtre de ${l.fenetre.jours} jours glissants depuis le ${l.fenetre.depuis.slice(0, 10)}. Relevé d'avant du poste : ${p ? `${p.revue.slice(0, 16).replace("T", " ")} UTC` : "aucun"}. Capteurs joués en parallèle en ${virgule(l.duree_capteurs_s, 1)} s. Table de règles ${l.table.version} du ${l.table.date}.`);
   L.push("");
+  // En bref (test du lecteur du 24/12/2026) : ce que la revue a trouvé, en une ligne, avant le tableau.
+  const parRegle = new Map();
+  for (const s of l.signaux || []) parRegle.set(s.regle, (parRegle.get(s.regle) || 0) + 1);
+  if (parRegle.size) { L.push(`En bref : ${l.signaux.length} signal(aux) franchi(s) — ${[...parRegle].map(([k, n]) => `${n} par la règle « ${k} »`).join(", ")}.`); L.push(""); }
   L.push("| Capteur | État | Durée | Mesure | Relevé d'avant | Écart |", "|---|---|---|---|---|---|");
   for (const c of l.capteurs) {
     const def = CAPTEURS[c.id];
@@ -832,6 +839,8 @@ export function releveLisible(r) {
   const b = l.bilan;
   L.push(`## Candidats : ${b.signaux} signal(aux) franchi(s), ${b.candidats} candidat(s), plafond de ${l.gardes.plafond} par revue`);
   L.push("");
+  L.push(`Les candidats s'inscrivent dans l'ordre des règles, puis par poids ; ceux qu'un relevé a reportés passent en tête du suivant.${r.essai ? " En essai, les numéros TF sont provisoires : ils se recalculent à l'inscription." : ""}`);
+  L.push("");
   const de = (st) => l.candidats.filter((c) => c.statut === st);
   const dire = (xs, f) => (xs.length ? xs.slice(0, 8).map(f).join(" ; ") + (xs.length > 8 ? ` ; … (${xs.length - 8} de plus, au journal)` : "") : "aucun");
   L.push(`- ${r.essai ? "à inscrire (essai)" : "inscrits"} : ${r.essai ? b.a_inscrire : b.inscrits} — ${dire(de(r.essai ? "a_inscrire" : "inscrit"), (c) => `${c.id} \`${c.cle}\``)}`);
@@ -842,15 +851,23 @@ export function releveLisible(r) {
   L.push(`- à confirmer au relevé suivant (règle d'indicateur franchie moins de 2 fois de suite) : ${b.a_confirmer} — ${dire(r.a_confirmer || [], (s) => `\`${s.cle}\``)}`);
   if (b.refuses_fiche) L.push(`- refusés faute de fiche de décision complète : ${b.refuses_fiche} — ${dire(de("refuse_fiche"), (c) => `\`${c.cle}\``)}`);
   L.push("");
+  const creations = r.evenements || [];
+  if (creations.length) {
+    const deSession = creations.filter((e) => e.fiche_decision?.ressort?.humain === false).length;
+    L.push(`Qui tranche : ${deSession} candidat(s) de ressort de session, que la session qui joue la revue prend et vous rend pour information ; ${creations.length - deSession} de votre ressort, à trancher à la revue hebdomadaire. Un candidat est tranché dès qu'il quitte l'état « candidat ».`);
+    L.push("");
+  }
   const a = l.gardes.arret, pz = l.gardes.pause, rg = l.registre;
   L.push("## Gardes et mesure de la revue elle-même");
   L.push("");
   L.push(`- pause : ${pz.actif ? `**active**, ${pz.revues_sans_tranche} revues de suite sans candidat tranché ; elle se lève au premier candidat tranché` : `non (${pz.revues_sans_tranche} revue(s) de suite sans candidat tranché, pause à ${BORNES.pause_apres})`}.`);
-  L.push(`- arrêt : ${!a.calculable ? "non calculable, aucun candidat tranché à 30 jours" : a.actif ? `**actif**, ${a.retenus} retenu(s) sur ${a.tranches} tranché(s), ${pour100(a.part_retenus)}, sous 1 sur 2` : `non, ${a.retenus} retenu(s) sur ${a.tranches} tranché(s), ${pour100(a.part_retenus)}`} ; candidats de 30 jours ou plus : ${a.candidats_a_30_jours}.`);
+  L.push(`- arrêt : ${!a.calculable ? "non calculable, aucun candidat tranché à 30 jours (seuil : moins de 1 candidat tranché sur 2 retenu à 30 jours)" : a.actif ? `**actif**, ${a.retenus} retenu(s) sur ${a.tranches} tranché(s), ${pour100(a.part_retenus)}, sous 1 sur 2` : `non, ${a.retenus} retenu(s) sur ${a.tranches} tranché(s), ${pour100(a.part_retenus)}`} ; candidats de 30 jours ou plus : ${a.candidats_a_30_jours}.`);
   L.push(`- à part, candidats restés sans réponse à 30 jours : ${a.sans_reponse} sur ${a.candidats_a_30_jours}${a.candidats_a_30_jours ? `, ${pour100(a.part_sans_reponse)}` : ""} (le débit de décision, pas la revue).`);
   L.push(`- registre, fenêtre de ${l.fenetre.jours} jours : ${fmt(rg.sujets_crees_fenetre)} sujet(s) créé(s), dont ${fmt(rg.nes_de_la_revue_fenetre)} né(s) de la revue de soi ; ${rg.candidats_de_la_revue} candidat(s) de la revue au registre, ${rg.candidats_de_la_revue_ouverts} sans réponse ; doublons de clé : ${rg.doublons_de_cle}.`);
   if (l.non_jugees.length) { L.push(""); L.push(`Non jugé cette semaine : ${l.non_jugees.slice(0, 6).map((x) => `${x.regle} (${x.motif})`).join(" ; ")}${l.non_jugees.length > 6 ? ` ; … (${l.non_jugees.length - 6} de plus, au journal)` : ""}.`); }
   if (r.avertissements?.length) L.push(`Table de règles : ${r.avertissements.join(" ; ")}.`);
+  L.push("");
+  L.push(`Hors de cette revue : elle compare des mesures par règles écrites et ne cherche aucune fonctionnalité nouvelle ; le tour de modèle joué à la main après la revue d'essai ${l.essai_sur} le fera.`);
   L.push("");
   if (r.essai) {
     L.push(`Essai : ni le registre ni le journal n'ont été écrits. Ce qui serait écrit : ${r.evenements.length} création(s) au registre par todo/journaliser.mjs${r.journaliser ? ` (essai rendu ${r.journaliser.code === 0 ? "accepté" : `REFUSÉ : ${r.journaliser.message.slice(0, 160)}`})` : ""}, et 1 ligne au journal ${enSlash(r.journal)}.`);
