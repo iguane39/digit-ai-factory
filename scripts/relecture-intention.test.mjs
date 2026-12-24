@@ -107,13 +107,13 @@ try {
   });
 
 
-  check("rouge → vert (ISTO 3.2) — le référentiel (3.0.0) ne décrit plus que le test du lecteur en 2 envois, l'outil, le registre et ses comptes, renvoie à INTENTION.md section 4 (texte 3.2.0) et à ISTO-OUTILLAGE.md, et dit ce qui est retiré (D-308 (b), puis les 3 relectures à verdict et leur référentiel des règles le 24/12/2026)", () => {
+  check("rouge → vert (ISTO 3.2) — le référentiel (3.1.0) ne décrit plus que le test du lecteur en 2 envois, l'outil, le registre et ses comptes, renvoie à INTENTION.md section 4 (texte 3.2.0) et à ISTO-OUTILLAGE.md, et dit ce qui est retiré (D-308 (b), puis les 3 relectures à verdict et leur référentiel des règles le 24/12/2026)", () => {
     const ref = readFileSync(join(RACINE, "references", "RELECTURE-INTENTION.md"), "utf8");
-    for (const m of ["version 3.0.0", "24/12/2026", "D-321 (a)", "version 2.1.0", "version 2.0.1", "22/12/2026", "ce qui dessert le message", "20/12/2026", "D-308 (b)", "references\\INTENTION.md", "section 4", "3.2.0", "ISTO-OUTILLAGE.md", "2 envois", "--preparer lecteur", "--courant",
+    for (const m of ["version 3.1.0", "version 3.0.0", "`--agent`", "`agent_id`", "24/12/2026", "D-321 (a)", "version 2.1.0", "version 2.0.1", "22/12/2026", "ce qui dessert le message", "20/12/2026", "D-308 (b)", "references\\INTENTION.md", "section 4", "3.2.0", "ISTO-OUTILLAGE.md", "2 envois", "--preparer lecteur", "--courant",
       "--preparer fil", "--capture", "scripts\\capture.mjs --lire", "--demande", "--livrable", "--questions", "--consigner", "--point lecteur", "--point fil", "--test", "--rejeu", "rejeu à écart connu", "`rejeu: true`", "--resultat",
       "réussi après N correction(s)", "todo\\relectures-intention.jsonl", "`resultat`", "`corrections`", "`test`", "`promesses_non_tenues`", "`orphelins`", "`liens_qui_ne_tiennent_pas`", "`detail_fil`", "au même agent",
       "Ce qui est retiré", "`--preparer consigne`", "--actualiser", "--boucle", "règles de cas", "oracles\\hook-flotte.mjs", "--gabarit-consigne", "le Trio", "`relecteur`",
-      "relectures à verdict", "`--preparer fin-de-tour`", "`--preparer reception`", "`--preparer coherence`", "RELECTURE-INTENTION-REGLES.json", "`--regles`", "`relectures_a_verdict`", "version 4.0.0"])
+      "relectures à verdict", "`--preparer fin-de-tour`", "`--preparer reception`", "`--preparer coherence`", "RELECTURE-INTENTION-REGLES.json", "`--regles`", "`relectures_a_verdict`", "version 4.1.0"])
       if (!ref.includes(m)) throw new Error(`référentiel sans « ${m} »`);
     for (const m of [/## Les relectures qui restent/, /restent en service/, /CONSIGNE_V2/, /version 3\.1\.0\)/]) if (m.test(ref)) throw new Error(`le référentiel décrit encore une relecture retirée : ${m}`);
     if (ref.split(/\r?\n/).length > 90) throw new Error(`référentiel de ${ref.split(/\r?\n/).length} lignes : il doit rester court`);
@@ -465,7 +465,7 @@ try {
     if (!/RI-20261220-02 consignée \(lecteur, etude\) — réussi après 2 corrections/.test(b.sortie) || /ALERTE/.test(b.sortie)) throw new Error(b.sortie);
     if (!/— échec — un échec est un défaut à corriger avant remise ; un nouveau test après correction reste possible, il n'est plus exigé/.test(c.sortie)) throw new Error(c.sortie);
   });
-  check("rouge — --consigner --point lecteur refuse (2, registre intact) : sans --resultat, un résultat inconnu, une réponse absente ou vide, sans --fichier ou avec un livrable absent, --resultat hors du point lecteur, --agent ; et --releve compte le test du lecteur à part", () => {
+  check("rouge — --consigner --point lecteur refuse (2, registre intact) : sans --resultat, un résultat inconnu, une réponse absente ou vide, sans --fichier ou avec un livrable absent, --resultat hors du point lecteur, un --agent qui n'a pas la forme d'un identifiant ; et --releve compte le test du lecteur à part", () => {
     const avant = readFileSync(REGL, "utf8");
     const vide = join(LECT, "reponse-vide.md"); writeFileSync(vide, " \n");
     for (const [extra, quoi, motif, rep] of [
@@ -473,7 +473,7 @@ try {
       [["--type", "etude", "--fichier", LIVRABLE_L, "--resultat", "réussi après 0 correction"], "0 correction", /--resultat/], [["--type", "etude", "--fichier", LIVRABLE_L, "--resultat", "réussi"], "réponse absente", /réponse du lecteur illisible/, join(LECT, "absente.md")],
       [["--type", "etude", "--fichier", LIVRABLE_L, "--resultat", "réussi"], "réponse vide", /est vide/, vide], [["--type", "etude", "--resultat", "réussi"], "sans --fichier", /exige --fichier <livrable testé>/],
       [["--type", "etude", "--fichier", join(LECT, "absent.md"), "--resultat", "réussi"], "livrable absent", /absent du disque/], [["--type", "poème", "--fichier", LIVRABLE_L, "--resultat", "réussi"], "type inconnu", /--type attend/],
-      [["--type", "etude", "--fichier", LIVRABLE_L, "--resultat", "réussi", "--agent", "agent-x"], "--agent", /--agent ne vaut qu'au point reception/]]) {
+      [["--type", "etude", "--fichier", LIVRABLE_L, "--resultat", "réussi", "--agent", "agent x"], "--agent mal formé", /--agent attend l'identifiant de l'agent relecteur/]]) {
       const r = consignerLecteur(extra, REGL, CTX, rep);
       egal(r.code, 2, quoi); if (!motif.test(r.sortie)) throw new Error(`${quoi} : ${r.sortie.slice(0, 300)}`);
     }
@@ -613,6 +613,47 @@ try {
     egal(auto.code, 0, auto.sortie); egal(lireB(REGF)[2].test, p1.ligne.id, "lien par défaut : même livrable, même session"); if (!/liée par défaut/.test(auto.sortie)) throw new Error(auto.sortie);
     const seule = consignerFil(["--type", "code", "--fichier", LIVRABLE_L], REGF, reponseFil(FIL_2P_1O, "seule"), "sess-autre");
     egal(seule.code, 0, seule.sortie); egal(lireB(REGF)[3].test, null, "sans passe 1 : aucun test lié"); if (!/SANS TEST LIÉ/.test(seule.sortie)) throw new Error(seule.sortie);
+  });
+  // ==== ISTO 3.2, intégration de la vague B (24/12/2026) : UNE PASSE GARDE L'IDENTIFIANT DE SON RELECTEUR ====
+  // Le relevé mensuel (`scripts/premier-coup-juste.mjs`, `rattacherFiches`) rattache le coût d'une passe à la fiche de son agent par le champ `agent_id` d'abord, par
+  // inférence sinon ; aucune ligne `lecteur` ou `fil` ne le portait, et 3 passes réelles sur 9 seulement trouvaient une fiche, sans preuve que ce soit la bonne.
+  // `--agent <identifiant>` l'écrit aux 2 points du test du lecteur. Facultatif : sans lui, la ligne s'écrit comme avant. Il n'inscrit rien sur la fiche de l'agent.
+  check("rouge → vert (ISTO 3.2) — `--consigner --point lecteur|fil --agent <identifiant>` écrit `agent_id` sur la ligne ; sans --agent, la ligne ne porte pas le champ ; la sortie nomme le relecteur ; le relevé compte les passes identifiées", () => {
+    const reg = join(T, "registre-agent.jsonl");
+    const p1 = consignerPasse1(["--agent", "a0caf8f4f1a20b627"], reg);
+    egal(p1.code, 0, p1.sortie); egal(p1.ligne.agent_id, "a0caf8f4f1a20b627", "agent_id de la passe 1");
+    const p2 = consignerFil(["--type", "code", "--fichier", LIVRABLE_L, "--test", p1.ligne.id, "--agent", "a0caf8f4f1a20b627"], reg);
+    egal(p2.code, 0, p2.sortie); egal(p2.ligne.agent_id, "a0caf8f4f1a20b627", "agent_id de la passe 2");
+    for (const r of [p1, p2]) if (!/relecteur a0caf8f4f1a20b627/.test(r.sortie)) throw new Error(`la sortie ne nomme pas le relecteur : ${r.sortie}`);
+    const sans1 = consignerPasse1([], reg), sans2 = consignerFil(["--type", "code", "--fichier", LIVRABLE_L, "--test", sans1.ligne.id], reg);
+    egal(sans1.code + sans2.code, 0, `${sans1.sortie} / ${sans2.sortie}`);
+    egal("agent_id" in sans1.ligne || "agent_id" in sans2.ligne, false, "sans --agent, le champ est absent (une ligne d'avant reste de la même forme)");
+    const l = lireB(reg);
+    egal(JSON.stringify(l.map((x) => x.agent_id ?? null)), JSON.stringify(["a0caf8f4f1a20b627", "a0caf8f4f1a20b627", null, null]), "le registre");
+    const rel = executer(["--releve", "--json", "--registre", reg], {}, new Date(), CTX).releve;
+    egal(JSON.stringify(rel.relecteurs), JSON.stringify({ passes: 4, identifiees: 2, sans_identifiant: 2 }), "le relevé compte les passes du test du lecteur qui nomment leur relecteur");
+    const texte = executer(["--releve", "--registre", reg], {}, new Date(), CTX).sortie;
+    if (!/relecteur nommé \(--agent\) : 2 passe\(s\) sur 4/.test(texte)) throw new Error(texte);
+  });
+  check("rouge (ISTO 3.2) — `--agent` refuse (2, registre intact) : une valeur vide, une valeur qui n'a pas la forme d'un identifiant (espace, barre, trop courte, trop longue), et un point retiré, dont le refus dit le retrait", () => {
+    const reg = join(T, "registre-agent-refus.jsonl");
+    for (const [valeur, quoi] of [["", "vide"], ["agent x", "espace"], ["../fiche", "barre"], ["abc", "moins de 6 caractères"], ["a".repeat(65), "plus de 64 caractères"]]) {
+      const a = consignerPasse1(["--agent", valeur], reg), b = consignerFil(["--type", "code", "--fichier", LIVRABLE_L, "--agent", valeur], reg);
+      for (const r of [a, b]) { egal(r.code, 2, `--agent ${quoi}`); if (!/--agent attend l'identifiant de l'agent relecteur/.test(r.sortie)) throw new Error(`${quoi} : ${r.sortie.slice(0, 300)}`); }
+    }
+    const retire = executer(["--consigner", REPONSE_L, "--point", "reception", "--type", "code", "--fichier", LIVRABLE_L, "--agent", "a0caf8f4f1a20b627", "--registre", reg], {}, new Date(), CTX);
+    egal(retire.code, 2, "point retiré"); if (!/le point « reception » est retiré/.test(retire.sortie)) throw new Error(retire.sortie);
+    egal(existsSync(reg), false, "registre créé par un refus");
+  });
+  check("vert (ISTO 3.2) — le relevé d'un registre d'avant, dont aucune ligne ne nomme son relecteur, les compte sans identifiant, sans erreur ; un rejeu identifié se compte parmi les rejeux, pas parmi les passes réelles", () => {
+    const reg = join(T, "registre-agent-rejeu.jsonl");
+    const avant = consignerPasse1([], reg);
+    const rj1 = consignerPasse1(["--rejeu", "--agent", "aa7a73ab7c3254f76"], reg);
+    const rj2 = consignerFil(["--type", "code", "--fichier", LIVRABLE_L, "--test", rj1.ligne.id, "--agent", "aa7a73ab7c3254f76"], reg);
+    egal(avant.code + rj1.code + rj2.code, 0, `${avant.sortie} / ${rj1.sortie} / ${rj2.sortie}`);
+    egal(JSON.stringify([rj2.ligne.rejeu, rj2.ligne.agent_id]), JSON.stringify([true, "aa7a73ab7c3254f76"]), "la passe 2 hérite du rejeu et garde son relecteur");
+    const rel = executer(["--releve", "--json", "--registre", reg], {}, new Date(), CTX).releve;
+    egal(JSON.stringify(rel.relecteurs), JSON.stringify({ passes: 1, identifiees: 0, sans_identifiant: 1 }), "les rejeux n'entrent pas au compte des passes réelles");
   });
   check("rouge (ISTO 3.2) — `--consigner --point fil` refuse (2, registre intact) : une réponse vide ou sans bloc JSON lisible, une des 3 listes absente ou qui n'est pas une liste, sans --fichier, --resultat, un --test inconnu ou qui n'est pas une passe 1, --test hors du point fil", () => {
     const avant = readFileSync(REGF, "utf8");

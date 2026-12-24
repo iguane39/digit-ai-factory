@@ -1,8 +1,10 @@
 # Relecture d'intention — le test du lecteur
 
-Référentiel versionné (loi n° 4, daté-éditable) — **version 3.0.0, 24/12/2026** (ISTO 3.2, D-321 (a) du 23/12/2026). Il ne décrit plus que le test du lecteur, ses 2 envois, le registre et ses comptes. Porté par la **loi transverse n° 7** (le résultat sert l'intention, pas la lettre).
+Référentiel versionné (loi n° 4, daté-éditable) — **version 3.1.0, 24/12/2026** (ISTO 3.2, D-321 (a) du 23/12/2026). Il ne décrit plus que le test du lecteur, ses 2 envois, le registre et ses comptes. Une passe y garde l'identifiant de son relecteur. Porté par la **loi transverse n° 7** (le résultat sert l'intention, pas la lettre).
 
-La version 2.1.0 du 24/12/2026 mettait le test en 2 envois et faisait compter le fil au registre. La version 2.0.1 du 22/12/2026 venait d'A7 du porteur : le test juge aussi l'effet du message (ISTO 3.1.1). Version 2.0.0 du 20/12/2026, décision humaine D-308 (b) du 20/12/2026 : ISTO 3.0.0 remplace le référentiel et ses retraits en une campagne. D-309 (a) intègre les amendements du test sur un produit en service. La 1.3.0 du 16/11/2026 décrivait l'essai de D-23 (a) du 18/10/2026, sa boucle de correction (D-26 (a)) et ses points de relecture. Les versions antérieures restent lisibles dans l'historique git de ce fichier.
+La version 3.0.0 du 24/12/2026 retirait les 3 relectures à verdict et leur référentiel des règles. La version 2.1.0 du 24/12/2026 mettait le test en 2 envois et faisait compter le fil au registre. La version 2.0.1 du 22/12/2026 venait d'A7 du porteur : le test juge aussi l'effet du message (ISTO 3.1.1).
+
+Version 2.0.0 du 20/12/2026, décision humaine D-308 (b) du 20/12/2026 : ISTO 3.0.0 remplace le référentiel et ses retraits en une campagne. D-309 (a) intègre les amendements du test sur un produit en service. La 1.3.0 du 16/11/2026 décrivait l'essai de D-23 (a) du 18/10/2026, sa boucle de correction (D-26 (a)) et ses points de relecture. Les versions antérieures restent lisibles dans l'historique git de ce fichier.
 
 La doctrine vit dans `references\INTENTION.md`, section 4, au texte 3.2.0. Les contrôles d'ISTO et leurs seuils vivent dans `references/ISTO-OUTILLAGE.md`. Ce fichier ne les recopie pas : il décrit l'outil et le registre.
 
@@ -21,17 +23,18 @@ Quand le dossier porte des données qu'un tiers ne doit pas voir, un agent `rele
 
 ## L'outil
 
-`scripts\relecture-intention.mjs` (version 4.0.0), joué au pilot comme chez un produit (`<racine>\digit-ai-factory\scripts\`, racine = `$FORGE_ROOT`, sinon le parent du dépôt).
+`scripts\relecture-intention.mjs` (version 4.1.0), joué au pilot comme chez un produit (`<racine>\digit-ai-factory\scripts\`, racine = `$FORGE_ROOT`, sinon le parent du dépôt).
 
 - `--preparer lecteur --demande <fichier ou texte> --livrable <fichier> [--questions <fichier>] [--type <type>] [--courant] [--sortie <dossier>]` écrit `consigne-lecteur.md` et l'imprime : c'est le premier envoi. Il porte les étapes 1 à 3, ou la seule étape 1 avec `--courant`. La demande est citée mot pour mot. Un chemin `.md` ou `.txt` qui n'existe pas est refusé, jamais pris pour le texte. La description de l'appel est « Test du lecteur ».
 - `--questions` donne les questions à rejouer, une par ligne (20 au plus, puces et numéros ôtés). Sans elle, le lecteur relève les questions dans la demande. Avec `--courant`, elle est refusée : la descente du second envoi suit les questions de la capture.
 - Le livrable est une étude, donc 3 vérifications de plus, quand `--type etude` est donné, ou que son dossier est `03-etudes`, ou que son nom porte « - Etude - ».
 - `--preparer fil --demande <fichier ou texte> --livrable <fichier> --capture <fichier> [--sortie <dossier>]` écrit `consigne-fil.md` : c'est le second envoi, les étapes 4 et 5. `--capture` est le texte que rend `node scripts\capture.mjs --lire <identifiant>`, recopié par la session dans un fichier. La commande de capture n'est pas appelée. Une capture sans ligne de fil (F1, F2…) se prépare avec un avertissement. Au premier envoi, `--capture` est refusée.
 - Aucune transcription n'est lue. Un fichier `.env`, de secret ou ignoré par git n'est jamais confié à un lecteur (exit 2), et les motifs de secret sont caviardés avant l'écriture.
-- `--consigner <réponse-du-lecteur> --point lecteur --type <type> --fichier <livrable testé> --resultat "<réussi | réussi après N correction(s) | échec>" [--rejeu]` inscrit l'issue du premier envoi. La réponse du lecteur doit exister et n'être pas vide. N vaut 1 au moins ; casse et accents sont libres.
-- `--consigner <réponse-du-relecteur> --point fil --type <type> --fichier <livrable testé> [--test <RI-…>] [--rejeu]` inscrit le second envoi. Ses 3 comptes se lisent dans le bloc JSON de la réponse : sans lui, rien n'est consigné (exit 2). `--test` nomme la passe 1. Sans lui, c'est la plus récente du même livrable et de la même session ; sinon aucune, et la sortie l'avertit.
+- `--consigner <réponse-du-lecteur> --point lecteur --type <type> --fichier <livrable testé> --resultat "<réussi | réussi après N correction(s) | échec>" [--agent <identifiant>] [--rejeu]` inscrit l'issue du premier envoi. La réponse du lecteur doit exister et n'être pas vide. N vaut 1 au moins ; casse et accents sont libres.
+- `--consigner <réponse-du-relecteur> --point fil --type <type> --fichier <livrable testé> [--test <RI-…>] [--agent <identifiant>] [--rejeu]` inscrit le second envoi. Ses 3 comptes se lisent dans le bloc JSON de la réponse : sans lui, rien n'est consigné (exit 2). `--test` nomme la passe 1. Sans lui, c'est la plus récente du même livrable et de la même session ; sinon aucune, et la sortie l'avertit.
+- `--agent` nomme le relecteur de la passe : l'identifiant que l'outil de lancement a rendu pour cet agent, 6 à 64 lettres, chiffres, tirets ou soulignés. Le relevé mensuel (`scripts\premier-coup-juste.mjs`) rattache par lui le coût de la passe à la fiche de son agent. Sans lui, la ligne s'écrit comme avant, et ce coût se rattache par inférence. Il n'inscrit rien sur la fiche de l'agent.
 - `--rejeu` marque un rejeu à écart connu : une demande rejouée avec une promesse non tenue ou un orphelin introduits exprès, pour vérifier qu'ils sont relevés. Une passe 2 hérite du rejeu de sa passe 1.
-- `--releve [--depuis AAAA-MM-JJ]` compte, par type et par point, les relectures consignées. Le test du lecteur a son compte : réussis, réussis après correction, échecs. Le fil a le sien : passes, liées, sans test lié, les 3 comptes, ruptures. Les rejeux ont leur propre total.
+- `--releve [--depuis AAAA-MM-JJ]` compte, par type et par point, les relectures consignées. Le test du lecteur a son compte : réussis, réussis après correction, échecs. Le fil a le sien : passes, liées, sans test lié, les 3 comptes, ruptures. Les rejeux ont leur propre total. Une ligne compte les passes réelles qui nomment leur relecteur.
 - `--gabarit-consigne --lot <lot> --arbre <copie> [--modele opus] [--sortie <consigne.md>]` écrit le squelette d'une consigne d'agent. Le hook de lancement `oracles\hook-flotte.mjs` en juge les rubriques (dossier temporaire, raison de l'affectation, départ, commit porteur, appels payants) avec `rubriquesDeConsigne`, que ce script exporte.
 - Un mode, un point ou une option retirés rendent un refus d'usage (exit 2) qui dit le retrait, sa date et ce qui le remplace, jamais « option inconnue ».
 
@@ -45,6 +48,7 @@ Le format existant est gardé : `ev`, `id` (`RI-AAAAMMJJ-NN`), `point`, `type`, 
 - au second envoi, `point: "fil"`, avec `test`, l'identifiant de sa passe 1 ou `null`, et `fichier` ;
 - les 3 comptes entiers de la passe 2 : `promesses_non_tenues`, `orphelins` et `liens_qui_ne_tiennent_pas`, puis `elements_livres`, le nombre d'éléments relevés ou `null` ;
 - `detail_fil` : les 10 premiers de chaque liste, chacun avec `quoi` et `pourquoi` ;
+- `agent_id`, l'identifiant du relecteur, quand `--agent` le donne. Une ligne qui ne le porte pas garde la forme d'avant ;
 - `rejeu: true` sur une passe de rejeu à écart connu. Une ligne qui ne le porte pas est réelle.
 
 Une passe du fil n'est pas un second test : elle n'entre ni au tableau du relevé ni aux tests du lecteur. Un rejeu n'entre dans aucun compte réel. Les lignes anciennes restent lues par `--releve`, au tableau : les relectures à verdict (« sert » ou « derive », natures d'écart) aux points « consigne », « fin-de-tour », « reception » et « coherence », et les chaînes de passes (`passe`, `suite_de`, `chaine`) de la boucle de D-26 (a). Une ligne sous le tableau les dit retirées avec leur date, et le relevé JSON les compte à part (`relectures_a_verdict`). `--confirmer <id> <oui|non>` consigne encore la réponse humaine à l'alerte d'une relecture à verdict d'avant le 24/12/2026.

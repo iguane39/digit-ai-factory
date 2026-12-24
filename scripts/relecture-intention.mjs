@@ -32,6 +32,8 @@
  *        dans le bloc JSON de la réponse du relecteur (sans lui, exit 2 et rien n'est consigné) ; le champ `test` la lie à sa passe 1 (point lecteur) : `--test`, sinon la passe 1 la plus récente
  *        du même livrable et de la même session, sinon aucune (la sortie l'avertit, le relevé la compte « sans test lié ») ;
  *        `--rejeu`, aux points lecteur et fil, marque un rejeu à écart connu (champ `rejeu: true`, absent par défaut) : il se compte à part, jamais dans les comptes réels, et une passe 2 hérite du rejeu de sa passe 1 ;
+ *        `--agent <identifiant>`, aux points lecteur et fil, nomme le relecteur de la passe (champ `agent_id`, absent par défaut) : le relevé mensuel `scripts/premier-coup-juste.mjs` rattache par lui
+ *        le coût de la passe à la fiche de son agent, et par inférence sans lui ; une valeur vide ou qui n'a pas la forme d'un identifiant est refusée (2) ; rien n'est inscrit sur la fiche de l'agent ;
  *        le champ `projet` et le détail du fil sont PSEUDONYMISÉS par les tables du canal avant l'écriture (TF-2146 : le journal
  *        est publié) ; sans tables ni anonymiseur, rien n'est consigné (2) ;
  *   --confirmer <id> <oui|non>                      consigne la réponse humaine à une alerte d'une relecture à verdict d'avant le 24/12/2026 ;
@@ -84,7 +86,7 @@ import { decouperCommande } from "../oracles/lib-decoupe-commande.mjs";
 let anonymiserTexte = null;
 try { ({ anonymiser: anonymiserTexte } = await import("../todo/anonymiser-entrant.mjs")); } catch { /* dit au refus de --consigner */ }
 
-export const VERSION = "4.0.0";   // 4.0.0 (24/12/2026, ISTO 3.2) : les 3 relectures à verdict sont retirées (fin de tour, réception, cohérence) avec leur référentiel des règles, le registre les lit encore ; 3.1.0 (24/12/2026, ISTO 3.2) : le test du lecteur en 2 envois (`--courant`, `--preparer fil`), le registre lie ses 2 passes et compte le fil ; 3.0.1 (22/12/2026, A7) : le point 3 de la consigne du lecteur juge aussi l'effet du message
+export const VERSION = "4.1.0";   // 4.1.0 (24/12/2026, ISTO 3.2) : --agent nomme le relecteur aux points lecteur et fil (champ agent_id), le relevé compte les passes identifiées ; 4.0.0 (24/12/2026, ISTO 3.2) : les 3 relectures à verdict sont retirées (fin de tour, réception, cohérence) avec leur référentiel des règles, le registre les lit encore ; 3.1.0 (24/12/2026, ISTO 3.2) : le test du lecteur en 2 envois (`--courant`, `--preparer fil`), le registre lie ses 2 passes et compte le fil ; 3.0.1 (22/12/2026, A7) : le point 3 de la consigne du lecteur juge aussi l'effet du message
 const ICI = dirname(fileURLToPath(import.meta.url));
 export const REGISTRE_DEFAUT = join(ICI, "..", "todo", "relectures-intention.jsonl");
 /**
@@ -92,6 +94,8 @@ export const REGISTRE_DEFAUT = join(ICI, "..", "todo", "relectures-intention.jso
  * Les points des relectures à verdict sont retirés et leurs lignes anciennes restent lues : « consigne » le 20/12/2026 (D-308 (b)), « fin-de-tour », « reception » et « coherence » le 24/12/2026.
  */
 export const POINTS = ["lecteur", "fil"];
+/** La forme de l'identifiant d'un agent, tel que l'outil de lancement le rend : `--agent` n'en accepte pas d'autre (ni vide, ni chemin, ni phrase). */
+const ID_AGENT = /^[A-Za-z0-9_-]{6,64}$/;
 /** ISTO 3.2 (24/12/2026, « Ce qui sort » du projet validé le 23/12/2026) : les points et les modes des 3 relectures à verdict, retirés ; un appel ancien reçoit RETRAIT_RELECTURES pour motif. */
 export const RELECTURES_A_VERDICT = ["fin-de-tour", "reception", "coherence"];
 export const RETRAIT_RELECTURES = "retiré le 24/12/2026 avec les 3 relectures à verdict (ISTO 3.2) ; le test du lecteur en 2 envois le remplace : --preparer lecteur, puis --preparer fil, consignés par --consigner --point lecteur, puis --point fil ; les lignes déjà au registre restent lues par --releve";
@@ -430,7 +434,12 @@ export function releverRegistre(lignes, depuis = null) {
   // ISTO 3.2 (24/12/2026) : les relectures à verdict retirées, sur la même fenêtre de dates que le tableau.
   const relectures_a_verdict = { retirees_le: "2026-12-24", points: [...RELECTURES_A_VERDICT], relectures: relectures.filter((l) => RELECTURES_A_VERDICT.includes(l.point)).length,
     point_consigne: { retire_le: "2026-12-20", relectures: relectures.filter((l) => l.point === "consigne").length } };
-  return { depuis, lignes: lignesRel, total, lecteur, fil, rejeux, relectures_a_verdict };
+  // ISTO 3.2, intégration de la vague B : les passes réelles du test du lecteur (points lecteur et fil, rejeux exclus) qui nomment leur relecteur (`agent_id`, par `--agent`).
+  // Une passe sans identifiant garde son coût rattaché par inférence au relevé mensuel.
+  const passesReelles = fenetre.filter((l) => POINTS.includes(l.point) && !estRejeu(l));
+  const identifiees = passesReelles.filter((l) => typeof l.agent_id === "string" && l.agent_id).length;
+  const relecteurs = { passes: passesReelles.length, identifiees, sans_identifiant: passesReelles.length - identifiees };
+  return { depuis, lignes: lignesRel, total, lecteur, fil, rejeux, relectures_a_verdict, relecteurs };
 }
 
 /**
@@ -830,7 +839,7 @@ export function consigneFil({ demande, livrable, capture, fichierCapture }) {
     "",
     "À chaque lien, dis en une ligne en quoi l'élément réalise le choix, et le choix l'effet ; un lien qui ne tient pas se signale. Un usage, un critère de succès ou une question sans ligne, une ligne sans élément livré sont des promesses non tenues. Un élément livré sans ligne est un orphelin, même utile. La forme et les contraintes se vérifient sur l'ensemble remis : dis en une ligne si elles tiennent.",
     "",
-    "Termine ta réponse par ce bloc JSON, dans un bloc de code json, avec les 3 listes (une liste vide se rend []) :",
+    "Termine ta réponse par ce bloc JSON, dans un bloc de code json : la liste des éléments livrés, puis les 3 listes de constats (une liste vide se rend []) :",
     "",
     FORME_JSON_FIL,
     "",
@@ -975,6 +984,9 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
     // ISTO 3.2 : le fil et les rejeux à écart connu, chacun sur sa ligne, même quand le tableau est vide.
     const f = r.fil, j = r.rejeux;
     sortie.push(`  fil du test du lecteur (point fil, ISTO 3.2) : ${f.passes} passe(s), ${f.liees} liée(s) à leur passe 1, ${f.sans_test} sans test lié — ${f.ruptures} rupture(s) : ${f.promesses_non_tenues} promesse(s) non tenue(s), ${f.orphelins} orphelin(s), ${f.liens_qui_ne_tiennent_pas} lien(s) qui ne tiennent pas ; ${f.passes_avec_rupture} passe(s) avec au moins une rupture`);
+    // ISTO 3.2, intégration de la vague B : les passes réelles qui nomment leur relecteur ; le relevé mensuel rattache leur coût par cet identifiant.
+    const rl = r.relecteurs;
+    sortie.push(`  relecteur nommé (--agent) : ${rl.identifiees} passe(s) sur ${rl.passes} du test du lecteur, rejeux exclus ; le coût des ${rl.sans_identifiant} autre(s) se rattache par inférence au relevé mensuel (scripts/premier-coup-juste.mjs)`);
     sortie.push(`  rejeux à écart connu (--rejeu, comptés à part, hors des comptes ci-dessus) : ${j.lignes} ligne(s) — ${j.tests} test(s) du lecteur, ${j.passes_fil} passe(s) du fil — ${j.ruptures} rupture(s) : ${j.promesses_non_tenues} promesse(s) non tenue(s), ${j.orphelins} orphelin(s), ${j.liens_qui_ne_tiennent_pas} lien(s) qui ne tiennent pas`);
     return { code: 0, sortie: sortie.join("\n"), releve: r };
   }
@@ -996,8 +1008,11 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
       : RELECTURES_A_VERDICT.includes(a.point) ? `le point « ${a.point} » est ${RETRAIT_RELECTURES}` : null;
     if (!POINTS.includes(a.point) && !retire) return usage(`--point attend ${POINTS.join(", ")}`);
     if (!TYPES.includes(a.type)) return usage(`--type attend ${TYPES.join(", ")}`);
-    // D-219 (e), TF-2563 : `--agent` ne valait qu'au point « reception », où la relecture portait sur le livrable d'un agent ; ce point est retiré, aucun ne le reçoit plus.
-    if (a.agent !== null) return usage(`--agent ne vaut qu'au point reception, retiré le 24/12/2026 avec les 3 relectures à verdict (ISTO 3.2) : aucun point ne le reçoit plus, et ce script n'inscrit plus de verdict sur la fiche d'un agent ; ici le point est « ${a.point} »`);
+    // ISTO 3.2, intégration de la vague B (24/12/2026) : `--agent` nomme le RELECTEUR de la passe, aux 2 points du test du lecteur. Le relevé mensuel
+    // (`scripts/premier-coup-juste.mjs`) rattache par lui le coût de la passe à la fiche de son agent ; sans lui, il l'infère de la session et de l'heure.
+    // Facultatif ; une valeur vide ou qui n'a pas la forme d'un identifiant est refusée. Il n'inscrit rien sur la fiche de l'agent : la note du verdict de
+    // remise (D-219 (e), TF-2563) est sortie avec le point « reception ».
+    if (a.agent !== null && !ID_AGENT.test(a.agent)) return usage("--agent attend l'identifiant de l'agent relecteur de la passe, tel que l'outil de lancement le rend (6 à 64 lettres, chiffres, tirets ou soulignés) ; il s'écrit au champ agent_id de la ligne, et rien n'est inscrit sur la fiche de l'agent");
     // D-308 (b) du 20/12/2026 : au point « lecteur », le premier argument est la réponse du lecteur et `--resultat` en dit l'issue.
     const lecteur = a.point === "lecteur";
     // ISTO 3.2 : au point « fil », le premier argument est la réponse du relecteur à la passe 2 (étapes 4 et 5) ; ses 3 listes se lisent dans son bloc JSON.
@@ -1047,13 +1062,14 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
     // Le format existant est gardé (passe, suite_de, chaine) : les lignes de la boucle de D-26 (a) restent lisibles, et celles d'aujourd'hui ne portent plus de chaîne.
     // ISTO 3.2 : `rejeu` ne s'écrit que vrai ; une ligne qui ne le porte pas est réelle.
     const tete = { ts: maintenant.toISOString(), ev: "relecture", id, point: a.point, type: a.type };
-    const queue = { alerte: false, passe: 0, suite_de: null, chaine: id, projet: basename(resolve(projetDir)), session, fichier, ...(rejeu ? { rejeu: true } : {}) };
+    // `agent_id` ne s'écrit que donné : une ligne sans relecteur nommé garde la forme des lignes d'avant.
+    const queue = { alerte: false, passe: 0, suite_de: null, chaine: id, projet: basename(resolve(projetDir)), session, fichier, ...(a.agent ? { agent_id: a.agent } : {}), ...(rejeu ? { rejeu: true } : {}) };
     let ligne = lecteur ? { ...tete, resultat: res.resultat, corrections: res.corrections, ...queue }
       : { ...tete, test: test ? test.id : null, ...lu.comptes, elements_livres: lu.elements, detail_fil: lu.detail, ...queue };
     try { ligne = pseudonymiserLigne(ligne); } catch (e) { return usage(`pseudonymisation impossible (tables de pseudonymes ou anonymiseur du canal) : ${e.message} — rien n'est consigné (TF-2146 : le journal est publié)`); }
     mkdirSync(dirname(resolve(a.registre)), { recursive: true });
     appendFileSync(a.registre, JSON.stringify(ligne) + "\n");
-    const avisRejeu = rejeu ? " — rejeu à écart connu : compté à part, hors des comptes réels" : "";
+    const avisRejeu = (rejeu ? " — rejeu à écart connu : compté à part, hors des comptes réels" : "") + (a.agent ? ` — relecteur ${a.agent}` : "");
     if (lecteur) return { code: 0, sortie: `relecture-intention : ${id} consignée (lecteur, ${a.type}) — ${res.libelle}${res.resultat === "echec" ? " — un échec est un défaut à corriger avant remise ; un nouveau test après correction reste possible, il n'est plus exigé" : ""}${avisRejeu}`, ligne };
     if (fil) {
       const c = lu.comptes, defaut = c.promesses_non_tenues + c.orphelins > 0;
