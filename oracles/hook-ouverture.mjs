@@ -241,6 +241,22 @@ if (args.includes("--essai-nocturne-seul")) {
   process.exit(0);
 }
 
+// TF-3346 (ACT-15 du diagnostic « SWOT Actions de la Factory », décision du porteur D-324 (c) du 24/12/2026) — LA REVUE DE SOI HEBDOMADAIRE SE DIT À L'OUVERTURE DU PILOT,
+// À LA SESSION QUI LA JOUE. `scripts/revue-de-soi.mjs` joue les capteurs du pilot et inscrit 5 candidats au plus par revue ; sans invocateur, sa cadence resterait une intention
+// (même raison que la revue hebdomadaire et les revues datées). Une ligne : la revue est due le lundi, ou quand le dernier relevé du poste a plus de 7 jours ; elle dit le rang de
+// la revue d'essai (1 à 4), la commande, et la pause ou l'arrêt quand ils tiennent. Elle s'adresse à la session : le porteur n'est pas appelé. Chez le pilot seulement. Lecture seule
+// (journaux `todo/observabilite/revue-de-soi-*.jsonl`, registre filtré par chaîne). Recette : `--revue-de-soi-seule` (les seules lignes de la section, sans tirage),
+// FORGE_REVUE_DE_SOI_JOURNAUX (dossier de journaux jetable), FORGE_REGISTRE_TODO (registre jetable, déjà celui de TF-3333), FORGE_REVUE_DE_SOI_MAINTENANT (un instant ISO, pour le lundi).
+async function lignesRevueDeSoi() {
+  const { lignesOuverture } = await import(pathToFileURL(join(PILOT, "scripts", "revue-de-soi.mjs")).href);
+  const m = process.env.FORGE_REVUE_DE_SOI_MAINTENANT;
+  return lignesOuverture({ racine: PILOT, dossierJournaux: process.env.FORGE_REVUE_DE_SOI_JOURNAUX || undefined, registre: process.env.FORGE_REGISTRE_TODO || undefined, maintenant: m ? new Date(m) : undefined });
+}
+if (args.includes("--revue-de-soi-seule")) {
+  console.log((await lignesRevueDeSoi()).join("\n"));
+  process.exit(0);
+}
+
 // TF-1635 (13/10/2026) — LE PRODUIT PASSE SON HOOK D'OUVERTURE EN ASYNC, AVANT TOUT GESTE LENT.
 // Le gabarit `settings-produit.json` est corrigé, mais `.claude/settings.json` d'un produit n'est
 // jamais recopié : mesuré le 13/10, 19 produits sur 19 gardaient le hook synchrone à 240 s, que
@@ -1114,6 +1130,12 @@ if (iPilot < 0) {
     else if (!pretes) lignes.push(`- revue due, mais aucune proposition n'a de fiche de décision complète (${aInstruire} à instruire) : rien à trancher`);
     else lignes.push(`- **revue DUE** (${derniere ? `dernière le ${derniere}` : "jamais jouée"}) : ${pretes} proposition(s) prête(s), ${aInstruire} à instruire — rendre le dossier par node todo/revue-hebdo.mjs --depuis <prochain D-N> --sortie <dossier>, puis en reprendre les décisions au bloc 3 de la restitution`);
   } catch (e) { lignes.push("", `- revue hebdomadaire des propositions : NON mesurée (${String(e.message).slice(0, 160)})`); }
+}
+
+// TF-3346 : la revue de soi hebdomadaire, qui alimente la revue ci-dessus (définitions en tête de fichier, après `--essai-nocturne-seul`). Chez le pilot seulement.
+if (iPilot < 0) {
+  try { lignes.push(...(await lignesRevueDeSoi())); }
+  catch (e) { lignes.push("", `## Revue de soi hebdomadaire : NON mesurée (${String(e.message).slice(0, 120)}) — TF-3346`); }
 }
 
 // TF-3331 (23/12/2026, réponse « A1, A2 » du porteur) — UNE VERSION DE CLAUDE CODE NON MESURÉE SE DIT À L'OUVERTURE DU PILOT.
