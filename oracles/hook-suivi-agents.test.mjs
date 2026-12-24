@@ -536,6 +536,30 @@ verifier("Agent avec fichier d'avancement : silence", avecAv === null);
   verifier("TF-3427 — « /c/dev » ne devient « c:/dev » que sous Windows", versWindows("/c/dev/x", "win32") === "c:/dev/x" && versWindows("/c/dev/x", "linux") === "/c/dev/x");
 }
 
+// TF-3427, second passage sur la machine hébergée (24/12/2026) : les 2 cas TF-3059 y rendaient « /avancement.jsonl ». Le motif du journal n'avait aucune borne
+// devant sa barre : dans « forge/avancement.jsonl », il lisait « /avancement.jsonl », que `estAbsoluNomme` tient pour absolu hors de Windows. Et un chemin
+// relatif écrit avec des barres inverses ne se découpait pas sous Linux. Rouge sur le code d'avant : le motif de Windows, appliqué à Linux, rend le faux chemin.
+{
+  const { estAbsoluNomme, motifAvancement, motifEtiquette, relatifDuSysteme } = await import("./lib-suivi-agents.mjs");
+  const sortieGit = " M forge/avancement.jsonl\n M forge/couts-poste.jsonl";
+  const lus = (texte, motif) => [...texte.matchAll(motif)].map((m) => m[1] || m[0]);
+  const avant = lus(sortieGit, motifAvancement("win32")).filter((x) => estAbsoluNomme(x, "linux"));
+  verifier("TF-3427 rouge — témoin : le motif d'avant, lu sous Linux, prend « /avancement.jsonl » dans une ligne de git status", avant.join("|") === "/avancement.jsonl", JSON.stringify(avant));
+  verifier("TF-3427 vert — hors de Windows, « forge/avancement.jsonl » ne rend plus aucun chemin absolu, et « /tmp/x/avancement-wpa.jsonl » reste lu en entier",
+    lus(sortieGit, motifAvancement("linux")).length === 0 && lus("Journal : /tmp/x/avancement-wpa.jsonl.", motifAvancement("linux")).join("|") === "/tmp/x/avancement-wpa.jsonl",
+    JSON.stringify([lus(sortieGit, motifAvancement("linux")), lus("Journal : /tmp/x/avancement-wpa.jsonl.", motifAvancement("linux"))]));
+  verifier("TF-3427 vert — hors de Windows, l'étiquette « Avancement : `/tmp/camp/L1.jsonl` » rend son chemin ; rouge — « avancement.jsonl M forge/couts.jsonl » n'en rend aucun",
+    lus("Avancement : `/tmp/camp/L1.jsonl`", motifEtiquette("linux")).join("|") === "/tmp/camp/L1.jsonl" && lus("forge/avancement.jsonl M forge/couts.jsonl", motifEtiquette("linux")).length === 0,
+    JSON.stringify([lus("Avancement : `/tmp/camp/L1.jsonl`", motifEtiquette("linux")), lus("forge/avancement.jsonl M forge/couts.jsonl", motifEtiquette("linux"))]));
+  verifier("TF-3427 — sous Windows, les 2 motifs sont ceux d'avant : « C:\\… » et « /c/… » lus, la barre nue écartée par le filtre",
+    lus("Journal : C:\\dev\\x\\avancement-a.jsonl", motifAvancement("win32")).join("|") === "C:\\dev\\x\\avancement-a.jsonl"
+      && lus(sortieGit, motifAvancement("win32")).filter((x) => estAbsoluNomme(x, "win32")).length === 0
+      && lus("Avancement : `C:\\camp\\L1.jsonl`", motifEtiquette("win32")).join("|") === "C:\\camp\\L1.jsonl");
+  verifier("TF-3427 — un chemin relatif à barres inverses se lit avec des barres obliques hors de Windows, et reste tel quel sous Windows",
+    relatifDuSysteme("forge\\etapes\\v1\\avancement-<lot>.jsonl", "linux") === "forge/etapes/v1/avancement-<lot>.jsonl"
+      && relatifDuSysteme("forge\\etapes\\v1\\avancement-<lot>.jsonl", "win32") === "forge\\etapes\\v1\\avancement-<lot>.jsonl");
+}
+
 rmSync(racine, { recursive: true, force: true });
 rmSync(ETAT, { recursive: true, force: true });
 console.log(`hook-suivi-agents.test : ${ok}/${ok + ko} PASS — à double sens : cas rouges joués (faux point refusé, synthèse titrée refusée, point qui pose une décision refusé, `

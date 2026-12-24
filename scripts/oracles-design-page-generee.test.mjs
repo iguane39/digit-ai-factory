@@ -178,18 +178,21 @@ function lire(agrege, oracle) {
   return { verdict: o.verdict, durs: durs.length, regles: [...new Set(durs.map((f) => f.regle))] };
 }
 
+// TF-3427 (24/12/2026) : sans forge-design ou sans socle, le banc se déclare dans la forme fermée de TF-1434, « [NON JOUÉ] <n> cas — <motif> ».
+// Dit « SKIP declare », le non-jeu n'était lu par aucun juge du harnais, qui rangeait le banc parmi les recettes vertes sans cas rouge (I6).
+// Le compte est celui du résumé de fin : la même constante sert aux deux, pour qu'ils ne divergent pas.
+const NB_CAS = 13;
 const racine = racineForgeDesign();
 if (!racine) {
-  console.log("banc de coquille (TF-1162) : SKIP declare — digit-ai-forge-design absente du poste "
-    + "(ni FORGE_DESIGN_ROOT, ni depot frere sous FORGE_ROOT ou sous le parent du pilot) ; "
-    + "aucun oracle joue, aucun cas compte — le harnais rend ce banc NON JUGE plutot que vert");
+  console.log(`[NON JOUÉ] ${NB_CAS} cas — banc de coquille (TF-1162) : digit-ai-forge-design absente du poste `
+    + "(ni FORGE_DESIGN_ROOT, ni depot frere sous FORGE_ROOT ou sous le parent du pilot) ; aucun oracle joue");
   process.exit(0);
 }
 // Les deux témoins DÉRIVENT du socle : sans lui, aucune page ne peut être produite, donc rien à juger.
 const socle = socleDePage();
 const gabarit = lireAsset("boilerplate.html", socle.assets);
 if (!gabarit) {
-  console.log(`banc de coquille (TF-1162, TF-1321) : SKIP declare — ${socleAbsent(socle)} ; aucun oracle joue, aucun cas compte`);
+  console.log(`[NON JOUÉ] ${NB_CAS} cas — banc de coquille (TF-1162, TF-1321) : ${socleAbsent(socle)} ; aucun oracle joue`);
   process.exit(0);
 }
 const poseur = await chargerPoseur(socle.assets);
@@ -307,7 +310,7 @@ if (echecs.length) {
   console.error("banc de coquille (TF-1162, TF-1317) : FAIL\n  - " + echecs.join("\n  - "));
   process.exit(1);
 }
-console.log("banc de coquille (TF-1162, TF-1317, TF-1321) : 13 PASS, 0 FAIL — deux temoins derives du socle, juges par "
+console.log(`banc de coquille (TF-1162, TF-1317, TF-1321) : ${NB_CAS} PASS, 0 FAIL — deux temoins derives du socle, juges par `
   + "run-oracles-design.mjs. PAGE D'ETUDE : barre de recherche cablee, oracle-slop, oracle-tokens et oracle-bascule "
   + "PASS, trois composants verifies sous sceau ; ses regles propres ramenees a leur etat d'avant refusees par T1 "
   + "et T3, et privee de sa bascule refusee par oracle-bascule. VUE D'ARCHITECTURE : oracle-slop, oracle-tokens et "

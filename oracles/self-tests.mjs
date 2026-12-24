@@ -648,6 +648,11 @@ if (sensRouge.sansRouge.length) {
   console.log(`  [SENS ROUGE] ${sensRouge.mesurees}/${sensRouge.mesurees} recette(s) verte(s) déclarent au moins `
     + "un cas ROUGE joué — le double sens est tenu sur tout le passage");
 }
+// TF-3427 (24/12/2026) : une recette qui n'a joué AUCUN cas sur ce poste et le déclare en forme fermée n'est pas une recette verte ; I6 ne la mesure pas,
+// et elle est nommée ici à chaque passage, avec son compte et son motif (critère et bornes : `nonJoueeSurCePoste`, lib-sens-rouge.mjs).
+for (const n of sensRouge.nonJouees) {
+  console.log(`  [SENS ROUGE NON MESURÉ] ${n.nom} : aucun cas joué sur ce poste, ${n.cas} déclaré(s) non joué(s) — ${n.motif}`);
+}
 
 // ── I7 — L'ARBRE SUIVI (TF-1690) : une recette qui écrit dans un fichier suivi est nommée, avec ses
 // chemins, et fait échouer le passage. Une garde qui n'a pas pu jouer le DIT : son silence se lirait
@@ -684,6 +689,7 @@ console.log(
       + `${ecrivains ? ` · ${ecrivains} recette(s) ont écrit dans l'arbre suivi (I7) : ${garde.ecritures.map((e) => e.nom).join(", ")}` : ""}`
     : `  ${resultats.length}/${resultats.length} recettes jouées et vertes (oracles, fichiers de test du dépôt, état du parc — I1, I2 et I4) · cliquet des cas tenu (I5)`
       + (casNonJoues ? `, dont ${casNonJoues} cas déclaré(s) NON JOUÉ(S) sur ce poste dans ${bilan.nonJoues.length} recette(s)` : "")
+      + (sensRouge.nonJouees.length ? ` · ${sensRouge.nonJouees.length} recette(s) sans aucun cas joué sur ce poste, hors de la mesure du sens rouge (I6)` : "")
       + (garde.jouee ? " · aucune écriture dans l'arbre suivi (I7)" : ""),
 );
 process.exit(echecs.length || perdus.length || sansRougeBloquant || ecrivains ? 1 : 0);

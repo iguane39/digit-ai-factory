@@ -17,8 +17,12 @@ const FORGE = process.env.FORGE_ROOT ? join(process.env.FORGE_ROOT, "digit-ai-fo
 let pass = 0, fail = 0;
 const check = (nom, fn) => { try { fn(); console.log(`  [PASS] ${nom}`); pass++; } catch (e) { console.error(`  [FAIL] ${nom} — ${e.message}`); fail++; } };
 
+// TF-3427 (24/12/2026) : sans forge-observability, la recette se déclare dans la forme fermée de TF-1434, « [NON JOUÉ] <n> cas — <motif> ».
+// Dit « SANS_OBJET », le non-jeu n'était lu par aucun juge du harnais, qui rangeait la recette parmi les vertes sans cas rouge (I6).
+// Le compte déclaré est celui des cas joués sur un poste complet : la garde de fin échoue s'ils divergent.
+const NB_CAS = 6;
 if (!existsSync(join(FORGE, "scripts", "derive.mjs"))) {
-  console.log(`observer-recidives : SANS_OBJET — forge-observability introuvable (${FORGE}) ; rien n'est prouvé, et c'est dit`);
+  console.log(`[NON JOUÉ] ${NB_CAS} cas — observer-recidives : forge-observability introuvable (${FORGE}) ; rien n'est prouvé, et c'est dit`);
   process.exit(0);
 }
 const T = mkdtempSync(join(tmpdir(), "obs-recidives-"));
@@ -86,5 +90,9 @@ check("VERT — --relire rejoue la derive SANS rien poser, et deux relectures re
 });
 
 rmSync(T, { recursive: true, force: true });
+if (pass + fail !== NB_CAS) {
+  console.error(`  [FAIL] compte déclaré — la recette joue ${pass + fail} cas et en déclare ${NB_CAS} sur un poste sans forge-observability : corriger NB_CAS`);
+  fail++;
+}
 console.log(`\nobserver-recidives : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

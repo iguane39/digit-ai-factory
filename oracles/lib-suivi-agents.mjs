@@ -169,9 +169,20 @@ export function lireParent(cheminTranscript) {
   return res;
 }
 
-const MOTIF_AVANCEMENT = /(?:[A-Za-z]:[\\/]|\/)[^\s"'`<>|*?]*avancement[^\s"'`<>|*?]*\.jsonl/gi;
+// TF-3427 (24/12/2026, second passage sur la machine hébergée) : hors de Windows, la barre qui OUVRE un chemin absolu ne suit ni un mot ni une autre
+// barre. Sans cette borne, « forge/avancement.jsonl » (une ligne de `git status`) rendait « /avancement.jsonl », que `estAbsoluNomme` tient pour absolu
+// sous Linux : le suivi inventait un journal à la racine du disque. Sous Windows le motif ne change pas : le filtre y écarte déjà une barre nue.
+export const motifAvancement = (plateforme = process.platform) => (plateforme === "win32"
+  ? /(?:[A-Za-z]:[\\/]|\/)[^\s"'`<>|*?]*avancement[^\s"'`<>|*?]*\.jsonl/gi
+  : /(?<![\w.:\\/-])(?:[A-Za-z]:[\\/]|\/)[^\s"'`<>|*?]*avancement[^\s"'`<>|*?]*\.jsonl/gi);
 // Le chemin suit souvent l'étiquette « Avancement : `…\campagne-a2\L1.jsonl` » sans contenir le mot (6 consignes du 12/11/2026).
-const MOTIF_ETIQUETTE = /avancement[^\n]{0,80}?((?:[A-Za-z]:[\\/]|\/)[^\s"'`<>|*?]+\.jsonl)/gi;
+export const motifEtiquette = (plateforme = process.platform) => (plateforme === "win32"
+  ? /avancement[^\n]{0,80}?((?:[A-Za-z]:[\\/]|\/)[^\s"'`<>|*?]+\.jsonl)/gi
+  : /avancement[^\n]{0,80}?((?<![\w.:\\/-])(?:[A-Za-z]:[\\/]|\/)[^\s"'`<>|*?]+\.jsonl)/gi);
+const MOTIF_AVANCEMENT = motifAvancement();
+const MOTIF_ETIQUETTE = motifEtiquette();
+/** Un chemin relatif écrit avec des barres inverses (une consigne rédigée sous Windows) se lit avec des barres obliques hors de Windows, où `\` n'est pas un séparateur. */
+export const relatifDuSysteme = (r, plateforme = process.platform) => (plateforme === "win32" ? r : String(r).replace(/\\/g, "/"));
 /** Vrai si une consigne nomme un fichier d'avancement (chemin qui contient le mot, ou chemin `.jsonl` après l'étiquette). */
 export function nommeUnAvancement(consigne) {
   const t = String(consigne || "");
@@ -232,7 +243,7 @@ export function cheminAvancement(cheminAgent) {
     const trouves = selonGabarit(p);
     if (trouves.length) return plusRecent(trouves);
   }
-  const relatifs = [...new Set([...debut.matchAll(MOTIF_RELATIF)].map((m) => m[1]))];
+  const relatifs = [...new Set([...debut.matchAll(MOTIF_RELATIF)].map((m) => relatifDuSysteme(m[1])))];
   if (relatifs.length) {
     const candidats = new Set();
     const bases = basesDe(debut);

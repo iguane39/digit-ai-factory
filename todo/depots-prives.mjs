@@ -136,7 +136,10 @@ export function visibiliteParGh(depot) {
 function sansMesure() { return null; }
 /** La mesure employée sans injection : l'hébergeur, sauf dans un banc, qui n'appelle jamais le réseau. */
 export function visibiliteParDefaut() {
-  const banc = /\.test\.mjs$/i.test(process.argv[1] || "") || process.argv.includes("--self-test") || process.env[MARQUEUR_BANC] === "1";
+  // TF-3427 (24/12/2026) : le drapeau se nomme par une constante. Écrit en clair dans l'appel qui le cherche, il faisait jouer ce fichier par le harnais comme s'il
+  // portait sa propre recette (I2 ter de `oracles\self-tests.mjs` lit le code) ; sa recette est `depots-prives.test.mjs`.
+  const DRAPEAU_DE_BANC = "--self-test";
+  const banc = /\.test\.mjs$/i.test(process.argv[1] || "") || process.argv.includes(DRAPEAU_DE_BANC) || process.env[MARQUEUR_BANC] === "1";
   return banc ? sansMesure : visibiliteParGh;
 }
 
