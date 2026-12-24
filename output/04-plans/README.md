@@ -182,6 +182,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Essais de MarkItDown et du skill de logo - 20261103d.md` | fichier | 8,0 Ko | Synthèse Mandat — essais de MarkItDown et du skill de logo (03/11/2026) |
 | `Digit-AI - Synthese Mandat - Etude Claude SEO et tri TikTok du 14-12 - 20261214e.md` | fichier | 7,4 Ko | Synthèse Mandat — étude Claude SEO et tri TikTok du 14/12 (14/12/2026) |
 | `Digit-AI - Synthese Mandat - Etude d'une etape de revue de code - 20261103m.md` | fichier | 7,4 Ko | Synthèse Mandat — étude d'une étape de revue de code (03/11/2026) |
+| `Digit-AI - Synthese Mandat - Etude du Trio par phases et ses 3 essais - 20261224k.md` | fichier | 8,3 Ko | markdown |
 | `Digit-AI - Synthese Mandat - Etude Hire Your McK et suites du tri TikTok du 22-12 - 20261222d.md` | fichier | 11,1 Ko | Synthèse Mandat — étude Hire Your McK et suites du tri TikTok du 22/12 (22/12/2026) |
 | `Digit-AI - Synthese Mandat - Etude opportunite pages HTML et indicateurs - 20261003a.md` | fichier | 10,2 Ko | Synthèse Mandat — la remontée sur les pages HTML et les indicateurs est instruite ; l'étud |
 | `Digit-AI - Synthese Mandat - Etude Opus 5.5 jouee enregistrement local - 20261001g.md` | fichier | 17,8 Ko | Synthèse de mandat : vos décisions D-1 (a), D-2 (a) et D-3 (a) sont exécutées, l'étude du  |
@@ -326,4 +327,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` | fichier | 4,4 Ko | Synthèse Mandat — trois chantiers fusionnés sur quatre : écrits à un tiers rejoués au lieu |
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 
-_305 fichier(s), 4 sous-dossier(s)_
+_306 fichier(s), 4 sous-dossier(s)_

@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 873 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
+**État** : 875 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -270,6 +270,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Étape de revue de code par un seul agent - 20261103k.md | 20261103k | 13 Ko | `03-etudes/Digit-AI - Étude - Étape de revue de code par un seul agent - 20261103k.md` |
 | Digit-AI - Étude - Familles de tests du front - 20261202b.md | 20261202b | 8 Ko | `03-etudes/Digit-AI - Étude - Familles de tests du front - 20261202b.md` |
 | Digit-AI - Étude - Fiche d entreprise dans ChatGPT pour la Factory - 20261130i.md | 20261130i | 23.3 Ko | `03-etudes/Digit-AI - Étude - Fiche d entreprise dans ChatGPT pour la Factory - 20261130i.md` |
+| Digit-AI - Étude - Fonctionnement du Trio par phases - 20261224j.md | 20261224j | 19.4 Ko | `03-etudes/Digit-AI - Étude - Fonctionnement du Trio par phases - 20261224j.md` |
 | Digit-AI - Étude - Hire Your McK pour la Factory - 20261222f.md | 20261222f | 25 Ko | `03-etudes/Digit-AI - Étude - Hire Your McK pour la Factory - 20261222f.md` |
 | Digit-AI - Étude - Huit outils de motion design pour la Factory - 20261102t.md | 20261102t | 25.3 Ko | `03-etudes/Digit-AI - Étude - Huit outils de motion design pour la Factory - 20261102t.md` |
 | Digit-AI - Étude - Intégration des compétences de clip vidéo dans la Factory - 20261110c.md | 20261110c | 12.7 Ko | `03-etudes/Digit-AI - Étude - Intégration des compétences de clip vidéo dans la Factory - 20261110c.md` |
@@ -782,6 +783,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Essais de MarkItDown et du skill de logo - 20261103d.md | 20261103d | 8 Ko | `04-plans/Digit-AI - Synthese Mandat - Essais de MarkItDown et du skill de logo - 20261103d.md` |
 | Digit-AI - Synthese Mandat - Etude Claude SEO et tri TikTok du 14-12 - 20261214e.md | 20261214e | 7.4 Ko | `04-plans/Digit-AI - Synthese Mandat - Etude Claude SEO et tri TikTok du 14-12 - 20261214e.md` |
 | Digit-AI - Synthese Mandat - Etude d'une etape de revue de code - 20261103m.md | 20261103m | 7.4 Ko | `04-plans/Digit-AI - Synthese Mandat - Etude d'une etape de revue de code - 20261103m.md` |
+| Digit-AI - Synthese Mandat - Etude du Trio par phases et ses 3 essais - 20261224k.md | 20261224k | 8.3 Ko | `04-plans/Digit-AI - Synthese Mandat - Etude du Trio par phases et ses 3 essais - 20261224k.md` |
 | Digit-AI - Synthese Mandat - Etude Hire Your McK et suites du tri TikTok du 22-12 - 20261222d.md | 20261222d | 11.1 Ko | `04-plans/Digit-AI - Synthese Mandat - Etude Hire Your McK et suites du tri TikTok du 22-12 - 20261222d.md` |
 | Digit-AI - Synthese Mandat - Etude opportunite pages HTML et indicateurs - 20261003a.md | 20261003a | 10.2 Ko | `04-plans/Digit-AI - Synthese Mandat - Etude opportunite pages HTML et indicateurs - 20261003a.md` |
 | Digit-AI - Synthese Mandat - Etude Opus 5.5 jouee enregistrement local - 20261001g.md | 20261001g | 17.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Etude Opus 5.5 jouee enregistrement local - 20261001g.md` |

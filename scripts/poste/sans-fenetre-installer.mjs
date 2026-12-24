@@ -116,6 +116,8 @@ async function selfTest(temoin) {
       }
     } finally { rmSync(dossier, { recursive: true, force: true }); }
   }
+  // TF-3427 (24/12/2026) : hors de Windows, le cas de bout en bout se déclare non joué dans le compte rendu, pour que le cliquet du harnais ne le compte pas perdu.
+  if (process.platform !== "win32") resultats.push({ nom: "bout en bout AVEC masque : NON JOUÉ hors de Windows, où aucune console ne s'ouvre", ok: true, non_joue: true });
   const echecs = resultats.filter((r) => !r.ok);
   return { statut: echecs.length ? "FAIL" : "PASS", cas: resultats.length, echecs: echecs.length, resultats };
 }

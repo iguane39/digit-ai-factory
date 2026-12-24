@@ -59,7 +59,9 @@ export function contexteDe(depot) {
 export function normaliser(chaine, ctx) {
   let s = chaine;
   for (const lie of ctx.lies) {
-    const forme = lie.split(/[\\/]+/).filter(Boolean).map(echapper).join(SEP);
+    // Hors de Windows, le chemin d'un arbre commence par une barre : elle fait partie de ce qui se remplace. Sans elle, le chemin du dépôt principal se
+    // posait APRÈS la barre d'origine, et le sidecar corrigé portait 2 barres en tête (cas 4 bis rouge sur la machine hébergée du 14/12 au 24/12/2026, TF-3427).
+    const forme = (/^[\\/]/.test(lie) ? SEP : "") + lie.split(/[\\/]+/).filter(Boolean).map(echapper).join(SEP);
     s = s.replace(new RegExp(`${forme}(?=${SEP})`, "gi"), (m) => (m.includes("/") ? ctx.principal.replace(/\\/g, "/") : ctx.principal));
   }
   s = s.replace(ARBRE_CLAUDE, "");
@@ -184,6 +186,12 @@ if (lanceEnDirect && process.argv.includes("--self-test")) {
     verifier("4 ROUGE — le chemin d'un arbre lié réel (nom sans convention) est refusé, et jugé depuis l'arbre lié aussi", r4.code === 1 && lancer(lie).code === 1, `code dépôt ${r4.code}, code arbre lié ${lancer(lie).code}`);
     lancer(d4, "--corriger");
     verifier("4 bis VERT — corrigé : le chemin redevient celui du dépôt principal", JSON.parse(readFileSync(join(d4, "b.md.oracles.json"), "utf8")).cible === `${NATIF(d4)}\\b.md`, readFileSync(join(d4, "b.md.oracles.json"), "utf8").slice(0, 200));
+    // 4 ter — TF-3427 (24/12/2026) : hors de Windows, le chemin d'un arbre lié commence par une barre, qui se remplace avec lui. Rouge sur le code d'avant :
+    // la barre d'origine restait devant le chemin du dépôt principal, et le sidecar corrigé en portait 2 (vu sur la machine hébergée, cas 4 bis).
+    const ctxBarre = { principal: "\\tmp\\parc\\p4", lies: ["\\tmp\\parc\\lie-b"] };
+    verifier("4 ter VERT — un arbre lié au chemin ouvert par une barre se remplace sans barre en trop, dans les 2 formes de séparateur",
+      normaliser("\\tmp\\parc\\lie-b\\b.md", ctxBarre) === "\\tmp\\parc\\p4\\b.md" && normaliser("/tmp/parc/lie-b/b.md", ctxBarre) === "/tmp/parc/p4/b.md" && normaliser("\\tmp\\parc\\autre\\b.md", ctxBarre) === "\\tmp\\parc\\autre\\b.md",
+      JSON.stringify([normaliser("\\tmp\\parc\\lie-b\\b.md", ctxBarre), normaliser("/tmp/parc/lie-b/b.md", ctxBarre)]));
     // 5 VERT — un sidecar sain, et un document qui PARLE d'arbres liés dans un champ de prose
     const d5 = depotNeuf("p5", { "c.md.oracles.json": sidecar("C:\\dev\\digit-ai-factory\\c.md", "c.md", { resultats: [{ file: "c.md", verdict: "PASS", detail: "le document cite C:\\dev\\_wt-essai\\ et .claude\\worktrees\\agent-x\\ en prose" }] }), "c.md.oracles-cache.json": "{}\n" });
     verifier("5 VERT — un sidecar sain, dont un champ de prose cite un arbre lié, passe", lancer(d5).code === 0 && lancer(d5).verdict === "PASS", `code ${lancer(d5).code}`);

@@ -136,6 +136,8 @@ try {
     });
   }
   // 07/12/2026 (TF-3094, reste 2) : le masque Python, activé par l'environnement de la commande lancée, jamais par une écriture dans l'installation de Python.
+  // TF-3427 (24/12/2026) : un cas que ce système ne joue pas se déclare, pour que le cliquet du harnais ne le compte pas perdu (TF-1434).
+  if (process.platform !== "win32") console.log("  [NON JOUÉ] 1 cas — console masquée héritée (06/12/2026) : une fenêtre de console ne se masque que sous Windows");
   check("vert — 07/12/2026 : `envDuLancement` met le masque Python en tête de PYTHONPATH sous Windows (celui d'origine suit, une seule fois), sans modifier l'environnement reçu ; `FORGE_SANS_FENETRE_PYTHON=0` et un autre système le laissent intact", () => {
     const origine = { PYTHONPATH: ["/autre", "/encore"].join(delimiter), PATH: "x" };
     const w = envDuLancement(origine, "win32");
@@ -197,6 +199,7 @@ try {
       att(sans === "True", `témoin sans masque : « ${sans} » (le défaut ne se reproduit pas : la mesure ne prouve rien)`);
     });
   }
+  if (process.platform !== "win32") console.log("  [NON JOUÉ] 5 cas — masque Python par PYTHONPATH (07/12/2026) : le masque ne se pose que sous Windows");
   check("vert — 06/12/2026 : passé `--duree-max-min`, le relais coupe la commande ET ses descendants, et le note (`arret: duree_max`)", () => {
     const pidD = join(base, "pid-duree.json"), petitD = join(base, "petit-duree.pid");
     const enfantD = join(base, "enfant-duree.js");

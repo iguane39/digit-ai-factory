@@ -30,7 +30,7 @@ const check = (nom, fn) => {
   catch (e) { console.error(`  [FAIL] ${nom} — ${e.message}`); fail++; }
 };
 const checkAudit = (nom, fn) => {
-  if (!AUDIT) { console.log(`  [NON JOUÉ] ${nom} — forge-audit introuvable (FORGE_ROOT, voisin du pilot, c:\\dev)`); return; }
+  if (!AUDIT) { console.log(`  [NON JOUÉ] 1 cas — ${nom} : forge-audit introuvable (FORGE_ROOT, voisin du pilot, c:\\dev)`); return; } // forme fermée de TF-1434 : sans « <n> cas », le cliquet comptait 8 cas perdus sur la machine hébergée (TF-3427)
   check(nom, fn);
 };
 

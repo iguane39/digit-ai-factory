@@ -46,7 +46,7 @@ import { lireSource, mdVersHtml, esc } from "./lib-vue-html.mjs";
 import {
   socleDePage, socleAbsent, lireAsset as lireAssetDuSocle, chargerPoseur,
   armerTableaux, enChapitres, coquilleDuSocle, replierTableaux, cablerComposants as cablerComposantsDuSocle,
-  identifierChapitres, sommaireLateral, SEUIL_SOMMAIRE, STYLE_SOMMAIRE,
+  identifierChapitres, sommaireLateral, SEUIL_SOMMAIRE, STYLE_SOMMAIRE, declarerColonnes,
 } from "./lib-socle-page.mjs";
 import { cheminSkillsInstalles } from "./lib-config-installee.mjs";
 
@@ -266,8 +266,8 @@ export function lireAsset(nom, racine = socleDePage().assets) {
 const POSEUR = await chargerPoseur(socleDePage().assets);
 
 /** Pose la barre de recherche et les composants du socle, avec le poseur chargé par défaut. */
-export function cablerComposants(html, ids, poseur = POSEUR) {
-  return cablerComposantsDuSocle(html, ids, poseur);
+export function cablerComposants(html, ids, poseur = POSEUR, options = {}) {
+  return cablerComposantsDuSocle(html, ids, poseur, options);
 }
 
 /** L'indice R-4 de la page : celui du nom, sinon `verifie_le` de la source, sinon le jour. */
@@ -277,8 +277,15 @@ function indiceDeLaPage(front, version) {
 }
 
 
-/** Rend le HTML d'une étude. Pur : aucune écriture ; l'heure n'intervient que si la source n'est pas datée. */
-export function pageEtude(texteSource, nomSource, { gabarit = lireAsset("boilerplate.html"), poseur = POSEUR } = {}) {
+/**
+ * Rend le HTML d'une étude. Pur : aucune écriture ; l'heure n'intervient que si la source n'est pas datée.
+ *
+ * `recherche` (TF-3415, TF-3452) : un tableau de `SEUIL_FILTRE` lignes ou plus reçoit sa recherche,
+ * `table-search.js`, qui MASQUE les lignes, et ses colonnes déclarées (`data-tf-valeur`, colonne hors
+ * facette motivée) : la sortie brute passe `oracle-filtres-tableau`. `false` rend la sortie d'AVANT ce
+ * geste, que la recette garde comme témoin rouge ; aucun appelant du pilot ne l'emploie.
+ */
+export function pageEtude(texteSource, nomSource, { gabarit = lireAsset("boilerplate.html"), poseur = POSEUR, recherche = true } = {}) {
   const { front, corps } = lireSource(texteSource);
   const { titre, description } = enTete(corps);
   // TF-1437 puis TF-1566 : `identifierChapitres` pose désormais À LA FOIS les sections de chapitre
@@ -300,8 +307,8 @@ export function pageEtude(texteSource, nomSource, { gabarit = lireAsset("boilerp
     marqueurIA: front.assistant,
   });
   const avecStyleSommaire = sommaire ? brut.replace("</head>", `${STYLE_SOMMAIRE}</head>`) : brut;
-  const { html, ids } = armerTableaux(gloserColonnes(decrireColonnes(avecStyleSommaire)));
-  return cablerComposants(replierTableaux(html), ids, poseur);
+  const { html, ids } = armerTableaux(gloserColonnes(decrireColonnes(avecStyleSommaire)), { recherche });
+  return cablerComposants(replierTableaux(html), ids, poseur, { recherche });
 }
 
 /** Écrit la page homonyme d'une source. Rend le chemin écrit. */
@@ -471,6 +478,69 @@ const PYTHON = ["python", "python3", "py"].find((bin) => {
 });
 const ETUDE_REELLE = join(ICI, "..", "output", "03-etudes", "2026-09",
   "20260919-etude-opportunite-plan-d-amelioration-post-audit.md");
+
+/**
+ * LE CONTRÔLE DES FILTRES DE TABLEAU, JOUÉ SUR LA SORTIE BRUTE DU GÉNÉRATEUR (TF-3415, TF-3452).
+ *
+ * LE FAIT : `check_html.py`, que ce générateur jouait, rendait PASS sur des pages que
+ * `oracle-filtres-tableau` (skill quality-oracles) refusait : G14 (la recherche de la page surligne
+ * sans masquer un tableau de 8 lignes ou plus), G12 (cellule composée sans `data-tf-valeur`), G13
+ * (colonne à valeur distincte par ligne). Un produit a dû écrire hors dépôt une enveloppe qui posait
+ * `table-search.js` : la page livrée n'était plus la sortie brute du script. Même résolution que les
+ * autres juges de ce fichier : la copie installée, puis la source du dépôt frère, puis FORGE_ROOT.
+ */
+const ORACLE_FILTRES = [
+  join(cheminSkillsInstalles(), "quality-oracles", "scripts", "oracle-filtres-tableau.mjs"),
+  join(ICI, "..", "..", "digit-ai-forge-agents", ".claude", "skills", "quality-oracles", "scripts", "oracle-filtres-tableau.mjs"),
+  process.env.FORGE_ROOT ? join(process.env.FORGE_ROOT, "digit-ai-forge-agents", ".claude", "skills", "quality-oracles", "scripts", "oracle-filtres-tableau.mjs") : "",
+].find((c) => c && existsSync(c)) || null;
+
+/** Joue le contrôle des filtres sur un fichier. Rend son JSON, ou `null` quand il n'en rend aucun. */
+function jouerOracleFiltres(fichier) {
+  const r = spawnSync(process.execPath, [ORACLE_FILTRES, fichier], { encoding: "utf8", maxBuffer: 32 * 1024 * 1024, timeout: 240000 });
+  try { return JSON.parse(r.stdout); } catch { return null; }
+}
+
+/**
+ * LA FIXTURE À DOUZE LIGNES (TF-3452, suite proposée par le produit : « étude à tableau de 12 lignes,
+ * oracle des filtres PASS sur la sortie brute »). Cinq colonnes, chacune pour un cas :
+ *   · « N° » : une valeur distincte par ligne (G13) ;
+ *   · « Existant examiné » : cellule composée (code puis texte) et distincte par ligne (G12, G13) ;
+ *   · « Statut » : deux valeurs, un seul fragment de texte : une vraie facette, qui doit rester ;
+ *   · « Famille » : trois valeurs, un seul fragment de texte : une vraie facette ;
+ *   · « Lieu » : cellule composée mais à trois valeurs seulement : elle garde sa facette, et déclare sa valeur.
+ * Le second tableau n'a que sept lignes : sous le seuil, aucun composant.
+ */
+function sourceDouzeLignes() {
+  const lignes = [];
+  for (let i = 1; i <= 12; i++)
+    lignes.push(`| T${i} | \`scripts/outil-${i}.mjs\` couvre le cas ${i} | ${i % 2 ? "ouvert" : "clos"} | ${["Code", "Doctrine", "Données"][i % 3]} | \`oracles/\` — ${["ancien", "récent", "neuf"][i % 3]} |`);
+  const court = [];
+  for (let i = 1; i <= 7; i++) court.push(`| C${i} | valeur ${i} |`);
+  return `---
+role: étude d'opportunité (essai) — un tableau de douze lignes
+verifie_le: 2026-12-24
+---
+
+# Étude d'opportunité — fixture à douze lignes — 20261224z
+
+Audience : le pilote de l'écosystème, qui décide des mandats.
+
+## Le tableau long
+
+Ce chapitre porte un tableau de douze lignes.
+
+| N° | Existant examiné | Statut | Famille | Lieu |
+|---|---|---|---|---|
+${lignes.join("\n")}
+
+## Le tableau court
+
+| Ligne | Valeur |
+|---|---|
+${court.join("\n")}
+`;
+}
 
 /**
  * TF-1018 (12/10/2026) : `render_page.py` sort sans JSON quand son moteur de rendu manque — le paquet
@@ -777,16 +847,91 @@ Audience : le pilote de l'écosystème, qui décide des mandats. Le reste de la 
     || /<p class="ch-apprend"><strong>Exemple de lecture/.test(htmlCitations))
     casse.push("un libellé voisin reçoit une classe réservée, ou une citation nommée devient chapeau ou note de colonne — la convention déborde de ses deux libellés");
 
+  // 29 à 33. TF-3415, TF-3452 — LA RECHERCHE D'UN TABLEAU MASQUE SES LIGNES ET LES COLONNES DÉCLARENT
+  // CE QU'ELLES FILTRENT, AUX DEUX SENS. Vert : la sortie brute porte le composant du socle, les
+  // déclarations, et rien sous le seuil. Rouge : la sortie d'AVANT ne porte rien de cela (`recherche:
+  // false`), et le contrôle des filtres la refuse (cas 33). Le seuil des colonnes se prouve à ses deux bords.
+  const NOM_DOUZE = "20261224-etude-opportunite-fixture-douze-lignes.md";
+  const sourceDouze = sourceDouzeLignes();
+  const htmlDouze = pageEtude(sourceDouze, NOM_DOUZE);
+  const htmlAvantGeste = pageEtude(sourceDouze, NOM_DOUZE, { recherche: false });
+  // Le marquage se lit dans le CORPS de la page : le code embarqué des composants cite lui-même ces attributs dans ses commentaires.
+  const corpsDe = (h) => h.slice(h.indexOf("<main"), h.indexOf("</main>"));
+  const champsRecherche = corpsDe(htmlDouze).match(/<input\b[^>]*\bdata-table-search="[^"]*"[^>]*>/g) || [];
+  const ordreComposants = ["visibilite-lignes.js", "table-filters.js", "table-search.js"]
+    .map((n) => htmlDouze.indexOf(`data-composant="${n}"`));
+  // 29. Le champ, le composant du socle posé sous marqueur scellé dans l'ordre que le socle prescrit,
+  // l'initialisation, et la règle d'impression qui rend les lignes masquées. Un seul champ : le tableau court n'en reçoit pas.
+  if (champsRecherche.length !== 1 || !/data-table-search="tab-1"/.test(champsRecherche[0]) || !/type="search"/.test(champsRecherche[0])
+    || !/<label for="rech-tab-1">Rechercher dans le tableau[^<]*Le tableau long/.test(htmlDouze))
+    casse.push(`un tableau de douze lignes ne reçoit pas EXACTEMENT un champ de recherche nommé (${champsRecherche.length} champ(s)) — la saisie ne masquerait rien, G14 resterait en FAIL`);
+  if (ordreComposants.some((i) => i < 0) || !(ordreComposants[0] < ordreComposants[1] && ordreComposants[1] < ordreComposants[2])
+    || !/data-composant="table-search\.js" data-empreinte="sha256:[0-9a-f]{64}"/.test(htmlDouze) || !/DigitAITableSearch\.initAll\(document\)/.test(htmlDouze))
+    casse.push("table-search.js n'est pas posé sous marqueur scellé APRÈS visibilite-lignes.js et table-filters.js, ou n'est pas initialisé (références du socle, composant-recherche-tableau.md)");
+  if (!/@media print\{tr\[data-tf-hidden\],tr\[hidden\],tr\[data-rech-cache\]\{display:table-row !important\}/.test(htmlDouze))
+    casse.push("la règle d'impression ne réaffiche pas les lignes que la recherche masque (tr[hidden], tr[data-rech-cache]) — un PDF exporté après une saisie sortirait tronqué");
+  // 30. Les déclarations de colonne : hors facette avec motif quand chaque ligne est distincte ; la valeur
+  // déclarée d'une cellule composée dont la colonne garde sa facette ; une vraie facette laissée telle quelle.
+  const tete = (nom) => (htmlDouze.match(new RegExp(`<th scope="col"[^>]*>${nom}</th>`)) || [""])[0];
+  if (!/data-filter-col="off" data-filter-reason="12 valeurs distinctes pour 12 lignes[^"]*"/.test(tete("N°"))
+    || !/data-filter-col="off" data-filter-reason="12 valeurs distinctes pour 12 lignes[^"]*"/.test(tete("Existant examiné")))
+    casse.push("une colonne qui porte une valeur distincte par ligne n'est pas sortie de la facette avec son motif — G13 resterait en avertissement, G12 en FAIL");
+  if (/data-filter-col/.test(tete("Statut")) || /data-filter-col/.test(tete("Famille")) || /data-filter-col/.test(tete("Lieu")))
+    casse.push("une vraie facette (deux ou trois valeurs pour douze lignes) est sortie de la facette : le geste devient une exemption de routine");
+  const cellulesLieu = htmlDouze.match(/<td[^>]*data-label="Lieu"[^>]*>/g) || [];
+  if (cellulesLieu.length !== 12 || !cellulesLieu.every((c) => /data-tf-valeur="oracles\/ — (ancien|récent|neuf)"/.test(c)))
+    casse.push(`une cellule composée d'une colonne qui garde sa facette ne déclare pas data-tf-valeur (${cellulesLieu.filter((c) => /data-tf-valeur=/.test(c)).length} sur ${cellulesLieu.length}) — G12 la refuserait`);
+  if (/data-tf-valeur=/.test((htmlDouze.match(/<td[^>]*data-label="Statut"[^>]*>/g) || []).join("")))
+    casse.push("une cellule à un seul fragment reçoit data-tf-valeur : la déclaration ne vise que les cellules composées");
+  // 31. Le tableau sous le seuil, et la page sans tableau long : aucun composant, aucune déclaration.
+  const tablesDouze = htmlDouze.slice(htmlDouze.indexOf("<main")).match(/<table\b[^>]*>/g) || [];
+  if (tablesDouze.length !== 2 || !/data-filterable/.test(tablesDouze[0]) || /\bid=|data-filterable/.test(tablesDouze[1]) || /rech-tab-2|data-table-search="tab-2"/.test(htmlDouze))
+    casse.push("un tableau de sept lignes, sous le seuil de huit, reçoit un identifiant, un champ ou le filtrage : le geste ne vise que huit lignes et plus");
+  if (/data-composant="table-search\.js"/.test(html + htmlSansSommaire) || /data-table-search=|class="tab-rech"/.test(corpsDe(html) + corpsDe(htmlSansSommaire)))
+    casse.push("une page sans tableau de huit lignes porte un composant de recherche : aucun composant ne se pose sous le seuil");
+  // 32. TÉMOIN ROUGE, sans navigateur : la sortie d'avant le geste ne porte ni champ, ni composant, ni déclaration.
+  if (/data-composant="table-search\.js"/.test(htmlAvantGeste) || /data-table-search=|data-filter-col=|data-tf-valeur=|class="tab-rech"/.test(corpsDe(htmlAvantGeste)))
+    casse.push("la sortie d'avant le geste (recherche: false) porte déjà un champ, un composant ou une déclaration : le témoin rouge ne prouve plus rien");
+  if (pageEtude(sourceDouze, NOM_DOUZE) !== htmlDouze || pageEtude(sourceDouze, NOM_DOUZE, { recherche: false }) !== htmlAvantGeste)
+    casse.push("deux générations de la fixture à douze lignes diffèrent — la page n'est pas déterministe");
+  // 33. Les BORNES des colonnes déclarées hors facette, aux deux bords (seuils de G11 et G13, repris tels quels).
+  const tableau = (n, valeur) => `<thead><tr><th scope="col">C</th></tr></thead><tbody>${Array.from({ length: n }, (_, i) => `<tr><td>${valeur(i)}</td></tr>`).join("")}</tbody>`;
+  const estHors = (n, valeur) => /data-filter-col="off"/.test(declarerColonnes(tableau(n, valeur)));
+  if (!estHors(10, (i) => `v${i}`) || estHors(10, (i) => `v${i % 9}`))
+    casse.push("dix lignes : 10 valeurs distinctes doivent sortir de la facette, 9 valeurs distinctes non (G13 ne signale que « autant de valeurs que de lignes »)");
+  if (!estHors(20, (i) => `v${i % 18}`) || estHors(20, (i) => `v${i % 16}`) || estHors(16, (i) => `v${i % 15}`))
+    casse.push("vingt lignes : 18 valeurs distinctes (90 %) doivent sortir de la facette, 16 non ; seize lignes à 15 valeurs non (G11 veut plus de 15 valeurs ET 90 % de lignes distinctes)");
+  // 34. LE CONTRÔLE DES FILTRES, joué sur la sortie brute — la même fixture, dans les deux sens. Il a besoin de
+  // Chromium pour la saisie (G14) : sans navigateur la saisie n'est pas jouée, le cas se DÉCLARE non joué.
   const nonJuge = [];
+  let casOracleJoue = false;
+  if (!ORACLE_FILTRES) {
+    nonJuge.push("oracle-filtres-tableau sur la sortie brute (double sens, G12 à G14) : le contrôle est introuvable sur ce poste — ce cas n'a PAS tourné");
+  } else {
+    const fNouveau = join(dir, "fixture-douze-lignes-neuve.html"), fAncien = join(dir, "fixture-douze-lignes-avant.html");
+    writeFileSync(fNouveau, htmlDouze, "utf8");
+    writeFileSync(fAncien, htmlAvantGeste, "utf8");
+    const vNeuf = jouerOracleFiltres(fNouveau), vAvant = jouerOracleFiltres(fAncien);
+    const regles = (v) => ((v && v.findings) || []).filter((x) => x.severite === "bloquant").map((x) => x.regle);
+    if (!vNeuf || !vAvant) casse.push("oracle-filtres-tableau n'a rendu aucun JSON lisible sur la fixture à douze lignes");
+    else if (vAvant.verdict !== "FAIL" || !regles(vAvant).includes("G12"))
+      casse.push(`la sortie d'AVANT le geste devrait être refusée par oracle-filtres-tableau (G12 au moins) : verdict ${vAvant.verdict}, règles ${JSON.stringify(regles(vAvant))} — le cas rouge ne prouve plus rien`);
+    else if (vNeuf.verdict === "SKIP" && !regles(vNeuf).length)
+      nonJuge.push(`oracle-filtres-tableau sur la sortie brute : la saisie de G14 n'a pas pu être jouée (${String(vNeuf.motif || "navigateur absent").slice(0, 140)}) ; G12 et G13 sont jugés, G14 NON — ce cas n'a PAS tourné en entier`);
+    else if (vNeuf.verdict !== "PASS" || regles(vNeuf).length)
+      casse.push(`la sortie brute du générateur est refusée par oracle-filtres-tableau : verdict ${vNeuf.verdict}, règles ${JSON.stringify(regles(vNeuf))} — ${((vNeuf.findings || [])[0] || {}).message?.slice(0, 140) || ""}`);
+    else casOracleJoue = true;
+  }
+
   const casseControleReel = jouerControlesDuSocleSurUneEtudeReelle(nonJuge, dir);
   if (casseControleReel && casseControleReel.length) casse.push(...casseControleReel);
 
   rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
-  const nbCas = casseControleReel ? 28 : 27;
+  const nbCas = 27 + 5 + (casOracleJoue ? 1 : 0) + (casseControleReel ? 1 : 0);
   // TF-1018 (12/10/2026) : le cas non joué se DÉCLARE dans la forme fermée que lit le cliquet du
   // harnais (TF-1434) ; écrit seulement dans le résumé, il était compté PERDU (23 → 22) et rendait
   // le circuit hébergé ROUGE, faute de playwright sur le runner.
-  if (!casse.length && nonJuge.length) console.log(`[NON JOUÉ] 1 cas — ${nonJuge.join(" · ")}`);
+  if (!casse.length && nonJuge.length) console.log(`[NON JOUÉ] ${nonJuge.length} cas — ${nonJuge.join(" · ")}`);
   console.log(casse.length
     ? "SELF-TEST FAIL : " + casse.join(" · ")
     : `Self-test generer-page-etude : ${nbCas}/${nbCas} PASS (page écrite à côté de sa source ; autoportante, ` +
@@ -799,7 +944,9 @@ Audience : le pilote de l'écosystème, qui décide des mandats. Le reste de la 
       "note de colonne d'une lettre reliée par aria-describedby, sans régresser le cas déjà couvert ; " +
       "sommaire latéral collant posé et ancré DÈS quatre chapitres, absent à trois (cas rouge : le seuil REFUSE le sommaire d'une étude courte) ; chapeau " +
       ".ch-apprend écrit depuis une citation, jamais généré (cas rouge : un chapitre sans citation ne reçoit aucun chapeau), nav.barre collante en permanence sous " +
-      "900 px ; exemple de lecture et glossaire classés depuis leur libellé réservé, sans déborder" + (casseControleReel ? " ; check_html.py et render_page.py verts sur une étude réelle)" : ")") +
+      "900 px ; exemple de lecture et glossaire classés depuis leur libellé réservé, sans déborder ; " +
+      "recherche de tableau (table-search.js, double sens : la sortie d'avant le geste est refusée par oracle-filtres-tableau, la sortie brute neuve passe) posée à partir de huit lignes, " +
+      "jamais sous le seuil, colonnes à valeur distincte par ligne sorties de la facette avec motif, cellules composées à valeur déclarée, bornes des deux côtés" + (casOracleJoue ? " ; oracle-filtres-tableau PASS sur douze lignes, FAIL sur la sortie d'avant" : "") + (casseControleReel ? " ; check_html.py et render_page.py verts sur une étude réelle)" : ")") +
       (nonJuge.length ? ` — NON JOUÉ : ${nonJuge.join(" · ")}` : ""));
   return casse.length ? 1 : 0;
 }

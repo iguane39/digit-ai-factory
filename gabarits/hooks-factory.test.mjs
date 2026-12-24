@@ -242,10 +242,10 @@ try {
   const ouvert = (args, ms) => new Promise((ok) => {
     const t0 = Date.now();
     const c = spawn(process.execPath, [lanceur, ...args], { cwd: P, env, stdio: ["pipe", "pipe", "pipe"] });
-    let out = "";
-    c.stdout.on("data", (d) => { out += d; });
+    let out = "", err = "";
+    c.stdout.on("data", (d) => { out += d; }); c.stderr.on("data", (d) => { err += d; });
     const minuteur = setTimeout(() => { c.kill(); ok({ fini: false, ms: Date.now() - t0, out }); }, ms);
-    c.on("exit", (code) => { clearTimeout(minuteur); ok({ fini: true, code, ms: Date.now() - t0, out }); });
+    c.on("exit", (code) => { clearTimeout(minuteur); ok({ fini: true, code, ms: Date.now() - t0, out, err }); });
   });
   const pj = await ouvert(["restitution", "--prejuger", brouillon], 60000);
   check("9 préjugement par le lanceur, entrée standard ouverte : rendu sans attendre l'entrée (TF-1765)",
@@ -268,7 +268,7 @@ try {
 
   const stopOuvert = await ouvert(["restitution"], 4000);
   check("9 bis sans --prejuger, le hook de fin de tour attend toujours son entrée (le contrat du hook Stop)",
-    !stopOuvert.fini, `fini=${stopOuvert.fini} en ${stopOuvert.ms} ms`);
+    !stopOuvert.fini, `fini=${stopOuvert.fini} en ${stopOuvert.ms} ms, code ${stopOuvert.code}, sortie « ${String(stopOuvert.out || "").slice(0, 200)} », erreur « ${String(stopOuvert.err || "").slice(0, 300)} »`);
   // 12 — TF-1736, reprise par le lanceur (R-64) : le canal déclaré porte un générateur absent du poste,
   // l'ouverture le restaure sans geste humain ; sans feu vert, la fin de tour n'envoie rien ; un produit
   // sans manifeste reste muet.

@@ -523,6 +523,19 @@ verifier("Agent avec fichier d'avancement : silence", avecAv === null);
   rmSync(d, { recursive: true, force: true });
 }
 
+// TF-3427 (24/12/2026) : hors de Windows, un chemin absolu commence par « / ». Rouge sur le code d'avant : seuls « C:\… » et « /c/… » passaient, et la machine
+// hébergée (Linux) rendait « présumé arrêté » tout agent dont le journal vivait sous /tmp. La plateforme s'injecte : les 2 systèmes se jugent sur ce poste.
+{
+  const { estAbsoluNomme, motifAbsolu, versWindows } = await import("./lib-suivi-agents.mjs");
+  verifier("TF-3427 vert — hors de Windows, « /tmp/s/avancement-a.jsonl » est un chemin absolu nommé ; rouge — sous Windows, il ne l'est pas, et « C:\\… » et « /c/… » le restent partout",
+    estAbsoluNomme("/tmp/s/avancement-a.jsonl", "linux") && !estAbsoluNomme("/tmp/s/avancement-a.jsonl", "win32")
+      && estAbsoluNomme("C:\\dev\\x\\avancement.jsonl", "win32") && estAbsoluNomme("/c/dev/x/avancement.jsonl", "linux") && !estAbsoluNomme("forge/avancement.jsonl", "linux"));
+  const cites = (plateforme) => [..."Copie : /tmp/parc/copie-a, journal forge/avancement.jsonl, page https://exemple.fr/x".matchAll(motifAbsolu(plateforme))].map((m) => m[0]);
+  verifier("TF-3427 vert — hors de Windows, la copie citée « /tmp/parc/copie-a, » sert de base à un chemin relatif ; rouge — ni un chemin relatif ni une adresse n'y passent, et sous Windows rien n'est relevé",
+    cites("linux").join("|") === "/tmp/parc/copie-a," && cites("win32").length === 0, JSON.stringify([cites("linux"), cites("win32")]));
+  verifier("TF-3427 — « /c/dev » ne devient « c:/dev » que sous Windows", versWindows("/c/dev/x", "win32") === "c:/dev/x" && versWindows("/c/dev/x", "linux") === "/c/dev/x");
+}
+
 rmSync(racine, { recursive: true, force: true });
 rmSync(ETAT, { recursive: true, force: true });
 console.log(`hook-suivi-agents.test : ${ok}/${ok + ko} PASS — à double sens : cas rouges joués (faux point refusé, synthèse titrée refusée, point qui pose une décision refusé, `

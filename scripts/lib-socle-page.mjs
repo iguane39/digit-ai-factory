@@ -108,22 +108,115 @@ export async function chargerPoseur(assets) {
 // c'est la propriété que la doctrine exige en premier.
 export const SEUIL_FILTRE = 8;
 
+// ── LA RECHERCHE D'UN TABLEAU MASQUE SES LIGNES, ET LES COLONNES DÉCLARENT CE QU'ELLES FILTRENT ───
+//
+// TF-3415 (pilot, 23/12/2026) et TF-3452 (un produit, 24/12/2026) : un même défaut. Le générateur
+// câblait `find-in-page.js`, qui SURLIGNE sans masquer ; `oracle-filtres-tableau` (quality-oracles)
+// rend FAIL sur ses pages, règle G14 (la recherche d'un tableau de 8 lignes ou plus doit retirer de la
+// vue les lignes qui ne correspondent pas), G12 (une cellule composée sans `data-tf-valeur` donne son
+// texte entier pour valeur de facette : une valeur par ligne) et G13 (une colonne qui porte une valeur
+// distincte par ligne). `check_html.py`, que le générateur joue, ne voit aucun des trois.
+//
+// Le geste suit le socle (`references/composant-recherche-tableau.md`, `composant-filtres-tableau.md`) :
+// `table-search.js` pose la recherche, jamais un filtre maison ; la colonne sans regroupement sort de la
+// facette par la SEULE sortie du composant, `data-filter-col="off"` avec `data-filter-reason`. Cette
+// sortie n'est pas une exemption de routine : elle ne tombe que sur une colonne dont les valeurs sont
+// toutes distinctes (le cas de G13) ou presque (le cas de G11), mesuré sur les lignes de CE tableau.
+//
+// Les autres générateurs de ce module (architecture, modèle de données) n'ont pas demandé ce geste :
+// il est porté par l'option `recherche`, absente par défaut, et leur sortie ne change pas d'un octet.
+
+/** Les seuils de G11 et G13 d'`oracle-filtres-tableau`, repris tels quels (ce module ne les change pas). */
+const SEUIL_VALEURS_DISTINCTES = 15;
+const PART_VALEURS_DISTINCTES = 0.9;
+
+const ENTITES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&nbsp;": " " };
+
+/** Le texte lu d'une cellule : balises retirées, entités rendues, espaces compactés. */
+export function texteDeCellule(brut) {
+  return String(brut ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]*>/g, "")
+    .replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (e) => ENTITES[e]).replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Une cellule COMPOSÉE porte au moins deux fragments de texte séparés par du marquage (« `code` puis
+ * du texte ») : même définition que G12, qui la refuse sans `data-tf-valeur`.
+ */
+export function estCelluleComposee(brut) {
+  return String(brut ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]*>/g, "\u0001")
+    .split("\u0001").map((s) => s.replace(/\s+/g, " ").trim()).filter(Boolean).length >= 2;
+}
+
+/**
+ * Déclare, sur le contenu d'un tableau armé, ce que le contrôle des filtres exige :
+ * `data-tf-valeur` sur chaque cellule composée (la valeur à filtrer est son texte lu, jamais
+ * inventé), et `data-filter-col="off"` avec son motif sur une colonne dont chaque ligne porte une
+ * valeur distincte. Rend le contenu, inchangé quand rien n'est à déclarer.
+ */
+export function declarerColonnes(dedans) {
+  const corps = /<tbody>([\s\S]*?)<\/tbody>/.exec(dedans);
+  if (!corps) return dedans;
+  const lignes = [...corps[1].matchAll(/<tr>([\s\S]*?)<\/tr>/g)]
+    .map((r) => [...r[1].matchAll(/<td(?:\s[^>]*)?>([\s\S]*?)<\/td>/g)].map((c) => texteDeCellule(c[1])));
+  const largeur = (dedans.match(/<th\b/g) || []).length;
+  const hors = new Map();   // rang de colonne → nombre de valeurs distinctes
+  for (let i = 0; i < largeur; i++) {
+    const distinctes = new Set(lignes.map((l) => l[i] ?? "")).size;
+    const toutesDistinctes = distinctes === lignes.length;
+    if (toutesDistinctes || (distinctes > SEUIL_VALEURS_DISTINCTES && distinctes / lignes.length >= PART_VALEURS_DISTINCTES)) hors.set(i, distinctes);
+  }
+  let rang = 0;
+  const entete = dedans.replace(/<th\b([^>]*)>/g, (tout, attrs) => {
+    const i = rang++;
+    return hors.has(i)
+      ? `<th${attrs} data-filter-col="off" data-filter-reason="${esc(`${hors.get(i)} valeurs distinctes pour ${lignes.length} lignes : la recherche du tableau couvre cette colonne`)}">`
+      : tout;
+  });
+  return entete.replace(/<tbody>([\s\S]*?)<\/tbody>/, (_, bloc) => "<tbody>" + bloc.replace(/<tr>([\s\S]*?)<\/tr>/g, (ligne, cellules) => {
+    let j = 0;
+    return "<tr>" + cellules.replace(/<td((?:\s[^>]*)?)>([\s\S]*?)<\/td>/g, (cellule, attrs, brut) => {
+      const k = j++;
+      if (hors.has(k) || /\sdata-tf-valeur=/.test(attrs) || !estCelluleComposee(brut)) return cellule;
+      return `<td${attrs} data-tf-valeur="${esc(texteDeCellule(brut))}">${brut}</td>`;
+    }) + "</tr>";
+  }) + "</tbody>");
+}
+
 /**
  * Marque les tables de `SEUIL_FILTRE` lignes ou plus : un `id` stable, `data-filterable`, et le
  * compteur `aria-live` que la règle G5 réclame — sans lui, le lecteur ne sait pas combien de
  * lignes un filtre vient de masquer. Rend `{ html, ids }`.
+ *
+ * Avec `recherche` (TF-3415, TF-3452), chaque table armée reçoit AUSSI son champ de recherche, posé
+ * au-dessus d'elle (`table-search.js` : la saisie masque les lignes) et ses colonnes déclarées par
+ * `declarerColonnes`. Le compteur sert alors les deux composants : celui des filtres, et celui de la
+ * recherche pour un tableau dont toutes les colonnes sont sorties de la facette.
  */
-export function armerTableaux(html) {
+export function armerTableaux(html, { recherche = false } = {}) {
   const ids = [];
   let n = 0;
-  const sortie = html.replace(/<div class="defile"><table>([\s\S]*?)<\/table><\/div>/g, (bloc, dedans) => {
-    const lignes = (dedans.match(/<tr>/g) || []).length - 1;   // l'en-tête ne compte pas
-    if (lignes < SEUIL_FILTRE) return bloc;
+  const motif = /<div class="defile"><table>([\s\S]*?)<\/table><\/div>/g;
+  const nbLignes = (dedans) => (dedans.match(/<tr>/g) || []).length - 1;   // l'en-tête ne compte pas
+  const total = recherche ? [...html.matchAll(motif)].filter((m) => nbLignes(m[1]) >= SEUIL_FILTRE).length : 0;
+  const chapitres = recherche ? [...html.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)]
+    .map((m) => ({ pos: m.index, texte: m[1].replace(/<[^>]+>/g, "").trim() })) : [];
+  const sortie = html.replace(motif, (bloc, dedans, pos) => {
+    if (nbLignes(dedans) < SEUIL_FILTRE) return bloc;
     n += 1;
     const id = `tab-${n}`;
     ids.push(id);
-    return `<div class="defile"><table id="${id}" data-filterable>${dedans}</table></div>`
-      + `\n<p class="tf-count" data-tf-count-for="${id}" aria-live="polite"></p>`;
+    if (!recherche) {
+      return `<div class="defile"><table id="${id}" data-filterable>${dedans}</table></div>`
+        + `\n<p class="tf-count" data-tf-count-for="${id}" aria-live="polite"></p>`;
+    }
+    // Le nom du champ dit quel tableau il cherche : le rang sur la page et le chapitre qui le porte
+    // (le texte du chapitre est DÉJÀ échappé par le rendu, on le recopie tel quel).
+    const chap = chapitres.filter((c) => c.pos < pos).pop();
+    const nom = `Rechercher dans le tableau${total > 1 ? ` ${n} sur ${total}` : ""}${chap ? ` du chapitre « ${chap.texte} »` : ""}`;
+    return `<div class="tab-rech">\n<label for="rech-${id}">${nom}</label>\n`
+      + `<input id="rech-${id}" type="search" data-table-search="${id}" autocomplete="off">\n</div>\n`
+      + `<div class="defile"><table id="${id}" data-filterable>${declarerColonnes(dedans)}</table></div>`
+      + `\n<p class="tf-count" data-tf-count-for="${id}" data-ts-count-for="${id}" aria-live="polite"></p>`;
   });
   return { html: sortie, ids };
 }
@@ -270,11 +363,18 @@ export function replierTableaux(html) {
  * COMPOSANT-EMBARQUE, scellé par l'empreinte de sa source, ce qui permet à la passe d'imputation de
  * forge-design de les mettre au compte du socle au lieu de l'auteur de la page. L'initialisation
  * vient APRÈS eux, le poseur les insérant avant `</body>`.
+ *
+ * Avec `recherche` (TF-3415, TF-3452), la recherche de CHAQUE tableau armé masque ses lignes : le
+ * socle veut `visibilite-lignes.js`, `table-filters.js` puis `table-search.js`, dans cet ordre
+ * (`references/composant-recherche-tableau.md`), et la règle d'impression réaffiche aussi les lignes
+ * que la recherche masque. `find-in-page.js` reste : il surligne le texte courant du document.
  */
-export function cablerComposants(html, ids, poseur) {
+export function cablerComposants(html, ids, poseur, { recherche = false } = {}) {
   if (!ids.length) return html;
   if (!poseur) throw new Error("poseur de composants du socle introuvable (digit-ai-page-html/scripts/embarquer-composants.mjs) : les composants ne peuvent pas être embarqués sous sceau");
-  const { html: pose, manquants } = poseur(html, ["table-filters.css", "table-filters.js", "find-in-page.js"]);
+  const { html: pose, manquants } = poseur(html, recherche
+    ? ["table-filters.css", "visibilite-lignes.js", "table-filters.js", "table-search.js", "find-in-page.js"]
+    : ["table-filters.css", "table-filters.js", "find-in-page.js"]);
   if (manquants.length) throw new Error(`composants du socle absents : ${manquants.join(", ")}`);
   const barre = `    <div class="find-bar">
       <label for="find">Rechercher dans le document</label>
@@ -293,15 +393,27 @@ export function cablerComposants(html, ids, poseur) {
     .find-count.zero{color:var(--red)}
     .tf-count{margin:8px 0 20px;font-size:.72rem;color:var(--muted);min-height:1em}
     mark.find-hit{background:var(--amber-fill);color:var(--ink);border-radius:2px;display:inline;padding:0;margin:0}
-    @media print{tr[data-tf-hidden]{display:table-row !important}.find-bar{display:none}}
+${recherche
+    ? `    .tab-rech{display:flex;flex-direction:column;gap:4px;margin:0 0 8px;max-width:480px}
+    .tab-rech label{font-size:.78rem;color:var(--muted);font-weight:600}
+    .tab-rech input{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);color:var(--ink)}
+    /* Le JS ne s'exécute pas à l'export PDF : les lignes que la recherche masque (tr[hidden], tr[data-rech-cache]) reviennent à l'impression. */
+    @media print{tr[data-tf-hidden],tr[hidden],tr[data-rech-cache]{display:table-row !important}.find-bar,.tab-rech{display:none}}`
+    : "    @media print{tr[data-tf-hidden]{display:table-row !important}.find-bar{display:none}}"}
     /* Un IDENTIFIANT se coupe, un mot jamais (L19 du socle réserve la coupure à « code »). Mesuré le
        22/09 à 390 px : un tableau replié en cartes débordait à 442 px, porté par des chemins de 44 à
        95 caractères sans aucun point de coupure ; la prose, elle, ne se coupe pas. */
     main code{overflow-wrap:anywhere}
   </style>
 `;
+  // Un tableau dont toutes les colonnes sont sorties de la facette n'a pas le composant de filtres
+  // (`init` rend `null` sans colonne facettée) : son compteur est alors tenu par la recherche, qui
+  // l'écrit dès l'ouverture, « N lignes sur N » compris.
   const init = `  <script>
-    DigitAITableFilters.initAll(document);
+    DigitAITableFilters.initAll(document);${recherche ? `
+    DigitAITableSearch.initAll(document).forEach(function (api) {
+      if (api && !api.table.__tfApi) api.appliquer();
+    });` : ""}
     DigitAIFindInPage.init(document.getElementById('find'), document.querySelector('main'), document.getElementById('findCount'));
   </script>
 `;

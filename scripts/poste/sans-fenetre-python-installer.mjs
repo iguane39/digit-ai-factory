@@ -108,6 +108,8 @@ async function selfTest(temoin) {
         resultats.push({ nom: "témoin SANS masque : au moins 1 console neuve (le défaut se reproduit)", ok: sans.neuves >= 1, ...sans });
       }
     }
+    // TF-3427 (24/12/2026) : hors de Windows, le cas de bout en bout se déclare non joué dans le compte rendu, pour que le cliquet du harnais ne le compte pas perdu.
+    if (process.platform !== "win32") resultats.push({ nom: "bout en bout AVEC masque : NON JOUÉ hors de Windows, où aucune console ne s'ouvre", ok: true, non_joue: true });
   } finally { rmSync(dossier, { recursive: true, force: true }); }
   const echecs = resultats.filter((x) => !x.ok);
   return { statut: echecs.length ? "FAIL" : "PASS", cas: resultats.length, echecs: echecs.length, resultats };

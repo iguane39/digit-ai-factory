@@ -136,6 +136,29 @@ export function motifPreuve(a, env = process.env) {
   return `type de preuve inconnu : ${p.type} (attendu chemin, skill ou documentation)`;
 }
 
+/**
+ * La preuve se juge-t-elle sur CE poste ? Rend null, ou ce qui manque au poste, pas à l'astuce : la forge que le chemin nomme n'est pas dans le parc, ou
+ * aucun dossier de skills n'y est installé. Le fait (TF-3427) : sur la machine hébergée, qui ne clone que le pilot et 2 forges et n'installe aucun skill,
+ * 18 preuves sur 40 rendaient AS5 en échec du 14/12 au 24/12/2026, pour un catalogue vert sur les postes. Seule une forge CONNUE de la boussole compte :
+ * un premier dossier inconnu reste « chemin introuvable ». Un skill absent d'un dossier de skills présent reste « non installé ».
+ */
+export function preuveHorsDuPoste(a, env = process.env) {
+  const p = a?.preuve;
+  const v = p && typeof p === "object" && typeof p.valeur === "string" ? p.valeur.trim() : "";
+  if (!v) return null;
+  if (p.type === "chemin") {
+    const segments = v.split(/[\\/]/);
+    const forge = /^digit-ai-forge-(.+)$/.exec(segments[0])?.[1];
+    if (segments.length < 2 || !forge || !FORGES.includes(forge)) return null;
+    return fs.existsSync(path.join(racineParc(env), segments[0])) ? null : `forge ${segments[0]} absente du parc`;
+  }
+  if (p.type === "skill") {
+    const d = skillsInstalles(env).chemin;
+    return d && fs.existsSync(d) ? null : "aucun dossier de skills installés sur ce poste";
+  }
+  return null;
+}
+
 /** Les noms des tables trouvés dans un texte, comptés et jamais rendus ; null si les tables sont introuvables. */
 async function nomsDesTables(textes) {
   let anonymiser;
@@ -153,6 +176,7 @@ export async function juger(texte, { fichier = "catalogue", aujourdhui = dateDuJ
   const ko = (regle, msg, ligne, sev = "bloquant") => findings.push({ sev, regle, msg, where: ligne ? `${path.basename(fichier)}:${ligne}` : path.basename(fichier) });
   const astuces = [];
   const ids = new Set();
+  const horsDuPoste = [];
   String(texte).split(/\r?\n/).forEach((brut, i) => {
     const n = i + 1;
     if (!brut.trim()) return;
@@ -177,7 +201,9 @@ export async function juger(texte, { fichier = "catalogue", aujourdhui = dateDuJ
     }
     const motifAp = motifApport(a);
     if (motifAp) ko("AS9", `${etiquette} : ${motifAp}`, n);
-    const motif = motifPreuve(a, env);
+    const horsPoste = preuveHorsDuPoste(a, env);
+    const motif = horsPoste ? null : motifPreuve(a, env);
+    if (horsPoste) horsDuPoste.push(`${etiquette} (${horsPoste})`);
     if (motif) ko("AS5", `${etiquette} : ${motif}`, n);
     if (a.domaine === "claude" && a.preuve?.type !== "documentation") ko("AS5", `${etiquette} : une astuce du domaine claude cite sa page de documentation et la version de Claude Code`, n);
     let frais = false;
@@ -198,6 +224,7 @@ export async function juger(texte, { fichier = "catalogue", aujourdhui = dateDuJ
   for (let niveau = 1; niveau <= 5; niveau++) if (!astuces.some(({ a, eligible }) => eligible && a.niveaux.includes(niveau))) ko("AS4", `aucune astuce « toujours » éligible au niveau ${niveau} (niveau couvert, vérifiée depuis ${DELAI_JOURS} jours au plus, preuve résolue)`);
   // AS7 : aucun nom des tables de la porte de publication.
   const nonJuge = [...NON_JUGE];
+  if (horsDuPoste.length) nonJuge.push(`AS5 non jouée pour ${horsDuPoste.length} preuve(s) que ce poste ne peut pas résoudre, tenue(s) pour résolue(s) dans AS4 : ${horsDuPoste.slice(0, 6).join(" ; ")}${horsDuPoste.length > 6 ? ` ; et ${horsDuPoste.length - 6} autre(s)` : ""}`);
   const n7 = await nomsDesTables(astuces.flatMap(({ a }) => [a.texte, a.source, a.preuve?.valeur]));
   if (n7 === null) nonJuge.push("AS7 non jouée : tables de pseudonymisation introuvables (canal confidentiel absent) — aucun nom n'a pu être cherché");
   else if (n7 > 0) ko("AS7", `${n7} occurrence(s) d'un nom des tables de la porte de publication (clients ou produits) : le nom n'est pas affiché ; le retrouver par todo/anonymiser-entrant.mjs et l'écarter`);
@@ -250,6 +277,23 @@ async function selfTest() {
   await un("niveau 4 couvert par une astuce périmée seulement", avec("V-T1", { verifie_le: "2026-08-01" }), "AS4");
   await un("chemin introuvable", avec("V-J14", { preuve: { type: "chemin", valeur: "digit-ai-factory/references/DISPARU.md" } }), "AS5");
   await un("skill non installé", avec("V-J07", { preuve: { type: "skill", valeur: "skill-inexistant" } }), "AS5");
+  // TF-3427 : ce qui manque au POSTE n'est pas un défaut de l'astuce. Parc jetable où le pilot est là et la forge nommée absente, puis poste sans dossier de skills.
+  const parcNu = path.join(tmp, "parc-nu");
+  fs.mkdirSync(path.join(parcNu, "digit-ai-factory", "references"), { recursive: true });
+  for (const f of ["ETAPES-RUN.md", "ACCUEIL.md", "CARTE-FORGES.json", "NIVEAUX.md"]) fs.writeFileSync(path.join(parcNu, "digit-ai-factory", "references", f), "", "utf8");
+  const envNu = { ...env, FORGE_ROOT: parcNu };
+  const preuveForge = avec("V-J23", { preuve: { type: "chemin", valeur: "digit-ai-forge-data/README.md" } });
+  const forgeAbsente = await juger(preuveForge, { aujourdhui: AUJ, env: envNu });
+  cas.push([forgeAbsente.verdict === "PASS" && !forgeAbsente.findings.length && forgeAbsente.non_juge.some((x) => /AS5 non jouée pour 1 preuve/.test(x) && /forge digit-ai-forge-data absente du parc/.test(x)),
+    `vert forge absente du parc → PASS, AS5 dite non jouée au non_juge (${forgeAbsente.verdict} ${JSON.stringify(forgeAbsente.findings.slice(0, 1))})`]);
+  fs.mkdirSync(path.join(parcNu, "digit-ai-forge-data"), { recursive: true });
+  const forgePresente = await juger(preuveForge, { aujourdhui: AUJ, env: envNu });
+  cas.push([forgePresente.verdict === "FAIL" && regles(forgePresente) === "AS5", `rouge forge présente, fichier absent → FAIL AS5 seul (${regles(forgePresente)})`]);
+  const depotInconnu = await juger(avec("V-J23", { preuve: { type: "chemin", valeur: "depot-inconnu/README.md" } }), { aujourdhui: AUJ, env: envNu });
+  cas.push([depotInconnu.verdict === "FAIL" && regles(depotInconnu) === "AS5", `rouge premier dossier qui n'est pas une forge de la boussole → FAIL AS5 seul (${regles(depotInconnu)})`]);
+  const sansSkills = await juger(lire("astuces-verte.jsonl"), { aujourdhui: AUJ, env: { ...env, FORGE_SKILLS_INSTALLES: path.join(tmp, "skills-absents") } });
+  cas.push([sansSkills.verdict === "PASS" && !sansSkills.findings.length && sansSkills.non_juge.some((x) => /AS5 non jouée pour 1 preuve/.test(x) && /aucun dossier de skills/.test(x)),
+    `vert poste sans dossier de skills → PASS, AS5 dite non jouée au non_juge (${sansSkills.verdict} ${JSON.stringify(sansSkills.findings.slice(0, 1))})`]);
   await un("documentation sans version", avec("V-C1", { preuve: { type: "documentation", valeur: "https://code.claude.com/docs/en/commands" } }), "AS5");
   await un("date dans le futur", avec("V-J07", { verifie_le: "2027-01-01" }), "AS6");
   await un("nom de client des tables dans le texte", avec("V-J07", { texte: "Dites « Où en suis-je ? » comme chez Zorglubia : le skill ou-en-suis-je rend un niveau sur cinq et vos jalons prouvés sur tous vos projets." }), "AS7");

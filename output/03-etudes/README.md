@@ -90,6 +90,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Étude - Étape de revue de code par un seul agent - 20261103k.md` | fichier | 13,0 Ko | Étude d'opportunité — Étape de revue de code par un seul agent — 20261103k |
 | `Digit-AI - Étude - Familles de tests du front - 20261202b.md` | fichier | 8,0 Ko | Familles de tests du front : ce que la Factory exerce, ce qu'elle a gagné le 02/12/2026, c |
 | `Digit-AI - Étude - Fiche d entreprise dans ChatGPT pour la Factory - 20261130i.md` | fichier | 23,3 Ko | Étude d'opportunité — fiche d'entreprise dans ChatGPT pour digit-ai-forge-seo-geo — 202611 |
+| `Digit-AI - Étude - Fonctionnement du Trio par phases - 20261224j.md` | fichier | 19,4 Ko | Fonctionnement du Trio par phases — 20261224j |
 | `Digit-AI - Étude - Hire Your McK pour la Factory - 20261222f.md` | fichier | 25,0 Ko | Étude d'opportunité — Hire Your McK pour la Factory — 20261222f |
 | `Digit-AI - Étude - Huit outils de motion design pour la Factory - 20261102t.md` | fichier | 25,3 Ko | Étude d'opportunité — huit outils de motion design pour la Factory — 20261102t |
 | `Digit-AI - Étude - Intégration des compétences de clip vidéo dans la Factory - 20261110c.md` | fichier | 12,7 Ko | Étude d'opportunité — Intégration des compétences de clip vidéo dans la Factory — 20261110 |
@@ -211,4 +212,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt Trio par phases passé au crible L99 - 20261224a.md.boucle.json` | fichier | 22,9 Ko | JSON |
 | `REVUE.md` | fichier | 14,6 Ko | Revue de lecture — Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html — 2 |
 
-_191 fichier(s), 3 sous-dossier(s)_
+_192 fichier(s), 3 sous-dossier(s)_
