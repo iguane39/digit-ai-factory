@@ -50,7 +50,7 @@ plan de l'étude vont au demandeur avant le travail qui en dépend, et son accor
 (citation et date, ou décision). Une pièce déduite qui change le livrable ou le périmètre se pose
 en question avant d'écrire. Quand l'utilisateur du résultat n'est pas le demandeur, une ligne par
 partie prenante. Quand la demande est la stratégie et la tactique d'un PRODUIT :
-le verdict produit la cascade de ce produit (annexe d'ISTO 3.0, `gabarits\CASCADE-ISTO.json`,
+le verdict produit la cascade de ce produit (facultative depuis ISTO 3.1.0, `gabarits\CASCADE-ISTO.json`,
 tenue par forge-conception), non la cascade de l'étude (TF-1678). Contrôle : E12, avertissement.>
 
 | Pièce | Question | Dans les mots du demandeur, ou « déduite » |

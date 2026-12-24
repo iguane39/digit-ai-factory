@@ -42,7 +42,7 @@ provenance, R-26 —, ARCHITECTURE relevée de l'arborescence et des flux observ
 la parité, puis dérouler l'oracle. Consigné au ledger comme `rattrapage_import`.
 
 Le brief delta dit **quelle pièce de la capture de l'usage il révise** (l'usage, le critère de succès, la forme du livrable,
-les questions à rejouer ; `references\INTENTION.md` 3.0.0, section 5) : une décision qui ajoute, retire ou réoriente une
+les questions à rejouer ; `references\INTENTION.md` 3.2.0, section 5) : une décision qui ajoute, retire ou réoriente une
 capacité nomme la pièce qu'elle sert, et sans elle la capture est réputée périmée. Une pièce révisée se revalide avant toute
 exigence ; l'étape rejouée suit ce que la révision touche, sans déclaration de niveau (D-308 (b) du 20/12/2026 : la
 déclinaison d'ISTO par phase est retirée).
@@ -56,7 +56,7 @@ session seule, sans une seule invocation au ledger (TF-2547, 14/11/2026).
 Étapes rejouées **en delta** :
 - **conception** : exigences nouvelles/modifiées dans `EXIGENCES.json` (ids retirés via
   `identifiants_retires`, jamais réaffectés), oracles rejoués sur le référentiel entier ; la
-  cascade du produit (annexe d'ISTO 3.0) mise à jour en place (éléments retirés marqués, entrée
+  cascade du produit, quand il la tient (son fil, ISTO 3.2, section 3), mise à jour en place (éléments retirés marqués, entrée
   d'historique portant la pièce de la capture touchée) et `oracles\oracle-cascade-isto.mjs` rejoué en entier, en avertissement ;
 - **design** : seuls les écrans touchés, oracles sur les artefacts modifiés ;
 - **development** : delta sous les mêmes gates (ruff, pytest, traçabilité des exigences du
