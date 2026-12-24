@@ -594,7 +594,8 @@ check("hook — « 48b » dans une session du pilot consigne la réponse de D-48
 {
   const PILOT_ISTO = join(dirname(HOOK), "..");
   const COMMANDE = `node "${join(PILOT_ISTO, "scripts", "capture.mjs")}"`;
-  const rappelAttendu = (jeton, suite = null) => `[isto] Tour de travail ? Avant ta première écriture, affiche la capture en 5 lignes (usage, critère de succès, forme du livrable, questions à rejouer, accord attendu ou non), chaque pièce citée dans les mots exacts du demandeur ou marquée « déduite », puis enregistre-la : ${COMMANDE} --poser <fichier.json de ton dossier temporaire> --message ${jeton} (modèle du fichier : --gabarit). Un tour qui n'écrit rien en est dispensé.${suite ? ` Suite d'un travail déjà capturé : --suite ${suite}.` : ""}`;
+  // ISTO 3.2, vague B (lot H) : le rappel dit la capture ET le fil (section 2, ligne « Travail courant » du projet : ils « s'affichent et s'enregistrent avant la première écriture »).
+  const rappelAttendu = (jeton, suite = null) => `[isto] Avant ta première écriture, affiche la capture en 5 lignes (usage, critère de succès, forme du livrable, questions à rejouer, accord attendu ou non), chaque pièce citée dans les mots du demandeur ou « déduite », puis le fil : un tableau d'une page, une ligne par effet visé (stratégie, tactique, opérations). Enregistre les deux : ${COMMANDE} --poser <fichier.json de ton dossier temporaire> --message ${jeton} (modèle : --gabarit, clé « fil »). Question posée : le fil suit la réponse, --fil <fichier.json> --message ${jeton} --capture <capture d'origine>. Un tour qui n'écrit rien en est dispensé.${suite ? ` Suite : --suite ${suite}.` : ""}`;
   const vraiesCaptures = join(homedir(), ".digit-ai", "captures");
   const etatReel = () => { try { return JSON.stringify(readdirSync(vraiesCaptures, { recursive: true }).sort()); } catch { return "absent"; } };
   const reelAvant = etatReel();
@@ -703,10 +704,123 @@ check("hook — « 48b » dans une session du pilot consigne la réponse de D-48
       if (LEX.ligneRappelCapture?.("M-a1b2c3d4-3", { pilot: PILOT_ISTO, suite: "C-a1b2c3d4-1" }) !== rappelAttendu("M-a1b2c3d4-3", "C-a1b2c3d4-1")) throw new Error("ligne avec suite");
     });
   }
+  // ---- ISTO 3.2, vague B, lot H (24/12/2026) : le rappel dit la capture ET le fil, double sens ---------------------------------------
+  // Le fait : depuis la vague A le rappel ne parlait que de la capture ; une session qui le suivait à la lettre n'enregistrait aucun fil.
+  // Les noms d'options et de clés du rappel sont ceux de `scripts/capture.mjs` 1.1.0, lus dans sa source et dans son `--gabarit`, jamais devinés.
+  const LEX = await import(pathToFileURL(HOOK).href);
+  const BORNE_RAPPEL = 700; // caractères, de la consigne du lot (485 à la vague A)
+  const CAPTURE_MJS = join(PILOT_ISTO, "scripts", "capture.mjs");
+  const optionsDeCapture = () => [...(/const OPTIONS = \{([^}]*)\}/.exec(readFileSync(CAPTURE_MJS, "utf8"))?.[1] ?? "").matchAll(/"(--[a-z]+)"/g)].map((m) => m[1]);
+  const gabaritDeCapture = () => JSON.parse(spawnSync(process.execPath, [CAPTURE_MJS, "--gabarit"], { encoding: "utf8" }).stdout);
+  /** Les défauts d'un rappel : ce qu'il ne dit pas du fil, une option que capture.mjs ignore, une clé que son gabarit n'a pas, une borne dépassée. */
+  const defautsDuRappel = (ligne) => {
+    const d = [];
+    if (/\n/.test(ligne)) d.push("plus d'une ligne");
+    if (ligne.length >= BORNE_RAPPEL) d.push(`${ligne.length} caractères (borne ${BORNE_RAPPEL})`);
+    if (!/le fil/.test(ligne)) d.push("ne nomme pas le fil");
+    if (!/tableau d'une page/.test(ligne)) d.push("ne dit pas ce qui s'affiche (le tableau d'une page)");
+    if (!/Enregistre les deux/.test(ligne)) d.push("ne dit pas que la capture et le fil s'enregistrent ensemble");
+    if (!/« fil »/.test(ligne)) d.push("ne nomme pas la clé « fil » du fichier de --poser");
+    const jetonPoser = /--poser <[^>]+> --message (M-[0-9a-f]{8}-\d+)/.exec(ligne)?.[1], jetonFil = /--fil <fichier\.json> --message (M-[0-9a-f]{8}-\d+) --capture </.exec(ligne)?.[1];
+    if (!jetonFil) d.push("ne donne pas la commande du fil après une question (--fil --message <jeton> --capture)");
+    else if (jetonFil !== jetonPoser) d.push(`le jeton du fil (${jetonFil}) n'est pas celui du tour (${jetonPoser})`);
+    const connues = optionsDeCapture();
+    for (const o of new Set(ligne.match(/--[a-z]+/g) || [])) if (!connues.includes(o)) d.push(`option inconnue de capture.mjs : ${o}`);
+    if (!/Un tour qui n'écrit rien en est dispensé/.test(ligne)) d.push("ne dispense plus le tour sans écriture");
+    return d;
+  };
+  check("ISTO 3.2 vague B — le rappel nomme la capture ET le fil, la clé « fil » de --poser, l'option --fil après une question ; ses options et sa clé sont celles de capture.mjs 1.1.0", () => {
+    const connues = optionsDeCapture();
+    for (const o of ["--poser", "--fil", "--capture", "--message", "--suite", "--gabarit"]) if (!connues.includes(o)) throw new Error(`capture.mjs ne déclare plus ${o} : ${connues.join(" ")}`);
+    if (!("fil" in gabaritDeCapture())) throw new Error("le gabarit de capture.mjs n'a plus de clé « fil »");
+    const d = defautsDuRappel(LEX.ligneRappelCapture("M-a1b2c3d4-3", { pilot: PILOT_ISTO, suite: "C-a1b2c3d4-12" }));
+    if (d.length) throw new Error(d.join(" ; "));
+    const sans = defautsDuRappel(LEX.ligneRappelCapture("M-a1b2c3d4-3", { pilot: PILOT_ISTO }));
+    if (sans.length) throw new Error(`sans suite : ${sans.join(" ; ")}`);
+  });
+  check("ISTO 3.2 vague B rouge — le jugement du rappel REFUSE l'ancien rappel (capture seule), une option inventée, une clé absente du gabarit, une ligne coupée en deux et un rappel de 700 caractères", () => {
+    const bon = LEX.ligneRappelCapture("M-a1b2c3d4-3", { pilot: PILOT_ISTO });
+    const ancien = "[isto] Tour de travail ? Avant ta première écriture, affiche la capture en 5 lignes (usage, critère de succès, forme du livrable, questions à rejouer, accord attendu ou non), chaque pièce citée dans les mots exacts du demandeur ou marquée « déduite », "
+      + `puis enregistre-la : ${COMMANDE} --poser <fichier.json de ton dossier temporaire> --message M-a1b2c3d4-3 (modèle du fichier : --gabarit). Un tour qui n'écrit rien en est dispensé.`;
+    const cas = [["ancien rappel de la vague A", ancien, /ne nomme pas le fil/], ["option inventée", bon.replace("--capture <", "--rattache <"), /option inconnue de capture\.mjs : --rattache/],
+      ["clé absente", bon.replace("« fil »", "« suite_fil »"), /clé « fil »/], ["ligne coupée", bon.replace("puis le fil", "\npuis le fil"), /plus d'une ligne/],
+      ["jeton du fil différent", bon.replace("--fil <fichier.json> --message M-a1b2c3d4-3", "--fil <fichier.json> --message M-a1b2c3d4-2"), /n'est pas celui du tour/],
+      ["tour sans écriture plus dispensé", bon.replace("Un tour qui n'écrit rien en est dispensé.", ""), /ne dispense plus/],
+      ["borne", bon + " ".repeat(BORNE_RAPPEL - bon.length) + "x", /borne 700/]];
+    for (const [nom, l, motif] of cas) {
+      const d = defautsDuRappel(l);
+      if (!d.some((x) => motif.test(x))) throw new Error(`${nom} : non refusé (${d.join(" ; ") || "aucun défaut relevé"})`);
+    }
+    if (defautsDuRappel(bon).length) throw new Error(`le bon rappel est refusé : ${defautsDuRappel(bon).join(" ; ")}`);
+  });
+  check("ISTO 3.2 vague B — la longueur du rappel tient sous 700 caractères, suite comprise, avec le chemin du pilot réel, un chemin de 36 caractères et une session au rang 99", () => {
+    const longs = ["C:\\Users\\jeanlu\\dev\\digit-ai-factory", PILOT_ISTO]; // 36 caractères : la borne que le docblock de ligneRappelCapture déclare
+    for (const pilot of longs) {
+      const l = LEX.ligneRappelCapture("M-a1b2c3d4-99", { pilot, suite: "C-a1b2c3d4-99" });
+      if (l.length >= BORNE_RAPPEL) throw new Error(`${l.length} caractères avec le pilot ${pilot.length} car. : ${l}`);
+    }
+    if (longs[0].length < 36) throw new Error(`chemin d'essai trop court : ${longs[0].length}`);
+    const U = mkdtempSync(join(tmpdir(), "lexique-isto-u-")), P = projetIsto("pilot");
+    mkdirSync(join(U, "captures", "captures"), { recursive: true });
+    writeFileSync(join(U, "captures", "captures", `${S1}.jsonl`), `${JSON.stringify({ v: 1, id: "C-a1b2c3d4-9", message: "M-a1b2c3d4-1" })}\n`, "utf8");
+    const r = recevoir(U, P, { session_id: S1, prompt: "Corrige la page" });
+    const [l] = lignesIsto(r.stdout);
+    if (!l || l.length >= BORNE_RAPPEL) throw new Error(`rappel du hook : ${l ? l.length : "absent"} caractères`);
+    if (defautsDuRappel(l).length) throw new Error(`rappel du hook : ${defautsDuRappel(l).join(" ; ")}`);
+  });
+  check("ISTO 3.2 vague B — la commande du rappel se joue : --poser avec la clé « fil » enregistre la capture et son fil (exit 0), puis --fil --capture après une question enregistre le fil rattaché à la capture d'origine", () => {
+    const U = mkdtempSync(join(tmpdir(), "lexique-isto-u-")), P = projetIsto("pilot"), T = mkdtempSync(join(tmpdir(), "lexique-isto-t-"));
+    const jetonDe = (r) => /--message (M-[0-9a-f]{8}-\d+)/.exec(lignesIsto(r.stdout)[0] || "")?.[1];
+    const capturer = (args) => spawnSync(process.execPath, [CAPTURE_MJS, ...args, "--json"], { encoding: "utf8", env: envIsto(U) });
+    const piece = (texte) => ({ texte, citations: [] });
+    const ligneFil = { n: "F1", pieces: ["usage"], strategie: "Le porteur voit la page sans débordement.", tactique: { choix: "corriger la feuille de style", raison: "une seule règle fautive", ecarte: "réécrire la page" }, operations: ["la règle du bouton"], partie_prenante: "" };
+    const m1 = recevoir(U, P, { session_id: S1, prompt: "Corrige le bouton de la page d'accueil." });
+    const j1 = jetonDe(m1);
+    if (j1 !== "M-a1b2c3d4-1") throw new Error(`jeton du rappel : ${j1}`);
+    // 1) avec le fil : la clé « fil » du fichier de --poser
+    const f1 = join(T, "capture-1.json");
+    writeFileSync(f1, JSON.stringify({ pieces: { usage: piece("Corriger le bouton"), succes: piece("Le bouton ne déborde plus"), forme: piece("Un correctif"), questions: piece("aucune") }, accord: { attendu: false, motif: "" }, fil: { lignes: [ligneFil], contraintes: [], non_objectifs: [] } }), "utf8");
+    const r1 = capturer(["--poser", f1, "--message", j1]);
+    if (r1.status !== 0) throw new Error(`--poser : exit ${r1.status} ${r1.stderr}`);
+    const c1 = JSON.parse(r1.stdout);
+    if (!c1.fil || c1.fil.en_vigueur?.length !== 1 || c1.fil.en_vigueur[0].n !== "F1") throw new Error(`fil non enregistré avec la capture : ${JSON.stringify(c1.fil)}`);
+    const fils = (join(U, "captures", "fils", `${S1}.jsonl`));
+    if (!existsSync(fils) || readFileSync(fils, "utf8").split("\n").filter(Boolean).length !== 1) throw new Error("captures/fils/<session>.jsonl : une ligne attendue après --poser");
+    // 2) capture qui pose une question, fil ensuite : --fil <fichier> --message <jeton du tour> --capture <capture d'origine>
+    const m2 = recevoir(U, P, { session_id: S1, prompt: "Ajoute un filtre par date. Veux-tu aussi le tri ?" });
+    const j2 = jetonDe(m2);
+    if (j2 !== "M-a1b2c3d4-2") throw new Error(`jeton du second rappel : ${j2}`);
+    const f2 = join(T, "capture-2.json");
+    writeFileSync(f2, JSON.stringify({ pieces: { usage: piece("Filtrer par date"), succes: piece("Le filtre marche"), forme: piece("Une fonction"), questions: piece("Le tri aussi ?") }, accord: { attendu: true, motif: "question posée" } }), "utf8");
+    const r2 = capturer(["--poser", f2, "--message", j2]);
+    if (r2.status !== 0) throw new Error(`--poser (question) : exit ${r2.status} ${r2.stderr}`);
+    const c2 = JSON.parse(r2.stdout);
+    if (c2.fil !== null) throw new Error(`fil enregistré sans clé « fil » : ${JSON.stringify(c2.fil)}`);
+    const m3 = recevoir(U, P, { session_id: S1, prompt: "Oui, le tri aussi." });
+    const j3 = jetonDe(m3);
+    const f3 = join(T, "fil-2.json");
+    writeFileSync(f3, JSON.stringify({ lignes: [{ ...ligneFil, pieces: ["usage", "questions"], strategie: "Le porteur filtre et trie sans quitter la page." }], contraintes: [], non_objectifs: [] }), "utf8");
+    const r3 = capturer(["--fil", f3, "--message", j3, "--capture", c2.id]);
+    if (r3.status !== 0) throw new Error(`--fil : exit ${r3.status} ${r3.stderr}`);
+    const e3 = JSON.parse(r3.stdout);
+    if (e3.capture !== c2.id || e3.type !== "fil") throw new Error(`fil rattaché à ${e3.capture} (type ${e3.type}) au lieu de ${c2.id}`);
+    if (readFileSync(fils, "utf8").split("\n").filter(Boolean).length !== 2) throw new Error("captures/fils/<session>.jsonl : deux envois attendus");
+  });
+  check("ISTO 3.2 vague B rouge — la garde reste muette et sans refus pour qui n'est pas concerné : produit en 3.1.1, projet sans référentiel, notification ; le tour qui n'écrit rien reste dispensé", () => {
+    const U = mkdtempSync(join(tmpdir(), "lexique-isto-u-"));
+    for (const [nom, P, prompt] of [["produit en 3.1.1", projetIsto("produit", "3.1.1"), "Ajoute un filtre"], ["projet sans référentiel", projetIsto("sans"), "Ajoute un filtre"],
+      ["notification", projetIsto("pilot"), "<task-notification>\n<summary>Agent terminé</summary>\n</task-notification>"]]) {
+      const r = recevoir(U, P, { session_id: S1, prompt });
+      if (r.status !== 0 || /\bfil\b|--fil/.test(r.stdout) || lignesIsto(r.stdout).length) throw new Error(`${nom} : exit ${r.status}, ${r.stdout}`);
+    }
+    if (existsSync(join(U, "captures"))) throw new Error("un message a été gardé chez un projet non concerné");
+    const l = LEX.ligneRappelCapture("M-a1b2c3d4-1", { pilot: PILOT_ISTO });
+    if (!/Un tour qui n'écrit rien en est dispensé\./.test(l)) throw new Error(`le rappel ne dispense plus le tour sans écriture : ${l}`);
+  });
   check("ISTO 3.2 — aucune recette de ce bloc n'a écrit sous le vrai ~/.digit-ai/captures", () => {
     if (etatReel() !== reelAvant) throw new Error(`le vrai dossier a changé : ${reelAvant} → ${etatReel()}`);
   });
 }
 
-console.log(`\nhook-lexique.test : ${pass} PASS, ${fail} FAIL`);
+console.log(`\nhook-lexique.test : ${pass} PASS, ${fail} FAIL — double sens : le rappel de réception nomme la capture et le fil (cas rouges joués : ancien rappel, option inventée, clé absente, borne de 700 caractères, projets non concernés muets)`);
 process.exit(fail ? 1 : 0);
