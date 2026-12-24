@@ -224,12 +224,12 @@ try {
   // TF-3266 (18/12/2026) : un document Markdown de secrets (valeurs avant et après rotation) — cellules de tableau, lignes de blocs de code,
   // couples clé-valeur, codes en ligne. Les fausses valeurs sont ASSEMBLÉES à l'exécution (aucun jeton en clair dans le fichier) et ne portent
   // aucun préfixe de clé connu.
-  const Produit-94 = (...p) => p.join("");
+  const frag = (...p) => p.join("");
   const MD = {
-    avant: Produit-94("Av", "-", "7Kq", "!x", "Zp2"), apres: Produit-94("Ap", "#", "9Lm", "$w", "Rt4"), sql: Produit-94("Sq1", "_", "Lp", "%", "8vN3"),
-    cle: Produit-94("kJ3h", "G7fD", "s9Qw", "E2rT", "y6U1", "iO8p"), env: Produit-94("Val", "Env", "-", "4412", "x"), cmd: Produit-94("Cm", "d@", "5Rt", "q9"),
-    json: Produit-94("Js", "on", "-", "7788", "zz"), prose: Produit-94("Pr", "os", "e&", "3Kd", "9"), code: Produit-94("Cod", "e1", "!", "Q7", "wx"),
-    conn: Produit-94("Cn", "9", "$", "xy", "Z12"), pas: Produit-94("pas", "-", "de", "-", "secret"),
+    avant: frag("Av", "-", "7Kq", "!x", "Zp2"), apres: frag("Ap", "#", "9Lm", "$w", "Rt4"), sql: frag("Sq1", "_", "Lp", "%", "8vN3"),
+    cle: frag("kJ3h", "G7fD", "s9Qw", "E2rT", "y6U1", "iO8p"), env: frag("Val", "Env", "-", "4412", "x"), cmd: frag("Cm", "d@", "5Rt", "q9"),
+    json: frag("Js", "on", "-", "7788", "zz"), prose: frag("Pr", "os", "e&", "3Kd", "9"), code: frag("Cod", "e1", "!", "Q7", "wx"),
+    conn: frag("Cn", "9", "$", "xy", "Z12"), pas: frag("pas", "-", "de", "-", "secret"),
   };
   const fMd = join(dossier, "SECRETS-ROTATION.md");
   writeFileSync(fMd, [

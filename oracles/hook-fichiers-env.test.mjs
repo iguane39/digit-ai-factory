@@ -666,7 +666,7 @@ try {
     try { contexte = JSON.parse(r.stdout || "{}")?.hookSpecificOutput?.additionalContext || ""; } catch { /* sortie non JSON */ }
     return { code: r.status, out: r.stdout || "", err: r.stderr || "", contexte };
   };
-  const sansValeur = (r) => { for (const v of Object.values(V)) for (const Produit-94 of [v, v.slice(0, 6), v.slice(-6)]) if (Produit-94.length >= 6 && (r.out + r.err).includes(Produit-94)) return false; return true; };
+  const sansValeur = (r) => { for (const v of Object.values(V)) for (const frag of [v, v.slice(0, 6), v.slice(-6)]) if (frag.length >= 6 && (r.out + r.err).includes(frag)) return false; return true; };
   for (const [nom, outil, reponse, cle, fichier] of [
     ["clé active imprimée par une commande Bash", "Bash", { stdout: `chargé : ${V.cle}\n`, stderr: "", interrupted: false }, "API_KEY", ".env"],
     ["mot de passe rangé en COMMENTAIRE, imprimé par un script maison (le constat)", "Bash", { stdout: `ancien mot de passe : ${V.commentee}\n` }, "DB_PASS", ".env"],
