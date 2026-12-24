@@ -10,10 +10,11 @@
  *
  * Joué par `oracles\self-tests.mjs` (I2 : tout `*.test.mjs` du dépôt est joué).
  */
-import { marquesSensRouge, porteUneRecette, confronterSensRouge, verdictSensRouge, SEUIL_I6_BLOQUANT } from "./lib-sens-rouge.mjs";
+import { marquesSensRouge, porteUneRecette, confronterSensRouge, verdictSensRouge, nonJoueeSurCePoste, SEUIL_I6_BLOQUANT } from "./lib-sens-rouge.mjs";
 
 const echecs = [];
-const verifier = (nom, condition) => { if (!condition) echecs.push(nom); };
+let nbCas = 0;
+const verifier = (nom, condition) => { nbCas += 1; if (!condition) echecs.push(nom); };
 
 // ── SENS VERT — ce qui DOIT être reconnu, dans les trois formes observées au dépôt ──────────
 verifier("VERT — un cas étiqueté rouge dans une ligne de détail est reconnu",
@@ -85,11 +86,42 @@ verifier("BORNE — une recette verte jouée par --self-test ou par I2 EST mesur
     verdictSensRouge(tenu, "2027-01-01").bloquant === false && verdictSensRouge(tenu, "2027-01-01").avertissement === false);
 }
 
+// ── TF-3427 (24/12/2026) — UNE RECETTE QUI N'A RIEN JOUÉ SUR CE POSTE N'EST PAS UNE RECETTE VERTE ───────────
+// Les sorties sont celles du journal hébergé du 24/12/2026 (exécution de e1b7a2fd), où 6 recettes ne jouaient rien faute de leur forge.
+{
+  const enclenchement = "[NON JOUÉ] 38 cas —forge-tests absente (/home/runner/work/x/digit-ai-forge-tests/forge_tests/confrontation.py) : le mécanisme de confrontation réel n'est pas joignable";
+  const recette = (sortie, plus = {}) => ({ nom: "x.test.mjs", statut: "OK", via: "I2 (fichier de test du dépôt)", sortie, resume: String(sortie).trim().split("\n").pop(), ...plus });
+  const nj = nonJoueeSurCePoste(recette(enclenchement));
+  verifier("NON JOUÉE — vert : aucun compte de cas joués et la forme fermée « [NON JOUÉ] 38 cas — … » : la recette sort de la mesure, son compte et son motif sont rendus",
+    nj && nj.cas === 38 && /forge-tests absente/.test(nj.motif));
+  verifier("NON JOUÉE — rouge : « SKIP déclaré », hors de la forme fermée, reste mesuré (le sens sûr)",
+    nonJoueeSurCePoste(recette("generer-todo-produit (TF-2212) : SKIP déclaré — digit-ai-forge-design absente du poste ; aucun oracle joué, aucun cas compté")) === null);
+  verifier("NON JOUÉE — rouge : « SANS_OBJET », hors de la forme fermée, reste mesuré",
+    nonJoueeSurCePoste(recette("observer-recidives : SANS_OBJET — forge-observability introuvable ; rien n'est prouvé, et c'est dit")) === null);
+  verifier("NON JOUÉE — rouge : une recette qui joue 1 cas et en déclare 2 non joués reste mesurée (verifier-ouverture-cli sur la machine hébergée)",
+    nonJoueeSurCePoste(recette("  [PASS] préparation\n[NON JOUÉ] 2 cas — le CLI est absent de ce poste\n\nverifier-ouverture-cli : 1 PASS, 0 FAIL")) === null);
+  verifier("NON JOUÉE — rouge : une sortie vide, sans compte ni déclaration, reste mesurée (un fichier joué qui ne rend rien)",
+    nonJoueeSurCePoste(recette("", { resume: "aucune sortie" })) === null);
+  const bilan = confronterSensRouge([
+    recette(enclenchement, { nom: "oracles/oracle-enclenchement.test.mjs" }),
+    recette("b : 3 PASS, 0 FAIL", { nom: "b.test.mjs" }),
+    recette("  [PASS] rouge : la règle refuse\nc : 1 PASS, 0 FAIL", { nom: "c.test.mjs" }),
+    recette("[NON JOUÉ] 2 cas — outil absent\n  [PASS] rouge : la règle refuse\nd : 1 PASS, 0 FAIL", { nom: "d.test.mjs" }),
+  ]);
+  verifier("BILAN — la recette non jouée n'entre ni au numérateur ni au dénominateur, et elle est NOMMÉE à part",
+    bilan.mesurees === 3 && bilan.avecRouge === 2 && bilan.nonJouees.length === 1 && bilan.nonJouees[0].nom === "oracles/oracle-enclenchement.test.mjs" && bilan.nonJouees[0].cas === 38);
+  verifier("BILAN — la recette verte sans cas rouge reste bloquante à côté d'une recette non jouée",
+    bilan.sansRouge.length === 1 && bilan.sansRouge[0].nom === "b.test.mjs" && verdictSensRouge(bilan, SEUIL_I6_BLOQUANT).bloquant === true);
+  verifier("BILAN — un passage où seules des recettes non jouées manquent de cas rouge ne bloque pas",
+    verdictSensRouge(confronterSensRouge([recette(enclenchement), recette("  [PASS] rouge : refus\nc : 1 PASS, 0 FAIL")]), SEUIL_I6_BLOQUANT).bloquant === false);
+}
+
 if (echecs.length) {
   console.error("lib-sens-rouge : FAIL\n  - " + echecs.join("\n  - "));
   process.exit(1);
 }
-console.log("lib-sens-rouge (TF-1082) : 23/23 PASS — I6 bloquant à partir du " + SEUIL_I6_BLOQUANT + " (cas rouge joué le jour du seuil), les quatre formes de cas ROUGE du dépôt (dont le refus joué, TF-1245) sont "
+console.log(`lib-sens-rouge (TF-1082, TF-3427) : ${nbCas}/${nbCas} PASS — une recette qui n'a joué aucun cas sur ce poste et le déclare en forme fermée sort de la mesure et reste nommée ; « SKIP », « sans objet », une sortie vide ou un seul cas joué restent mesurés ; `
+  + "I6 bloquant à partir du " + SEUIL_I6_BLOQUANT + " (cas rouge joué le jour du seuil), les quatre formes de cas ROUGE du dépôt (dont le refus joué, TF-1245) sont "
   + "reconnues, une recette qui ne joue que des fixtures conformes ne l'est PAS, le « 0 FAIL » de "
   + "fin de résumé ne vaut pas preuve, et les bornes de population tiennent (état du parc et "
   + "recette en échec hors mesure) ; chaque règle de lecture est prouvée dans ses DEUX sens");

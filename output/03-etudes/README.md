@@ -108,7 +108,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Étude - Plan multi-agents Claude Codex Antigravity - 20261121r.md.banc.json` | fichier | 6,4 Ko | JSON |
 | `Digit-AI - Étude - Preuve de chaque affirmation ajoutée par une correction - 20261115a.md` | fichier | 11,7 Ko | Étude d'opportunité — Preuve de chaque affirmation ajoutée par une correction — 20261115a |
 | `Digit-AI - Étude - Relecteurs a angle distinct - 20261122b.md` | fichier | 31,7 Ko | Étude d'opportunité — Relecteurs à angle distinct — 20261122b |
-| `Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html` | fichier | 135,8 Ko | Digit-AI — Étude d'opportunité — Revue de soi hebdomadaire de la Factory — 20261223d — 202 |
+| `Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html` | fichier | 154,6 Ko | Digit-AI — Étude d'opportunité — Revue de soi hebdomadaire de la Factory — 20261223d — 202 |
 | `Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.md` | fichier | 30,9 Ko | Étude d'opportunité — Revue de soi hebdomadaire de la Factory — 20261223d |
 | `Digit-AI - Étude - Securite par defaut de bout en bout - 20261106a.json` | fichier | 19,2 Ko | JSON |
 | `Digit-AI - Étude - Securite par defaut de bout en bout - 20261106a.md` | fichier | 98,4 Ko | Étude — Sécurité par défaut de bout en bout — 20261106a |
@@ -146,6 +146,8 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Note - Essais d Antigravity en ligne de commande - 20261121f.md` | fichier | 4,5 Ko | Essais d'Antigravity en ligne de commande |
 | `Digit-AI - Note - Essais de Codex et Gemini en ligne de commande - 20261121e.md` | fichier | 5,4 Ko | Essais de Codex et Gemini en ligne de commande |
 | `Digit-AI - Note - Harvey compare a digit-ai-prospection - 20261102q.md` | fichier | 8,3 Ko | Note — Harvey comparé à digit-ai-prospection |
+| `Digit-AI - Note - Mesure de la règle de tri du Trio - 20261224l.md` | fichier | 4,0 Ko | Mesure de la règle de tri du Trio — 20261224l |
+| `Digit-AI - Note - Mesure de la règle de tri du Trio - 20261224l.md.mesures.json` | fichier | 10,0 Ko | JSON |
 | `Digit-AI - Note - Nettoyage du dossier dev - 20261214b.md` | fichier | 7,2 Ko | Note — nettoyage du dossier `C:\dev` — 20261214b |
 | `Digit-AI - Note - Niveau des LLM par activite d agent - 20261123a.md` | fichier | 4,0 Ko | Niveau des LLM par activité d'agent |
 | `Digit-AI - Note - Niveau des LLM par activite d agent - 20261123b.md` | fichier | 5,8 Ko | Niveau des LLM par activité d'agent |
@@ -210,6 +212,6 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` | fichier | 9,2 Ko | JSON |
 | `Digit-AI - Revue - Prompt Trio par phases passé au crible L99 - 20261224a.md` | fichier | 24,8 Ko | Prompt « Trio par phases » passé au crible L99 — 20261224a |
 | `Digit-AI - Revue - Prompt Trio par phases passé au crible L99 - 20261224a.md.boucle.json` | fichier | 22,9 Ko | JSON |
-| `REVUE.md` | fichier | 14,6 Ko | Revue de lecture — Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html — 2 |
+| `REVUE.md` | fichier | 18,6 Ko | Revue de lecture — Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html — 2 |
 
-_192 fichier(s), 3 sous-dossier(s)_
+_194 fichier(s), 3 sous-dossier(s)_

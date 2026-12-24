@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 875 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
+**État** : 879 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -288,7 +288,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Plan multi-agents Claude Codex Antigravity - 20261121r.md.banc.json | — | 6.4 Ko | `03-etudes/Digit-AI - Étude - Plan multi-agents Claude Codex Antigravity - 20261121r.md.banc.json` |
 | Digit-AI - Étude - Preuve de chaque affirmation ajoutée par une correction - 20261115a.md | 20261115a | 11.7 Ko | `03-etudes/Digit-AI - Étude - Preuve de chaque affirmation ajoutée par une correction - 20261115a.md` |
 | Digit-AI - Étude - Relecteurs a angle distinct - 20261122b.md | 20261122b | 31.7 Ko | `03-etudes/Digit-AI - Étude - Relecteurs a angle distinct - 20261122b.md` |
-| Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html | 20261223d | 135.8 Ko | `03-etudes/Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html` |
+| Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html | 20261223d | 154.6 Ko | `03-etudes/Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html` |
 | Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.md | 20261223d | 30.9 Ko | `03-etudes/Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.md` |
 | Digit-AI - Étude - Securite par defaut de bout en bout - 20261106a.json | 20261106a | 19.2 Ko | `03-etudes/Digit-AI - Étude - Securite par defaut de bout en bout - 20261106a.json` |
 | Digit-AI - Étude - Securite par defaut de bout en bout - 20261106a.md | 20261106a | 98.4 Ko | `03-etudes/Digit-AI - Étude - Securite par defaut de bout en bout - 20261106a.md` |
@@ -326,6 +326,8 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Note - Essais d Antigravity en ligne de commande - 20261121f.md | 20261121f | 4.5 Ko | `03-etudes/Digit-AI - Note - Essais d Antigravity en ligne de commande - 20261121f.md` |
 | Digit-AI - Note - Essais de Codex et Gemini en ligne de commande - 20261121e.md | 20261121e | 5.4 Ko | `03-etudes/Digit-AI - Note - Essais de Codex et Gemini en ligne de commande - 20261121e.md` |
 | Digit-AI - Note - Harvey compare a digit-ai-prospection - 20261102q.md | 20261102q | 8.3 Ko | `03-etudes/Digit-AI - Note - Harvey compare a digit-ai-prospection - 20261102q.md` |
+| Digit-AI - Note - Mesure de la règle de tri du Trio - 20261224l.md | 20261224l | 4 Ko | `03-etudes/Digit-AI - Note - Mesure de la règle de tri du Trio - 20261224l.md` |
+| Digit-AI - Note - Mesure de la règle de tri du Trio - 20261224l.md.mesures.json | — | 10 Ko | `03-etudes/Digit-AI - Note - Mesure de la règle de tri du Trio - 20261224l.md.mesures.json` |
 | Digit-AI - Note - Nettoyage du dossier dev - 20261214b.md | 20261214b | 7.2 Ko | `03-etudes/Digit-AI - Note - Nettoyage du dossier dev - 20261214b.md` |
 | Digit-AI - Note - Niveau des LLM par activite d agent - 20261123a.md | 20261123a | 4 Ko | `03-etudes/Digit-AI - Note - Niveau des LLM par activite d agent - 20261123a.md` |
 | Digit-AI - Note - Niveau des LLM par activite d agent - 20261123b.md | 20261123b | 5.8 Ko | `03-etudes/Digit-AI - Note - Niveau des LLM par activite d agent - 20261123b.md` |
@@ -400,7 +402,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md *(archivé)* | 20261214a | 12.9 Ko | `03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222d.md *(archivé)* | 20261222d | 12.6 Ko | `03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222d.md` |
 | Digit-AI - Proposition - ISTO 3.2 projet de referentiel - 20261223a.md *(archivé)* | 20261223a | 24.2 Ko | `03-etudes/old/Digit-AI - Proposition - ISTO 3.2 projet de referentiel - 20261223a.md` |
-| REVUE.md | — | 14.6 Ko | `03-etudes/REVUE.md` |
+| REVUE.md | — | 18.6 Ko | `03-etudes/REVUE.md` |
 
 ### 04-plans
 
@@ -704,6 +706,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Accueil des lots au sas un ingere quatre refuses - 20261004a.md | 20261004a | 9.9 Ko | `04-plans/Digit-AI - Synthese Mandat - Accueil des lots au sas un ingere quatre refuses - 20261004a.md` |
 | Digit-AI - Synthese Mandat - Accueil du sas et trois lots ingeres - 20261012a.md | 20261012a | 10.3 Ko | `04-plans/Digit-AI - Synthese Mandat - Accueil du sas et trois lots ingeres - 20261012a.md` |
 | Digit-AI - Synthese Mandat - Actions 1 a 10 du SWOT de la Factory - 20261223f.md | 20261223f | 37.1 Ko | `04-plans/Digit-AI - Synthese Mandat - Actions 1 a 10 du SWOT de la Factory - 20261223f.md` |
+| Digit-AI - Synthese Mandat - Actions 5 6 et 7 executees - 20261224n.md | 20261224n | 27.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Actions 5 6 et 7 executees - 20261224n.md` |
 | Digit-AI - Synthese Mandat - Actions A-1 a A-4 du 14-11 executees - 20261114c.md | 20261114c | 6.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Actions A-1 a A-4 du 14-11 executees - 20261114c.md` |
 | Digit-AI - Synthese Mandat - Actions A1 et A2 du 30-11 - 20261130b.md | 20261130b | 8.9 Ko | `04-plans/Digit-AI - Synthese Mandat - Actions A1 et A2 du 30-11 - 20261130b.md` |
 | Digit-AI - Synthese Mandat - Actions du Plan Mode executees - 20261121k.md | 20261121k | 8.5 Ko | `04-plans/Digit-AI - Synthese Mandat - Actions du Plan Mode executees - 20261121k.md` |
@@ -849,6 +852,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Recette complete apres six travaux - 20261015m.md | 20261015m | 6.1 Ko | `04-plans/Digit-AI - Synthese Mandat - Recette complete apres six travaux - 20261015m.md` |
 | Digit-AI - Synthese Mandat - Recette Terraform et revues datees - 20261016j.md | 20261016j | 5.9 Ko | `04-plans/Digit-AI - Synthese Mandat - Recette Terraform et revues datees - 20261016j.md` |
 | Digit-AI - Synthese Mandat - Registre des mutants et index des dossiers corriges - 20261103o.md | 20261103o | 8.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Registre des mutants et index des dossiers corriges - 20261103o.md` |
+| Digit-AI - Synthese Mandat - Regle de tri du Trio mesuree et etude par phases - 20261224m.md | 20261224m | 10.4 Ko | `04-plans/Digit-AI - Synthese Mandat - Regle de tri du Trio mesuree et etude par phases - 20261224m.md` |
 | Digit-AI - Synthese Mandat - Rejeu arrete corrige et relance - 20261001n.md | 20261001n | 9.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Rejeu arrete corrige et relance - 20261001n.md` |
 | Digit-AI - Synthese Mandat - Rejeu joue effort high retenu sur 6 taches - 20261001k.md | 20261001k | 18.3 Ko | `04-plans/Digit-AI - Synthese Mandat - Rejeu joue effort high retenu sur 6 taches - 20261001k.md` |
 | Digit-AI - Synthese Mandat - Rejeu lance candidatures ouvertes etude enregistree - 20261001m.md | 20261001m | 9.9 Ko | `04-plans/Digit-AI - Synthese Mandat - Rejeu lance candidatures ouvertes etude enregistree - 20261001m.md` |

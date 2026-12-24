@@ -159,3 +159,48 @@ Chaque contrôle a été joué le 24/12/2026 après la réparation. Les heures s
 | Syntaxe des 8 blocs de script du diagnostic à l'indice e | 8 valides sur 8 | 11:39 |
 
 Ce que ces contrôles ne jugent pas : la recherche jouée à la main dans un navigateur.
+
+## Page de l'étude « Revue de soi hebdomadaire » — régénération du 24/12/2026, recherche de tableau
+
+Le défaut laissé le 23/12/2026 est corrigé à sa source. Le générateur `scripts/generer-page-etude.mjs` pose le composant de recherche de tableau du socle et déclare ses colonnes (sujets TF-3415 et TF-3452, action A-6 lancée par le porteur le 24/12/2026). La page est régénérée par le générateur, sans retouche à la main. Son texte ne change pas.
+
+### Liste de contrôle des points demandés
+
+Le porteur a demandé 3 points ; 2 sont traités, le troisième l'est pour 1 page sur 9.
+
+| # | Point demandé (mots du demandeur) | Correction apportée | Preuve |
+|---|---|---|---|
+| 1 | « Faire poser par le générateur des pages d'étude la recherche […] que le contrôle des filtres exige » | Chaque tableau de 8 lignes ou plus reçoit un champ de recherche et le composant `table-search.js` du socle | Étude fabriquée à tableau de 12 lignes : `oracle-filtres-tableau` FAIL sur la sortie d'avant, PASS sur la sortie neuve ; self-test du générateur, 34 cas sur 34 |
+| 2 | « […] et les déclarations de colonne que le contrôle des filtres exige » | `data-tf-valeur` sur une cellule composée ; une colonne dont chaque ligne est distincte sort de la facette, avec son motif | Bornes jouées aux 2 bords par le self-test : 10 valeurs sur 10 lignes sortent, 9 non |
+| 3 | « […] puis régénérer les 6 pages » | 1 page régénérée, celle-ci. NON TRAITÉ pour les 8 pages de `2026-09/` — motif : régénérées en essai, 8 portent l'échec L40 de `check_html.py`, dont 5 qui le passent aujourd'hui, et 5 échouent à la critique de rendu ; la question est posée au porteur | Mesures de l'essai, tableau du bas |
+
+### Contrôles joués après la dernière écriture
+
+La page a été écrite le 24/12/2026 à 20:29. Les heures sont relevées par `date`.
+
+| Contrôle | Verdict | Heure |
+|---|---|---|
+| `oracle-filtres-tableau.mjs` | PASS, 0 constat ; FAIL avant, G12 sur 3 colonnes et G14 sur 3 tableaux | 20:33 |
+| `check_html.py` | PASS | 20:33 |
+| Syntaxe des 8 blocs de script, par `node --check` | 8 valides sur 8 | 20:33 |
+| `render_page.py`, 3 largeurs | PASS | 20:31 à 20:33 |
+| `run-oracles-design.mjs --rendu`, 7 largeurs de 390 à 3840 px | PASS, 17 oracles sur 17 | 20:32 à 20:44 |
+
+Ce que ces contrôles ne jugent pas : la recherche jouée à la main dans un navigateur. La section « Historique du document » manque toujours à la page.
+
+### Essai de régénération des 8 pages de `2026-09/`, non enregistré
+
+Les 8 pages ont été régénérées dans un arbre de travail à part, puis jugées. Le tableau se lit ligne par ligne : la page, puis son verdict à chaque contrôle, avant et après l'essai. Aucune de ces pages n'est changée dans le dépôt.
+
+| Page | Filtres, avant → essai | `check_html.py`, enregistrée → essai | Critique de rendu de l'essai |
+|---|---|---|---|
+| `20260907-…-mission-data-silver-gold-powerbi` | FAIL → PASS | PASS → FAIL, L40 sur 7 sections | FAIL |
+| `20260911-…-communication-marketing-ao` | FAIL → PASS | FAIL (L37) → FAIL (L37, L40 sur 7) | FAIL |
+| `20260914-…-conception-documentaire-amont` | FAIL → PASS | PASS → FAIL, L40 sur 4 sections | PASS |
+| `20260914-…-personas-par-phase` | FAIL → PASS | PASS → FAIL, L40 sur 3 sections | PASS |
+| `20260915-…-inventaire-des-composants` | FAIL → PASS | FAIL (L18) → FAIL (L18, L40 sur 3) | PASS |
+| `20260917-…-gestion-reseaux-sociaux` | FAIL → PASS | FAIL (L18) → FAIL (L18, L40 sur 6) | FAIL |
+| `20260917-…-revue-hebdomadaire-de-l-existant` | FAIL → PASS | PASS → FAIL, L40 sur 3 sections | FAIL |
+| `20260919-…-plan-d-amelioration-post-audit` | FAIL → PASS | PASS → FAIL, L40 sur 6 sections | FAIL |
+
+La règle L40 du socle, un budget de 250 mots par section, date du 06/12/2026. Ces études ont été écrites avant elle : leur page régénérée la porte, et la corriger demanderait de changer leur texte. L'essai reste sur la branche `swot-a6` (enregistrement `795cec6d`), prêt à fusionner si le porteur le retient.

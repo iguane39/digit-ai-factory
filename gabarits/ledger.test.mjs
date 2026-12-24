@@ -260,7 +260,8 @@ try {
   // I001, F401 ×2, E741, UP017). Ruff n'est pas une dépendance du pilot : sans `uvx`, le cas se dit sauté.
   const RUFF = ["--from", "ruff@0.14.0", "ruff", "check", "--no-cache", "--select", "E4,E7,E9,F,I,UP", "--target-version", "py312"];
   const uvx = spawnSync("uvx", ["--version"], { encoding: "utf8" });
-  if (uvx.status !== 0) console.log("  [SAUTÉ] TF-1892 — uvx absent du poste : le lint du gabarit n'est pas joué");
+  // TF-3427 (24/12/2026) : la forme fermée de TF-1434. Dit « [SAUTÉ] », ce non-jeu n'était pas lu par le cliquet, qui accusait « 110 → 108 cas » sur la machine hébergée.
+  if (uvx.status !== 0) console.log("[NON JOUÉ] 2 cas — TF-1892 : uvx absent du poste, le lint du gabarit par ruff (1 cas vert, 1 témoin) n'est pas joué");
   else {
     const ruff = (texte) => {
       const d = mkdtempSync(join(tmpdir(), "ledger-ruff-")); dossiers.push(d);

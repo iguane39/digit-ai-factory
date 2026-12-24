@@ -15,6 +15,8 @@
  * Aucun appel de modèle : la sonde n'envoie que la requête d'initialisation.
  */
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -39,6 +41,22 @@ check("préparation — synchrone réel au chemin absolu, asynchrone ralenti, so
   if (new Set(commandes).size !== commandes.length) throw new Error("deux hooks portent la même commande : le CLI en fusionnerait un (le sommeil injecté disparaîtrait)");
   if (!sync.some((c) => /sommeil-injecte/.test(c))) throw new Error("le sommeil injecté n'est pas dans la partie bloquante");
 });
+
+// TF-3427 (24/12/2026) : un cas rouge joué sur TOUT poste, avec ou sans le CLI. Sur la machine hébergée, sans CLI, la recette ne jouait que la préparation,
+// et le harnais la rangeait parmi les recettes vertes qui n'ont jamais vu leur contrôle refuser (I6). La sonde est lancée avec un chemin d'exécution réduit à
+// un dossier vide : le CLI y est introuvable, comme sur un poste qui ne l'a pas.
+{
+  const sansChemin = mkdtempSync(join(tmpdir(), "sonde-sans-cli-"));
+  try {
+    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k.toLowerCase() !== "path"));
+    const r = spawnSync(process.execPath, [SONDE, "--json"], { encoding: "utf8", timeout: 60000, env: { ...env, PATH: sansChemin } });
+    check("rouge — sans le CLI sur le chemin d'exécution, la sonde rend SKIP et sort 2 : jamais un PASS qu'elle n'a pas mesuré", () => {
+      let j = null;
+      try { j = JSON.parse(r.stdout); } catch { /* jugé ci-dessous */ }
+      if (r.status !== 2 || !j || j.verdict !== "SKIP" || !/absent/.test(j.motif || "")) throw new Error(`exit ${r.status}, sortie « ${String(r.stdout).trim().slice(0, 160)} » ${String(r.stderr).trim().slice(0, 160)}`);
+    });
+  } finally { rmSync(sansChemin, { recursive: true, force: true }); }
+}
 
 const CAS_CLI = 2;
 if (!versionCli()) {

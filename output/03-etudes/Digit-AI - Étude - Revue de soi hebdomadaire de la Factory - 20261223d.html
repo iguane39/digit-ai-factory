@@ -527,7 +527,11 @@ tr[data-tf-empty] td {
     .find-count.zero{color:var(--red)}
     .tf-count{margin:8px 0 20px;font-size:.72rem;color:var(--muted);min-height:1em}
     mark.find-hit{background:var(--amber-fill);color:var(--ink);border-radius:2px;display:inline;padding:0;margin:0}
-    @media print{tr[data-tf-hidden]{display:table-row !important}.find-bar{display:none}}
+    .tab-rech{display:flex;flex-direction:column;gap:4px;margin:0 0 8px;max-width:480px}
+    .tab-rech label{font-size:.78rem;color:var(--muted);font-weight:600}
+    .tab-rech input{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);color:var(--ink)}
+    /* Le JS ne s'exécute pas à l'export PDF : les lignes que la recherche masque (tr[hidden], tr[data-rech-cache]) reviennent à l'impression. */
+    @media print{tr[data-tf-hidden],tr[hidden],tr[data-rech-cache]{display:table-row !important}.find-bar,.tab-rech{display:none}}
     /* Un IDENTIFIANT se coupe, un mot jamais (L19 du socle réserve la coupure à « code »). Mesuré le
        22/09 à 390 px : un tableau replié en cartes débordait à 442 px, porté par des chemins de 44 à
        95 caractères sans aucun point de coupure ; la prose, elle, ne se coupe pas. */
@@ -622,8 +626,12 @@ tr[data-tf-empty] td {
 <blockquote class="exemple-lecture"><p><strong>Exemple de lecture</strong> : la ligne « Plafond de candidats par revue » retient 5 et écarte 3 et 7. Le plafond de 5 existe déjà à l'œil critique.</p></blockquote>
 <p>Le tableau n'est pas trié. La colonne « Raison » cite la mesure ou la règle qui a tranché.</p>
 </section>
-<div class="defile"><table id="tab-1" data-filterable class="repli-cartes"><thead><tr><th scope="col" data-definition="Colonne « Borne (nombre, profondeur, périmètre) » (1 sur 4) du tableau du chapitre « Les bornes retenues »">Borne (nombre, profondeur, périmètre)</th><th scope="col" data-definition="Colonne « Valeur retenue » (2 sur 4) du tableau du chapitre « Les bornes retenues »">Valeur retenue</th><th scope="col" data-definition="Colonne « Alternative écartée » (3 sur 4) du tableau du chapitre « Les bornes retenues »">Alternative écartée</th><th scope="col" data-definition="Colonne « Raison » (4 sur 4) du tableau du chapitre « Les bornes retenues »">Raison</th></tr></thead><tbody><tr><td data-label="Borne (nombre, profondeur, périmètre)">Cadence</td><td data-label="Valeur retenue">1 revue par semaine, le lundi</td><td data-label="Alternative écartée">une revue quotidienne ; une revue mensuelle</td><td data-label="Raison">Au temps 2, la quotidienne puiserait 7 fois plus dans le quota partagé (diagnostic, section 8). Au temps 1, elle pourrait inscrire 35 candidats par semaine. La mensuelle laisserait 4 semaines de dérive entre 2 relevés.</td></tr><tr><td data-label="Borne (nombre, profondeur, périmètre)">Plafond de candidats par revue</td><td data-label="Valeur retenue">5</td><td data-label="Alternative écartée">3 ; 7</td><td data-label="Raison">5 est le plafond des pistes d'agents de l'œil critique (skill, ligne 53). 7 est la valeur par défaut de <code>--max</code> dans la revue hebdomadaire : la revue de soi la saturerait seule. 3 ne laisserait aucune place aux propositions du tour de modèle, au temps 2.</td></tr><tr><td data-label="Borne (nombre, profondeur, périmètre)">Seuil d'arrêt</td><td data-label="Valeur retenue">arrêt si moins de 1 candidat tranché sur 2 est retenu à 30 jours ; « retenu » veut dire statut <code>decide</code>, <code>en_cours</code> ou <code>corrige</code>, « tranché » retenu ou <code>ecarte</code></td><td data-label="Alternative écartée">ne compter que les candidats <code>ecarte</code> ; compter contre la revue un candidat sans réponse</td><td data-label="Raison">Le registre n'écarte que 47 sujets sur 2 577 (1,8 %) : un seuil sur les seuls écartés ne se déclencherait presque jamais. Un candidat sans réponse mesure le débit de décision, pas la revue : 62 candidats attendent aujourd'hui, 0 est prêt. Leur part se rend à côté du seuil.</td></tr><tr><td data-label="Borne (nombre, profondeur, périmètre)">Revues d'essai avant la planification</td><td data-label="Valeur retenue">4, jouées à la main ou à l'ouverture</td><td data-label="Alternative écartée">2 ; 8</td><td data-label="Raison">4 est la taille de la série de l'œil critique, close le 16/12/2026 (D-294, la décision du porteur qui l'a fixée). 2 ne montre pas une tendance. 8 retarderait la décision de 4 semaines de plus.</td></tr><tr><td data-label="Borne (nombre, profondeur, périmètre)">Essai du tour de modèle avant sa planification</td><td data-label="Valeur retenue">1 tour joué à la main, dans la session de la 4e revue d'essai, sous le plafond</td><td data-label="Alternative écartée">aucun essai ; 4 tours</td><td data-label="Raison">Les 4 revues d'essai jouent le script seul : elles ne mesurent ni l'apport ni les jetons d'un tour de modèle. Sans essai, le temps 2 se déciderait sur une estimation. 4 tours coûteraient 7,7 millions de jetons avant toute décision.</td></tr><tr><td data-label="Borne (nombre, profondeur, périmètre)">Pause de l'inscription des candidats</td><td data-label="Valeur retenue">après 2 revues de soi de suite sans aucun candidat tranché ; le script et le tour de modèle ne rendent alors que le relevé</td><td data-label="Alternative écartée">lier la pause à la revue hebdomadaire ; attendre 4 revues</td><td data-label="Raison">La revue hebdomadaire n'a plus de dossier depuis le 02/11/2026 : liée à elle, la pause tomberait dès le premier lundi. 4 revues laisseraient 20 candidats sans réponse. La pause se lève dès qu'un candidat est tranché.</td></tr><tr><td data-label="Borne (nombre, profondeur, périmètre)">Relevés avant un candidat d'indicateur</td><td data-label="Valeur retenue">seuil franchi sur 2 relevés de suite</td><td data-label="Alternative écartée">1 relevé ; 3 relevés</td><td data-label="Raison">1 relevé inscrirait le pic d'une seule semaine. 3 relevés retarderaient le sujet d'une semaine de plus.</td></tr><tr><td data-label="Borne (nombre, profondeur, périmètre)">Plafond de jetons par tour de modèle</td><td data-label="Valeur retenue">2 millions ; le tour s'arrête au plafond et rend ce qu'il a trouvé</td><td data-label="Alternative écartée">aucun plafond ; 1 million ; 3 millions</td><td data-label="Raison">Sans plafond, la boucle évolutive de l'étude du 01/10/2026 consomme sans « plafond naturel ». 1 million serait sous la mesure de l'œil critique du 23/12/2026 : 1,12 million de jetons pour ses 8 agents d'analyse (mesuré). L'estimation d'un tour, somme de 2 médianes, vaut 1,9 million : la marge n'est que de 5 %, et un tour peut toucher le plafond. 3 millions laisseraient 58 % de marge, pour 12 millions au plus sur 4 tours : le tour d'essai dira s'il faut relever le plafond. Le moyen de couper un tour au plafond n'est pas établi : le tour d'essai le prouve, ou le temps 2 attend.</td></tr><tr><td data-label="Borne (nombre, profondeur, périmètre)">Ce que la revue lit</td><td data-label="Valeur retenue">registre, preuves, fiches d'agents, journaux des produits pseudonymisés</td><td data-label="Alternative écartée">les transcriptions de session</td><td data-label="Raison">3 capteurs sur 6 tombent sur une transcription de 1 551 Mo (M-44), et les transcriptions ne quittent pas leur poste (skill, ligne 98). L'œil critique les lit déjà.</td></tr><tr><td data-label="Borne (nombre, profondeur, périmètre)">Lieu d'exécution</td><td data-label="Valeur retenue">le poste</td><td data-label="Alternative écartée">le nuage</td><td data-label="Raison">Une tâche du nuage part d'un clone du dépôt. Elle ne voit aucun fichier local (documentation, 23/12/2026) : ni journaux des produits, ni fiches d'agents.</td></tr><tr><td data-label="Borne (nombre, profondeur, périmètre)">Fenêtre de lecture</td><td data-label="Valeur retenue">30 jours glissants</td><td data-label="Alternative écartée">7 jours ; 90 jours</td><td data-label="Raison">Le canal stable compte 4 publications en 30 jours (M-20). La règle des refus a changé le 16/12/2026 : 90 jours mêleraient 2 régimes (diagnostic, section 8).</td></tr></tbody></table></div>
-<p class="tf-count" data-tf-count-for="tab-1" aria-live="polite"></p>
+<div class="tab-rech">
+<label for="rech-tab-1">Rechercher dans le tableau 1 sur 3 du chapitre « Les bornes retenues »</label>
+<input id="rech-tab-1" type="search" data-table-search="tab-1" autocomplete="off">
+</div>
+<div class="defile"><table id="tab-1" data-filterable class="repli-cartes"><thead><tr><th scope="col" data-definition="Colonne « Borne (nombre, profondeur, périmètre) » (1 sur 4) du tableau du chapitre « Les bornes retenues »" data-filter-col="off" data-filter-reason="11 valeurs distinctes pour 11 lignes : la recherche du tableau couvre cette colonne">Borne (nombre, profondeur, périmètre)</th><th scope="col" data-definition="Colonne « Valeur retenue » (2 sur 4) du tableau du chapitre « Les bornes retenues »" data-filter-col="off" data-filter-reason="11 valeurs distinctes pour 11 lignes : la recherche du tableau couvre cette colonne">Valeur retenue</th><th scope="col" data-definition="Colonne « Alternative écartée » (3 sur 4) du tableau du chapitre « Les bornes retenues »" data-filter-col="off" data-filter-reason="11 valeurs distinctes pour 11 lignes : la recherche du tableau couvre cette colonne">Alternative écartée</th><th scope="col" data-definition="Colonne « Raison » (4 sur 4) du tableau du chapitre « Les bornes retenues »" data-filter-col="off" data-filter-reason="11 valeurs distinctes pour 11 lignes : la recherche du tableau couvre cette colonne">Raison</th></tr></thead><tbody><tr><td data-label="Borne (nombre, profondeur, périmètre)">Cadence</td><td data-label="Valeur retenue">1 revue par semaine, le lundi</td><td data-label="Alternative écartée">une revue quotidienne ; une revue mensuelle</td><td data-label="Raison">Au temps 2, la quotidienne puiserait 7 fois plus dans le quota partagé (diagnostic, section 8). Au temps 1, elle pourrait inscrire 35 candidats par semaine. La mensuelle laisserait 4 semaines de dérive entre 2 relevés.</td></tr><tr><td data-label="Borne (nombre, profondeur, périmètre)">Plafond de candidats par revue</td><td data-label="Valeur retenue">5</td><td data-label="Alternative écartée">3 ; 7</td><td data-label="Raison">5 est le plafond des pistes d'agents de l'œil critique (skill, ligne 53). 7 est la valeur par défaut de <code>--max</code> dans la revue hebdomadaire : la revue de soi la saturerait seule. 3 ne laisserait aucune place aux propositions du tour de modèle, au temps 2.</td></tr><tr><td data-label="Borne (nombre, profondeur, périmètre)">Seuil d'arrêt</td><td data-label="Valeur retenue">arrêt si moins de 1 candidat tranché sur 2 est retenu à 30 jours ; « retenu » veut dire statut <code>decide</code>, <code>en_cours</code> ou <code>corrige</code>, « tranché » retenu ou <code>ecarte</code></td><td data-label="Alternative écartée">ne compter que les candidats <code>ecarte</code> ; compter contre la revue un candidat sans réponse</td><td data-label="Raison">Le registre n'écarte que 47 sujets sur 2 577 (1,8 %) : un seuil sur les seuls écartés ne se déclencherait presque jamais. Un candidat sans réponse mesure le débit de décision, pas la revue : 62 candidats attendent aujourd'hui, 0 est prêt. Leur part se rend à côté du seuil.</td></tr><tr><td data-label="Borne (nombre, profondeur, périmètre)">Revues d'essai avant la planification</td><td data-label="Valeur retenue">4, jouées à la main ou à l'ouverture</td><td data-label="Alternative écartée">2 ; 8</td><td data-label="Raison">4 est la taille de la série de l'œil critique, close le 16/12/2026 (D-294, la décision du porteur qui l'a fixée). 2 ne montre pas une tendance. 8 retarderait la décision de 4 semaines de plus.</td></tr><tr><td data-label="Borne (nombre, profondeur, périmètre)">Essai du tour de modèle avant sa planification</td><td data-label="Valeur retenue">1 tour joué à la main, dans la session de la 4e revue d'essai, sous le plafond</td><td data-label="Alternative écartée">aucun essai ; 4 tours</td><td data-label="Raison">Les 4 revues d'essai jouent le script seul : elles ne mesurent ni l'apport ni les jetons d'un tour de modèle. Sans essai, le temps 2 se déciderait sur une estimation. 4 tours coûteraient 7,7 millions de jetons avant toute décision.</td></tr><tr><td data-label="Borne (nombre, profondeur, périmètre)">Pause de l'inscription des candidats</td><td data-label="Valeur retenue">après 2 revues de soi de suite sans aucun candidat tranché ; le script et le tour de modèle ne rendent alors que le relevé</td><td data-label="Alternative écartée">lier la pause à la revue hebdomadaire ; attendre 4 revues</td><td data-label="Raison">La revue hebdomadaire n'a plus de dossier depuis le 02/11/2026 : liée à elle, la pause tomberait dès le premier lundi. 4 revues laisseraient 20 candidats sans réponse. La pause se lève dès qu'un candidat est tranché.</td></tr><tr><td data-label="Borne (nombre, profondeur, périmètre)">Relevés avant un candidat d'indicateur</td><td data-label="Valeur retenue">seuil franchi sur 2 relevés de suite</td><td data-label="Alternative écartée">1 relevé ; 3 relevés</td><td data-label="Raison">1 relevé inscrirait le pic d'une seule semaine. 3 relevés retarderaient le sujet d'une semaine de plus.</td></tr><tr><td data-label="Borne (nombre, profondeur, périmètre)">Plafond de jetons par tour de modèle</td><td data-label="Valeur retenue">2 millions ; le tour s'arrête au plafond et rend ce qu'il a trouvé</td><td data-label="Alternative écartée">aucun plafond ; 1 million ; 3 millions</td><td data-label="Raison">Sans plafond, la boucle évolutive de l'étude du 01/10/2026 consomme sans « plafond naturel ». 1 million serait sous la mesure de l'œil critique du 23/12/2026 : 1,12 million de jetons pour ses 8 agents d'analyse (mesuré). L'estimation d'un tour, somme de 2 médianes, vaut 1,9 million : la marge n'est que de 5 %, et un tour peut toucher le plafond. 3 millions laisseraient 58 % de marge, pour 12 millions au plus sur 4 tours : le tour d'essai dira s'il faut relever le plafond. Le moyen de couper un tour au plafond n'est pas établi : le tour d'essai le prouve, ou le temps 2 attend.</td></tr><tr><td data-label="Borne (nombre, profondeur, périmètre)">Ce que la revue lit</td><td data-label="Valeur retenue">registre, preuves, fiches d'agents, journaux des produits pseudonymisés</td><td data-label="Alternative écartée">les transcriptions de session</td><td data-label="Raison">3 capteurs sur 6 tombent sur une transcription de 1 551 Mo (M-44), et les transcriptions ne quittent pas leur poste (skill, ligne 98). L'œil critique les lit déjà.</td></tr><tr><td data-label="Borne (nombre, profondeur, périmètre)">Lieu d'exécution</td><td data-label="Valeur retenue">le poste</td><td data-label="Alternative écartée">le nuage</td><td data-label="Raison">Une tâche du nuage part d'un clone du dépôt. Elle ne voit aucun fichier local (documentation, 23/12/2026) : ni journaux des produits, ni fiches d'agents.</td></tr><tr><td data-label="Borne (nombre, profondeur, périmètre)">Fenêtre de lecture</td><td data-label="Valeur retenue">30 jours glissants</td><td data-label="Alternative écartée">7 jours ; 90 jours</td><td data-label="Raison">Le canal stable compte 4 publications en 30 jours (M-20). La règle des refus a changé le 16/12/2026 : 90 jours mêleraient 2 régimes (diagnostic, section 8).</td></tr></tbody></table></div>
+<p class="tf-count" data-tf-count-for="tab-1" data-ts-count-for="tab-1" aria-live="polite"></p>
 </section>
 <section id="contraintes-et-non-objectifs">
 <h2>Contraintes et non-objectifs</h2>
@@ -656,8 +664,12 @@ tr[data-tf-empty] td {
 <blockquote class="exemple-lecture"><p><strong>Exemple de lecture</strong> : la ligne « Revue hebdomadaire » ne recouvre pas la revue de soi. Elle consomme des candidats et n'en crée aucun.</p></blockquote>
 <p>Les 3 premières colonnes suivent le gabarit ; la quatrième est ajoutée pour cette étude. Le tableau n'est pas trié.</p>
 </section>
-<div class="defile"><table id="tab-2" data-filterable class="repli-cartes"><thead><tr><th scope="col" data-definition="Colonne « Existant examiné » (1 sur 4) du tableau du chapitre « 2. Non-recouvrement contre l'existant »">Existant examiné</th><th scope="col" data-definition="Colonne « Citation » (2 sur 4) du tableau du chapitre « 2. Non-recouvrement contre l'existant »">Citation</th><th scope="col" data-definition="Colonne « Verdict (recouvre / ne recouvre pas) » (3 sur 4) du tableau du chapitre « 2. Non-recouvrement contre l'existant »">Verdict (recouvre / ne recouvre pas)</th><th scope="col" data-definition="Colonne « Lit, écrit, déclencheur, et ce que la revue de soi change » (4 sur 4) du tableau du chapitre « 2. Non-recouvrement contre l'existant »">Lit, écrit, déclencheur, et ce que la revue de soi change</th></tr></thead><tbody><tr><td data-label="Existant examiné">Skill <code>oeil-critique</code>, version 1.6.3</td><td data-label="Citation"><code>~/.claude/skills/oeil-critique/SKILL.md</code> ligne 88 : « Il lit et il liste. Il n'écrit ni code ni règle, et ne publie rien. »</td><td data-label="Verdict (recouvre / ne recouvre pas)">recouvre en partie : ses missions 6 et 7 lisent aussi l'état du dépôt</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Lit les échanges du poste et les fiches d'agents. Écrit une liste, et au plus 5 pistes d'agents que la session verse (ligne 53). Lancé par le porteur, dernière fois le 16/12/2026. La revue de soi ne relit pas les échanges : elle ajoute la cadence et appelle ces missions sans les recopier.</td></tr><tr><td data-label="Existant examiné">Revue hebdomadaire <code>todo/revue-hebdo.mjs</code></td><td data-label="Citation">lignes 13 à 15 : « garde les candidatures qui portent une <code>fiche_decision</code> complète […] en rend au plus <code>--max</code> (7 par défaut) »</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Lit le registre, écrit un dossier de décisions et son journal. Lancée par un rappel à l'ouverture (<code>oracles/hook-ouverture.mjs</code> lignes 909 à 919), dernier dossier le 02/11/2026. Ne crée aucun candidat : la revue de soi l'alimente. Au départ : 62 candidats, 0 prêt, 58 sans fiche (recompté).</td></tr><tr><td data-label="Existant examiné">Revue des goulots <code>scripts/revue-goulots.mjs</code></td><td data-label="Citation">lignes 10 à 31 : attente d'une décision, recette lancée tard, agent bloqué ; « l'outil n'écrit jamais »</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Lit le ledger d'un produit (son journal de run) ou le registre des décisions, et les fiches d'agents. Écrit un rapport. Lancée par la réservation d'une décision, ou à la main. La revue de soi l'appelle comme capteur et rend ses goulots en candidats.</td></tr><tr><td data-label="Existant examiné">Indicateurs d'agents <code>scripts/indicateurs-agents.mjs</code></td><td data-label="Citation">lignes 11 à 27 : « une alerte, jamais un blocage »</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Lit les fiches d'agents, les frictions et les ledgers. Écrit une page non versionnée. Lancé par l'ouverture du pilot (<code>hook-ouverture.mjs</code> ligne 1046). La revue de soi inscrit un candidat quand un seuil reste franchi sur 2 relevés de suite.</td></tr><tr><td data-label="Existant examiné">Premier coup juste <code>scripts/premier-coup-juste.mjs</code></td><td data-label="Citation">lignes 4 à 10 : « Revue à 30 jours : le 19/01/2027, puis chaque mois » ; « lecture seule, aucun fichier écrit »</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Lit les synthèses remises et les retours du registre, par mots-clés, classement déclaré approché. Aucun déclencheur avant le 19/01/2027. La revue de soi le joue chaque semaine et lit la tendance, pas le taux absolu.</td></tr><tr><td data-label="Existant examiné">Veille du pilot <code>veille/MODE-VEILLE.md</code></td><td data-label="Citation">ligne 15 : « une proposition = une exécution » ; dernier dépôt le 20/10/2026 (<code>git log -1 -- veille/</code>)</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Lit une proposition externe donnée, écrit un dossier daté et des deltas en candidat. Lancée par le porteur. La revue de soi ne lit pas le dehors : elle lit <code>veille/</code>, que <code>ACT-19</code> doit alimenter.</td></tr><tr><td data-label="Existant examiné">Forge <code>digit-ai-forge-observability</code></td><td data-label="Citation"><code>README.md</code> ligne 40 : « Elle observe et alerte, ne corrige jamais ». <code>veille-ia/METHODE.md</code> ligne 1 : « statut v0 : déclaré (pas automatisé) »</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Lit des sondes déclarées dans un plan (<code>observer.mjs</code>, <code>derive.mjs</code>), écrit des instantanés et une dérive. Sa veille suit la citation d'une marque dans les moteurs génératifs, pas la Factory. La revue de soi peut réemployer ses instantanés ; l'étude ne tranche pas.</td></tr><tr><td data-label="Existant examiné">Étude du 01/10/2026 sur l'auto-amélioration</td><td data-label="Citation"><code>output/03-etudes/20261001-etude-opportunite-rsi-et-ssl.md</code> ligne 271 : « O2, une auto-amélioration bornée et prouvée »</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Vise l'amélioration des juges et des consignes par des bancs d'essai, sans cadence. La revue de soi reprend ses garde-fous (juge hors de portée, tout en candidat, borne de jetons) et vise ce que les capteurs signalent.</td></tr><tr><td data-label="Existant examiné">Boucle de proposition, sujet TF-1552</td><td data-label="Citation"><code>todo/TODO.jsonl</code>, événement du 2026-10-17T15:35 de TF-1552 : « aucune proposition ne bat la consigne en vigueur sur la part tenue à l'écart »</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Lit 27 refus extraits des transcriptions, écrit une archive de variantes : 64 exécutions, environ 1,29 million de jetons. Suite en attente depuis le 17/10/2026 (M-65). Elle optimise un texte sur un banc ; la revue de soi choisit quoi améliorer.</td></tr><tr><td data-label="Existant examiné">Vérifications du lundi <code>.github/workflows/verifications-lundi.yml</code></td><td data-label="Citation">lignes 1 à 3 : « les cadences hebdomadaires du pilot qui ne lisent que le dépôt, jouées chaque lundi sans session ouverte »</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Lit le dépôt, écrit un rapport en artefact et une issue ; « il ne pousse RIEN » (ligne 8). Cadence : le lundi à 5 h. Hôte possible de la seule part du relevé qui lit le dépôt, pas des fiches d'agents ni de l'écriture au registre.</td></tr><tr><td data-label="Existant examiné">Étude du 17/09/2026 sur la revue hebdomadaire de l'existant</td><td data-label="Citation"><code>output/03-etudes/2026-09/20260917-etude-opportunite-revue-hebdomadaire-de-l-existant.md</code> lignes 195 à 199 : la tâche planifiée locale est réfutée, « le besoin d'une exécution sans session n'est pas mesuré »</td><td data-label="Verdict (recouvre / ne recouvre pas)">recouvre en partie : elle a refusé une revue rédigée de l'existant</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Elle a retenu 4 sondes plutôt qu'une revue. La revue de soi ne rédige pas de revue : elle produit des candidats. Son argument contre la planification vaut moins : la revue hebdomadaire n'a rien à trancher faute de fiches (voir sa ligne plus haut).</td></tr><tr><td data-label="Existant examiné">Récidives et revues datées (<code>todo/generer-recidives.mjs</code>, <code>todo/revues-datees.mjs</code>)</td><td data-label="Citation"><code>oracles/hook-ouverture.mjs</code> lignes 938 à 943 : « Revues datées (TF-1831, todo/revues-datees.mjs) »</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Lisent le registre et des échéances, écrivent une vue et un rappel « revue due ». 4 revues de sujets et 2 revues de référentiels sont dues (M-39). La revue de soi transforme chaque échéance dépassée en candidat plutôt qu'en rappel.</td></tr><tr><td data-label="Existant examiné">Analyse du 20/10/2026 sur l'œil critique automatisé</td><td data-label="Citation"><code>output/03-etudes/20261020-L99-oeil-critique-amelioration-continue-automatisee.md</code> ligne 98 : « non pour l'amélioration continue automatique, en partie seulement pour l'enclenchement »</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Analyse d'un prompt, pas un mécanisme. La revue de soi reprend ses parades : un plafond, une entrée pour une sortie (ligne 116), une dépense bornée (ligne 187).</td></tr><tr><td data-label="Existant examiné">Analyse du 21/10/2026 sur l'agent de nuit</td><td data-label="Citation"><code>output/03-etudes/20261021-L99-agent-nocturne-oeil-critique.md</code> ligne 113 : « Transcripts locaux : 1,3 Go » et « aucune copie en ligne »</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Compare des hébergements pour un agent de nuit et constate que les transcriptions sont locales. Elle fonde le choix du poste pour la lecture.</td></tr></tbody></table></div>
-<p class="tf-count" data-tf-count-for="tab-2" aria-live="polite"></p>
+<div class="tab-rech">
+<label for="rech-tab-2">Rechercher dans le tableau 2 sur 3 du chapitre « 2. Non-recouvrement contre l'existant »</label>
+<input id="rech-tab-2" type="search" data-table-search="tab-2" autocomplete="off">
+</div>
+<div class="defile"><table id="tab-2" data-filterable class="repli-cartes"><thead><tr><th scope="col" data-definition="Colonne « Existant examiné » (1 sur 4) du tableau du chapitre « 2. Non-recouvrement contre l'existant »" data-filter-col="off" data-filter-reason="14 valeurs distinctes pour 14 lignes : la recherche du tableau couvre cette colonne">Existant examiné</th><th scope="col" data-definition="Colonne « Citation » (2 sur 4) du tableau du chapitre « 2. Non-recouvrement contre l'existant »" data-filter-col="off" data-filter-reason="14 valeurs distinctes pour 14 lignes : la recherche du tableau couvre cette colonne">Citation</th><th scope="col" data-definition="Colonne « Verdict (recouvre / ne recouvre pas) » (3 sur 4) du tableau du chapitre « 2. Non-recouvrement contre l'existant »">Verdict (recouvre / ne recouvre pas)</th><th scope="col" data-definition="Colonne « Lit, écrit, déclencheur, et ce que la revue de soi change » (4 sur 4) du tableau du chapitre « 2. Non-recouvrement contre l'existant »" data-filter-col="off" data-filter-reason="14 valeurs distinctes pour 14 lignes : la recherche du tableau couvre cette colonne">Lit, écrit, déclencheur, et ce que la revue de soi change</th></tr></thead><tbody><tr><td data-label="Existant examiné">Skill <code>oeil-critique</code>, version 1.6.3</td><td data-label="Citation"><code>~/.claude/skills/oeil-critique/SKILL.md</code> ligne 88 : « Il lit et il liste. Il n'écrit ni code ni règle, et ne publie rien. »</td><td data-label="Verdict (recouvre / ne recouvre pas)">recouvre en partie : ses missions 6 et 7 lisent aussi l'état du dépôt</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Lit les échanges du poste et les fiches d'agents. Écrit une liste, et au plus 5 pistes d'agents que la session verse (ligne 53). Lancé par le porteur, dernière fois le 16/12/2026. La revue de soi ne relit pas les échanges : elle ajoute la cadence et appelle ces missions sans les recopier.</td></tr><tr><td data-label="Existant examiné">Revue hebdomadaire <code>todo/revue-hebdo.mjs</code></td><td data-label="Citation">lignes 13 à 15 : « garde les candidatures qui portent une <code>fiche_decision</code> complète […] en rend au plus <code>--max</code> (7 par défaut) »</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Lit le registre, écrit un dossier de décisions et son journal. Lancée par un rappel à l'ouverture (<code>oracles/hook-ouverture.mjs</code> lignes 909 à 919), dernier dossier le 02/11/2026. Ne crée aucun candidat : la revue de soi l'alimente. Au départ : 62 candidats, 0 prêt, 58 sans fiche (recompté).</td></tr><tr><td data-label="Existant examiné">Revue des goulots <code>scripts/revue-goulots.mjs</code></td><td data-label="Citation">lignes 10 à 31 : attente d'une décision, recette lancée tard, agent bloqué ; « l'outil n'écrit jamais »</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Lit le ledger d'un produit (son journal de run) ou le registre des décisions, et les fiches d'agents. Écrit un rapport. Lancée par la réservation d'une décision, ou à la main. La revue de soi l'appelle comme capteur et rend ses goulots en candidats.</td></tr><tr><td data-label="Existant examiné">Indicateurs d'agents <code>scripts/indicateurs-agents.mjs</code></td><td data-label="Citation">lignes 11 à 27 : « une alerte, jamais un blocage »</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Lit les fiches d'agents, les frictions et les ledgers. Écrit une page non versionnée. Lancé par l'ouverture du pilot (<code>hook-ouverture.mjs</code> ligne 1046). La revue de soi inscrit un candidat quand un seuil reste franchi sur 2 relevés de suite.</td></tr><tr><td data-label="Existant examiné">Premier coup juste <code>scripts/premier-coup-juste.mjs</code></td><td data-label="Citation">lignes 4 à 10 : « Revue à 30 jours : le 19/01/2027, puis chaque mois » ; « lecture seule, aucun fichier écrit »</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Lit les synthèses remises et les retours du registre, par mots-clés, classement déclaré approché. Aucun déclencheur avant le 19/01/2027. La revue de soi le joue chaque semaine et lit la tendance, pas le taux absolu.</td></tr><tr><td data-label="Existant examiné">Veille du pilot <code>veille/MODE-VEILLE.md</code></td><td data-label="Citation">ligne 15 : « une proposition = une exécution » ; dernier dépôt le 20/10/2026 (<code>git log -1 -- veille/</code>)</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Lit une proposition externe donnée, écrit un dossier daté et des deltas en candidat. Lancée par le porteur. La revue de soi ne lit pas le dehors : elle lit <code>veille/</code>, que <code>ACT-19</code> doit alimenter.</td></tr><tr><td data-label="Existant examiné">Forge <code>digit-ai-forge-observability</code></td><td data-label="Citation"><code>README.md</code> ligne 40 : « Elle observe et alerte, ne corrige jamais ». <code>veille-ia/METHODE.md</code> ligne 1 : « statut v0 : déclaré (pas automatisé) »</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Lit des sondes déclarées dans un plan (<code>observer.mjs</code>, <code>derive.mjs</code>), écrit des instantanés et une dérive. Sa veille suit la citation d'une marque dans les moteurs génératifs, pas la Factory. La revue de soi peut réemployer ses instantanés ; l'étude ne tranche pas.</td></tr><tr><td data-label="Existant examiné">Étude du 01/10/2026 sur l'auto-amélioration</td><td data-label="Citation"><code>output/03-etudes/20261001-etude-opportunite-rsi-et-ssl.md</code> ligne 271 : « O2, une auto-amélioration bornée et prouvée »</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Vise l'amélioration des juges et des consignes par des bancs d'essai, sans cadence. La revue de soi reprend ses garde-fous (juge hors de portée, tout en candidat, borne de jetons) et vise ce que les capteurs signalent.</td></tr><tr><td data-label="Existant examiné">Boucle de proposition, sujet TF-1552</td><td data-label="Citation"><code>todo/TODO.jsonl</code>, événement du 2026-10-17T15:35 de TF-1552 : « aucune proposition ne bat la consigne en vigueur sur la part tenue à l'écart »</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Lit 27 refus extraits des transcriptions, écrit une archive de variantes : 64 exécutions, environ 1,29 million de jetons. Suite en attente depuis le 17/10/2026 (M-65). Elle optimise un texte sur un banc ; la revue de soi choisit quoi améliorer.</td></tr><tr><td data-label="Existant examiné">Vérifications du lundi <code>.github/workflows/verifications-lundi.yml</code></td><td data-label="Citation">lignes 1 à 3 : « les cadences hebdomadaires du pilot qui ne lisent que le dépôt, jouées chaque lundi sans session ouverte »</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Lit le dépôt, écrit un rapport en artefact et une issue ; « il ne pousse RIEN » (ligne 8). Cadence : le lundi à 5 h. Hôte possible de la seule part du relevé qui lit le dépôt, pas des fiches d'agents ni de l'écriture au registre.</td></tr><tr><td data-label="Existant examiné">Étude du 17/09/2026 sur la revue hebdomadaire de l'existant</td><td data-label="Citation"><code>output/03-etudes/2026-09/20260917-etude-opportunite-revue-hebdomadaire-de-l-existant.md</code> lignes 195 à 199 : la tâche planifiée locale est réfutée, « le besoin d'une exécution sans session n'est pas mesuré »</td><td data-label="Verdict (recouvre / ne recouvre pas)">recouvre en partie : elle a refusé une revue rédigée de l'existant</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Elle a retenu 4 sondes plutôt qu'une revue. La revue de soi ne rédige pas de revue : elle produit des candidats. Son argument contre la planification vaut moins : la revue hebdomadaire n'a rien à trancher faute de fiches (voir sa ligne plus haut).</td></tr><tr><td data-label="Existant examiné">Récidives et revues datées (<code>todo/generer-recidives.mjs</code>, <code>todo/revues-datees.mjs</code>)</td><td data-label="Citation"><code>oracles/hook-ouverture.mjs</code> lignes 938 à 943 : « Revues datées (TF-1831, todo/revues-datees.mjs) »</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Lisent le registre et des échéances, écrivent une vue et un rappel « revue due ». 4 revues de sujets et 2 revues de référentiels sont dues (M-39). La revue de soi transforme chaque échéance dépassée en candidat plutôt qu'en rappel.</td></tr><tr><td data-label="Existant examiné">Analyse du 20/10/2026 sur l'œil critique automatisé</td><td data-label="Citation"><code>output/03-etudes/20261020-L99-oeil-critique-amelioration-continue-automatisee.md</code> ligne 98 : « non pour l'amélioration continue automatique, en partie seulement pour l'enclenchement »</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Analyse d'un prompt, pas un mécanisme. La revue de soi reprend ses parades : un plafond, une entrée pour une sortie (ligne 116), une dépense bornée (ligne 187).</td></tr><tr><td data-label="Existant examiné">Analyse du 21/10/2026 sur l'agent de nuit</td><td data-label="Citation"><code>output/03-etudes/20261021-L99-agent-nocturne-oeil-critique.md</code> ligne 113 : « Transcripts locaux : 1,3 Go » et « aucune copie en ligne »</td><td data-label="Verdict (recouvre / ne recouvre pas)">ne recouvre pas</td><td data-label="Lit, écrit, déclencheur, et ce que la revue de soi change">Compare des hébergements pour un agent de nuit et constate que les transcriptions sont locales. Elle fonde le choix du poste pour la lecture.</td></tr></tbody></table></div>
+<p class="tf-count" data-tf-count-for="tab-2" data-ts-count-for="tab-2" aria-live="polite"></p>
 <section class="chap lire" data-mesure-lecture>
 <p>Aucun existant ne lit les relevés ensemble pour inscrire des candidats sans demande (diagnostic, section 6, manques 1 et 2). Deux le recouvrent en partie : la revue de soi les appelle au lieu de les recopier.</p>
 </section>
@@ -668,8 +680,12 @@ tr[data-tf-empty] td {
 <p class="ch-apprend">Le tableau se lit ligne par ligne : une source, sa date, où la lire et ce qu'elle apprend à la revue de soi. Les 7 premières lignes ont été relues le 2026-12-23. La dernière est rapportée par l'étude du 01/10/2026 et n'a pas été relue.</p>
 <blockquote class="exemple-lecture"><p><strong>Exemple de lecture</strong> : la ligne GEPA dit que des prompts qui évoluent par réflexion écrite battent l'apprentissage par renforcement de 6 %.</p></blockquote>
 </section>
-<div class="defile"><table id="tab-3" data-filterable class="repli-cartes"><thead><tr><th scope="col" data-definition="Colonne « Source » (1 sur 4) du tableau du chapitre « 3. État de l'art daté »">Source</th><th scope="col" data-definition="Colonne « Date » (2 sur 4) du tableau du chapitre « 3. État de l'art daté »">Date</th><th scope="col" data-definition="Colonne « Localisateur » (3 sur 4) du tableau du chapitre « 3. État de l'art daté »">Localisateur</th><th scope="col" data-definition="Colonne « Enseignement » (4 sur 4) du tableau du chapitre « 3. État de l'art daté »">Enseignement</th></tr></thead><tbody><tr><td data-label="Source">Documentation de Claude Code, « Automate work with scheduled tasks »</td><td data-label="Date">lue le 2026-12-23</td><td data-label="Localisateur"><code>https://code.claude.com/docs/en/routines.md</code>, sections « Usage and limits » et « Repositories and branch permissions »</td><td data-label="Enseignement">Une tâche du nuage clone le dépôt, pousse sur une branche <code>claude/</code> et puise dans l'abonnement. Limite : 100 exécutions planifiées par heure et par compte. Aperçu de recherche.</td></tr><tr><td data-label="Source">Documentation, « Schedule recurring tasks in Claude Code Desktop »</td><td data-label="Date">lue le 2026-12-23</td><td data-label="Localisateur"><code>https://code.claude.com/docs/en/desktop-scheduled-tasks.md</code>, tableau « Compare scheduling options » et section « Missed runs »</td><td data-label="Enseignement">Une tâche locale lit les fichiers du poste, mais ne tourne que si l'application est ouverte et l'ordinateur éveillé. Une seule exécution de rattrapage. Intervalle minimal d'1 heure dans les formulaires.</td></tr><tr><td data-label="Source">Documentation, « Push events into a running session with channels »</td><td data-label="Date">lue le 2026-12-23</td><td data-label="Localisateur"><code>https://code.claude.com/docs/en/channels.md</code>, section « Research preview »</td><td data-label="Enseignement">Un canal pousse un événement dans une session déjà ouverte. Il n'aide pas une revue qui doit tourner sans session. Aperçu de recherche.</td></tr><tr><td data-label="Source">Documentation, « Test plugins with evals »</td><td data-label="Date">lue le 2026-12-23</td><td data-label="Localisateur"><code>https://code.claude.com/docs/en/plugin-evals.md</code>, section « Requirements »</td><td data-label="Enseignement">Une évaluation joue chaque cas avec le plugin, puis autant de fois sans lui, et chaque exécution est un appel de modèle compté sur l'abonnement. Elle mesure un plugin, pas un script : la revue de soi n'en dépend pas.</td></tr><tr><td data-label="Source">GEPA, optimisation de prompts par réflexion, arXiv 2507.19457</td><td data-label="Date">2025-07-25 (version 2 du 2026-02-14)</td><td data-label="Localisateur">résumé de la page <code>arxiv.org/abs/2507.19457</code></td><td data-label="Enseignement">Des prompts qui évoluent par réflexion écrite battent l'apprentissage par renforcement de 6 % en moyenne, jusqu'à 20 %, avec jusqu'à 35 fois moins d'essais.</td></tr><tr><td data-label="Source">SkillsBench, arXiv 2602.12670</td><td data-label="Date">2026-02-13 (version 4 du 2026-06-14)</td><td data-label="Localisateur">résumé de la page <code>arxiv.org/abs/2602.12670</code></td><td data-label="Enseignement">Des skills choisis font passer la réussite moyenne de 33,9 % à 50,5 %. Le résumé ne dit rien des skills écrits par le modèle : le « −1,3 point » repris le 01/10/2026 n'y figure pas.</td></tr><tr><td data-label="Source">« When Does a Second Model Help? », arXiv 2610.01471</td><td data-label="Date">2026-10-01 (version 2 du 2026-10-06)</td><td data-label="Localisateur">résumé de la page <code>arxiv.org/abs/2610.01471</code></td><td data-label="Enseignement">Une relecture du même modèle plus une d'un autre modèle retrouve 56,7 % des erreurs plantées, contre 42,7 % pour 2 relectures du même modèle. Un relecteur léger d'un autre modèle ne fait pas mieux.</td></tr><tr><td data-label="Source">Darwin Gödel Machine, arXiv 2505.22954</td><td data-label="Date">2025-05-29</td><td data-label="Localisateur">étude du 01/10/2026, section 3 (rapporté, non relu)</td><td data-label="Enseignement">Garder l'archive des variantes rejetées ; un agent qui peut écrire son juge finit par l'altérer.</td></tr></tbody></table></div>
-<p class="tf-count" data-tf-count-for="tab-3" aria-live="polite"></p>
+<div class="tab-rech">
+<label for="rech-tab-3">Rechercher dans le tableau 3 sur 3 du chapitre « 3. État de l'art daté »</label>
+<input id="rech-tab-3" type="search" data-table-search="tab-3" autocomplete="off">
+</div>
+<div class="defile"><table id="tab-3" data-filterable class="repli-cartes"><thead><tr><th scope="col" data-definition="Colonne « Source » (1 sur 4) du tableau du chapitre « 3. État de l'art daté »" data-filter-col="off" data-filter-reason="8 valeurs distinctes pour 8 lignes : la recherche du tableau couvre cette colonne">Source</th><th scope="col" data-definition="Colonne « Date » (2 sur 4) du tableau du chapitre « 3. État de l'art daté »">Date</th><th scope="col" data-definition="Colonne « Localisateur » (3 sur 4) du tableau du chapitre « 3. État de l'art daté »" data-filter-col="off" data-filter-reason="8 valeurs distinctes pour 8 lignes : la recherche du tableau couvre cette colonne">Localisateur</th><th scope="col" data-definition="Colonne « Enseignement » (4 sur 4) du tableau du chapitre « 3. État de l'art daté »" data-filter-col="off" data-filter-reason="8 valeurs distinctes pour 8 lignes : la recherche du tableau couvre cette colonne">Enseignement</th></tr></thead><tbody><tr><td data-label="Source">Documentation de Claude Code, « Automate work with scheduled tasks »</td><td data-label="Date">lue le 2026-12-23</td><td data-label="Localisateur"><code>https://code.claude.com/docs/en/routines.md</code>, sections « Usage and limits » et « Repositories and branch permissions »</td><td data-label="Enseignement">Une tâche du nuage clone le dépôt, pousse sur une branche <code>claude/</code> et puise dans l'abonnement. Limite : 100 exécutions planifiées par heure et par compte. Aperçu de recherche.</td></tr><tr><td data-label="Source">Documentation, « Schedule recurring tasks in Claude Code Desktop »</td><td data-label="Date">lue le 2026-12-23</td><td data-label="Localisateur"><code>https://code.claude.com/docs/en/desktop-scheduled-tasks.md</code>, tableau « Compare scheduling options » et section « Missed runs »</td><td data-label="Enseignement">Une tâche locale lit les fichiers du poste, mais ne tourne que si l'application est ouverte et l'ordinateur éveillé. Une seule exécution de rattrapage. Intervalle minimal d'1 heure dans les formulaires.</td></tr><tr><td data-label="Source">Documentation, « Push events into a running session with channels »</td><td data-label="Date">lue le 2026-12-23</td><td data-label="Localisateur"><code>https://code.claude.com/docs/en/channels.md</code>, section « Research preview »</td><td data-label="Enseignement">Un canal pousse un événement dans une session déjà ouverte. Il n'aide pas une revue qui doit tourner sans session. Aperçu de recherche.</td></tr><tr><td data-label="Source">Documentation, « Test plugins with evals »</td><td data-label="Date">lue le 2026-12-23</td><td data-label="Localisateur"><code>https://code.claude.com/docs/en/plugin-evals.md</code>, section « Requirements »</td><td data-label="Enseignement">Une évaluation joue chaque cas avec le plugin, puis autant de fois sans lui, et chaque exécution est un appel de modèle compté sur l'abonnement. Elle mesure un plugin, pas un script : la revue de soi n'en dépend pas.</td></tr><tr><td data-label="Source">GEPA, optimisation de prompts par réflexion, arXiv 2507.19457</td><td data-label="Date">2025-07-25 (version 2 du 2026-02-14)</td><td data-label="Localisateur">résumé de la page <code>arxiv.org/abs/2507.19457</code></td><td data-label="Enseignement">Des prompts qui évoluent par réflexion écrite battent l'apprentissage par renforcement de 6 % en moyenne, jusqu'à 20 %, avec jusqu'à 35 fois moins d'essais.</td></tr><tr><td data-label="Source">SkillsBench, arXiv 2602.12670</td><td data-label="Date">2026-02-13 (version 4 du 2026-06-14)</td><td data-label="Localisateur">résumé de la page <code>arxiv.org/abs/2602.12670</code></td><td data-label="Enseignement">Des skills choisis font passer la réussite moyenne de 33,9 % à 50,5 %. Le résumé ne dit rien des skills écrits par le modèle : le « −1,3 point » repris le 01/10/2026 n'y figure pas.</td></tr><tr><td data-label="Source">« When Does a Second Model Help? », arXiv 2610.01471</td><td data-label="Date">2026-10-01 (version 2 du 2026-10-06)</td><td data-label="Localisateur">résumé de la page <code>arxiv.org/abs/2610.01471</code></td><td data-label="Enseignement">Une relecture du même modèle plus une d'un autre modèle retrouve 56,7 % des erreurs plantées, contre 42,7 % pour 2 relectures du même modèle. Un relecteur léger d'un autre modèle ne fait pas mieux.</td></tr><tr><td data-label="Source">Darwin Gödel Machine, arXiv 2505.22954</td><td data-label="Date">2025-05-29</td><td data-label="Localisateur">étude du 01/10/2026, section 3 (rapporté, non relu)</td><td data-label="Enseignement">Garder l'archive des variantes rejetées ; un agent qui peut écrire son juge finit par l'altérer.</td></tr></tbody></table></div>
+<p class="tf-count" data-tf-count-for="tab-3" data-ts-count-for="tab-3" aria-live="polite"></p>
 <section class="chap lire" data-mesure-lecture>
 <p>Base des pourcentages :</p>
 <ul><li>GEPA : n = 6 tâches, moyenne.</li><li>SkillsBench : n = 18 configurations de modèle et d'outil, taux de réussite moyen.</li><li>Article 2610.01471 : part des erreurs plantées retrouvées, effectif non relevé dans le résumé.</li></ul>
@@ -760,6 +776,109 @@ tr[data-tf-empty] td {
     window.poserHauteurs = poserHauteurs;
   })();
   </script>
+<!-- COMPOSANT-EMBARQUE:DEBUT visibilite-lignes.js — copie du socle digit-ai-page-html/assets/visibilite-lignes.js,
+     posée par digit-ai-page-html/scripts/embarquer-composants.mjs. NE PAS ÉDITER ICI : la SOURCE fait foi.
+     La copie se régénère (--ecrire) et sa dérive est refusée (--constat, oracle-parite-assets). -->
+<script data-composant="visibilite-lignes.js" data-empreinte="sha256:2b745f81fd9602ca2dd93119f7a89d4d6664cccda11dc5f173346600e1a221a5">
+/* Digit-AI — ARBITRAGE PARTAGE de la visibilite d'une ligne de tableau (TF-0953, 08/09/2026).
+
+   LE FAIT PAYE. Deux composants du socle calculaient chacun, pour leur compte, si une ligne
+   devait etre vue : `kpi-filter.js` posait `tr.hidden` depuis SA liste d'attributs, en dur ;
+   `table-filters.js` forcait `style.display` sur toutes les lignes qui passent son filtre.
+   Aucun des deux ne laissait de place a un TROISIEME mecanisme. Un produit qui avait besoin d'un
+   pliage d'arbre n'a eu d'autre issue qu'un MutationObserver sur `hidden`, pour reappliquer son
+   pliage apres chaque passage des filtres — et deplier tout l'arbre a chaque changement de
+   filtre, pour ne jamais cacher un resultat. Deux contournements qui ne devraient pas exister.
+
+   LA LOI, ET ELLE TIENT EN UNE PHRASE : la visibilite d'une ligne est une DISJONCTION, et elle
+   se calcule A UN SEUL ENDROIT. Chaque mecanisme DECLARE l'attribut par lequel il masque ; il ne
+   connait plus ceux des autres, et il n'a plus a les connaitre. Ajouter un mecanisme cesse
+   d'etre une modification des composants existants.
+
+   CONTRAT :
+     DigitAIRowVisibility.register('data-arbre-cache')  — declare un attribut de masquage
+     DigitAIRowVisibility.attributs()                   — la liste, dans l'ordre d'inscription
+     DigitAIRowVisibility.masquee(tr, sauf)             — un attribut declare masque-t-il ?
+                                                          `sauf` exclut le sien de la question
+     DigitAIRowVisibility.apply(tr)                     — `tr.hidden` = disjonction de TOUS
+     DigitAIRowVisibility.masquer(tr, attr)             — pose l'attribut PUIS arbitre
+     DigitAIRowVisibility.demasquer(tr, attr)           — retire l'attribut PUIS arbitre
+
+   AUCUN ATTRIBUT N'EST INSCRIT D'AVANCE, et c'est deliberé : une liste par defaut ferait
+   exactement ce que ce module existe pour supprimer — un composant qui decide pour les autres.
+   Un mecanisme absent de la page n'inscrit rien, donc ne masque rien.
+
+   `apply` ne POSE jamais `display: none` : masquer par le style reste l'affaire du composant qui
+   le fait. Il RETIRE en revanche celui que plus aucun attribut declare ne justifie — sans quoi
+   la disjonction pourrait etre fausse (« cette ligne n'est masquee par personne ») et la ligne
+   rester invisible, tenue par un `display` en ligne que personne ne rejoue. Voir TF-0952.
+
+   La ligne de DETAIL (`tr[data-detail]`) suit sa ligne mere : masquee avec elle, jamais seule.
+   C'est la regle que les deux composants tenaient deja chacun de son cote.
+
+   Viewer-only : au print, la regle du livrable reaffiche `tr[hidden]` — inchange. */
+(function (root) {
+  'use strict';
+
+  var attributs = [];
+
+  function register(attr) {
+    if (typeof attr !== 'string' || !attr) { return attributs.slice(); }
+    if (attributs.indexOf(attr) === -1) { attributs.push(attr); }
+    return attributs.slice();
+  }
+
+  function masquee(tr, sauf) {
+    if (!tr || !tr.hasAttribute) { return false; }
+    for (var i = 0; i < attributs.length; i++) {
+      if (attributs[i] === sauf) { continue; }
+      if (tr.hasAttribute(attributs[i])) { return true; }
+    }
+    return false;
+  }
+
+  function apply(tr) {
+    if (!tr || !tr.hasAttribute) { return false; }
+    var cache = masquee(tr);
+    tr.hidden = cache;
+    /* L'ARBITRAGE NE POSE JAMAIS `display: none` — mais il RETIRE celui que plus aucun attribut
+       declare ne justifie (TF-0952, 08/09/2026). Le cas s'est presente des le premier composant
+       branche : le composant de filtres pose `display: none` sur les lignes qu'il masque ; quand
+       un AUTRE mecanisme les demasque plus tard (un arbre qu'on deplie), `hidden` repasse a faux
+       et la ligne reste invisible, tenue par un `display` en ligne que personne ne rejoue.
+       Mesure : 3 lignes visibles sur 48 apres « tout deplier », au lieu de 48. Poser `none` reste
+       l'affaire du composant qui masque ; le RETIRER quand plus rien ne le justifie est
+       exactement le role d'un arbitrage — sans quoi la disjonction serait vraie et invisible. */
+    if (cache) {
+      var d = tr.nextElementSibling;
+      if (d && d.hasAttribute('data-detail')) { d.hidden = true; }
+    } else if (tr.style && tr.style.display === 'none') {
+      tr.style.display = '';
+    }
+    return cache;
+  }
+
+  function masquer(tr, attr) {
+    if (tr && tr.setAttribute) { register(attr); tr.setAttribute(attr, ''); }
+    return apply(tr);
+  }
+
+  function demasquer(tr, attr) {
+    if (tr && tr.removeAttribute) { register(attr); tr.removeAttribute(attr); }
+    return apply(tr);
+  }
+
+  root.DigitAIRowVisibility = {
+    register: register,
+    attributs: function () { return attributs.slice(); },
+    masquee: masquee,
+    apply: apply,
+    masquer: masquer,
+    demasquer: demasquer,
+  };
+}(typeof window !== 'undefined' ? window : this));
+</script>
+<!-- COMPOSANT-EMBARQUE:FIN visibilite-lignes.js -->
 <!-- COMPOSANT-EMBARQUE:DEBUT table-filters.js — copie du socle digit-ai-page-html/assets/table-filters.js,
      posée par digit-ai-page-html/scripts/embarquer-composants.mjs. NE PAS ÉDITER ICI : la SOURCE fait foi.
      La copie se régénère (--ecrire) et sa dérive est refusée (--constat, oracle-parite-assets). -->
@@ -1423,6 +1542,217 @@ tr[data-tf-empty] td {
 })(typeof window !== 'undefined' ? window : this);
 </script>
 <!-- COMPOSANT-EMBARQUE:FIN table-filters.js -->
+<!-- COMPOSANT-EMBARQUE:DEBUT table-search.js — copie du socle digit-ai-page-html/assets/table-search.js,
+     posée par digit-ai-page-html/scripts/embarquer-composants.mjs. NE PAS ÉDITER ICI : la SOURCE fait foi.
+     La copie se régénère (--ecrire) et sa dérive est refusée (--constat, oracle-parite-assets). -->
+<script data-composant="table-search.js" data-empreinte="sha256:9a8a923b74da28456b703ca3ec69738335d777a56bc3f199668259f95ec43f5b">
+/* Digit-AI — Recherche d'un tableau : elle MASQUE les lignes qui ne correspondent pas.
+   Socle commun : voir references/composant-recherche-tableau.md (règle L4, oracle G14).
+   Viewer-only : le JS ne s'exécute pas à l'export WeasyPrint ; la règle @media print du livrable
+   doit réafficher tr[hidden] et tr[data-rech-cache].
+
+   LE FAIT (TF-3014, Produit-82, 02/12/2026). La règle L4 « filtre, tri et recherche » se disait
+   tenue avec find-in-page.js, qui SURLIGNE sans masquer. Chez le produit, sur une table de 45
+   lignes, la saisie d'un nom laissait 45 lignes sur 45 et affichait « 1 occurrence » : le porteur
+   a jugé la recherche cassée. Une recherche de TABLEAU est un filtre : une ligne qui ne
+   correspond pas n'est plus vue. find-in-page.js reste le composant des documents parcourus ;
+   ce composant est celui des tableaux.
+
+   CE QU'IL FAIT
+     DigitAITableSearch.init(champ, table [, { compteur }])   -> { appliquer, effacer, requete, detruire }
+     DigitAITableSearch.initAll(racine)                        pour chaque champ <input data-table-search="id-de-la-table">
+   - La saisie se compare à chaque ligne de données, sans tenir compte de la casse ni des accents ;
+     plusieurs mots se lisent ET (« jean dupont » trouve « Dupont, Jean »). Le texte d'un bouton,
+     d'une liste, d'une option ou d'une étiquette n'est pas du contenu : il ne se cherche pas
+     (même règle que find-in-page.js).
+   - Une ligne qui ne correspond pas porte `data-rech-cache` ; son masquage passe par l'arbitrage
+     partagé (visibilite-lignes.js), qui calcule la disjonction de TOUS les mécanismes : une
+     ligne est vue quand la recherche ET les filtres de colonne (table-filters.js) ET les autres
+     mécanismes déclarés la laissent voir. `data-rech-cache` est l'attribut que kpi-filter.js
+     connaît déjà sous le nom de « recherche ». Sans l'arbitrage chargé, la ligne reçoit `hidden`.
+   - Les lignes `tr[data-detail]` suivent leur ligne mère ; la ligne d'état vide `tr[data-tf-empty]`
+     du composant de filtres n'est pas une donnée.
+   - Le compteur « N lignes sur M » : celui du composant de filtres quand le tableau en porte un
+     (la recherche lui redonne la main, il recompte avec la disjonction) ; sinon l'élément
+     `[data-ts-count-for="id-de-la-table"]` ou `opts.compteur`, en aria-live.
+   - Effacer la saisie rend les lignes que la recherche masquait, jamais celles qu'un filtre de
+     colonne masque encore. « Tout réafficher » de l'état vide du composant de filtres vide aussi
+     la saisie, sinon il proposerait un bouton sans effet.
+   - Le champ publie `data-ts-for` (l'identifiant de sa table, ou la liste des identifiants séparés
+     par une espace quand un même champ commande plusieurs tables) et le tableau `data-ts-ready="1"` :
+     c'est ce que lit oracle-filtres-tableau (G14) pour savoir que cette table porte une recherche.
+     Un même champ peut aussi servir find-in-page.js : il surligne le document pendant que ce
+     composant masque les lignes de chaque table.
+
+   Câblage minimal. Le marquage se décrit en mots, sans balise : cet asset s'inline, et un oracle
+   qui lit la page à plat prendrait une balise de table écrite ici pour une table de la page.
+     · un champ de saisie de type search, avec data-table-search="<id de la table>" et un nom
+       accessible (aria-label ou étiquette) ;
+     · pour une table qui porte le composant de filtres : son compteur data-tf-count-for, que le
+       composant de filtres tient ; pour une table sans lui : un élément data-ts-count-for="<id>"
+       en aria-live, que ce composant tient ;
+     · les scripts visibilite-lignes.js, table-filters.js puis ce fichier, ou leurs copies inlinées,
+       puis un appel de DigitAITableFilters.initAll(document) et de DigitAITableSearch.initAll(document).
+   L'ordre d'initialisation entre ce composant et celui des filtres est indifférent.
+
+   CSS attendu : aucun. Print : la règle du livrable réaffiche les lignes masquées,
+     @media print { tr[hidden], tr[data-rech-cache] { display: table-row !important; } } */
+(function (root) {
+  'use strict';
+
+  var ATTR = 'data-rech-cache';
+  var COMMANDES = /^(BUTTON|SELECT|OPTION|LABEL|SCRIPT|STYLE)$/i;
+
+  function arbitrage() { return root.DigitAIRowVisibility || null; }
+
+  /* Casse et accents ignorés ; les espaces se compactent. */
+  function norm(s) {
+    return String(s == null ? '' : s)
+      .normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+      .replace(/\s+/g, ' ').trim();
+  }
+
+  /* Les lignes de données du premier corps, comme corps() de table-filters.js : ni le dépliant
+     d'une ligne (tr[data-detail]) ni la ligne d'état vide du composant (tr[data-tf-empty]). */
+  function corps(table) {
+    var tb = table.tBodies && table.tBodies[0];
+    return tb ? Array.prototype.slice.call(tb.rows).filter(function (tr) {
+      return !tr.hasAttribute('data-detail') && !tr.hasAttribute('data-tf-empty');
+    }) : [];
+  }
+
+  /* Le texte à chercher dans une ligne : celui de ses cellules, sans celui d'une commande. Les nœuds
+     texte d'une même cellule se COLLENT : un surlignage (find-in-page.js sur le même champ) coupe
+     « Hugo » en « Hug » et « o », et les joindre par une espace rendrait la cellule introuvable.
+     Les cellules, elles, se séparent d'une espace. */
+  function texteDeLigne(tr) {
+    var cellules = [];
+    Array.prototype.forEach.call(tr.cells, function (cellule) {
+      var w = document.createTreeWalker(cellule, NodeFilter.SHOW_TEXT, null);
+      var morceaux = [], n;
+      while ((n = w.nextNode())) {
+        var ecarte = false;
+        for (var a = n.parentNode; a && a !== cellule; a = a.parentNode) {
+          if (a.nodeType === 1 && COMMANDES.test(a.nodeName)) { ecarte = true; break; }
+        }
+        if (!ecarte) morceaux.push(n.nodeValue);
+      }
+      cellules.push(morceaux.join(''));
+    });
+    return norm(cellules.join(' '));
+  }
+
+  /* Une ligne correspond quand chaque mot de la saisie est dans son texte. */
+  function correspond(texte, requete) {
+    var mots = norm(requete).split(' ');
+    for (var i = 0; i < mots.length; i++) {
+      if (mots[i] && texte.indexOf(mots[i]) === -1) return false;
+    }
+    return true;
+  }
+
+  /* La liste des tables qu'un champ commande, tenue dans data-ts-for (séparée par des espaces). */
+  function tablesDuChamp(champ) {
+    return (champ.getAttribute('data-ts-for') || '').split(' ').filter(Boolean);
+  }
+
+  function init(champ, table, opts) {
+    opts = opts || {};
+    if (!champ || !table) return null;
+    if (table.__tsApi && table.__tsApi.champ === champ) return table.__tsApi;
+    if (!table.id) table.id = 'ts-' + Math.random().toString(36).slice(2, 8);
+    var V = arbitrage();
+    if (V) V.register(ATTR);
+
+    var compteur = opts.compteur
+      || document.querySelector('[data-ts-count-for="' + table.id + '"]');
+    var api = { champ: champ, table: table };
+
+    function masquer(tr, oui) {
+      if (V) { if (oui) V.masquer(tr, ATTR); else V.demasquer(tr, ATTR); return; }
+      /* Repli : l'arbitrage n'est pas chargé sur cette page. */
+      if (oui) tr.setAttribute(ATTR, ''); else tr.removeAttribute(ATTR);
+      tr.hidden = oui;
+      var d = tr.nextElementSibling;
+      if (oui && d && d.hasAttribute('data-detail')) d.hidden = true;
+    }
+
+    function visible(tr) { return !tr.hidden && tr.style.display !== 'none'; }
+
+    function appliquer() {
+      var requete = champ.value;
+      var lignes = corps(table);
+      lignes.forEach(function (tr) {
+        masquer(tr, !!norm(requete) && !correspond(texteDeLigne(tr), requete));
+      });
+      var filtres = table.__tfApi;
+      if (filtres && typeof filtres.appliquer === 'function') {
+        /* Le composant de filtres recompte avec la disjonction et tient son compteur. */
+        filtres.appliquer();
+      } else if (compteur) {
+        var n = lignes.filter(visible).length;
+        compteur.textContent = n + ' ligne' + (n > 1 ? 's' : '') + ' sur ' + lignes.length;
+        compteur.classList.toggle('zero', n === 0);
+        if (!compteur.hasAttribute('aria-live')) compteur.setAttribute('aria-live', 'polite');
+      }
+    }
+
+    function effacer() {
+      champ.value = '';
+      appliquer();
+    }
+
+    function surReinitialisation(ev) {
+      if (ev.target && ev.target.closest && ev.target.closest('.tf-reset')) effacer();
+    }
+
+    champ.addEventListener('input', appliquer);
+    champ.addEventListener('search', appliquer);
+    table.addEventListener('click', surReinitialisation);
+    var anciennes = tablesDuChamp(champ), liste = anciennes.slice();
+    if (liste.indexOf(table.id) === -1) liste.push(table.id);
+    /* aria-controls suit la liste tant que c'est ce composant qui l'a posé ; un aria-controls de la page reste le sien. */
+    if (!champ.hasAttribute('aria-controls') || champ.getAttribute('aria-controls') === anciennes.join(' ')) {
+      champ.setAttribute('aria-controls', liste.join(' '));
+    }
+    champ.setAttribute('data-ts-for', liste.join(' '));
+    table.setAttribute('data-ts-ready', '1');
+    table.__tsApi = api;
+
+    api.appliquer = appliquer;
+    api.effacer = effacer;
+    api.requete = function () { return champ.value; };
+    api.detruire = function () {
+      champ.removeEventListener('input', appliquer);
+      champ.removeEventListener('search', appliquer);
+      table.removeEventListener('click', surReinitialisation);
+      champ.value = '';
+      appliquer();
+      var restantes = tablesDuChamp(champ).filter(function (id) { return id !== table.id; });
+      if (champ.getAttribute('aria-controls') === tablesDuChamp(champ).join(' ')) {
+        if (restantes.length) champ.setAttribute('aria-controls', restantes.join(' ')); else champ.removeAttribute('aria-controls');
+      }
+      if (restantes.length) champ.setAttribute('data-ts-for', restantes.join(' ')); else champ.removeAttribute('data-ts-for');
+      table.removeAttribute('data-ts-ready');
+      try { delete table.__tsApi; } catch (e) { table.__tsApi = null; }
+    };
+
+    if (norm(champ.value)) appliquer();   /* un champ pré-rempli par le navigateur filtre dès l'ouverture */
+    return api;
+  }
+
+  function initAll(racine, opts) {
+    var scope = racine || document;
+    return Array.prototype.map.call(scope.querySelectorAll('input[data-table-search]'), function (champ) {
+      var table = document.getElementById(champ.getAttribute('data-table-search'));
+      return init(champ, table, opts);
+    });
+  }
+
+  root.DigitAITableSearch = { init: init, initAll: initAll, norm: norm, correspond: correspond };
+})(typeof window !== 'undefined' ? window : this);
+</script>
+<!-- COMPOSANT-EMBARQUE:FIN table-search.js -->
 <!-- COMPOSANT-EMBARQUE:DEBUT find-in-page.js — copie du socle digit-ai-page-html/assets/find-in-page.js,
      posée par digit-ai-page-html/scripts/embarquer-composants.mjs. NE PAS ÉDITER ICI : la SOURCE fait foi.
      La copie se régénère (--ecrire) et sa dérive est refusée (--constat, oracle-parite-assets). -->
@@ -1690,6 +2020,9 @@ tr[data-tf-empty] td {
 <!-- COMPOSANT-EMBARQUE:FIN find-in-page.js -->
   <script>
     DigitAITableFilters.initAll(document);
+    DigitAITableSearch.initAll(document).forEach(function (api) {
+      if (api && !api.table.__tfApi) api.appliquer();
+    });
     DigitAIFindInPage.init(document.getElementById('find'), document.querySelector('main'), document.getElementById('findCount'));
   </script>
 </body>

@@ -95,8 +95,12 @@ const sousRepertoireTemporaire = (chemin) => {
   const norme = (x) => String(x).replaceAll("\\", "/").toLowerCase();
   return norme(chemin).startsWith(norme(tmpdir()));
 };
+// TF-3427 (24/12/2026) : le drapeau se nomme par une constante. Écrit en clair dans l'appel qui le cherche, il faisait jouer ce fichier par le harnais comme s'il
+// portait sa propre recette (I2 ter de `oracles\self-tests.mjs` lit le code) : lancé ainsi il ne rend rien, et comptait pour une recette verte sans cas rouge.
+// Sa recette est `lib-confidentiel.test.mjs`.
+const DRAPEAU_DE_BANC = "--self-test";
 /** Le processus est-il un banc, ou l'enfant d'un banc ou d'un essai sur registre jetable ? Marqueurs de `todo\anonymiser-entrant.mjs`. */
-const contexteJetable = () => /\.test\.mjs$/i.test(process.argv[1] || "") || process.argv.includes("--self-test")
+const contexteJetable = () => /\.test\.mjs$/i.test(process.argv[1] || "") || process.argv.includes(DRAPEAU_DE_BANC)
   || process.env.FORGE_CONTEXTE_BANC === "1" || Boolean(process.env.FORGE_REGISTRE_JETABLE);
 /** La garde, pure et éprouvable sans rien écrire : un banc ou un essai ne publie qu'un canal du répertoire temporaire. */
 export const publicationInterdite = (canal) => contexteJetable() && !sousRepertoireTemporaire(canal);

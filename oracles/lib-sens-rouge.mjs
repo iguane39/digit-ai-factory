@@ -49,6 +49,7 @@
  * publie. Le mettre au rouge sur l'existant transformerait une mesure en dette du jour, et un
  * gate qu'on subit avant de l'avoir compris s'apprend à contourner (motif que R-33 bis donne pour le verdict websec).
  */
+import { compteDe, nonJouesDe } from "./lib-baseline-recettes.mjs";
 
 /**
  * Le vocabulaire du SENS ROUGE, fermé et déclaré. Quatre familles, toutes observées dans les
@@ -94,19 +95,48 @@ export function porteUneRecette(r) {
 }
 
 /**
+ * TF-3427 (24/12/2026) — UNE RECETTE QUI N'A JOUÉ AUCUN CAS SUR CE POSTE N'EST PAS UNE RECETTE VERTE.
+ *
+ * LE FAIT. La machine hébergée ne clone que 2 forges. 6 recettes n'y jouent rien, parce que leur forge manque
+ * (forge-tests, forge-design, forge-observability) : chacune le déclare et sort 0. I6 les lisait comme des recettes
+ * vertes sans cas rouge et faisait échouer le harnais (10 recettes « sans cas rouge lisible » le 24/12/2026, dont
+ * ces 6). La prémisse d'I6, « une recette verte qui n'a jamais vu son contrôle refuser », ne tient pas pour elles :
+ * elles n'ont rien jugé.
+ *
+ * LA BORNE, FERMÉE. Une recette sort de la mesure quand les DEUX sont vrais :
+ *   · son résumé ne porte AUCUN compte de cas joués (`compteDe` rend `null` : la lecture du cliquet) ;
+ *   · sa sortie déclare ses cas non joués dans la forme fermée de TF-1434, « [NON JOUÉ] <n> cas — <motif> ».
+ * Elle est rendue avec son compte et son motif, et le harnais la NOMME à chaque passage. Une recette qui joue ne
+ * serait-ce qu'un cas reste mesurée ; une recette qui dit « SKIP » ou « sans objet » hors de la forme fermée aussi.
+ *
+ * CE QUE ÇA NE FERME PAS, ET C'EST DÉCLARÉ. La déclaration est auto-déclarée, comme le compte : une recette pourrait
+ * se déclarer non jouée sur un poste où elle peut tourner. Elle n'y gagnerait rien : elle ne signe alors aucun cas,
+ * le cliquet la nomme « sans compte lisible », et cette liste la nomme aussi.
+ */
+export function nonJoueeSurCePoste(r) {
+  if (!r || compteDe(r.resume, r.sortie) !== null) return null;
+  const declarations = nonJouesDe(typeof r.sortie === "string" && r.sortie.trim() ? r.sortie : r.resume);
+  if (!declarations.length) return null;
+  return { cas: declarations.reduce((n, d) => n + d.cas, 0), motif: declarations.map((d) => d.motif || "motif non écrit").join(" · ") };
+}
+
+/**
  * Confronte les résultats d'un passage du harnais. Rend
- * `{ mesurees, avecRouge, sansRouge: [{ nom, via }] }` — la décision d'afficher ou d'échouer
- * appartient à l'appelant, comme pour le cliquet des cas.
+ * `{ mesurees, avecRouge, sansRouge: [{ nom, via }], nonJouees: [{ nom, via, cas, motif }] }` — la décision
+ * d'afficher ou d'échouer appartient à l'appelant, comme pour le cliquet des cas. Une recette qui déclare un cas
+ * rouge reste comptée couverte, comme avant ; `nonJouees` ne reçoit que des recettes sans aucun cas rouge lisible.
  */
 export function confronterSensRouge(resultats) {
-  const mesurees = (resultats || []).filter(porteUneRecette);
   const sansRouge = [];
+  const nonJouees = [];
   let avecRouge = 0;
-  for (const r of mesurees) {
-    if (marquesSensRouge(r.sortie).length) avecRouge += 1;
+  for (const r of (resultats || []).filter(porteUneRecette)) {
+    if (marquesSensRouge(r.sortie).length) { avecRouge += 1; continue; }
+    const nj = nonJoueeSurCePoste(r);
+    if (nj) nonJouees.push({ nom: r.nom, via: r.via || "-", ...nj });
     else sansRouge.push({ nom: r.nom, via: r.via || "-" });
   }
-  return { mesurees: mesurees.length, avecRouge, sansRouge };
+  return { mesurees: avecRouge + sansRouge.length, avecRouge, sansRouge, nonJouees };
 }
 
 // I6 DEVIENT BLOQUANT (décision humaine D-4 (a) du 13/10/2026, TF-1245). Le tri du 13/10 a porté

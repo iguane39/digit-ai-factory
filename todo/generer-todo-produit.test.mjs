@@ -39,14 +39,18 @@ function racineForgeDesign() {
   return null;
 }
 
+// TF-3427 (24/12/2026) : sans forge-design ou sans socle, la recette se déclare dans la forme fermée de TF-1434, « [NON JOUÉ] <n> cas — <motif> ».
+// Dit « SKIP déclaré », le non-jeu n'était lu par aucun juge du harnais, qui rangeait la recette parmi les vertes sans cas rouge (I6).
+// Le compte déclaré est celui des cas joués sur un poste complet : la garde de fin échoue s'ils divergent.
+const NB_CAS = 10;
 const racine = racineForgeDesign();
 if (!racine) {
-  console.log("generer-todo-produit (TF-2212) : SKIP déclaré — digit-ai-forge-design absente du poste (ni FORGE_DESIGN_ROOT, "
-    + "ni dépôt frère sous FORGE_ROOT ou sous le parent du pilot) ; aucun oracle joué, aucun cas compté");
+  console.log(`[NON JOUÉ] ${NB_CAS} cas — generer-todo-produit (TF-2212) : digit-ai-forge-design absente du poste (ni FORGE_DESIGN_ROOT, `
+    + "ni dépôt frère sous FORGE_ROOT ou sous le parent du pilot) ; aucun oracle joué");
   process.exit(0);
 }
 if (!socleDePage().assets) {
-  console.log("generer-todo-produit (TF-2212) : SKIP déclaré — socle digit-ai-page-html introuvable ; aucun oracle joué, aucun cas compté");
+  console.log(`[NON JOUÉ] ${NB_CAS} cas — generer-todo-produit (TF-2212) : socle digit-ai-page-html introuvable ; aucun oracle joué`);
   process.exit(0);
 }
 
@@ -140,6 +144,10 @@ try {
   rouge("espacement hors échelle de 4 pt sur les tuiles (avant le remède)", ".kpi{padding:14px 16px}", "oracle-tokens", "T3");
 } finally {
   rmSync(dossier, { recursive: true, force: true, maxRetries: 5 });
+}
+if (pass + fail !== NB_CAS) {
+  console.error(`  [FAIL] compte déclaré — la recette joue ${pass + fail} cas et en déclare ${NB_CAS} sur un poste sans forge-design : corriger NB_CAS`);
+  fail++;
 }
 
 console.log(`\ngenerer-todo-produit (TF-2212) : ${pass} PASS, ${fail} FAIL — page jugée par run-oracles-design.mjs (analyse statique, rendu clair et sombre quand le poste le permet), ses déclarations d'avant le remède refusées par S1 et T3`);

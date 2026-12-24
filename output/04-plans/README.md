@@ -103,6 +103,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Accueil des lots au sas un ingere quatre refuses - 20261004a.md` | fichier | 9,9 Ko | Synthèse Mandat — votre décision D-56 est exécutée : le sas est vide, 1 lot sur 5 est entr |
 | `Digit-AI - Synthese Mandat - Accueil du sas et trois lots ingeres - 20261012a.md` | fichier | 10,3 Ko | Synthèse Mandat — 4 lots du sas accueillis, 3 ingérés au registre (7 candidats), publicati |
 | `Digit-AI - Synthese Mandat - Actions 1 a 10 du SWOT de la Factory - 20261223f.md` | fichier | 37,1 Ko | Synthèse Mandat — Actions 1 à 10 du SWOT de la Factory (23/12/2026) |
+| `Digit-AI - Synthese Mandat - Actions 5 6 et 7 executees - 20261224n.md` | fichier | 27,6 Ko | Synthèse Mandat — Actions 5, 6 et 7 exécutées (24/12/2026) |
 | `Digit-AI - Synthese Mandat - Actions A-1 a A-4 du 14-11 executees - 20261114c.md` | fichier | 6,8 Ko | Synthèse Mandat — Actions A-1, A-3 et A-4 exécutées, la lettre de D-108 demandée (14/11/20 |
 | `Digit-AI - Synthese Mandat - Actions A1 et A2 du 30-11 - 20261130b.md` | fichier | 8,9 Ko | Synthèse Mandat — actions A-1 et A-2 du 30/11/2026 |
 | `Digit-AI - Synthese Mandat - Actions du Plan Mode executees - 20261121k.md` | fichier | 8,5 Ko | Synthèse Mandat — actions A1, A2, A4 et A5 de l'étude du Plan Mode exécutées, A3 en attent |
@@ -248,6 +249,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Recette complete apres six travaux - 20261015m.md` | fichier | 6,1 Ko | Synthèse Mandat — recette complète du pilot jouée : 2 contrôles en défaut sur 221, aucun d |
 | `Digit-AI - Synthese Mandat - Recette Terraform et revues datees - 20261016j.md` | fichier | 5,9 Ko | Synthèse Mandat — recette Terraform réparée, revue du mode boucle câblée à sa date (16/10/ |
 | `Digit-AI - Synthese Mandat - Registre des mutants et index des dossiers corriges - 20261103o.md` | fichier | 8,8 Ko | Synthèse Mandat — les 3 restes de la campagne d'hier sont corrigés et publiés, le registre |
+| `Digit-AI - Synthese Mandat - Regle de tri du Trio mesuree et etude par phases - 20261224m.md` | fichier | 10,4 Ko | markdown |
 | `Digit-AI - Synthese Mandat - Rejeu arrete corrige et relance - 20261001n.md` | fichier | 9,6 Ko | Point d'étape : le rejeu tourne en version 2 ; un défaut de mon banc, vu sur les 7 premièr |
 | `Digit-AI - Synthese Mandat - Rejeu joue effort high retenu sur 6 taches - 20261001k.md` | fichier | 18,3 Ko | Synthèse de mandat : le rejeu est joué en entier ; Opus 5.5 à l'effort high réussit les 6  |
 | `Digit-AI - Synthese Mandat - Rejeu lance candidatures ouvertes etude enregistree - 20261001m.md` | fichier | 9,9 Ko | Point d'étape : vos décisions D-5 (a), D-6 (a) et D-7 (a) sont exécutées ; le rejeu de 38  |
@@ -327,4 +329,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` | fichier | 4,4 Ko | Synthèse Mandat — trois chantiers fusionnés sur quatre : écrits à un tiers rejoués au lieu |
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 
-_306 fichier(s), 4 sous-dossier(s)_
+_308 fichier(s), 4 sous-dossier(s)_
