@@ -273,6 +273,17 @@ try {
     check("témoin clé — corrigé et archivé ne retiennent plus : leur signal revenu refait un candidat", () => vrai(sort["digit-ai-forge-design"] === "a_inscrire" && sort["digit-ai-forge-seo-geo"] === "a_inscrire" && r.evenements.length === 2, JSON.stringify(sort)));
     const avant = await releve(banc({ registre: [] }), { sorties: sortiesDe({ preuves: forges.map((f) => [f, "FAIL", 1, null]) }) });
     check("garde clé — rouge sur le code d'avant : sans le registre qui retient, 6 candidats, dont 4 doublons de sujets ouverts ou écartés", () => vrai(avant.ligne.bilan.candidats === 6 && avant.evenements.length === 5, JSON.stringify(avant.ligne.bilan)));
+    // Un sujet né d'ailleurs porte une clé par une mise à jour (24/12/2026 : 2 sujets de la veille portaient déjà 4 preuves de forge, sans clé).
+    const porte = (id, ts, ...cs) => ({ ev: "maj", id, ts, note: "porte les clés de la revue de soi", revue_de_soi: { cles: cs } });
+    const ailleurs = [creation("TF-9411", t(3)), porte("TF-9411", t(2), cle("digit-ai-forge-tests"), cle("digit-ai-forge-ops")),
+      creation("TF-9412", t(3)), porte("TF-9412", t(2), cle("digit-ai-forge-data")), maj("TF-9412", t(1.5), "decide"), maj("TF-9412", t(1), "corrige"),
+      creation("TF-9413", t(3))];
+    const trois = ["digit-ai-forge-tests", "digit-ai-forge-ops", "digit-ai-forge-data", "digit-ai-forge-audit"];
+    const p = await releve(banc({ registre: ailleurs }), { sorties: sortiesDe({ preuves: trois.map((f) => [f, "FAIL", 1, null]) }) });
+    const sortP = Object.fromEntries(p.ligne.candidats.map((c) => [c.cle.split(":")[1], c]));
+    check("garde clé — vert : un sujet né d'ailleurs qui PORTE 2 clés par une mise à jour retient leurs 2 candidats, nommés avec son identifiant (« retenu », TF-9411)", () => vrai(["digit-ai-forge-tests", "digit-ai-forge-ops"].every((f) => sortP[f].statut === "retenu" && sortP[f].item === "TF-9411"), JSON.stringify(p.ligne.candidats)));
+    check("témoin clé portée — rouge : le sujet porteur passé « corrigé » ne retient plus (forge-data), et un sujet sans clé ne retient rien (forge-audit) : 2 candidats à inscrire", () => vrai(sortP["digit-ai-forge-data"].statut === "a_inscrire" && sortP["digit-ai-forge-audit"].statut === "a_inscrire" && p.evenements.length === 2, JSON.stringify(p.ligne.bilan)));
+    check("témoin clé portée — un sujet porteur ne compte ni pour la pause ni pour l'arrêt : aucun candidat de la revue au registre", () => vrai(p.ligne.registre.candidats_de_la_revue === 0 && !p.ligne.gardes.pause.actif && !p.ligne.gardes.arret.actif, JSON.stringify(p.ligne.registre)));
   }
 
   // ── 4. Un capteur absent, en échec ou au-delà de son délai ; un nom réel qui ne sort pas ─────────────

@@ -22,7 +22,8 @@
  *      il est franchi sur le nombre de relevés de suite que la règle exige, 2 au moins pour une règle d'indicateur ;
  *   5. il garde : 5 candidats inscrits au plus par revue ; aucun candidat sans fiche de décision complète (celle que `todo/revue-hebdo.mjs`
  *      exige) ; pause de l'inscription après 2 revues de suite sans aucun candidat tranché ; arrêt quand moins de 1 candidat tranché sur 2
- *      est retenu à 30 jours ; une clé déjà portée au registre par un sujet candidat, décidé, en cours ou écarté retient le candidat ;
+ *      est retenu à 30 jours ; une clé déjà portée au registre par un sujet candidat, décidé, en cours ou écarté retient le candidat. Un sujet
+ *      né d'ailleurs porte une clé par une mise à jour `revue_de_soi: { cles: [...] }` : il retient le candidat de même, sans compter pour la pause ni l'arrêt ;
  *   6. il inscrit les candidats par `todo/journaliser.mjs`, seul écrivain du registre, puis ajoute la ligne du relevé au journal du poste ;
  *   7. il rend le relevé lisible, une page, sur la sortie standard, et dans le fichier que `--sortie` nomme.
  *
@@ -219,8 +220,9 @@ export const CAPTEURS = Object.freeze({
     chiffres: (m) => ({ "récidives au registre": m.recidives, "candidats en attente": m.stock_candidats }),
   },
   "indicateurs-agents": {
-    // Mesuré le 24/12/2026 : rien rendu en 900 s sur le poste du lot (il relit les transcriptions de tous les profils). La revue l'attend 900 s, puis le dit.
-    libelle: "indicateurs des agents", script: "scripts/indicateurs-agents.mjs", transcriptions: true, delaiS: 900, codes: [0],
+    // Mesuré le 24/12/2026 : rien rendu en 900 s sur le poste du lot, 2 fois (il relit les transcriptions de tous les profils). L'attendre 900 s faisait durer la revue 15 minutes pour une mesure
+    // absente : la revue l'attend 180 s, puis le dit. La règle qui le lit n'est pas jugée tant qu'il ne rend rien dans ce délai.
+    libelle: "indicateurs des agents", script: "scripts/indicateurs-agents.mjs", transcriptions: true, delaiS: 180, codes: [0],
     argv: (c) => ["--json", "--jours", String(c.fenetreJ), "--page", join(c.jetable, "indicateurs-agents.md")],
     // Un identifiant d'indicateur ne se garde que s'il est au référentiel `references/INDICATEURS-AGENTS.json`.
     lire: ({ stdout }, c) => {
@@ -420,12 +422,19 @@ export function lireRegistre(registre, { archive = join(dirname(registre), "TODO
   const textes = [registre, archive].map((f) => (existsSync(f) ? readFileSync(f, "utf8") : ""));
   let max = 0;
   const marques = new Map();
+  const adoptions = [];
   let creationsFenetre = 0, creationsFenetreRds = 0;
   for (const t of textes) {
     if (tout) for (const m of t.matchAll(/"id"\s*:\s*"TF-(\d{4})"/g)) max = Math.max(max, Number(m[1]));
     for (const l of t.split(/\r?\n/)) {
       if (!l.includes('"revue_de_soi"') && !(depuis !== null && l.includes('"creation"'))) continue;
       let e; try { e = JSON.parse(l); } catch { continue; }
+      // Un sujet né d'ailleurs peut PORTER la clé d'un signal : une mise à jour `revue_de_soi: { cles: [...] }` le dit, et la revue ne le double pas. Le fait, le 24/12/2026 : le premier
+      // relevé d'essai allait inscrire 4 candidats « preuve-forge » que 2 sujets de la veille portaient déjà, sans clé. Un sujet porteur ne compte ni pour la pause ni pour l'arrêt.
+      if (e?.ev === "maj" && e.revue_de_soi && /^TF-\d{4}$/.test(String(e.id))) {
+        for (const cle of [].concat(e.revue_de_soi.cles ?? [], e.revue_de_soi.cle ?? [])) if (typeof cle === "string" && cle) adoptions.push({ id: e.id, cle });
+        continue;
+      }
       if (e?.ev !== "creation") continue;
       const dansFenetre = depuis !== null && Date.parse(e.ts) >= depuis;
       if (dansFenetre) creationsFenetre++;
@@ -453,7 +462,21 @@ export function lireRegistre(registre, { archive = join(dirname(registre), "TODO
   const candidats = [...marques.values()];
   const parCle = new Map();
   for (const c of candidats) if (RETIENNENT.has(c.statut)) parCle.set(c.cle, (parCle.get(c.cle) || 0) + 1);
-  return { candidats, prochain: max + 1, creations_fenetre: depuis !== null ? creationsFenetre : null, creations_fenetre_rds: depuis !== null ? creationsFenetreRds : null,
+  // Les sujets porteurs d'une clé : leur dernier statut, lu sur toutes leurs lignes datées (création, mises à jour, archive).
+  const porteurs = [];
+  if (adoptions.length) {
+    const ids = new Set(adoptions.map((a) => a.id)), derniers = new Map();
+    for (const t of textes) for (const l of t.split(/\r?\n/)) {
+      const m = /"id"\s*:\s*"(TF-\d{4})"/.exec(l);
+      if (!m || !ids.has(m[1]) || !l.includes('"statut"')) continue;
+      let e; try { e = JSON.parse(l); } catch { continue; }
+      if (e?.id !== m[1] || !e.statut || !Number.isFinite(Date.parse(e.ts))) continue;
+      const vu = derniers.get(e.id);
+      if (!vu || Date.parse(e.ts) >= Date.parse(vu.ts)) derniers.set(e.id, { ts: e.ts, statut: e.statut });
+    }
+    for (const a of adoptions) if (!porteurs.some((p) => p.id === a.id && p.cle === a.cle)) porteurs.push({ id: a.id, cle: a.cle, statut: derniers.get(a.id)?.statut ?? null });
+  }
+  return { candidats, porteurs, prochain: max + 1, creations_fenetre: depuis !== null ? creationsFenetre : null, creations_fenetre_rds: depuis !== null ? creationsFenetreRds : null,
     doublons: [...parCle.values()].filter((n) => n > 1).length };
 }
 
@@ -665,6 +688,8 @@ export async function revue({ racine = PILOT_ICI, table = TABLE, registre = join
   // 3. Le registre et ses comptes dans la fenêtre.
   const reg = lireRegistre(registre, { archive, depuis });
   const retenues = new Map(reg.candidats.filter((c) => RETIENNENT.has(c.statut)).map((c) => [c.cle, c]));
+  // Un sujet né d'ailleurs qui porte la clé la retient aussi, tant qu'il est candidat, décidé, en cours ou écarté.
+  for (const p of reg.porteurs) if (RETIENNENT.has(p.statut) && !retenues.has(p.cle)) retenues.set(p.cle, p);
 
   // 4. Les signaux de chaque règle, dans l'ordre du rang ; puis leur suite de relevés du poste.
   const cIndic = { jour: ctx.jour, precedent, outilsAttendus: ctx.outilsAttendus };
