@@ -83,7 +83,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Conseil - Prompt Supabase passe au crible L99 - 20261016c.md` | fichier | 6,5 Ko | Synthèse Conseil — prompt Supabase passé au crible L99, version b déposée (16/10/2026) |
 | `Digit-AI - Synthese Conseil - Prompt SWOT de la Factory passe au crible L99 - 20261222h.md` | fichier | 16,7 Ko | Synthèse Conseil — Prompt SWOT de la Factory passé au crible L99 (22/12/2026) |
 | `Digit-AI - Synthese Conseil - Prompt tri TikTok et skill passe au crible L99 - 20261102d.md` | fichier | 12,1 Ko | Synthèse Conseil — prompt de tri des favoris TikTok et de skill passé au crible L99 (02/11 |
-| `Digit-AI - Synthese Conseil - Prompt Trio par phases passe au crible L99 - 20261224b.md` | fichier | 11,0 Ko | markdown |
+| `Digit-AI - Synthese Conseil - Prompt Trio par phases passe au crible L99 - 20261224b.md` | fichier | 11,3 Ko | markdown |
 | `Digit-AI - Synthese Conseil - Skill PDF de la Factory - 20261030a.md` | fichier | 8,7 Ko | Synthèse Conseil — skill PDF de la Factory, étude rendue, 1 décision attendue (30/10/2026) |
 | `Digit-AI - Synthese Conseil - Sujets traitables maintenant - 20261015k.md` | fichier | 8,7 Ko | Synthèse Conseil — 4 sujets traitables tout de suite, 2 sur un mot de vous, le reste atten |
 | `Digit-AI - Synthese Conseil - Test ISTO 3.0 sur Produit-12 - 20261220b.md` | fichier | 17,8 Ko | Synthèse Conseil — test d'ISTO 3.0 sur Produit-12 (20/12/2026) |

@@ -83,6 +83,7 @@ Mesuré sur : journal de la boucle `.boucle.json` posé à côté de la revue, r
 ## 7. Risques
 
 - Une relecture d'objet porteur, lancée le 23/12 par la session du diagnostic SWOT, est encore ouverte : tant qu'elle n'est ni close ni abandonnée, l'étude ne pourra pas faire relire ses conclusions par Codex et Gemini. Le prompt le détecte à son étape 0 et vous le dit, sans toucher à la demande d'une autre session.
+- Cette revue est enregistrée au pilot, mais pas encore publiée : le contrôle de publication refuse l'envoi à cause de fichiers en cours de travail d'une autre session, qui portent un nom de produit à ne pas publier. Je n'y touche pas ; je l'ai signalé à cette session, et je renvoie dès que l'arbre passe.
 - Le prompt décrit l'état du 24/12. Son étape 0 remesure tout, mais un skill qui change entre-temps peut rendre une commande fausse.
 
 ## 8. Prochaines actions

@@ -681,7 +681,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Conseil - Prompt Supabase passe au crible L99 - 20261016c.md | 20261016c | 6.5 Ko | `04-plans/Digit-AI - Synthese Conseil - Prompt Supabase passe au crible L99 - 20261016c.md` |
 | Digit-AI - Synthese Conseil - Prompt SWOT de la Factory passe au crible L99 - 20261222h.md | 20261222h | 16.7 Ko | `04-plans/Digit-AI - Synthese Conseil - Prompt SWOT de la Factory passe au crible L99 - 20261222h.md` |
 | Digit-AI - Synthese Conseil - Prompt tri TikTok et skill passe au crible L99 - 20261102d.md | 20261102d | 12.1 Ko | `04-plans/Digit-AI - Synthese Conseil - Prompt tri TikTok et skill passe au crible L99 - 20261102d.md` |
-| Digit-AI - Synthese Conseil - Prompt Trio par phases passe au crible L99 - 20261224b.md | 20261224b | 11 Ko | `04-plans/Digit-AI - Synthese Conseil - Prompt Trio par phases passe au crible L99 - 20261224b.md` |
+| Digit-AI - Synthese Conseil - Prompt Trio par phases passe au crible L99 - 20261224b.md | 20261224b | 11.3 Ko | `04-plans/Digit-AI - Synthese Conseil - Prompt Trio par phases passe au crible L99 - 20261224b.md` |
 | Digit-AI - Synthese Conseil - Skill PDF de la Factory - 20261030a.md | 20261030a | 8.7 Ko | `04-plans/Digit-AI - Synthese Conseil - Skill PDF de la Factory - 20261030a.md` |
 | Digit-AI - Synthese Conseil - Sujets traitables maintenant - 20261015k.md | 20261015k | 8.7 Ko | `04-plans/Digit-AI - Synthese Conseil - Sujets traitables maintenant - 20261015k.md` |
 | Digit-AI - Synthese Conseil - Test ISTO 3.0 sur Produit-12 - 20261220b.md | 20261220b | 17.8 Ko | `04-plans/Digit-AI - Synthese Conseil - Test ISTO 3.0 sur Produit-12 - 20261220b.md` |
