@@ -709,14 +709,19 @@ check("hook — « 48b » dans une session du pilot consigne la réponse de D-48
   // Les noms d'options et de clés du rappel sont ceux de `scripts/capture.mjs` 1.1.0, lus dans sa source et dans son `--gabarit`, jamais devinés.
   const LEX = await import(pathToFileURL(HOOK).href);
   const BORNE_RAPPEL = 700; // caractères, de la consigne du lot (485 à la vague A)
+  // TF-3427 (25/12/2026) : la borne de 700 est déclarée pour un pilot dont le chemin compte jusqu'à 36 caractères (docblock de `ligneRappelCapture`).
+  // Sur la machine hébergée le pilot vit sous un chemin de 68 caractères : 2 cas mesuraient 729 et 731 caractères et tombaient, sans que le texte du rappel
+  // ait grandi. Au-delà de 36 caractères, l'excédent du chemin s'ajoute à la borne : c'est le TEXTE du rappel que la recette tient, pas le poste.
+  const CHEMIN_DECLARE = 36;
+  const borneDuRappel = (pilot = "") => BORNE_RAPPEL + Math.max(0, String(pilot).length - CHEMIN_DECLARE);
   const CAPTURE_MJS = join(PILOT_ISTO, "scripts", "capture.mjs");
   const optionsDeCapture = () => [...(/const OPTIONS = \{([^}]*)\}/.exec(readFileSync(CAPTURE_MJS, "utf8"))?.[1] ?? "").matchAll(/"(--[a-z]+)"/g)].map((m) => m[1]);
   const gabaritDeCapture = () => JSON.parse(spawnSync(process.execPath, [CAPTURE_MJS, "--gabarit"], { encoding: "utf8" }).stdout);
   /** Les défauts d'un rappel : ce qu'il ne dit pas du fil, une option que capture.mjs ignore, une clé que son gabarit n'a pas, une borne dépassée. */
-  const defautsDuRappel = (ligne) => {
+  const defautsDuRappel = (ligne, pilot = "") => {
     const d = [];
     if (/\n/.test(ligne)) d.push("plus d'une ligne");
-    if (ligne.length >= BORNE_RAPPEL) d.push(`${ligne.length} caractères (borne ${BORNE_RAPPEL})`);
+    if (ligne.length >= borneDuRappel(pilot)) d.push(`${ligne.length} caractères (borne ${borneDuRappel(pilot)})`);
     if (!/le fil/.test(ligne)) d.push("ne nomme pas le fil");
     if (!/tableau d'une page/.test(ligne)) d.push("ne dit pas ce qui s'affiche (le tableau d'une page)");
     if (!/Enregistre les deux/.test(ligne)) d.push("ne dit pas que la capture et le fil s'enregistrent ensemble");
@@ -733,9 +738,9 @@ check("hook — « 48b » dans une session du pilot consigne la réponse de D-48
     const connues = optionsDeCapture();
     for (const o of ["--poser", "--fil", "--capture", "--message", "--suite", "--gabarit"]) if (!connues.includes(o)) throw new Error(`capture.mjs ne déclare plus ${o} : ${connues.join(" ")}`);
     if (!("fil" in gabaritDeCapture())) throw new Error("le gabarit de capture.mjs n'a plus de clé « fil »");
-    const d = defautsDuRappel(LEX.ligneRappelCapture("M-a1b2c3d4-3", { pilot: PILOT_ISTO, suite: "C-a1b2c3d4-12" }));
+    const d = defautsDuRappel(LEX.ligneRappelCapture("M-a1b2c3d4-3", { pilot: PILOT_ISTO, suite: "C-a1b2c3d4-12" }), PILOT_ISTO);
     if (d.length) throw new Error(d.join(" ; "));
-    const sans = defautsDuRappel(LEX.ligneRappelCapture("M-a1b2c3d4-3", { pilot: PILOT_ISTO }));
+    const sans = defautsDuRappel(LEX.ligneRappelCapture("M-a1b2c3d4-3", { pilot: PILOT_ISTO }), PILOT_ISTO);
     if (sans.length) throw new Error(`sans suite : ${sans.join(" ; ")}`);
   });
   check("ISTO 3.2 vague B rouge — le jugement du rappel REFUSE l'ancien rappel (capture seule), une option inventée, une clé absente du gabarit, une ligne coupée en deux et un rappel de 700 caractères", () => {
@@ -746,18 +751,30 @@ check("hook — « 48b » dans une session du pilot consigne la réponse de D-48
       ["clé absente", bon.replace("« fil »", "« suite_fil »"), /clé « fil »/], ["ligne coupée", bon.replace("puis le fil", "\npuis le fil"), /plus d'une ligne/],
       ["jeton du fil différent", bon.replace("--fil <fichier.json> --message M-a1b2c3d4-3", "--fil <fichier.json> --message M-a1b2c3d4-2"), /n'est pas celui du tour/],
       ["tour sans écriture plus dispensé", bon.replace("Un tour qui n'écrit rien en est dispensé.", ""), /ne dispense plus/],
-      ["borne", bon + " ".repeat(BORNE_RAPPEL - bon.length) + "x", /borne 700/]];
+      ["borne", bon + " ".repeat(Math.max(0, borneDuRappel(PILOT_ISTO) - bon.length)) + "x", new RegExp(`borne ${borneDuRappel(PILOT_ISTO)}\\)`)]];
     for (const [nom, l, motif] of cas) {
-      const d = defautsDuRappel(l);
+      const d = defautsDuRappel(l, PILOT_ISTO);
       if (!d.some((x) => motif.test(x))) throw new Error(`${nom} : non refusé (${d.join(" ; ") || "aucun défaut relevé"})`);
     }
-    if (defautsDuRappel(bon).length) throw new Error(`le bon rappel est refusé : ${defautsDuRappel(bon).join(" ; ")}`);
+    if (defautsDuRappel(bon, PILOT_ISTO).length) throw new Error(`le bon rappel est refusé : ${defautsDuRappel(bon, PILOT_ISTO).join(" ; ")}`);
+  });
+  check("TF-3427 — la borne tient le TEXTE du rappel, pas le poste : sous un chemin de 68 caractères le rappel passe ; rouge — sans l'excédent du chemin il est refusé, et un texte grossi de 40 caractères l'est sous tout chemin", () => {
+    const long = "/home/runner/work/digit-ai-factory/digit-ai-factory/digit-ai-factory"; // 68 caractères : le chemin du pilot sur la machine hébergée
+    if (long.length !== 68) throw new Error(`chemin d'essai : ${long.length} caractères`);
+    const l = LEX.ligneRappelCapture("M-a1b2c3d4-99", { pilot: long, suite: "C-a1b2c3d4-99" });
+    if (defautsDuRappel(l, long).length) throw new Error(`refusé à tort sous un chemin de 68 caractères : ${defautsDuRappel(l, long).join(" ; ")}`);
+    if (!defautsDuRappel(l).some((x) => /borne 700\)/.test(x))) throw new Error(`témoin : jugé sans son chemin, ce rappel de ${l.length} caractères devrait dépasser la borne de 700`);
+    const grossi = (pilot) => LEX.ligneRappelCapture("M-a1b2c3d4-99", { pilot, suite: "C-a1b2c3d4-99" }).replace("puis le fil :", `puis le fil, ${"x".repeat(40)} :`);
+    for (const pilot of [long, "C:\\dev\\digit-ai-factory"]) {
+      if (grossi(pilot).length !== LEX.ligneRappelCapture("M-a1b2c3d4-99", { pilot, suite: "C-a1b2c3d4-99" }).length + 42) throw new Error("la fixture ne grossit pas le texte : « puis le fil : » introuvable");
+      if (!defautsDuRappel(grossi(pilot), pilot).some((x) => /borne \d+\)/.test(x))) throw new Error(`un texte grossi de 40 caractères n'est pas refusé sous un chemin de ${pilot.length} caractères`);
+    }
   });
   check("ISTO 3.2 vague B — la longueur du rappel tient sous 700 caractères, suite comprise, avec le chemin du pilot réel, un chemin de 36 caractères et une session au rang 99", () => {
     const longs = ["C:\\Users\\jeanlu\\dev\\digit-ai-factory", PILOT_ISTO]; // 36 caractères : la borne que le docblock de ligneRappelCapture déclare
     for (const pilot of longs) {
       const l = LEX.ligneRappelCapture("M-a1b2c3d4-99", { pilot, suite: "C-a1b2c3d4-99" });
-      if (l.length >= BORNE_RAPPEL) throw new Error(`${l.length} caractères avec le pilot ${pilot.length} car. : ${l}`);
+      if (l.length >= borneDuRappel(pilot)) throw new Error(`${l.length} caractères avec le pilot ${pilot.length} car. (borne ${borneDuRappel(pilot)}) : ${l}`);
     }
     if (longs[0].length < 36) throw new Error(`chemin d'essai trop court : ${longs[0].length}`);
     const U = mkdtempSync(join(tmpdir(), "lexique-isto-u-")), P = projetIsto("pilot");
@@ -765,8 +782,8 @@ check("hook — « 48b » dans une session du pilot consigne la réponse de D-48
     writeFileSync(join(U, "captures", "captures", `${S1}.jsonl`), `${JSON.stringify({ v: 1, id: "C-a1b2c3d4-9", message: "M-a1b2c3d4-1" })}\n`, "utf8");
     const r = recevoir(U, P, { session_id: S1, prompt: "Corrige la page" });
     const [l] = lignesIsto(r.stdout);
-    if (!l || l.length >= BORNE_RAPPEL) throw new Error(`rappel du hook : ${l ? l.length : "absent"} caractères`);
-    if (defautsDuRappel(l).length) throw new Error(`rappel du hook : ${defautsDuRappel(l).join(" ; ")}`);
+    if (!l || l.length >= borneDuRappel(PILOT_ISTO)) throw new Error(`rappel du hook : ${l ? l.length : "absent"} caractères (borne ${borneDuRappel(PILOT_ISTO)})`);
+    if (defautsDuRappel(l, PILOT_ISTO).length) throw new Error(`rappel du hook : ${defautsDuRappel(l, PILOT_ISTO).join(" ; ")}`);
   });
   check("ISTO 3.2 vague B — la commande du rappel se joue : --poser avec la clé « fil » enregistre la capture et son fil (exit 0), puis --fil --capture après une question enregistre le fil rattaché à la capture d'origine", () => {
     const U = mkdtempSync(join(tmpdir(), "lexique-isto-u-")), P = projetIsto("pilot"), T = mkdtempSync(join(tmpdir(), "lexique-isto-t-"));
