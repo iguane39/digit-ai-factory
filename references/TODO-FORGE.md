@@ -207,6 +207,14 @@ ne voyage donc pas, et un clone frais n'a pas le dossier : la règle vit ici.
   contenu et DÉPLACE le lot à la racine suivie ; puis `node todo\ingerer-lot.mjs <sidecar>` l'ingère.
 - **Ce qui le garde** : la règle LOT-SAS de `gabarits\oracle-lot-retours.mjs` refuse, à
   l'ingestion, un lot posé à la racine sous un nom réel, en nommant le sas.
+- **Un nom de dépôt privé du poste, cité par un lot, se relève à l'accueil (TF-3430, 24/12/2026).**
+  `todo\depots-prives.mjs` lit les dépôts clonés sous la racine du parc : le nom du dossier et le
+  nom du dépôt distant. Il en retire les noms publics déclarés, le préfixe `digit-ai` et les noms
+  que les tables connaissent, puis cherche les autres dans le lot déposé. La visibilité du dépôt se
+  mesure chez l'hébergeur (`gh repo view`) : un dépôt public n'est pas relevé. C'est un
+  avertissement, jamais un refus. Le nom se remplace par un rôle avant l'enregistrement du lot, ou
+  s'inscrit à la table des produits du canal. Mesuré le 24/12 : aucun des 615 lots déjà accueillis
+  n'est relevé, et les 3 lots du fait d'origine le sont (décision D-326 (a)).
 - **Un lot refusé à la porte se REMONTE aussi au produit (demande humaine du 02/10/2026).** Mot pour
   mot : « remonter aux produits pour qu'ils améliorent leurs retours la prochaine. A proposer dans une
   réponse supplémentaire la prochaine fois que ça arrive, et expliquer pourquoi les produits n'ont pas
@@ -331,7 +339,18 @@ tables valides, aucun secret, entrants en forme, un pseudonyme par produit). Le 
 deux postes ont étendu chacun leur table libre pendant deux jours sans aucun lien — mêmes numéros par
 chance, pas par construction. Règle : toute extension d'une table se commet et se pousse dans la foulée ;
 `scripts\lib-confidentiel.mjs` est le seul endroit qui sait où lire les tables (variable d'environnement,
-canal, sinon ancien fichier libre EN LE DISANT). **Un identifiant technique inconnu des tables se fait
+canal, sinon ancien fichier libre EN LE DISANT). **L'ingestion et l'accueil enregistrent et envoient
+eux-mêmes la table des produits (TF-3429, 24/12/2026)** : `publierTables` de
+`scripts\lib-confidentiel.mjs` enregistre la seule table, l'envoie, et dit à l'écran un envoi manqué
+(`[CANAL NON ENVOYÉ]`). Elle ne tire ni ne fusionne : un distant en avance se tire par
+`node bootstrap.mjs --pull`. Le fait : 14 entrées inscrites sur un poste depuis le 26/11 n'étaient ni
+enregistrées ni envoyées le 24/12. **Un produit dont le nom vit déjà sous une autre casse s'inscrit en
+forme bornée (TF-3428, 24/12/2026)** : à l'inscription, `pseudoProduit` cherche le nom, en mot entier et
+toute casse, dans les fichiers suivis du pilot et des forges publiques. Une occurrence sous une autre
+graphie suffit : l'entrée s'écrit `{ pseudo, formes: [nom] }`, et le message `[BORNÉ]` le dit. La
+session ajoute aux `formes`, au canal, une autre graphie qui désigne bien le produit. Le fait : un nom de
+4 capitales, inscrit en chaîne nue, a fait réécrire par le hook de commit un identifiant de code écrit
+en minuscules, et 2 recettes sont parties avec une erreur de syntaxe. **Un identifiant technique inconnu des tables se fait
 qualifier à l'ingestion (TF-0966, 15/09/2026)** : après la substitution, `ingerer-lot.mjs` relève les
 formes `MAJUSCULES_SOULIGNÉES` et `schema.table` absentes du vocabulaire public du pilot
 (`todo\identifiants-techniques.mjs`), les NOMME à l'écran et en compte le nombre à l'événement

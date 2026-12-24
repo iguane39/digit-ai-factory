@@ -292,6 +292,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Revue de code proposee a la mise en production - 20261103p.md` | fichier | 8,3 Ko | Synthèse Mandat — revue de code proposée à la mise en production (03/11/2026) |
 | `Digit-AI - Synthese Mandat - Sas traite onze lots ingeres deux attente - 20261001b.md` | fichier | 18,6 Ko | Digit-AI — Synthèse de mandat — Sas traité, 11 lots ingérés, 2 en attente de décision — 01 |
 | `Digit-AI - Synthese Mandat - Sceaux du pilot tranches - 20261130c.md` | fichier | 4,9 Ko | Synthèse Mandat — sceaux du pilot tranchés, 30/11/2026 |
+| `Digit-AI - Synthese Mandat - Second passage du banc du Trio - 20261224h.md` | fichier | 10,0 Ko | markdown |
 | `Digit-AI - Synthese Mandat - Seconde campagne du 14-11 close et publiee - 20261114e.md` | fichier | 7,9 Ko | Synthèse Mandat — seconde campagne du 14/11/2026 close et publiée |
 | `Digit-AI - Synthese Mandat - Six travaux faits et onze fiches - 20261015l.md` | fichier | 47,6 Ko | Synthèse Mandat — six travaux faits, onze décisions instruites, publication du pilot en at |
 | `Digit-AI - Synthese Mandat - Skill clip de presentation integre - 20261110d.md` | fichier | 5,6 Ko | Synthèse Mandat — Skill clip de présentation intégré à la Factory (10/11/2026, 21:16) |
@@ -320,7 +321,8 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Tri des favoris TikTok du 22-12 - 20261222b.md` | fichier | 10,7 Ko | Synthèse Mandat — tri des favoris TikTok du 22/12 (22/12/2026) |
 | `Digit-AI - Synthese Mandat - Tri des favoris TikTok du 30-11 - 20261130e.md` | fichier | 8,7 Ko | Synthèse Mandat — tri des favoris TikTok du 30/11 (30/11/2026) |
 | `Digit-AI - Synthese Mandat - Tri TikTok et skill de tri - 20261102i.md` | fichier | 11,2 Ko | Synthèse Mandat — tri des favoris TikTok et skill de tri (02/11/2026) |
+| `Digit-AI - Synthese Mandat - Trois barrieres d ingestion posees et six lots ingeres - 20261224g.md` | fichier | 15,0 Ko | markdown |
 | `Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` | fichier | 4,4 Ko | Synthèse Mandat — trois chantiers fusionnés sur quatre : écrits à un tiers rejoués au lieu |
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 
-_302 fichier(s), 4 sous-dossier(s)_
+_304 fichier(s), 4 sous-dossier(s)_

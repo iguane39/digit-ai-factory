@@ -268,37 +268,41 @@ export function pseudonymeDeRacine(racine) {
  * graphie qui ne diffère que par ses accents, une variante à séparateurs (`variantes`, `formeCollee`), un nom collé dans
  * un mot plus long, un nom qui est un mot courant à sa casse exacte, et les dépôts des produits.
  *
- * Sous une table jetable, les dépôts lus se DÉSIGNENT (`FORGE_DEPOTS_HOMONYMES`, chemins séparés comme ceux de PATH) :
- * une recette ne lit jamais le parc du poste par voisinage, et sans désignation elle n'en lit aucun.
+ * Sous une table jetable ou dans un banc, les dépôts lus se DÉSIGNENT (`FORGE_DEPOTS_HOMONYMES`, chemins séparés comme
+ * ceux de PATH) : une recette ne lit jamais le parc du poste par voisinage, et sans désignation elle n'en lit aucun. Un
+ * banc qui pose sa table dans un canal jetable (`FORGE_ROOT`, `FORGE_CONFIDENTIEL`) est un banc quand même : `banc`.
  */
-export function depotsAScruter() {
+export function depotsAScruter({ banc = estUnBanc() } = {}) {
   if (process.env.FORGE_DEPOTS_HOMONYMES !== undefined) return process.env.FORGE_DEPOTS_HOMONYMES.split(delimiter).map((x) => x.trim()).filter(Boolean);
-  if (process.env.FORGE_PRODUITS_PSEUDO) return [];
+  if (process.env.FORGE_PRODUITS_PSEUDO || banc) return [];
   return [join(ICI, ".."), ...FORGES.filter((f) => !f.prive).map((f) => join(RACINE, f.nom)).filter((d) => existsSync(join(d, ".git")))];
 }
 
 /**
- * Les occurrences SUIVIES d'un nom sous une autre graphie : `{ fichiers, occurrences, depots, illisibles }`. Lecture seule.
- * `illisibles` : les dépôts que `git grep` n'a pas su lire — un dépôt non lu n'est pas un dépôt où le nom est absent.
+ * Les occurrences SUIVIES d'un nom sous une autre graphie : `{ fichiers, occurrences, exacts, depots, illisibles }`. Lecture
+ * seule. `exacts` : les fichiers qui portent le nom à sa casse exacte, que l'anonymiseur réécrira quelle que soit la forme de
+ * l'entrée. `illisibles` : les dépôts que `git grep` n'a pas su lire — un dépôt non lu n'est pas un dépôt où le nom est absent.
  */
 export function autresGraphiesSuivies(nom, depots = depotsAScruter()) {
-  let fichiers = 0, occurrences = 0;
+  let fichiers = 0, occurrences = 0, exacts = 0;
   const illisibles = [];
   for (const depot of depots) {
     // `-w` : les frontières de `bordé` (lettres, chiffres, souligné) ; `-o --null` : « chemin\0graphie trouvée », une ligne par occurrence.
     const r = spawnSync("git", ["-C", depot, "grep", "--no-color", "--no-line-number", "--no-column", "-I", "-i", "-w", "-F", "-o", "--null", "-e", nom],
       { encoding: "utf8", maxBuffer: 256 * 1024 * 1024, windowsHide: true });
     if (r.error || (r.status !== 0 && r.status !== 1)) { illisibles.push(depot); continue; }
-    const porteurs = new Set();
+    const porteurs = new Set(), aLaCasseExacte = new Set();
     for (const ligne of String(r.stdout || "").split("\n")) {
       const k = ligne.indexOf("\0");
-      if (k < 0 || ligne.slice(k + 1) === nom) continue;
+      if (k < 0) continue;
+      if (ligne.slice(k + 1) === nom) { aLaCasseExacte.add(ligne.slice(0, k)); continue; }
       occurrences += 1;
       porteurs.add(ligne.slice(0, k));
     }
     fichiers += porteurs.size;
+    exacts += aLaCasseExacte.size;
   }
-  return { fichiers, occurrences, depots: depots.length, illisibles };
+  return { fichiers, occurrences, exacts, depots: depots.length, illisibles };
 }
 
 /**
@@ -392,6 +396,8 @@ export function pseudoProduit(nom, { racine = null } = {}) {
     const entreeDe = (pseudo) => {
       if (autres.illisibles.length) console.error(`[BORNE NON MESURÉE] ${autres.illisibles.length} dépôt(s) sur ${autres.depots} n'ont pas pu être lus par git grep `
         + `(${autres.illisibles.map((x) => String(x).replaceAll("\\", "/").split("/").pop()).join(", ")}) : une autre casse du nom peut y vivre (TF-3428)`);
+      if (autres.exacts) console.error(`[DÉJÀ SUIVI] ce nom de produit vit à sa casse exacte dans ${autres.exacts} fichier(s) suivi(s) : l'anonymiseur les réécrira sous ${pseudo}. `
+        + "Les lire avant le prochain enregistrement (node todo/anonymiser-suivis.mjs --essai) : mention du produit, ou autre sens du mot (TF-3428)");
       if (!autres.fichiers) return pseudo;
       console.error(`[BORNÉ] ce nom de produit vit déjà sous une autre casse dans ${autres.fichiers} fichier(s) suivi(s) (${autres.occurrences} occurrence(s), `
         + `${autres.depots} dépôt(s) lus) : inscrit sous ${pseudo} en forme bornée, mot entier et casse exacte. Une autre graphie qui désigne bien le produit `
@@ -1059,6 +1065,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase().replaceAll("
       if (rZ.texte !== "Lot Produit-02 : const zorb = 1; // zorb")
         casse.push("TF-3428 : l'identifiant en minuscules est réécrit, ou le nom à sa casse exacte ne l'est plus : " + rZ.texte);
       if (pseudoProduit("ZORB") !== "Produit-02") casse.push("TF-3428 : le pseudonyme d'une entrée bornée n'est pas stable au second appel");
+      // La mesure rend aussi les fichiers qui portent le nom à sa casse EXACTE : eux seront réécrits, et l'inscription le dit.
+      const mZ = autresGraphiesSuivies("ZORB", [depot]), mQ = autresGraphiesSuivies("QUARTZITE", [depot]);
+      if (mZ.fichiers !== 1 || mZ.occurrences !== 2 || mZ.exacts !== 0 || mQ.fichiers !== 0 || mQ.exacts !== 1)
+        casse.push(`TF-3428 : la mesure ne sépare pas une autre graphie (1 fichier, 2 occurrences) de la graphie exacte (1 fichier) : ${JSON.stringify({ mZ, mQ })}`);
       for (const [nom, cas] of [["QUARTZITE", "présent sous sa seule graphie exacte"], ["GRANIT", "présent dans un fichier que git ne suit pas"],
         ["VORTEX", "collé dans un mot plus long"], ["BASALTE", "absent du dépôt"]]) {
         const p = pseudoProduit(nom);
@@ -1075,10 +1085,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase().replaceAll("
       const pT = pseudoProduit("TOTAL");
       if (lue().produits.TOTAL !== pT) casse.push("TF-3428 : sans dépôt désigné, un nom est borné quand même : " + JSON.stringify(lue().produits.TOTAL));
       delete process.env.FORGE_PRODUITS_PSEUDO;
+      if (depotsAScruter().length) casse.push("TF-3428 : un banc dont la table n'est pas désignée par FORGE_PRODUITS_PSEUDO lit des dépôts du poste : " + depotsAScruter().length);
       const norme = (x) => String(x).replaceAll("\\", "/").toLowerCase();
-      const reels = depotsAScruter();
+      const reels = depotsAScruter({ banc: false });
       if (norme(reels[0]) !== norme(join(ICI, "..")) || !reels.slice(1).every((x) => /digit-ai-forge-[a-z-]+$/.test(norme(x))))
-        casse.push("TF-3428 : hors table jetable, les dépôts lus ne sont pas le pilot puis les forges publiques du parc : " + reels.length + " dépôt(s)");
+        casse.push("TF-3428 : hors banc et hors table jetable, les dépôts lus ne sont pas le pilot puis les forges publiques du parc : " + reels.length + " dépôt(s)");
     } finally {
       process.env.FORGE_PRODUITS_PSEUDO = avantT;
       if (avantD === undefined) delete process.env.FORGE_DEPOTS_HOMONYMES; else process.env.FORGE_DEPOTS_HOMONYMES = avantD;

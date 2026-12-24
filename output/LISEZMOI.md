@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 868 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
+**État** : 872 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -339,6 +339,8 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121q.md | 20261121q | 5.2 Ko | `03-etudes/Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121q.md` |
 | Digit-AI - Note - Second essai des skills Wondel.ai sur une page critiquee - 20261222i.md | 20261222i | 11.2 Ko | `03-etudes/Digit-AI - Note - Second essai des skills Wondel.ai sur une page critiquee - 20261222i.md` |
 | Digit-AI - Note - Second essai Harness2 sur digit-ai-page-html - 20261206a.md | 20261206a | 6.2 Ko | `03-etudes/Digit-AI - Note - Second essai Harness2 sur digit-ai-page-html - 20261206a.md` |
+| Digit-AI - Note - Second passage du banc du Trio - 20261224g.md | 20261224g | 16.3 Ko | `03-etudes/Digit-AI - Note - Second passage du banc du Trio - 20261224g.md` |
+| Digit-AI - Note - Second passage du banc du Trio - 20261224g.md.mesures.json | — | 36.5 Ko | `03-etudes/Digit-AI - Note - Second passage du banc du Trio - 20261224g.md.mesures.json` |
 | Digit-AI - Proposition - ISTO 3.0 projet de referentiel - 20261220b.md | 20261220b | 7.4 Ko | `03-etudes/Digit-AI - Proposition - ISTO 3.0 projet de referentiel - 20261220b.md` |
 | Digit-AI - Proposition - ISTO 3.0 projet de referentiel - 20261220d.md | 20261220d | 7.7 Ko | `03-etudes/Digit-AI - Proposition - ISTO 3.0 projet de referentiel - 20261220d.md` |
 | Digit-AI - Proposition - ISTO 3.2 projet de referentiel - 20261223b.md | 20261223b | 47.4 Ko | `03-etudes/Digit-AI - Proposition - ISTO 3.2 projet de referentiel - 20261223b.md` |
@@ -890,6 +892,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Revue de code proposee a la mise en production - 20261103p.md | 20261103p | 8.3 Ko | `04-plans/Digit-AI - Synthese Mandat - Revue de code proposee a la mise en production - 20261103p.md` |
 | Digit-AI - Synthese Mandat - Sas traite onze lots ingeres deux attente - 20261001b.md | 20261001b | 18.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Sas traite onze lots ingeres deux attente - 20261001b.md` |
 | Digit-AI - Synthese Mandat - Sceaux du pilot tranches - 20261130c.md | 20261130c | 4.9 Ko | `04-plans/Digit-AI - Synthese Mandat - Sceaux du pilot tranches - 20261130c.md` |
+| Digit-AI - Synthese Mandat - Second passage du banc du Trio - 20261224h.md | 20261224h | 10 Ko | `04-plans/Digit-AI - Synthese Mandat - Second passage du banc du Trio - 20261224h.md` |
 | Digit-AI - Synthese Mandat - Seconde campagne du 14-11 close et publiee - 20261114e.md | 20261114e | 7.9 Ko | `04-plans/Digit-AI - Synthese Mandat - Seconde campagne du 14-11 close et publiee - 20261114e.md` |
 | Digit-AI - Synthese Mandat - Six travaux faits et onze fiches - 20261015l.md | 20261015l | 47.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Six travaux faits et onze fiches - 20261015l.md` |
 | Digit-AI - Synthese Mandat - Skill clip de presentation integre - 20261110d.md | 20261110d | 5.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Skill clip de presentation integre - 20261110d.md` |
@@ -918,6 +921,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Tri des favoris TikTok du 22-12 - 20261222b.md | 20261222b | 10.7 Ko | `04-plans/Digit-AI - Synthese Mandat - Tri des favoris TikTok du 22-12 - 20261222b.md` |
 | Digit-AI - Synthese Mandat - Tri des favoris TikTok du 30-11 - 20261130e.md | 20261130e | 8.7 Ko | `04-plans/Digit-AI - Synthese Mandat - Tri des favoris TikTok du 30-11 - 20261130e.md` |
 | Digit-AI - Synthese Mandat - Tri TikTok et skill de tri - 20261102i.md | 20261102i | 11.2 Ko | `04-plans/Digit-AI - Synthese Mandat - Tri TikTok et skill de tri - 20261102i.md` |
+| Digit-AI - Synthese Mandat - Trois barrieres d ingestion posees et six lots ingeres - 20261224g.md | 20261224g | 15 Ko | `04-plans/Digit-AI - Synthese Mandat - Trois barrieres d ingestion posees et six lots ingeres - 20261224g.md` |
 | Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md | 20261026o | 4.4 Ko | `04-plans/Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` |
 | Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md | 20261115b | 7.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` |
 | Digit-AI - Prompt - Competences Supabase dans les forges - 20261016a.md *(archivé)* | 20261016a | 4.5 Ko | `04-plans/old/Digit-AI - Prompt - Competences Supabase dans les forges - 20261016a.md` |

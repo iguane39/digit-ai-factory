@@ -59,9 +59,11 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { anonymiser, pseudoProduit, EST_EMETTEUR_FORGE } from "./anonymiser-entrant.mjs";
 import { PRODUITS_DE_L_ECOSYSTEME } from "../scripts/lib-parc.mjs";
+import { publierTables, messagePublication } from "../scripts/lib-confidentiel.mjs";
 import { aQualifier as adressesAQualifier, messageAQualifier } from "./adresses-ip.mjs";
 import { aQualifier as personnesAQualifier, messageAQualifier as messagePersonnes } from "./noms-de-personnes.mjs";
 import { aQualifier as designationsAQualifier, messageAQualifier as messageDesignations } from "./designation-projet.mjs";
+import { aQualifier as depotsAQualifier, messageAQualifier as messageDepots, candidats as candidatsDepots } from "./depots-prives.mjs";
 import { verifier as verifierFormeLot } from "../gabarits/oracle-lot-retours.mjs";
 import { JOUR_INDICE } from "../oracles/lib-indice-nom.mjs";
 
@@ -199,6 +201,9 @@ export function accueillir({ arrivee = ARRIVEE, boite = BOITE, essai = false, ra
   if (!existsSync(arrivee)) return { arrivee, boite, en_attente: 0, faits, refuses };
 
   const entrants = readdirSync(arrivee).filter((n) => !n.startsWith(".") && n !== "README.md");
+  // TF-3430 : les noms de dépôts du poste à chercher dans les lots. Le parc ne se lit qu'une fois par accueil, au premier
+  // lot lu, et se relit après l'inscription d'un produit neuf, dont le dépôt devient alors connu des tables.
+  let depotsDuParcACiter = null;
   for (const nom of entrants) {
     const source = join(arrivee, nom);
     let brut;
@@ -219,7 +224,7 @@ export function accueillir({ arrivee = ARRIVEE, boite = BOITE, essai = false, ra
       }
       // Le nom n'apparaît nulle part : l'inscription est sûre. `--essai` ne l'écrit pas — rien
       // n'écrit en essai —, et le reste du passage le traite alors comme toujours inconnu.
-      if (!essai) { pseudoProduit(prefixeProduit); produitInscrit = true; }
+      if (!essai) { pseudoProduit(prefixeProduit); produitInscrit = true; depotsDuParcACiter = null; }
     }
 
     // Le NOM d'abord : c'est lui qui a fait entrer un nom réel dans un commit le 08/09. Si le
@@ -233,6 +238,8 @@ export function accueillir({ arrivee = ARRIVEE, boite = BOITE, essai = false, ra
     const personnes = personnesAQualifier([nomPropre.texte, contenu.texte]);
     // TF-1540 (12/10/2026) : la forme par laquelle le lot désigne son projet et qu'aucune table ne connaît.
     const designations = designationsAQualifier([nomPropre.texte, contenu.texte]);
+    // TF-3430 (24/12/2026) : le nom d'un dépôt privé du poste, cité par le lot et inconnu des tables — nommé, jamais refusé.
+    const depots = depotsAQualifier([nomPropre.texte, contenu.texte], { racine: racineParc, liste: (depotsDuParcACiter ??= candidatsDepots(racineParc)) });
 
     if (existsSync(cible)) {
       // TF-3180 (08/12/2026) — LA REMISE EN DOUBLE D'UN LOT DÉJÀ ACCUEILLI. Le soir du 08/12, un produit a remis au sas
@@ -244,7 +251,7 @@ export function accueillir({ arrivee = ARRIVEE, boite = BOITE, essai = false, ra
       if (memeContenu) {
         if (!essai) { try { chmodSync(source, 0o666); } catch { /* lecture seule levée si possible */ } rmSync(source); }
         faits.push({ de: nom, vers: nomPropre.texte, nom_reecrit: nomPropre.texte !== nom, contenu_reecrit: contenu.texte !== brut,
-          ecrit: false, deja_accueilli: true, retire_du_sas: !essai, adresses_ip_a_qualifier: [], noms_de_personnes_a_qualifier: [], designations_a_qualifier: [] });
+          ecrit: false, deja_accueilli: true, retire_du_sas: !essai, adresses_ip_a_qualifier: [], noms_de_personnes_a_qualifier: [], designations_a_qualifier: [], depots_a_qualifier: [] });
         continue;
       }
       refuses.push({ fichier: nom, motif: "un lot du même nom existe déjà dans la boîte suivie — "
@@ -254,6 +261,7 @@ export function accueillir({ arrivee = ARRIVEE, boite = BOITE, essai = false, ra
     if (essai) {
       faits.push({ de: nom, vers: nomPropre.texte, nom_reecrit: nomPropre.texte !== nom,
         contenu_reecrit: contenu.texte !== brut, ecrit: false, adresses_ip_a_qualifier: adresses, noms_de_personnes_a_qualifier: personnes, designations_a_qualifier: designations,
+        depots_a_qualifier: depots,
         // TF-1289 : en essai, rien n'est inscrit — ce drapeau dit seulement qu'un geste réel le ferait.
         produit_neuf_a_inscrire: Boolean(prefixeProduit && possiblementInconnuDesTables(prefixeProduit)) });
       continue;
@@ -263,11 +271,14 @@ export function accueillir({ arrivee = ARRIVEE, boite = BOITE, essai = false, ra
     rmSync(source);
     faits.push({ de: nom, vers: nomPropre.texte, nom_reecrit: nomPropre.texte !== nom,
       contenu_reecrit: contenu.texte !== brut, ecrit: true, adresses_ip_a_qualifier: adresses, noms_de_personnes_a_qualifier: personnes, designations_a_qualifier: designations,
-      produit_neuf_inscrit: produitInscrit });
+      depots_a_qualifier: depots, produit_neuf_inscrit: produitInscrit });
   }
   // TF-2559 : le juge de forme, une fois tous les lots (et leurs sidecars) déposés, sur le fichier tel qu'il est déposé — en essai, sur celui de l'arrivée.
   for (const f of faits) if (estUnLot(f.vers)) f.juge_de_forme = jugerFormeDuLot(f.ecrit || f.deja_accueilli ? join(boite, f.vers) : join(arrivee, f.de));
-  return { arrivee, boite, en_attente: entrants.length, faits, refuses };
+  // TF-3429 (24/12/2026) : un produit neuf inscrit ci-dessus étend la table du canal — elle s'enregistre et s'envoie ici,
+  // sans geste de plus. Un essai ne publie rien ; un accueil sans lot ne touche pas le canal.
+  const canal = !essai && entrants.length ? publierTables({ motif: "l'accueil d'un lot" }) : undefined;
+  return { arrivee, boite, en_attente: entrants.length, faits, refuses, ...(canal ? { canal } : {}) };
 }
 
 // ---- self-test : les DEUX sens, sur une arborescence jetable --------------------------------
@@ -278,6 +289,10 @@ async function selfTest() {
   const T = mkdtempSync(join(tmpdir(), "accueil-"));
   const arr = join(T, "_arrivee"), bo = join(T, "boite");
   mkdirSync(arr, { recursive: true }); mkdirSync(bo, { recursive: true });
+  // Un parc VIDE, désigné aux premiers cas (24/12/2026) : depuis TF-3430 tout accueil lit les dépôts de sa racine de parc, et
+  // ce banc ne lit jamais ceux du poste par voisinage. Le parc jetable peuplé (`parc`) naît au cas 7.
+  const parcVide = join(T, "parc-vide");
+  mkdirSync(parcVide, { recursive: true });
 
   // Tables jetables : ce banc n'étend JAMAIS le référentiel réel (TF-0957).
   writeFileSync(join(T, "_noms.json"), JSON.stringify({
@@ -290,7 +305,7 @@ async function selfTest() {
 
   // 1) ROUGE → VERT : un lot porteur dans son NOM et son CONTENU ressort propre des deux côtés.
   writeFileSync(join(arr, "CalculatriceZorglubZAP - RETOURS - 20260908a.md"), "lot de CalculatriceZorglubZAP\n", "utf8");
-  const r = accueillir({ arrivee: arr, boite: bo });
+  const r = accueillir({ arrivee: arr, boite: bo, racineParc: parcVide });
   const depose = readdirSync(bo);
   if (depose.length !== 1) casse.push(`le lot n'est pas déposé dans la boîte : ${JSON.stringify(depose)}`);
   else {
@@ -307,13 +322,13 @@ async function selfTest() {
     const reNom = join(arr, "CalculatriceZorglubZAP - RETOURS - 20260908a.md");
     writeFileSync(reNom, "lot de CalculatriceZorglubZAP\r\n", "utf8");
     try { ch(reNom, 0o444); } catch { /* poste sans droits de fichier */ }
-    const rd = accueillir({ arrivee: arr, boite: bo });
+    const rd = accueillir({ arrivee: arr, boite: bo, racineParc: parcVide });
     if (rd.refuses.length || !rd.faits.some((f) => f.deja_accueilli && f.retire_du_sas))
       casse.push(`TF-3180 : une remise identique d'un lot déjà accueilli n'est pas retirée du sas : ${JSON.stringify({ faits: rd.faits, refuses: rd.refuses })}`);
     if (readdirSync(arr).length !== 0) casse.push("TF-3180 : la remise identique reste dans l'arrivée");
     if (readdirSync(bo).length !== 1) casse.push(`TF-3180 : la boîte a changé de contenu : ${JSON.stringify(readdirSync(bo))}`);
     writeFileSync(reNom, "lot de CalculatriceZorglubZAP, autre contenu\n", "utf8");
-    const rx = accueillir({ arrivee: arr, boite: bo });
+    const rx = accueillir({ arrivee: arr, boite: bo, racineParc: parcVide });
     if (rx.refuses.length !== 1 || !/existe déjà/.test(rx.refuses[0]?.motif || ""))
       casse.push(`TF-3180 : une remise du même nom au contenu différent n'est plus refusée : ${JSON.stringify(rx)}`);
     if (readdirSync(arr).length !== 1) casse.push("TF-3180 : la remise au contenu différent a quitté l'arrivée — elle serait perdue");
@@ -326,7 +341,7 @@ async function selfTest() {
   // l'ingestion. Le nom et le contenu se pseudonymisent donc jusqu'à ce qu'une passe ne change plus rien.
   {
     writeFileSync(join(arr, "Zorglub_Truc - RETOURS - 20261214a.md"), "lot de Zorglub_Truc\n", "utf8");
-    const rt = accueillir({ arrivee: arr, boite: bo });
+    const rt = accueillir({ arrivee: arr, boite: bo, racineParc: parcVide });
     const ft = rt.faits.find((x) => x.de.startsWith("Zorglub_Truc"));
     if (!ft) casse.push(`TF-3215 : le lot n'est pas accueilli : ${JSON.stringify(rt.refuses)}`);
     else {
@@ -339,21 +354,21 @@ async function selfTest() {
 
   // 2) SECOND SENS : un lot PROPRE traverse sans être réécrit, et son nom ne bouge pas.
   writeFileSync(join(arr, "Produit-09 - RETOURS - 20260908b.md"), "rien a voir ici\n", "utf8");
-  const r2 = accueillir({ arrivee: arr, boite: bo });
+  const r2 = accueillir({ arrivee: arr, boite: bo, racineParc: parcVide });
   const f2 = r2.faits.find((x) => x.de.startsWith("Produit-09"));
   if (!f2) casse.push("un lot propre n'est pas accueilli");
   else if (f2.nom_reecrit || f2.contenu_reecrit) casse.push("un lot PROPRE est réécrit pour rien");
 
   // 3) UN LOT DÉPOSÉ NE S'ÉCRASE JAMAIS : le même nom une seconde fois est refusé, pas écrasé.
   writeFileSync(join(arr, "Produit-09 - RETOURS - 20260908b.md"), "contenu DIFFERENT\n", "utf8");
-  const r3 = accueillir({ arrivee: arr, boite: bo });
+  const r3 = accueillir({ arrivee: arr, boite: bo, racineParc: parcVide });
   if (!r3.refuses.length) casse.push("un lot du même nom écrase celui qui est déjà déposé");
   else if (readFileSync(join(bo, "Produit-09 - RETOURS - 20260908b.md"), "utf8").includes("DIFFERENT"))
     casse.push("le lot déjà déposé a été écrasé malgré le refus");
 
   // 4) ESSAI : rien n'est écrit, et l'arrivée n'est pas vidée.
   const avant = readdirSync(arr).length;
-  const r4 = accueillir({ arrivee: arr, boite: bo, essai: true });
+  const r4 = accueillir({ arrivee: arr, boite: bo, essai: true, racineParc: parcVide });
   if (readdirSync(arr).length !== avant) casse.push("le mode essai a vidé l'arrivée");
   if (r4.faits.some((x) => x.ecrit)) casse.push("le mode essai déclare avoir écrit");
 
@@ -424,7 +439,9 @@ async function selfTest() {
   // (avertissement, jamais un refus). Vert : un pseudonyme qui tient une séquence ne déclenche rien.
   writeFileSync(join(arr, "Produit-12 - RETOURS - 20261012a.md"), "**Numérotation** : ZQX7 tient une séquence RT-nn.\n", "utf8");
   writeFileSync(join(arr, "Produit-13 - RETOURS - 20261012a.md"), "**Numérotation** : Produit-13 tient une séquence RT-nn.\n", "utf8");
-  const r9 = accueillir({ arrivee: arr, boite: bo });
+  // Le parc jetable est DÉSIGNÉ dans cet appel et les deux suivants (24/12/2026) : 2 lots refusés plus haut restent à l'arrivée,
+  // et sans désignation chacun de ces appels cherchait leur nom dans tous les dépôts réels du poste (5 min 30 mesurées).
+  const r9 = accueillir({ arrivee: arr, boite: bo, racineParc: parc });
   const f9a = r9.faits.find((x) => x.de.startsWith("Produit-12")), f9b = r9.faits.find((x) => x.de.startsWith("Produit-13"));
   if (!f9a || !f9b) casse.push("TF-1540 : un lot porteur d'une désignation n'est pas accueilli — le relevé ne doit jamais refuser");
   else {
@@ -441,7 +458,7 @@ async function selfTest() {
   writeFileSync(join(arr, "Produit-15 - RETOURS - 20260824a.md"), `# lot\n\n${SECTIONS_OK}`, "utf8");
   writeFileSync(join(arr, "Produit-15 - RETOURS - 20260824a - PJ - note.md"), "# pièce jointe\n", "utf8");
   writeFileSync(join(arr, "Produit-15 - RETOURS - 20260824a.tf.jsonl"), "{}\n", "utf8");
-  const r11 = accueillir({ arrivee: arr, boite: bo });
+  const r11 = accueillir({ arrivee: arr, boite: bo, racineParc: parc });
   const f11a = r11.faits.find((x) => x.de.startsWith("Produit-14")), f11b = r11.faits.find((x) => x.de === "Produit-15 - RETOURS - 20260824a.md");
   if (!f11a || !f11a.juge_de_forme || f11a.juge_de_forme.verdict !== "FAIL") casse.push("TF-2559 : un lot sans sections R-45 et R-46 n'est pas jugé FAIL à l'accueil : " + JSON.stringify(f11a && f11a.juge_de_forme));
   else {
@@ -455,11 +472,80 @@ async function selfTest() {
   else if (messageFormeDuLot(f11b.vers, f11b.juge_de_forme) !== null) casse.push("TF-2559 : un lot conforme est signalé à l'écran");
   if (r11.faits.filter((x) => / - PJ - |\.tf\.jsonl$/.test(x.de)).some((x) => x.juge_de_forme)) casse.push("TF-2559 : un sidecar ou une pièce jointe est jugé comme un lot");
   writeFileSync(join(arr, "Produit-16 - RETOURS - 20260824a.md"), "# lot\n\nrien\n", "utf8");
-  const r11e = accueillir({ arrivee: arr, boite: bo, essai: true });
+  const r11e = accueillir({ arrivee: arr, boite: bo, essai: true, racineParc: parc });
   const f11e = r11e.faits.find((x) => x.de.startsWith("Produit-16"));
   if (!f11e || f11e.ecrit || !f11e.juge_de_forme || f11e.juge_de_forme.verdict !== "FAIL") casse.push("TF-2559 : en essai, le lot de l'arrivée n'est pas jugé sans rien écrire : " + JSON.stringify(f11e));
   if (existsSync(join(bo, "Produit-16 - RETOURS - 20260824a.md"))) casse.push("TF-2559 : l'essai a déposé le lot");
   rmSync(join(arr, "Produit-16 - RETOURS - 20260824a.md"));
+
+  // 12) TF-3429 (24/12/2026) — UN PRODUIT NEUF INSCRIT PAR L'ACCUEIL PART AU CANAL, double sens. Le fait : 14 entrées de la
+  // table des produits, inscrites sur un poste depuis le 26/11, n'étaient ni enregistrées ni envoyées le 24/12. Un canal
+  // jetable (dépôt git et distant nu), désigné par FORGE_CONFIDENTIEL. Rouge sur l'ancien accueil : la table étendue reste
+  // modifiée et le distant ne la voit pas. Verts : un lot d'un produit connu n'enregistre rien, un essai ne publie rien.
+  {
+    const parcC = join(T, "parc-canal");
+    const canal = join(parcC, "_confidentiel"), nu = join(parcC, "distant.git"), arrC = join(parcC, "_arrivee"), boC = join(parcC, "boite");
+    for (const d of [join(canal, "tables"), arrC, boC]) mkdirSync(d, { recursive: true });
+    writeFileSync(join(canal, "tables", "noms-interdits.json"), JSON.stringify({ noms: ["Zorglub"], identifiants: [], sigles: [], pseudonymes: { Zorglub: "Client-A" } }, null, 1), "utf8");
+    writeFileSync(join(canal, "tables", "produits-pseudonymes.json"), JSON.stringify({ produits: { "CalculatriceZorglubZAP": "Produit-01" } }, null, 1), "utf8");
+    const g = (...a) => spawnSync("git", ["-C", canal, ...a], { encoding: "utf8" });
+    g("init", "-q", "-b", "main");
+    for (const [k, v] of [["user.email", "banc@exemple.invalid"], ["user.name", "banc"], ["commit.gpgsign", "false"], ["core.autocrlf", "false"]]) g("config", k, v);
+    g("add", "-A"); g("commit", "-q", "-m", "tables de départ");
+    spawnSync("git", ["init", "-q", "--bare", "-b", "main", nu], { encoding: "utf8" });
+    g("remote", "add", "origin", nu);
+    if (g("push", "-q", "-u", "origin", "main").status !== 0) casse.push("TF-3429 : le canal jetable du cas n'a pas pu être monté");
+    const enregistrements = () => Number(g("rev-list", "--count", "HEAD").stdout.trim());
+    const distant = () => spawnSync("git", ["--git-dir", nu, "rev-parse", "refs/heads/main"], { encoding: "utf8" }).stdout.trim();
+    const avantEnv = { n: process.env.FORGE_NOMS_INTERDITS, p: process.env.FORGE_PRODUITS_PSEUDO, c: process.env.FORGE_CONFIDENTIEL };
+    delete process.env.FORGE_NOMS_INTERDITS; delete process.env.FORGE_PRODUITS_PSEUDO;
+    process.env.FORGE_CONFIDENTIEL = canal;
+    try {
+      writeFileSync(join(arrC, "ProduitNeufDuCanal - RETOURS - 20261224a.md"), "lot de ProduitNeufDuCanal\n", "utf8");
+      const rc = accueillir({ arrivee: arrC, boite: boC, racineParc: parc });
+      if (!rc.faits.some((f) => f.produit_neuf_inscrit)) casse.push("TF-3429 : le produit neuf du cas n'est pas inscrit — le cas ne prouve rien : " + JSON.stringify(rc.refuses));
+      if (!rc.canal || rc.canal.etat !== "envoye" || rc.canal.entrees !== 1) casse.push("TF-3429 : l'accueil qui inscrit un produit neuf ne rend pas la table envoyée au canal : " + JSON.stringify(rc.canal));
+      if (g("status", "--porcelain", "--", "tables/produits-pseudonymes.json").stdout.trim()) casse.push("TF-3429 : la table étendue par l'accueil reste modifiée, non enregistrée");
+      if (enregistrements() !== 2 || distant() !== g("rev-parse", "HEAD").stdout.trim()) casse.push("TF-3429 : la table étendue par l'accueil n'est pas envoyée au distant du canal");
+      writeFileSync(join(arrC, "ProduitNeufDuCanal - RETOURS - 20261224b.md"), "second lot de ProduitNeufDuCanal\n", "utf8");
+      const rc2 = accueillir({ arrivee: arrC, boite: boC, racineParc: parc });
+      if (!rc2.canal || rc2.canal.etat !== "a_jour" || enregistrements() !== 2) casse.push("TF-3429 : le lot d'un produit déjà inscrit enregistre quand même le canal : " + JSON.stringify(rc2.canal));
+      writeFileSync(join(arrC, "AutreProduitNeufDuCanal - RETOURS - 20261224a.md"), "lot\n", "utf8");
+      const rc3 = accueillir({ arrivee: arrC, boite: boC, racineParc: parc, essai: true });
+      if (rc3.canal !== undefined || enregistrements() !== 2) casse.push("TF-3429 : un essai d'accueil publie le canal : " + JSON.stringify(rc3.canal));
+    } finally {
+      for (const [k, v] of [["FORGE_NOMS_INTERDITS", avantEnv.n], ["FORGE_PRODUITS_PSEUDO", avantEnv.p], ["FORGE_CONFIDENTIEL", avantEnv.c]]) {
+        if (v === undefined) delete process.env[k]; else process.env[k] = v;
+      }
+    }
+  }
+
+  // 13) TF-3430 (24/12/2026) — UN NOM DE DÉPÔT PRIVÉ DU POSTE, CITÉ PAR UN LOT, EST RELEVÉ À L'ACCUEIL, double sens. Le fait :
+  // le 23/12, le nom d'un dépôt privé du porteur, cité par un lot et inconnu des tables, est entré dans 7 fichiers suivis du
+  // pilot. Rouge sur l'ancien accueil : rien n'est relevé. Vert : une forge déclarée n'est pas relevée ; le lot est accueilli
+  // dans les 2 cas (avertissement, jamais refus) ; en essai, le relevé se fait sans rien écrire. Le dépôt du cas n'a pas de
+  // dépôt distant : aucune visibilité n'est mesurée, donc aucun appel au réseau.
+  {
+    mkdirSync(join(parc, "outil-prive-du-banc", ".git"), { recursive: true });
+    writeFileSync(join(parc, "outil-prive-du-banc", ".git", "config"), "[core]\n\tbare = false\n", "utf8");
+    writeFileSync(join(arr, "Produit-17 - RETOURS - 20261224a.md"), "Le script vit dans C:\\dev\\outil-prive-du-banc\\src.\n", "utf8");
+    writeFileSync(join(arr, "Produit-18 - RETOURS - 20261224a.md"), "Rien que digit-ai-forge-design ici.\n", "utf8");
+    const r13 = accueillir({ arrivee: arr, boite: bo, racineParc: parc });
+    const f13a = r13.faits.find((x) => x.de.startsWith("Produit-17")), f13b = r13.faits.find((x) => x.de.startsWith("Produit-18"));
+    if (!f13a || !f13b) casse.push("TF-3430 : un lot du cas n'est pas accueilli — le relevé ne doit jamais refuser : " + JSON.stringify(r13.refuses.map((x) => x.fichier)));
+    else {
+      if (JSON.stringify(f13a.depots_a_qualifier) !== '[{"forme":"outil-prive-du-banc","visibilite":"sans_distant"}]')
+        casse.push("TF-3430 : le nom d'un dépôt privé du poste, cité par un lot, n'est pas relevé : " + JSON.stringify(f13a.depots_a_qualifier));
+      if (!f13a.ecrit || !existsSync(join(bo, f13a.vers))) casse.push("TF-3430 : le lot qui cite un dépôt privé n'est pas accueilli — c'est un avertissement, jamais un refus");
+      const m13 = messageDepots(f13a.depots_a_qualifier || [], f13a.vers);
+      if (!m13 || !m13.includes(f13a.vers) || !/outil-prive-du-banc/.test(m13)) casse.push("TF-3430 : le message à l'écran ne nomme pas le lot et le dépôt : " + m13);
+      if ((f13b.depots_a_qualifier || []).length) casse.push("TF-3430 : une forge déclarée est relevée comme un dépôt privé : " + JSON.stringify(f13b.depots_a_qualifier));
+    }
+    writeFileSync(join(arr, "Produit-19 - RETOURS - 20261224a.md"), "voir Outil-Prive-Du-Banc\n", "utf8");
+    const f13e = accueillir({ arrivee: arr, boite: bo, racineParc: parc, essai: true }).faits.find((x) => x.de.startsWith("Produit-19"));
+    if (!f13e || f13e.ecrit || (f13e.depots_a_qualifier || []).length !== 1) casse.push("TF-3430 : en essai, le dépôt cité sous une autre casse n'est pas relevé sans rien écrire : " + JSON.stringify(f13e));
+    rmSync(join(arr, "Produit-19 - RETOURS - 20261224a.md"));
+  }
 
   // 5) et 6) L'ANALYSE DES ARGUMENTS, DANS SES DEUX SENS (17/09/2026). Le défaut s'est produit
   // DANS LA COUCHE CLI, pas dans `accueillir()` : le banc doit donc lancer le module comme un
@@ -481,7 +567,7 @@ async function selfTest() {
 
   rmSync(T, { recursive: true, force: true });
   for (const m of casse) console.log("  [FAIL] " + m);
-  console.log(`\nSelf-test accueillir-lot (TF-0981, TF-1289, TF-1540, TF-1721, TF-2559, TF-3215) : ${12 - casse.length}/12 cas, ${casse.length} FAIL`
+  console.log(`\nSelf-test accueillir-lot (TF-0981, TF-1289, TF-1540, TF-1721, TF-2559, TF-3215, TF-3429, TF-3430) : ${14 - casse.length}/14 cas, ${casse.length} FAIL`
     + (casse.length ? "" : " — cas rouges : un lot du même nom REFUSÉ sans écraser le déposé, un nom inconnu déjà cité dans le parc REFUSÉ et gardé au sas, un nom cité par un dépôt voisin REFUSÉ même quand le produit a son propre dépôt, une option inconnue REFUSÉE sans lancer l'accueil réel"));
   return casse.length ? 1 : 0;
 }
@@ -533,8 +619,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase().replaceAll("
   for (const f of r.faits) { const m = messagePersonnes(f.noms_de_personnes_a_qualifier || [], f.vers); if (m) console.error(m); }
   // TF-1540 : la désignation du projet par le lot, de même — nommée à l'écran, jamais écrite ailleurs.
   for (const f of r.faits) { const m = messageDesignations(f.designations_a_qualifier || [], f.vers); if (m) console.error(m); }
+  // TF-3430 : le nom d'un dépôt privé du poste cité par le lot, de même — nommé à l'écran, jamais écrit ailleurs.
+  for (const f of r.faits) { const m = messageDepots(f.depots_a_qualifier || [], f.vers); if (m) console.error(m); }
   // TF-2559 : le verdict du juge de forme de chaque lot, nommé à l'écran — avertissement, jamais refus.
   for (const f of r.faits) { const m = messageFormeDuLot(f.vers, f.juge_de_forme); if (m) console.error(m); }
+  // TF-3429 : la table du canal enregistrée et envoyée, ou l'envoi manqué avec son motif — jamais un refus de l'accueil.
+  { const m = messagePublication(r.canal); if (m) console.error(m); }
   const enForme = r.faits.filter((f) => f.juge_de_forme && f.juge_de_forme.verdict === "FAIL").length;
   console.log(JSON.stringify({ ...r, message: r.en_attente
     ? `${r.faits.filter((f) => !f.deja_accueilli).length} lot(s) accueilli(s), ${r.faits.filter((f) => f.deja_accueilli).length} remise(s) en double retirée(s) du sas, ${r.refuses.length} refusé(s)${enForme ? `, ${enForme} au juge de forme FAIL (refusé(s) à l'ingestion tels quels)` : ""}`
