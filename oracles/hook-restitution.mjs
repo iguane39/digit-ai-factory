@@ -1577,7 +1577,9 @@ export function suffixeAvertissements(averts = []) {
     : " (structure conforme : rien n'est réécrit, le verdict est journalisé)";
 }
 
-export function juger(texte, racine = process.cwd(), releves = null, nombres = null, session = null, ecritures = null, oracle = ORACLE) {
+// `capture` (24/12/2026, ISTO 3.2, vague B, lot F-b) : le tour que S191 lit pour juger l'enregistrement de la capture et du fil (`captureDuTour`), passé
+// par `--capture-tour`. Le juge lit le magasin de la commande de capture lui-même : ce hook ne peut pas importer `scripts/capture.mjs`, qui l'importe.
+export function juger(texte, racine = process.cwd(), releves = null, nombres = null, session = null, ecritures = null, oracle = ORACLE, capture = null) {
   const dir = mkdtempSync(join(tmpdir(), "restitution-"));
   const f = join(dir, "message.md");
   writeFileSync(f, texte, "utf8");
@@ -1585,8 +1587,19 @@ export function juger(texte, racine = process.cwd(), releves = null, nombres = n
   if (nombres) writeFileSync(fn, JSON.stringify(nombres), "utf8");
   const fe = join(dir, "ecritures.json");
   if (Array.isArray(ecritures)) writeFileSync(fe, JSON.stringify(ecritures), "utf8");
-  const r = spawnSync(process.execPath, [oracle, f, ...(racine ? ["--racine", racine] : []), ...(session ? ["--session", String(session)] : []), ...argsReleves(releves), ...(nombres ? ["--nombres-tour", fn] : []), ...(Array.isArray(ecritures) ? ["--ecritures-tour", fe] : [])], { encoding: "utf8" });
+  const fc = join(dir, "capture.json");
+  if (capture) writeFileSync(fc, JSON.stringify(capture), "utf8");
+  const r = spawnSync(process.execPath, [oracle, f, ...(racine ? ["--racine", racine] : []), ...(session ? ["--session", String(session)] : []), ...argsReleves(releves), ...(nombres ? ["--nombres-tour", fn] : []), ...(Array.isArray(ecritures) ? ["--ecritures-tour", fe] : []), ...(capture ? ["--capture-tour", fc] : [])], { encoding: "utf8" });
   return lireRapportJuge(r);
+}
+
+// ---- S191 ÉTENDUE (24/12/2026, ISTO 3.2, vague B, lot F-b) — LE TOUR DONT S191 JUGE L'ENREGISTREMENT DE LA CAPTURE ET DU FIL -------------------------
+// Rend ce que le juge reçoit par `--capture-tour` : la session (son `session_id`, à défaut le nom de sa transcription), la transcription et l'heure du
+// message humain RÉEL qui ouvre le tour (`depuisFrictions` d'`analyserTranscript`, à défaut `depuis`). Null pour un tour sans écriture (`ecrituresDuTour`
+// vide, la définition du tour de travail de ce hook, gabarit 2.83.0) : rien n'est à juger, et le juge ne charge rien. Pure.
+export function captureDuTour({ session = null, transcript = null, debut = null, ecritures = null } = {}) {
+  if (!Array.isArray(ecritures) || !ecritures.length) return null;
+  return { session: session ? String(session) : null, transcript: transcript ? String(transcript) : null, debut: debut ? String(debut) : null };
 }
 
 // ---- D-299 (b), 16/12/2026 — LES MESSAGES ANGLAIS DU TOUR SE COMPTENT, ÉTAPES COMPRISES, ET LE HOOK AVERTIT AVEC CE COMPTE -----------------------------
@@ -3060,7 +3073,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes(
   // TF-1938 — S84 reçoit les relevés d'horloge du tour quand la transcription est retrouvée ; sinon elle rend SANS_OBJET.
   // TF-1943 : le projet, pas le sous-dossier où la session a fait un `cd`.
   const RACINE_P = racineDuProjet(process.cwd());
-  const { fails, averts: avertsSynthese } = juger(brouillon, RACINE_P, relevesP, nombresP, null, ecrituresP);
+  // S191 étendue (ISTO 3.2) : le tour retrouvé au transcript, pour l'enregistrement de la capture et du fil ; sans transcript, rien n'est passé et la règle se tait.
+  const captureP = tourP ? captureDuTour({ transcript: cheminT, debut: tourP.depuisFrictions || tourP.depuis, ecritures: ecrituresP }) : null;
+  const { fails, averts: avertsSynthese } = juger(brouillon, RACINE_P, relevesP, nombresP, null, ecrituresP, ORACLE, captureP);
   // D-131 (a), TF-2056 — les chiffres des gains écrits au registre dans le tour, absents des sorties du tour : avertissement, jamais un refus.
   const gainsSans = nombresP ? gainsSansReleve(gainsP, nombresP) : [];
   const avertsOracle = [...avertsSynthese, ...avertsDeGains(gainsSans)];
@@ -3302,7 +3317,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       + (court.verdict === "FAIL" ? `\n\n${RAPPEL_REPONSE_COURTE}\n${RAPPEL_MESURE}` : "") }));
     process.exit(0);
   }
-  const { code, fails, averts: avertsSynthese } = juger(dernierTexte, RACINE_HOOK, releves, nombresTour, entree.session_id, Array.isArray(ecrit) ? ecrit : null);
+  // S191 étendue (ISTO 3.2) : le tour de travail, pour l'enregistrement de la capture et du fil avant le premier acte de production (avertissant).
+  const captureTour = captureDuTour({ session: entree.session_id, transcript: chemin, debut: depuisFrictions || depuis, ecritures: ecrit });
+  const { code, fails, averts: avertsSynthese } = juger(dernierTexte, RACINE_HOOK, releves, nombresTour, entree.session_id, Array.isArray(ecrit) ? ecrit : null, ORACLE, captureTour);
   // D-131 (a), TF-2056 — un chiffre d'un gain écrit au registre dans ce tour et qu'aucune sortie du tour ne montre rejoint les avertissements (jamais un refus).
   const gainsEcrits = fusionnerGains(gainsLitteraux, evenementsJournalises, RACINE_HOOK);
   const gainsSans = gainsSansReleve(gainsEcrits, nombresTour);
