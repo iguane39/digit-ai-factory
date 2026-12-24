@@ -1281,7 +1281,7 @@ export function gabaritConsigne({ lot, arbre, modele = null, dossierTemporaire =
     "",
     "## Usage et ligne du fil",
     "",
-    "La consigne d'un agent qui écrit recopie l'usage et sa ligne du fil en entier (`references/INTENTION.md`, section 3). Le hook de lancement ne lit que le `prompt` de l'appel : une consigne qui renvoie à un fichier les recopie aussi dans le `prompt`. Un agent de lecture seule ne les reçoit pas.",
+    "La consigne d'un agent qui écrit recopie l'usage et sa ligne du fil en entier (`references/INTENTION.md`, section 3). Le hook de lancement ne lit que le `prompt` de l'appel : une consigne qui renvoie à un fichier les recopie aussi dans le `prompt`. Un relecteur ne les reçoit qu'après avoir essayé l'usage.",
     "",
     "**Usage** (les mots du demandeur, recopiés avec leur date) : [à recopier : ce que le demandeur fera du livrable, entre guillemets]",
     "",

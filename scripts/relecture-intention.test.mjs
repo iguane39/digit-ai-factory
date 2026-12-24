@@ -1571,6 +1571,8 @@ try {
         const texte = readFileSync(GAB, "utf8");
         if (!/^\*\*Usage\*\*[^\n]*\[à recopier[^\]\n]*\]/m.test(texte)) throw new Error(`la rubrique Usage manque ou n'est pas à recopier : ${texte.slice(-700)}`);
         if (!/^\*\*Ligne du fil\*\*[^\n]*\[à recopier[^\]\n]*\]/m.test(texte)) throw new Error(`la rubrique Ligne du fil manque ou n'est pas à recopier : ${texte.slice(-700)}`);
+        // Le hook de lancement lit « lecture seule » dans un prompt comme une consigne de lecteur et n'avertit plus : le squelette ne porte jamais cette expression (vu à la première version du texte).
+        if (/lecture\s+seule|aucune\s+[ée]criture|rel(?:ecteur|ecture)\s+aveugle/i.test(texte)) throw new Error("le squelette porte une expression de lecture seule : le hook de lancement ne jugerait plus l'usage et la ligne du fil de la consigne");
         const chevrons = texte.match(/<à (?:écrire|remplir)\b[^>\n]*>/gi) || [];
         egal(chevrons.length, modele.length ? 2 : 1, `les 2 rubriques neuves ne doivent pas porter de marqueur de refus (chevrons trouvés : ${chevrons.join(" | ")})`);
       }
