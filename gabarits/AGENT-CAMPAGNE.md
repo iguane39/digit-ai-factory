@@ -1,6 +1,7 @@
 # Gabarit d'agent de campagne — contraintes standard (TF-0050)
 
 Mis à jour le 20/12/2026 (D-308 (b), ISTO 3.0) : la relecture de chaque consigne d'agent et sa boucle de 2 passes cèdent au test du lecteur, joué avant remise sur les travaux à enjeu ; les contrôles de consigne vivent dans les hooks de lancement.
+Mis à jour le 24/12/2026 (ISTO 3.2, ligne F3) : la consigne d'un agent qui écrit recopie l'usage et sa ligne du fil, le hook de lancement avertit quand elle ne le fait pas, et la ligne du fil remplace la section « La part de cette campagne dans la demande ».
 
 Ce fichier mutualise les contraintes répétées dans chaque prompt d'agent de campagne
 (~3 Ko réécrits à la main ~25 fois la semaine du 03/08 ; un oubli = un incident potentiel).
@@ -20,7 +21,8 @@ consigne d'agent (D-23 (a) du 18/10/2026), la relecture d'une campagne en trois 
 correction à 2 passes (D-26 (a) du 18/10/2026) sont retirées avec leur essai. Leur remplaçant est le test du lecteur, joué avant
 remise sur les travaux à enjeu seulement : un relecteur qui n'a pas écrit le livrable reçoit les seuls mots du demandeur et le
 livrable (`references\INTENTION.md`, section 4 ; `node scripts\relecture-intention.mjs --preparer lecteur --demande <f> --livrable <f>`).
-Les rubriques d'une consigne se jugent au lancement par le hook (section « La consigne d'un agent porte ses quatre rubriques »).
+Les rubriques d'une consigne se jugent au lancement par le hook (section « La consigne d'un agent porte ses quatre rubriques ») ; l'usage et la ligne du fil s'y avertissent
+(section « La consigne d'un agent qui écrit porte l'usage et sa ligne du fil »).
 Cela ne dispense pas l'agent des « Écarts à la lettre » ci-dessous : il déclare ses écarts à SA consigne ; le test du lecteur juge
 l'écart entre le livrable et l'usage que le demandeur en attend. Le fait qui avait fondé la relecture, historique : « pour chaque
 liste » est devenu « dès 8 lignes » dans une consigne (TF-0176), et le livrable a été refusé.
@@ -269,10 +271,10 @@ préexistantes dans 2 fichiers que sa consigne lui interdisait de toucher, alors
 exige des vérifications relève la commande native sur l'état de départ et en recopie les erreurs comme « référence admise » (fichier, règle, nombre). Avant ISTO 3.0, le script de
 relecture alertait quand elle ne le faisait pas ; D-308 (b) du 20/12/2026 retire ce contrôle de consigne du script, et la règle reste due à la lettre.
 
-**La consigne d'un lot se lit comme une part de la demande (TF-2693, 22/11/2026).** Le 16/11/2026, 3 passes de relecture de la consigne commune d'une campagne ont rendu « dérive »
-parce qu'un lot ne couvre pas toute la demande. Une consigne de lot déclare sa part : une section « La part de cette campagne dans la demande », ou la répartition des lots jointe.
-Le test du lecteur, quand la campagne est à enjeu, lit la consigne avec cette part : il ne compte pas comme écart ce que la répartition attribue à un autre lot, et garde pour écart
-ce qui contredit la demande ou qu'aucun lot ne porte.
+**La consigne d'un lot déclare sa part par la ligne du fil (TF-2693, 22/11/2026 ; remplacé le 24/12/2026, ISTO 3.2, ligne F3).** Le 16/11/2026, 3 passes de relecture de la consigne commune
+d'une campagne ont rendu « dérive » parce qu'un lot ne couvre pas toute la demande. La règle d'alors voulait une section « La part de cette campagne dans la demande » : elle sort. La ligne du fil,
+recopiée dans la consigne (section « La consigne d'un agent qui écrit porte l'usage et sa ligne du fil »), la remplace : son champ « élément » dit ce que le lot porte, et ce que la répartition
+attribue à un autre lot n'est pas un écart. Ce qui contredit la demande, ou qu'aucun lot ne porte, reste un écart que le test du lecteur garde.
 
 **Effort de l'agent (TF-1557, 13/10/2026).** Le pilot lance chaque agent Opus à l'effort de la
 classe de sa tâche, lu dans la table `effort_par_classe` de `references\MODELES-EN-SERVICE.json`
@@ -329,12 +331,11 @@ gains_constates, ou retour en non-clos), régénère la vue et la page, et journ
 campagne dans BOUCLE-AMELIORATION.md. Tu n'as donc PAS à écrire ces artefacts — ton
 rapport est ta seule interface de sortie.
 
-**Le verdict de ta remise s'inscrit sur ta fiche d'exécution** (D-219 (e) du 15/11/2026, TF-2563). À ta fin,
-le hook de fin d'agent écrit ta fiche (durée, cause de fin, jetons ; ni nom, ni chemin, ni contenu). À la
-réception, quand ton livrable est à enjeu, le pilot consigne le verdict du test du lecteur avec ton identifiant d'agent :
-`node scripts\relecture-intention.mjs --consigner <verdict.json> --agent <identifiant>`.
-`scripts\noter-fiche.mjs` ajoute alors son verdict à ta fiche sans la réécrire, et `scripts\relever-flotte.mjs`
-le publie avec ta durée et ta cause de fin. Tu n'as rien de plus à écrire.
+**Ta fiche d'exécution s'écrit sans toi** (D-219 (e) du 15/11/2026, TF-2563). À ta fin,
+le hook de fin d'agent écrit ta fiche (durée, cause de fin, jetons ; ni nom, ni chemin, ni contenu), et
+`scripts\relever-flotte.mjs` la publie. Le résultat d'un test du lecteur ne s'y inscrit plus : la session le consigne
+au registre `todo\relectures-intention.jsonl` (`node scripts\relecture-intention.mjs --consigner <réponse> --point lecteur`,
+puis `--point fil` pour le second envoi), sans `--agent`. Tu n'as rien de plus à écrire.
 
 **Ta fin peut être analysée, jamais par un hook** (D-219 (e), TF-2563, lot L5). Si ta fiche dit 17 minutes ou plus et une
 fin autre que `fini`, l'agent `analyste-echecs` (lecture seule) peut lire ta transcription et rendre sa cause parmi cinq. La
@@ -616,9 +617,29 @@ Le hook de lancement `oracles\hook-flotte.mjs` (PreToolUse sur `Agent|Task`) con
 
 **Qui est refusé, qui est averti (TF-3171, 08/12/2026).** Le hook refuse le lancement (exit 2, motif sur stderr qui nomme les rubriques absentes et la commande `--gabarit-consigne`) d'un agent `constructeur`, ou de tout agent dont l'appel porte `model: opus`, dont le prompt ne dit pas la raison de l'affectation, le dossier temporaire et la version de départ. Les agents de lecture seule (`relecteur`, `explorateur`, `verificateur`, `analyste-echecs`), une consigne qui dit « lecture seule », la « Relecture d'intention » et `campagne` sans `model: opus` restent en avertissement. Le hook ne voit que le `prompt` : une consigne que l'agent lit dans un fichier porte les mêmes rubriques, à la lettre. Le fait : le 08/12/2026, 2 consignes d'agent `constructeur` d'un produit sont parties sans raison d'affectation à Opus, sans dossier temporaire ni version de départ, alors que le hook ne faisait que rappeler la relecture (exit 0).
 
-Le squelette d'une telle consigne s'écrit par `node scripts\relecture-intention.mjs --gabarit-consigne --lot <lot> --arbre <copie> [--modele opus] --sortie <consigne.md>` (TF-3008, 05/12/2026) : l'arbre, le dossier temporaire `agent-<lot>\`, le départ et le commit porteur sont relevés par la machine, la raison de l'affectation à Opus et la mission restent marquées « à écrire » entre chevrons. Le fait : le 01/12/2026, 2 consignes d'agents partaient sans ces rubriques, que le hook ne signalait alors qu'en alerte.
+Le squelette d'une telle consigne s'écrit par `node scripts\relecture-intention.mjs --gabarit-consigne --lot <lot> --arbre <copie> [--modele opus] --sortie <consigne.md>` (TF-3008, 05/12/2026) : l'arbre, le dossier temporaire `agent-<lot>\`, le départ et le commit porteur sont relevés par la machine, la raison de l'affectation à Opus et la mission restent marquées « à écrire » entre chevrons. Il porte aussi les rubriques « Usage » et « Ligne du fil » à recopier, marquées entre crochets : vides, elles ne refusent rien (section « La consigne d'un agent qui écrit porte l'usage et sa ligne du fil »). Le fait : le 01/12/2026, 2 consignes d'agents partaient sans ces rubriques, que le hook ne signalait alors qu'en alerte.
 
 **Un nom de livrable daté imposé à un agent porte un indice réservé (TF-3168, 08/12/2026).** Une consigne qui impose un nom de livrable daté du jour (motif R-4 ` - AAAAMMJJ<indice>.<extension>`) ne donne que des noms que `node scripts\allouer-indice.mjs --dossier <dossier> --prefixe "<radical> - " --jour <AAAAMMJJ> --extension <.ext> --reserver` a rendus, un appel par agent, avant le lancement : la commande inscrit le nom au registre des sessions du produit (`forge/sessions.jsonl`) et l'agent suivant saute la lettre. Le refus de `--preparer consigne` pour un nom du jour que ce registre ne porte pas est retiré avec ISTO 3.0 (D-308 (b) du 20/12/2026) : la règle reste due à la lettre, et R-4 juge le nom au retour de l'agent. Le fait : le 08/12/2026, 2 agents lancés en parallèle ont reçu des noms à l'indice « a » du jour, déjà pris dans le dossier ; R-4 a échoué à leur retour et 7 radicaux ont été réindexés par `allouer-indice --reserver`.
+
+## La consigne d'un agent qui écrit porte l'usage et sa ligne du fil (ISTO 3.2, ligne F3, 24/12/2026)
+
+Le texte 3.2.0 de la méthode (`references\INTENTION.md`, section 3) le dit en une phrase : « la consigne d'un agent qui écrit recopie l'usage et sa ligne du fil en entier. Un relecteur
+ne les reçoit qu'après avoir essayé l'usage. » Le fil accompagne ceux qui exécutent : l'agent qui ne connaît que la lettre de la mission ne peut pas voir qu'un choix s'écarte de l'effet visé.
+
+- **2 rubriques**, dans le `prompt` de l'appel. **L'usage** : les mots du demandeur, datés, recopiés tels quels, avec ce qu'il fera du livrable. **La ligne du fil** : la ligne de la capture
+  ou de la demande, recopiée en entier (identifiant, effet visé, choix et écarté, élément de ce lot). Son élément dit la part du lot : il remplace la section « La part de cette campagne dans la demande ».
+- **Qui les reçoit.** Tout agent qui écrit : `campagne`, `constructeur`, `redacteur`, un agent générique. **Qui ne les reçoit pas.** Les agents de lecture seule (`relecteur`, `explorateur`,
+  `verificateur`, `analyste-echecs`, et `Explore` et `Plan` du harnais). Au test du lecteur, le relecteur reçoit d'abord les seuls mots du demandeur et le livrable (`--preparer lecteur`) ; la capture et le fil
+  ne lui arrivent qu'au second envoi (`--preparer fil`), après qu'il a essayé l'usage.
+- **Le hook de lancement avertit, il ne refuse pas.** `oracles\hook-flotte.mjs` (`jugerUsageEtFil`) dit en `additionalContext` quelle rubrique manque, est restée au marqueur du squelette ou compte moins de
+  20 caractères ; l'appel part tel quel (exit 0). Ce contrôle se juge hors des 4 rubriques qui font refuser (section précédente) : un `constructeur` aux 4 rubriques remplies mais sans usage est lancé, averti.
+  Les 4 rubriques et celle des appels payants gardent leur refus, cas par cas.
+- **Le hook ne lit que le `prompt`.** Une consigne que l'agent lit dans un fichier recopie quand même l'usage et la ligne du fil dans le `prompt` de l'appel ; un renvoi au fichier ne compte pas.
+  Pour un agent générique, une consigne qui écrit « lecture seule » est lue comme une consigne de lecteur et ne reçoit pas l'avertissement ; pour `campagne`, `constructeur` et `redacteur`,
+  ces mots ne dispensent de rien, la mission d'un lot pouvant les citer à propos d'un autre agent.
+- **Le squelette** `--gabarit-consigne` porte les 2 rubriques, marquées `[à recopier : …]` entre crochets. Laissées vides, elles ne font pas refuser le lancement (le contrôle « gabarit non rempli »
+  ne lit que `<à écrire : …>`) : seul l'avertissement les dit.
+- **Non jugé.** Que l'usage recopié soit celui du demandeur et que la ligne soit la bonne : le test du lecteur le dit, puis la mesure. Un titre « Usage et ligne du fil » qui ne porte qu'un paragraphe pour les 2.
 
 ## Une mesure par `claude -p` tourne dans un profil isolé dès son premier appel (TF-3170, 08/12/2026)
 
