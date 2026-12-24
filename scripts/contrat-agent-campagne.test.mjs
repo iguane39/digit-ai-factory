@@ -214,8 +214,9 @@ const GESTES = [
     fichiers: ["scripts/sessions-par-transcriptions.mjs"], motif: /`ListAgents` est absent d'une session/ },
   { tf: "TF-2703", titre: /Une consigne qui interdit des fichiers déclare les erreurs qu'ils portent déjà \(TF-2703/, phrases: [/« référence admise » \(fichier, règle, nombre\)/, /retire ce contrôle de consigne du script, et la règle reste due à la lettre/],
     fichiers: [], motif: /Une consigne qui interdit des fichiers déclare/ },
-  { tf: "TF-2693", titre: /La consigne d'un lot se lit comme une part de la demande \(TF-2693/, phrases: [/« La part de cette campagne dans la demande »/, /attribue à un autre lot/],
-    fichiers: [], motif: /La consigne d'un lot se lit comme une part/ },
+  // TF-2693, remplacé le 24/12/2026 (ISTO 3.2, ligne F3) : la section « La part de cette campagne dans la demande » sort, la ligne du fil recopiée la remplace.
+  { tf: "TF-2693", titre: /La consigne d'un lot déclare sa part par la ligne du fil \(TF-2693/, phrases: [/La ligne du fil,\s+recopiée dans la consigne/, /attribue à un autre lot n'est pas un écart/],
+    fichiers: [], motif: /La consigne d'un lot déclare sa part par la ligne du fil/ },
 ];
 for (const g of GESTES) {
   check(`vert (${g.tf}) — le contrat porte la règle et ses phrases-clés, et les fichiers qu'il nomme existent`, () => {
@@ -259,5 +260,53 @@ check("vert (TF-2826, TF-2827) — les fichiers que le contrat nomme existent et
   vrai(/export function jugerLigne/.test(avancement) && /--ligne/.test(avancement), "avancement.mjs ne porte plus la ligne par fichier ou entrée standard");
 });
 
-console.log(`\ncontrat-agent-campagne.test : ${pass} PASS, ${fail} FAIL`);
+// ---- ISTO 3.2, ligne F3 (24/12/2026) : la consigne d'un agent qui écrit porte l'usage et sa ligne du fil, le hook avertit ; ce qui sort ne se prescrit plus ----------------
+const FIL_AGENT = {
+  section: /^## La consigne d'un agent qui écrit porte l'usage et sa ligne du fil \(ISTO 3\.2, ligne F3/m,
+  texte: /la consigne d'un agent qui écrit recopie l'usage et sa ligne du fil en entier\. Un relecteur\s+ne les reçoit qu'après avoir essayé l'usage/,
+  renvoi: /Le texte 3\.2\.0 de la méthode \(`references\\INTENTION\.md`, section 3\)/,
+  usage: /\*\*L'usage\*\* : les mots du demandeur/,
+  ligne: /\*\*La ligne du fil\*\* : la ligne de la capture\s+ou de la demande, recopiée en entier/,
+  qui: /\*\*Qui les reçoit\.\*\* Tout agent qui écrit/,
+  pas: /\*\*Qui ne les reçoit pas\.\*\* Les agents de lecture seule/,
+  avertit: /\*\*Le hook de lancement avertit, il ne refuse pas\.\*\*/,
+  hors: /Ce contrôle se juge hors des 4 rubriques qui font refuser/,
+  constructeur: /un `constructeur` aux 4 rubriques remplies mais sans usage est lancé, averti/,
+  prompt: /\*\*Le hook ne lit que le `prompt`\.\*\*/,
+  fichier: /recopie quand même l'usage et la ligne du fil dans le `prompt` de l'appel/,
+  lecture_seule: /pour `campagne`, `constructeur` et `redacteur`,\s+ces mots ne dispensent de rien/,
+  squelette: /porte les 2 rubriques, marquées `\[à recopier : …\]` entre crochets/,
+};
+check("vert (ISTO 3.2 F3) — le contrat décrit les 2 rubriques, dit qui les reçoit et qui ne les reçoit pas, que le hook avertit sans refuser, qu'il ne lit que le `prompt`, et renvoie au texte 3.2.0", () => {
+  for (const [nom, motif] of Object.entries(FIL_AGENT)) vrai(motif.test(CONTRAT), `le contrat ne porte plus « ${nom} » (${motif})`);
+});
+check("vert (ISTO 3.2 F3) — le hook et le script que le contrat nomme portent le contrôle (jugerUsageEtFil) et le squelette des 2 rubriques (« [à recopier »)", () => {
+  vrai(/export function jugerUsageEtFil/.test(readFileSync(join(RACINE, "oracles", "hook-flotte.mjs"), "utf8")), "hook-flotte ne porte plus jugerUsageEtFil, que le contrat nomme");
+  vrai(/\*\*Usage\*\*[^\n]*\[à recopier/.test(readFileSync(join(RACINE, "scripts", "relecture-intention.mjs"), "utf8")), "le squelette de relecture-intention.mjs ne porte plus la rubrique Usage à recopier");
+});
+check("rouge (ISTO 3.2 F3) — le contrat privé de la section ne décrit plus l'usage ni la ligne du fil : le contrôle voit la différence", () => {
+  const mutant = sansBloc(CONTRAT, /La consigne d'un agent qui écrit porte l'usage et sa ligne du fil|Le texte 3\.2\.0 de la méthode|\*\*2 rubriques\*\*/);
+  vrai(mutant !== CONTRAT && !FIL_AGENT.section.test(mutant) && !FIL_AGENT.texte.test(mutant) && !FIL_AGENT.avertit.test(mutant), "la chirurgie n'a pas retiré la section");
+});
+// Ce qui sort : la section « La part de cette campagne dans la demande » et les 3 relectures à verdict (`--preparer fin-de-tour`, `reception`, `coherence`) et leur `--consigner … --agent`.
+const SORTI = [
+  [/Une consigne de lot déclare sa part : une section/, "la section « La part de cette campagne dans la demande » est encore prescrite"],
+  [/--preparer\s+(?:fin-de-tour|reception|coherence)/, "une relecture à verdict (`--preparer fin-de-tour`, `reception` ou `coherence`) est encore prescrite"],
+  [/--point\s+(?:fin-de-tour|reception|coherence)/, "un point de relecture à verdict (`--point fin-de-tour`, `reception` ou `coherence`) est encore prescrit"],
+  [/--consigner <verdict\.json>/, "`--consigner <verdict.json>` (verdict de relecture) est encore prescrit"],
+  [/--agent <identifiant>/, "`--agent <identifiant>` (inscription d'un verdict à la fiche d'un agent) est encore prescrit"],
+  [/Le verdict de ta remise s'inscrit sur ta fiche/, "le verdict de remise sur la fiche d'exécution est encore prescrit"],
+];
+check("vert (ISTO 3.2 F3) — le contrat ne prescrit plus la section « La part de cette campagne dans la demande », ni les 3 relectures à verdict, ni `--consigner … --agent` ; il nomme `--consigner … --point lecteur`", () => {
+  for (const [motif, message] of SORTI) vrai(!motif.test(CONTRAT), message);
+  vrai(/--consigner <réponse> --point lecteur/.test(CONTRAT), "le contrat ne nomme plus `--consigner <réponse> --point lecteur`, ce qui reste du test du lecteur");
+  for (const m of CONTRAT.matchAll(/part de cette campagne/g)) vrai(/remplace|sort\b|remplacé/.test(CONTRAT.slice(Math.max(0, m.index - 250), m.index + 250)), `« part de cette campagne » est cité sans dire qu'elle sort, vers « ${CONTRAT.slice(m.index - 40, m.index + 40).replace(/\n/g, " ")} »`);
+});
+check("rouge (ISTO 3.2 F3) — un contrat qui prescrirait encore la section, une relecture à verdict ou `--consigner … --agent` est vu : chaque motif de sortie attrape sa phrase", () => {
+  const anciens = ["Une consigne de lot déclare sa part : une section « La part de cette campagne dans la demande »", "node scripts\\relecture-intention.mjs --preparer fin-de-tour", "--preparer reception --fichier <livrable>",
+    "--preparer coherence --fichier <a> --fichier <b>", "--consigner x --point reception --type etude", "node scripts\\relecture-intention.mjs --consigner <verdict.json> --agent <identifiant>", "Le verdict de ta remise s'inscrit sur ta fiche d'exécution"];
+  for (const phrase of anciens) vrai(SORTI.some(([motif]) => motif.test(phrase)), `aucun motif de sortie n'attrape « ${phrase} »`);
+});
+
+console.log(`\ncontrat-agent-campagne.test : ${pass} PASS, ${fail} FAIL — recette à double sens (cas rouges et verts)`);
 process.exit(fail ? 1 : 0);

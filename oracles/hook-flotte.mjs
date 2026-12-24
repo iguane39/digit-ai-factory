@@ -27,6 +27,9 @@
  * Depuis le 20/12/2026 (D-308 (b), ISTO 3.0.0), il ne rappelle plus la relecture de la consigne à l'appel de chaque agent : ce rappel (D-23 (a) du 18/10/2026, en service par D-73 (b)) est
  * RETIRÉ avec le contrôle qu'il annonçait (`--preparer consigne` du script de relecture). Les consignes d'agent restent jugées ici, au lancement, par les refus nommés plus bas (rubriques, isolation, copie occupée).
  *
+ * Depuis le 24/12/2026 (ISTO 3.2, ligne F3), il AVERTIT aussi quand la consigne d'un agent qui écrit ne recopie ni l'usage ni sa ligne du fil (`jugerUsageEtFil`) : un avertissement, jamais
+ * un refus, jugé hors des rubriques qui font refuser une consigne de constructeur ; un agent de lecture seule n'est pas averti.
+ *
  * Et quand l'appel demande `isolation: "worktree"` depuis une racine de session dont la lettre de lecteur est en minuscule
  * (`c:\…`), il avertit que le harnais refusera l'isolation et nomme la racine canonique (TF-2443, voir `racineEnMinuscule`).
  * NON JUGÉ de ce volet : une isolation posée par la définition d'un agent (`isolation: worktree` en tête de son `.md`), que
@@ -300,6 +303,90 @@ export function jugerLectureSeule(entree) {
     + "Remède : `subagent_type: \"relecteur\"` (ni Write, ni Edit, ni shell), ou `verificateur` si la relecture doit rejouer une commande. Avertissement seulement : l'appel part tel quel.";
 }
 
+/**
+ * ISTO 3.2, ligne F3 (24/12/2026, projet validé le 23/12/2026, décision D-321 (a)) — LA CONSIGNE D'UN AGENT QUI ÉCRIT RECOPIE L'USAGE ET SA LIGNE DU FIL, SINON LE HOOK AVERTIT.
+ * Le texte 3.2.0, section 3 : « la consigne d'un agent qui écrit recopie l'usage et sa ligne du fil en entier. Un relecteur ne les reçoit qu'après avoir essayé l'usage. » Le choix de la
+ * campagne : un contrôle qui AVERTIT, jamais un refus (cinquième précision du challenge : l'usage et la ligne se jugent hors des rubriques qui font refuser une consigne de constructeur).
+ * Ce contrôle est donc séparé de `jugerRubriques` : il ne lit pas `rubriquesDeConsigne`, ne refuse jamais, et un `constructeur` aux 4 rubriques remplies mais sans usage est lancé, averti.
+ * AGENT QUI ÉCRIT : tout agent que rien ne déclare en lecture seule. Ne sont pas avertis : les agents de lecture seule de la flotte (`AGENTS_LECTURE_SEULE`), les agents natifs du harnais
+ * qui ne peuvent pas écrire (`Explore`, `Plan`) ou à modèle fixe (`INTEGRES_FIXES`), la « Relecture d'intention » elle-même, et, pour un agent générique ou d'un autre nom, une consigne qui dit
+ * « lecture seule » (`LECTURE_SEULE`). Un agent d'écriture nommé (`AGENTS_D_ECRITURE` : campagne, constructeur, redacteur) est toujours jugé : sa mission peut citer « lecture seule » à propos d'un autre agent.
+ * UNE RUBRIQUE EST RECOPIÉE quand une ligne l'ouvre par son nom (« Usage », « Ligne du fil », avec ou sans « Ta », gras, puce ou titre) et que ce qui la suit, après les deux-points ou sous
+ * le titre, compte au moins 20 caractères sans balisage et ne porte aucun marqueur du squelette (`[à recopier : …]`, `<à écrire : …>`). Trois états de défaut : absente, vide, trop courte.
+ * NON JUGÉ, dit : que l'usage recopié soit celui du demandeur et que la ligne soit la bonne (seul le test du lecteur le dit) ; une consigne passée par un fichier que l'agent lit (le hook
+ * ne voit que le `prompt` de l'appel : la consigne recopie les 2 rubriques dans le `prompt`) ; un titre « Usage et ligne du fil » qui porte un seul paragraphe pour les deux ;
+ * un appel hors de l'outil (un script, `claude -p`).
+ */
+export const AGENTS_NATIFS_SANS_ECRITURE = new Set(["Explore", "Plan"]);
+export const LONGUEUR_MIN_RUBRIQUE = 20;
+const MARQUEUR_A_REMPLIR = /\[\s*à\s+recopier\b[^\]\n]*\]|<à\s+(?:écrire|remplir)\b[^>\n]*>/i;
+const DEBUT_ETIQUETTE = "^[\\s>#*_\\-•]*(?:(?:ta|ton|votre|la|le)\\s+|l')?";
+const ETIQUETTE_USAGE = new RegExp(DEBUT_ETIQUETTE + "usage\\b([^:\\n]*):?(.*)$", "i");
+const ETIQUETTE_FIL = new RegExp(DEBUT_ETIQUETTE + "lignes?\\s+du\\s+fil\\b([^:\\n]*):?(.*)$", "i");
+const TITRE = /^\s*#{1,6}\s/;
+const FENETRE_RUBRIQUE = 15;
+const RANG_ETAT = { absente: 0, vide: 1, courte: 2, renseignee: 3 };
+/** L'état d'une rubrique dans le texte : « absente », « vide » (marqueur resté ou rien après le nom), « courte » ou « renseignee ». */
+function etatRubrique(texte, etiquette, autre) {
+  const lignes = String(texte).split(/\r?\n/);
+  const estEtiquette = (l) => TITRE.test(l) || ETIQUETTE_USAGE.test(l) || ETIQUETTE_FIL.test(l);
+  let meilleur = "absente";
+  for (let i = 0; i < lignes.length; i++) {
+    const m = etiquette.exec(lignes[i]);
+    if (!m) continue;
+    // Un titre sans deux-points qui nomme les 2 rubriques (« Usage et ligne du fil ») n'est l'étiquette ni de l'une ni de l'autre.
+    if (m[2].trim() === "" && autre.test(m[1])) continue;
+    const zone = [m[2].trim()];
+    const saute = zone[0] === "";
+    for (let j = i + 1; j < lignes.length && j <= i + FENETRE_RUBRIQUE; j++) {
+      const l = lignes[j];
+      if (estEtiquette(l)) break;
+      if (l.trim() === "") { if (saute && zone.length === 1) continue; break; }
+      zone.push(l);
+    }
+    const brut = zone.join(" ");
+    let etat;
+    if (MARQUEUR_A_REMPLIR.test(lignes[i]) || MARQUEUR_A_REMPLIR.test(brut)) etat = "vide";
+    else {
+      const nu = brut.replace(/[*_`>#]/g, " ").replace(/\s+/g, " ").trim();
+      etat = nu.length >= LONGUEUR_MIN_RUBRIQUE ? "renseignee" : nu.length ? "courte" : "vide";
+    }
+    if (RANG_ETAT[etat] > RANG_ETAT[meilleur]) meilleur = etat;
+    if (meilleur === "renseignee") break;
+  }
+  return meilleur;
+}
+/** L'état de l'usage et de la ligne du fil dans un prompt : { usage, fil }, chacun « absente » | « vide » | « courte » | « renseignee ». */
+export function etatUsageEtFil(prompt) {
+  return { usage: etatRubrique(prompt, ETIQUETTE_USAGE, /ligne\s+du\s+fil/i), fil: etatRubrique(prompt, ETIQUETTE_FIL, /\busage\b/i) };
+}
+/** Vrai quand l'appel lance un agent qui peut écrire (rien ne le déclare en lecture seule). */
+export function agentEcrit(entree) {
+  if (!OUTILS.has(entree?.tool_name)) return false;
+  const ti = entree?.tool_input || {};
+  const type = typeof ti.subagent_type === "string" ? ti.subagent_type.trim() : "";
+  const description = typeof ti.description === "string" ? ti.description.trim() : "";
+  if (/^Relecture d'intention/i.test(description)) return false;
+  if (AGENTS_LECTURE_SEULE.has(type) || AGENTS_NATIFS_SANS_ECRITURE.has(type) || INTEGRES_FIXES.has(type)) return false;
+  // Un agent d'écriture nommé écrit, quoi que dise sa consigne : la mission d'un lot qui cite « lecture seule » (pour un autre agent) ne le dispense de rien (cas réel du lot isto32b-a, 24/12/2026).
+  if (AGENTS_D_ECRITURE.has(type)) return true;
+  return !LECTURE_SEULE.test(`${ti.prompt || ""}\n${description}`);
+}
+const LIBELLE_ETAT = { absente: "absente", vide: "vide : le marqueur du squelette est resté", courte: `trop courte : moins de ${LONGUEUR_MIN_RUBRIQUE} caractères` };
+export function jugerUsageEtFil(entree) {
+  if (!agentEcrit(entree)) return null;
+  const ti = entree.tool_input || {};
+  const e = etatUsageEtFil(typeof ti.prompt === "string" ? ti.prompt : "");
+  const manque = [e.usage !== "renseignee" && `l'usage (${LIBELLE_ETAT[e.usage]})`, e.fil !== "renseignee" && `la ligne du fil (${LIBELLE_ETAT[e.fil]})`].filter(Boolean);
+  if (!manque.length) return null;
+  const type = typeof ti.subagent_type === "string" ? ti.subagent_type.trim() : "";
+  return "USAGE ET LIGNE DU FIL ABSENTS DE LA CONSIGNE (ISTO 3.2, ligne F3, 24/12/2026) — cet appel vise « " + (type || "agent générique") + " », un agent qui écrit, et son prompt ne recopie pas : "
+    + manque.join(" ; ") + ". Le texte 3.2.0 (section 3) veut que la consigne d'un agent qui écrit recopie l'usage et sa ligne du fil en entier : sans eux, l'agent n'a que la lettre de la mission, "
+    + "et une rupture du fil ne se voit pas avant la remise. Remède : `node scripts/relecture-intention.mjs --gabarit-consigne --lot <lot> --arbre <copie> --sortie <consigne.md>` écrit les 2 rubriques à recopier "
+    + "de la capture. Le hook ne lit que le `prompt` de l'appel : une consigne que l'agent lit dans un fichier recopie quand même les 2 rubriques dans le `prompt`. Un agent de lecture seule "
+    + "(`relecteur`, `explorateur`, `verificateur`, `analyste-echecs`) ne les reçoit pas. Avertissement seulement : l'appel part tel quel.";
+}
+
 /** Juge l'entrée d'un hook PreToolUse : rend { decision: "laisse" }, { decision: "avertit", message } ou { decision: "refuse", message } (TF-2426, TF-2621, TF-3171 ; la décision « rappelle » est retirée par D-308 (b)). */
 export function juger(entree, options = {}) {
   const refus = jugerIsolation(entree, options.env);
@@ -310,7 +397,7 @@ export function juger(entree, options = {}) {
   if (sansRubriques) return { decision: "refuse", message: sansRubriques };
   const v = jugerFlotte(entree, options);
   const racine = OUTILS.has(entree?.tool_name) ? racineEnMinuscule(entree) : null;
-  const avertissements = [racine && messageRacine(racine), jugerForgeRootHerite(entree, options.env ?? process.env), jugerLectureSeule(entree)].filter(Boolean);
+  const avertissements = [racine && messageRacine(racine), jugerForgeRootHerite(entree, options.env ?? process.env), jugerLectureSeule(entree), jugerUsageEtFil(entree)].filter(Boolean);
   if (!avertissements.length) return v;
   return { decision: "avertit", message: avertissements.join("\n\n") + (v.message ? "\n\n" + v.message : "") };
 }
