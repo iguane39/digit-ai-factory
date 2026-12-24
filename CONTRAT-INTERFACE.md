@@ -418,7 +418,7 @@ Les contrôles propres à une consigne d'agent vivent dans les hooks de lancemen
 relecture. La boucle de correction à 2 passes (D-26 (a) du 18/10/2026) sort avec la relecture de chaque consigne : un écart
 que le test du lecteur relève se corrige avant remise, ou se pose à l'humain quand il touche un choix. Le relevé de flotte
 compte encore les relectures et leurs jetons par jour, et le plafond de dépense reste : il ne se relève pas avant le bilan du
-19/01/2027 (section 6 d'ISTO 3.0 ; cette phrase est retirée depuis la 3.1.0, dont le seuil d'arrêt de chaque dépense, section 3, prend la place). *Le fait qui avait fondé la relecture*, historique : la dérive TF-0176, « pour chaque liste »
+19/01/2027 (source : section 6 d'ISTO 3.0 ; ISTO 3.1.0 a retiré cette phrase du référentiel et l'a remplacée par le seuil d'arrêt de chaque dépense, section 3). *Le fait qui avait fondé la relecture*, historique : la dérive TF-0176, « pour chaque liste »
 devenu « dès 8 lignes », est née dans une consigne ; la règle des écarts à la lettre de `gabarits\AGENT-CAMPAGNE.md` la couvre.
 
 **Le modèle se désigne par son NOM DE FAMILLE, jamais par un identifiant** (décisions humaines
