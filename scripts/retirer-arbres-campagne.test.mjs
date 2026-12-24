@@ -192,6 +192,25 @@ check("D-286 : --depot relève les arbres enregistrés hors racine ; l'arbre vid
   att(git(principal, "branch", "--list", "br-vide-temp") !== "", "la branche de l'arbre vidé a disparu");
 });
 
+// 24/12/2026 : `--depot . --arbre <4 arbres> --age-min 0 --retirer` a retiré 8 arbres, dont 4 qu'une autre session venait de créer pour ses agents.
+// --depot ajoutait tous les arbres enregistrés, et la borne de --arbre, tenue sans --depot (cas plus haut), ne tenait plus.
+check("--arbre borne le retrait même avec --depot : l'arbre non nommé que --depot relève reste en place, et la sortie le dit", () => {
+  const nomme = arbre("_wt-nomme");
+  const voisin = arbre("_wt-voisin");
+  const r = lancerD286(["--retirer", "--depot", principal, "--arbre", nomme]);
+  att(r.code === 0, `exit ${r.code} ${r.sortie.slice(0, 300)}`);
+  att(!existsSync(nomme), "l'arbre nommé n'a pas été retiré");
+  att(existsSync(voisin) && existsSync(rebase), "un arbre non nommé, relevé par --depot, a été retiré");
+  const s = JSON.parse(r.sortie);
+  const d = Object.fromEntries(s.detail.map((x) => [x.nom, x]));
+  att(d["_wt-voisin"].retirable && d["_wt-voisin"].hors_borne === true && !d["_wt-voisin"].retire, JSON.stringify(d["_wt-voisin"]));
+  att(s.retires === 1 && s.hors_borne === 2, `retirés ${s.retires}, hors borne ${s.hors_borne}`);
+  const texte = executer(["--racine", parc, "--sans-fetch", "--temporaire", faux, "--age-min", "0", "--depot", principal, "--arbre", sale], env).sortie;
+  att(/\[hors borne\] _wt-voisin — .*non nommé par --arbre/.test(texte) && /--arbre borne le retrait/.test(texte), texte);
+  const tout = lancerD286(["--retirer", "--depot", principal]);
+  att(tout.code === 0 && !existsSync(voisin) && !existsSync(rebase), `sans --arbre, --depot retire encore ses arbres retirables : ${tout.sortie.slice(0, 300)}`);
+});
+
 check("usage invalide : exit 2", () => {
   att(executer(["--inconnue"], env).code === 2, "option inconnue acceptée");
   att(executer(["--racine", join(T, "absente")], env).code === 2, "racine absente acceptée");

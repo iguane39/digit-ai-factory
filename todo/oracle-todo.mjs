@@ -392,4 +392,7 @@ console.log(JSON.stringify({
     ...(SEUIL_R11 === SEUIL_R11_DEFAUT ? [] : [`R11 : seuil SURCHARGÉ par TODO_SEUIL_R11 (${SEUIL_R11} au lieu de ${SEUIL_R11_DEFAUT}) — verdict rendu sous un seuil qui n'est pas celui du registre`]),
   ],
 }, null, 1));
-process.exit(echecs ? 1 : 0);
+// Le verdict pèse plusieurs centaines de kilo-octets sur le vrai registre. Hors de Windows, l'écriture dans un tube est différée : `process.exit` coupait
+// ce qui attendait, et l'appelant lisait un JSON tronqué (recette de R17 rouge sur la machine hébergée du 14/12 au 24/12/2026, TF-3427). Le code de
+// sortie se pose, et le processus finit seul, sa sortie vidée.
+process.exitCode = echecs ? 1 : 0;

@@ -155,6 +155,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - D-79 detaillee - 20261026m.md` | fichier | 5,7 Ko | Synthèse Mandat — D-79 détaillée : contrôle audit et data seul, ou T4 entière après T2 (26 |
 | `Digit-AI - Synthese Mandat - Decisions 125a et 126a du tri TikTok - 20261102j.md` | fichier | 9,8 Ko | Synthèse Mandat — réponses 125a et 126a sur le tri des favoris TikTok (02/11/2026) |
 | `Digit-AI - Synthese Mandat - Decisions 191 a 193 appliquees - 20261110e.md` | fichier | 5,8 Ko | markdown |
+| `Digit-AI - Synthese Mandat - Decisions 324 325 et 327 executees - 20261224i.md` | fichier | 19,7 Ko | Synthèse Mandat — Décisions 324, 325 et 327 exécutées (24/12/2026) |
 | `Digit-AI - Synthese Mandat - Decisions 326 303 et 304 executees - 20261224e.md` | fichier | 15,5 Ko | markdown |
 | `Digit-AI - Synthese Mandat - Decisions 36a et 37a executees et publiees - 20261001c.md` | fichier | 21,3 Ko | Digit-AI — Synthèse de mandat — D-36 et D-37 exécutées, 18 candidatures closes — 01/10/202 |
 | `Digit-AI - Synthese Mandat - Decisions 49 50 51 en cours - 20261002a.md` | fichier | 19,6 Ko | Synthèse Mandat — vos décisions D-49, D-50 et D-51 sont exécutées ou en cours ; la campagn |
@@ -325,4 +326,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` | fichier | 4,4 Ko | Synthèse Mandat — trois chantiers fusionnés sur quatre : écrits à un tiers rejoués au lieu |
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 
-_304 fichier(s), 4 sous-dossier(s)_
+_305 fichier(s), 4 sous-dossier(s)_

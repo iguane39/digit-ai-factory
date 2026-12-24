@@ -426,7 +426,10 @@ export async function principal(argv, { sortie = (t) => process.stdout.write(t +
   const reprendre = lirePositionnel(argv, "--reprendre");
   if (reprendre !== undefined) {
     if (!Number.isFinite(Date.parse(reprendre))) { erreur(`rejouer-preuves-forges : --reprendre attend un instant ISO 8601 (reçu : ${reprendre})`); return 2; }
-    const deja = new Set(lireJournaux(dirname(journal)).lignes.filter((l) => l.poste === nomPoste() && Date.parse(l.ts) >= Date.parse(reprendre)).map((l) => l.forge));
+    // Le journal date une ligne à la seconde (`instantAvecFuseau`) ; l'instant se ramène à sa seconde avant la comparaison. Sans cela, une forge
+    // jugée dans la seconde de l'instant semblait jugée avant lui et se rejouait : vu sur la machine hébergée le 24/12/2026, jamais sur le poste.
+    const depuis = Math.floor(Date.parse(reprendre) / 1000) * 1000;
+    const deja = new Set(lireJournaux(dirname(journal)).lignes.filter((l) => l.poste === nomPoste() && Date.parse(l.ts) >= depuis).map((l) => l.forge));
     const sautees = aJouer.filter((f) => deja.has(f.nom)).map((f) => f.nom);
     aJouer = aJouer.filter((f) => !deja.has(f.nom));
     if (sautees.length) sortie(`reprise depuis ${reprendre} : ${sautees.length} forge(s) déjà jugée(s) sautée(s) (${sautees.join(", ")})`);

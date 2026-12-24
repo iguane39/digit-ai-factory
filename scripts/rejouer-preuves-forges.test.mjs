@@ -205,6 +205,20 @@ await check("reprise — --reprendre saute une forge déjà jugée depuis l'inst
   const k = JSON.parse(futur.stdout.trim().split("\n").pop());
   exiger(k.lignes.map((x) => x.forge).join(",") === "f-passe,f-echoue", `joué : ${k.lignes.map((x) => x.forge).join(",")}`);
 });
+// 24/12/2026 — sur la machine hébergée, le cas du dessus échouait : « rejoué alors que déjà jugé : f-echoue ». Le journal date une ligne à la
+// seconde, l'instant de --reprendre porte des millisecondes : une forge jugée dans la seconde de l'instant semblait jugée avant lui.
+await check("reprise — une forge jugée dans la même seconde que l'instant donné est déjà jugée ; 2e sens : jugée la seconde d'avant, elle est rejouée", () => {
+  const ref = refFictif([entree("f-passe")]);
+  const jouees = (tsLigne, instant) => {
+    const dossier = mkdtempSync(join(BASE, "meme-seconde-"));
+    const j = join(dossier, `preuves-forges-${nomPoste()}.jsonl`);
+    writeFileSync(j, JSON.stringify({ schema: SCHEMA_LIGNE, forge: "f-passe", verdict: "PASS", ts: tsLigne, poste: nomPoste() }) + "\n");
+    const r = cli(["--referentiel", ref, "--forges-attendues", "f-passe", "--journal", j, "--reprendre", instant, "--json"]);
+    return JSON.parse(r.stdout.trim().split("\n").pop()).lignes.map((x) => x.forge).join(",");
+  };
+  exiger(jouees("2026-12-24T10:00:05+00:00", "2026-12-24T10:00:05.900Z") === "", "rejouée alors que jugée dans la seconde de l'instant");
+  exiger(jouees("2026-12-24T10:00:04+00:00", "2026-12-24T10:00:05.900Z") === "f-passe", "sautée alors que jugée la seconde d'avant");
+});
 await check("état — dernier verdict PASS de moins de 7 jours seulement : un PASS ancien, un PASS suivi d'un FAIL et une forge sans preuve ne comptent pas", () => {
   const m = Date.parse("2026-12-23T12:00:00+01:00");
   const l = (forge, verdict, jours) => ({ schema: SCHEMA_LIGNE, forge, verdict, ts: new Date(m - jours * 86400000).toISOString(), commit: "abc", poste: "p" });
