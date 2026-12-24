@@ -29,6 +29,28 @@
  * LE SEUIL. « 8 captures sur 10 précèdent la première écriture » se compte sur les tours de travail (tours d'une session interactive
  * qui ont écrit) : un tour de travail sans capture compte contre lui. Sous 10 tours de travail, il est « indéterminé ».
  *
+ * VERSION 1.1.0 (ISTO 3.2, vague B, lot F-a, 24/12/2026). Un enregistrement s'ajoute, dans son dossier : la ligne de capture garde
+ * son format 1.0.1 (`v: 1`), et le hook de réception, qui relit la dernière ligne du fichier des captures pour proposer `--suite`,
+ * n'y lit jamais un jugement.
+ *
+ * LE JUGEMENT D'UN TOUR, ENREGISTRÉ À SON PREMIER JUGEMENT. Le fait : le 24/12/2026, `--releve` rendait 2 tours « non jugés » que
+ * le relevé de la veille jugeait ; leur transcription avait dépassé la fenêtre de 16 Mo. Un tour jugé une fois le reste : `--poser`
+ * (les tours de sa session), `--tours` et `--releve` (tous les tours) ajoutent son jugement à
+ * `<dossier de l'utilisateur>\captures\jugements\<session>.jsonl` dès qu'il est lu, et le relisent quand la transcription ne le
+ * couvre plus. Un jugement est lu, donc enregistré, quand le tour a écrit (une écriture ne s'efface pas), ou quand il est clos (un
+ * message gardé le suit) sans avoir écrit ; un tour encore ouvert qui n'a pas écrit ne s'enregistre pas « non ». L'ordre
+ * « indéterminé » d'une capture se rejuge sur la transcription qui porte désormais le tour, et l'ordre lu s'enregistre ; un ordre
+ * lu ne se rejuge jamais. Un jugement lu ne se dégrade jamais : une lecture indéterminée ne le remplace pas. La fonction `releve`
+ * appelée sans `enregistrer` (par `scripts\premier-coup-juste.mjs`) relit les jugements et n'écrit rien. Un jugement qui ne
+ * s'écrit pas ne fait pas échouer la commande : une ligne le dit sur stderr.
+ *
+ * LES FORMATS, lus par 4 lots (une ligne JSON par enregistrement, ajoutée, jamais réécrite) :
+ *   captures\captures\<session>.jsonl : la capture, format 1.0.1 inchangé (voir `poserCapture`).
+ *   captures\jugements\<session>.jsonl, un jugement de tour : { v: 1, ts, jeton, session, source: "poser" | "tours" | "releve",
+ *     clos, a_ecrit: true | false | null, premiere_ecriture: { quoi, ts } | null, interactif: true | false | null, capture: <identifiant>
+ *     | null, ordre: "a_l_heure" | "en_retard" | null, ordre_motif }. `a_ecrit` null : la ligne n'enregistre que l'ordre de la capture.
+ *   Fonctions exportées : `tours` (champ neuf `jugement` : lu | enregistre | indetermine), `lireJugements`, `fusionnerJugement`.
+ *
  * Usage :
  *   node scripts\capture.mjs --gabarit
  *   node scripts\capture.mjs --poser <fichier.json> --message <jeton> [--suite <identifiant>] [--json]
@@ -56,7 +78,7 @@ import { decouperCommande } from "../oracles/lib-decoupe-commande.mjs";
 import { ecrituresDuTour, analyserTranscript } from "../oracles/hook-restitution.mjs";
 import { AGENTS_LECTURE_SEULE } from "../oracles/hook-flotte.mjs";
 
-export const VERSION = "1.0.1";
+export const VERSION = "1.1.0";
 /** La fenêtre de lecture d'une transcription, par sa fin : une transcription de ce poste pèse 15 Mo (mesure de la consigne du lot). */
 export const FENETRE_OCTETS = 16 * 1024 * 1024;
 export const PIECES = [["usage", "Usage"], ["succes", "Critère de succès"], ["forme", "Forme du livrable"], ["questions", "Questions à rejouer"]];
@@ -74,6 +96,8 @@ const COMMANDES = new Set(["Bash", "PowerShell"]);
 
 export const dossierMessages = (dir) => join(dir, "captures", "messages");
 export const dossierCaptures = (dir) => join(dir, "captures", "captures");
+export const dossierJugements = (dir) => join(dir, "captures", "jugements");
+const ORDRES_LUS = new Set(["a_l_heure", "en_retard"]);
 
 /** Une erreur qui porte son code de sortie : 1 pour le disque, 2 pour l'usage. */
 class ErreurCapture extends Error { constructor(sortie, message) { super(message); this.sortie = sortie; } }
@@ -394,11 +418,127 @@ export function ordreDeLaCapture({ lecture, debut, fin = null, fichiersPoses = [
   return { ordre: "en_retard", ordre_motif: `première écriture avant la capture : ${premiere.quoi}`, premiere_ecriture: premiere };
 }
 
+// ───────────────────────── le jugement des tours, enregistré (1.1.0) ─────────────────────────
+
+/** Les jugements de tour enregistrés, par jeton, dans l'ordre de leurs fichiers. */
+export function lireJugements(dir) {
+  const parJeton = new Map();
+  for (const f of listerJsonl(dossierJugements(dir))) for (const j of lireLignes(join(dossierJugements(dir), f))) {
+    if (typeof j.jeton !== "string") continue;
+    if (!parJeton.has(j.jeton)) parJeton.set(j.jeton, []);
+    parJeton.get(j.jeton).push(j);
+  }
+  return parJeton;
+}
+
+/** Un jugement d'écriture lu : le tour a écrit (une écriture ne s'efface pas), ou il est clos sans avoir écrit. */
+const ecritureLue = (j) => j?.a_ecrit === true || (j?.a_ecrit === false && j?.clos === true);
+
+/**
+ * Le jugement d'un tour : la lecture du jour, sinon un jugement enregistré. Un jugement lu l'emporte sur un indéterminé et ne se
+ * dégrade jamais. `lecture` : { a_ecrit, premiere_ecriture, motif, interactif }. `jugement` dit d'où il vient : lu, enregistre, indetermine.
+ */
+export function fusionnerJugement(lecture, enregistres = []) {
+  const ecrit = enregistres.find((j) => j.a_ecrit === true), sansEcrire = enregistres.find((j) => j.a_ecrit === false && j.clos === true);
+  const interactif = typeof lecture.interactif === "boolean" ? lecture.interactif : enregistres.find((j) => typeof j.interactif === "boolean")?.interactif ?? null;
+  if (lecture.a_ecrit === true) return { a_ecrit: true, premiere_ecriture: lecture.premiere_ecriture ?? null, motif: null, interactif, jugement: "lu" };
+  if (ecrit) return { a_ecrit: true, premiere_ecriture: ecrit.premiere_ecriture ?? null, motif: null, interactif, jugement: "enregistre" };
+  if (lecture.a_ecrit === false) return { a_ecrit: false, premiere_ecriture: null, motif: null, interactif, jugement: "lu" };
+  if (sansEcrire) return { a_ecrit: false, premiere_ecriture: null, motif: null, interactif, jugement: "enregistre" };
+  return { a_ecrit: null, premiere_ecriture: null, motif: lecture.motif ?? null, interactif, jugement: "indetermine" };
+}
+
+/** L'ordre de la capture d'un tour : celui de la capture s'il est lu, sinon un ordre lu enregistré, sinon l'ordre rejugé du jour. */
+function ordreFusionne(premiere, enregistres, rejuge) {
+  if (!premiere) return { ordre: null, ordre_motif: null, source: null };
+  if (ORDRES_LUS.has(premiere.ordre)) return { ordre: premiere.ordre, ordre_motif: premiere.ordre_motif ?? null, source: "capture" };
+  const e = enregistres.find((j) => j.capture === premiere.id && ORDRES_LUS.has(j.ordre));
+  if (e) return { ordre: e.ordre, ordre_motif: e.ordre_motif ?? null, source: "enregistre" };
+  if (rejuge && ORDRES_LUS.has(rejuge.ordre)) return { ordre: rejuge.ordre, ordre_motif: `rejugé sur la transcription : ${rejuge.ordre_motif}`, source: "lu" };
+  return { ordre: premiere.ordre ?? null, ordre_motif: premiere.ordre_motif ?? null, source: null };
+}
+
+/** Ce que les jugements lisent une fois par appel : les captures par message, les jugements par jeton. */
+function contexteDeJugement(dir) {
+  const parMessage = new Map();
+  for (const c of lireToutesCaptures(dir)) { if (!parMessage.has(c.message)) parMessage.set(c.message, []); parMessage.get(c.message).push(c); }
+  return { parMessage, jugements: lireJugements(dir) };
+}
+
+/**
+ * Les tours d'une session, jugés : la lecture du jour fusionnée aux jugements enregistrés. Avec `enregistrer`, un jugement lu et
+ * neuf s'ajoute au fichier de la session (`source` dit l'appel). `borne` ferme le tour encore ouvert à l'heure de l'appel (--poser) ;
+ * sans elle, il se lit jusqu'à la fin de la transcription (--tours, --releve). `erreurs` reçoit les jugements non écrits.
+ */
+function jugerSession(dir, session, msgs, { parMessage, jugements, lire, ecritures, enregistrer = false, maintenant = new Date(), source = "tours", borne = null, fichiersPoses = [], erreurs = [] }) {
+  const interactivites = new Map();
+  const interactif = (t) => {
+    if (!interactivites.has(t)) {
+      const l = lire(t);
+      let v = null;
+      if (l.ok) { try { const r = analyserTranscript(l.texte); v = r.dernierHumain || r.depuis ? !r.nonInteractif : null; } catch { v = null; } }
+      interactivites.set(t, v);
+    }
+    return interactivites.get(t);
+  };
+  return msgs.map((m, i) => {
+    const suivant = msgs.slice(i + 1).find((x) => typeof x.ts === "string") || null;
+    const cs = (parMessage.get(m.id) || []).slice().sort((x, y) => String(x.ts).localeCompare(String(y.ts)));
+    const premiere = cs.find((c) => !c.revision_de) || cs[0] || null;
+    if (!jugements.has(m.id)) jugements.set(m.id, []);
+    const enregistres = jugements.get(m.id);
+    const lecture = { a_ecrit: null, premiere_ecriture: null, motif: null, interactif: m.transcript ? interactif(m.transcript) : null, clos: Boolean(suivant) };
+    let rejuge = null;
+    const l = lire(m.transcript || "");
+    if (!l.ok) lecture.motif = l.motif;
+    else {
+      const seg = segmentDuTour(l, { debut: m.ts, fin: suivant ? suivant.ts : borne });
+      if (seg.motif) lecture.motif = seg.motif;
+      else { const r = ecrituresDuSegment(elaguerCapture(seg.entrees, { fichiersPoses }), ecritures); lecture.a_ecrit = Boolean(r.premiere); lecture.premiere_ecriture = r.premiere; }
+      if (premiere && !ORDRES_LUS.has(premiere.ordre) && !enregistres.some((j) => j.capture === premiere.id && ORDRES_LUS.has(j.ordre))) {
+        const finCapture = Math.min(instant(premiere.ts), suivant ? instant(suivant.ts) : Infinity);
+        if (Number.isFinite(finCapture)) rejuge = ordreDeLaCapture({ lecture: l, debut: m.ts, fin: finCapture, fichiersPoses, ecritures });
+      }
+    }
+    const j = fusionnerJugement(lecture, enregistres);
+    const ordre = ordreFusionne(premiere, enregistres, rejuge);
+    if (enregistrer && ((ecritureLue(lecture) && !enregistres.some(ecritureLue)) || ordre.source === "lu")) {
+      const finale = ecritureLue(lecture) ? lecture : enregistres.find(ecritureLue) || null;
+      const lu = ORDRES_LUS.has(ordre.ordre);
+      const ligne = { v: 1, ts: maintenant.toISOString(), jeton: m.id, session: m.session || session, source, clos: Boolean(suivant),
+        a_ecrit: finale ? finale.a_ecrit : null, premiere_ecriture: finale ? finale.premiere_ecriture ?? null : null, interactif: j.interactif,
+        capture: premiere ? premiere.id : null, ordre: lu ? ordre.ordre : null, ordre_motif: lu ? ordre.ordre_motif : null };
+      try {
+        mkdirSync(dossierJugements(dir), { recursive: true });
+        appendFileSync(join(dossierJugements(dir), `${ligne.session}.jsonl`), JSON.stringify(ligne) + "\n", "utf8");
+        enregistres.push(ligne);
+      } catch (e) { erreurs.push(`jugement de ${m.id} non enregistré (${codeDe(e)})`); }
+    }
+    return { jeton: m.id, ts: m.ts, session: m.session || session, projet: String(m.projet ?? ""), a_ecrit: j.a_ecrit, premiere_ecriture: j.premiere_ecriture, motif: j.motif,
+      capture: premiere ? premiere.id : null, revisions: cs.length - (premiere ? 1 : 0), ordre: ordre.ordre, entierement_deduite: premiere ? Boolean(premiere.entierement_deduite) : null,
+      interactif: j.interactif, jugement: j.jugement };
+  });
+}
+
+/** Juge et enregistre les tours de la session d'un message (appel --poser), sur la lecture déjà faite ; ne lève jamais. */
+function jugerSessionDuMessage(dir, msg, { lecture = null, fenetre, ecritures, maintenant, source, fichiersPoses }) {
+  const erreurs = [];
+  try {
+    const session = String(msg.session || "");
+    const msgs = lireLignes(join(dossierMessages(dir), `${session}.jsonl`)).filter((r) => typeof r.id === "string" && typeof r.ts === "string");
+    const lectures = new Map(lecture && msg.transcript ? [[msg.transcript, lecture]] : []);
+    const lire = (t) => { if (!lectures.has(t)) lectures.set(t, lireFenetre(t, { fenetre })); return lectures.get(t); };
+    jugerSession(dir, session, msgs, { ...contexteDeJugement(dir), lire, ecritures, enregistrer: true, maintenant, source, borne: maintenant, fichiersPoses, erreurs });
+  } catch (e) { erreurs.push(`jugements de la session non enregistrés (${codeDe(e)})`); }
+  return erreurs;
+}
+
 // ───────────────────────── --poser ─────────────────────────
 
 /**
- * Enregistre une capture. Rend { code: 0, capture } ou { code: 1 | 2, erreur }. `maintenant`, `fenetre` et `ecritures` ne
- * s'injectent qu'en recette.
+ * Enregistre une capture. Rend { code: 0, capture, erreurs (jugements non écrits) } ou { code: 1 | 2, erreur }. `maintenant`,
+ * `fenetre` et `ecritures` ne s'injectent qu'en recette. L'appel juge aussi les tours de la session du message et enregistre les
+ * jugements lus (1.1.0).
  */
 export function poserCapture({ dir = dossierUtilisateur(), fichier, jeton, suite = null, maintenant = new Date(), fenetre = FENETRE_OCTETS, ecritures = ecrituresDuTour } = {}) {
   try {
@@ -452,14 +592,16 @@ export function poserCapture({ dir = dossierUtilisateur(), fichier, jeton, suite
     const fichierSession = join(dossierCaptures(dir), `${session}.jsonl`);
     const precedentes = lireLignes(fichierSession).filter((c) => c.message === jeton);
     const premiere = precedentes.find((c) => !c.revision_de) || precedentes[0] || null;
+    const id = `C-${session.slice(0, 8)}-${lignesDejaPresentes(fichierSession) + 1}`;
+    let lecture = null;
+    const lireUneFois = () => (lecture ??= lireFenetre(msg.transcript, { fenetre }));
+    const borne = trouve.suivant ? Math.min(maintenant.getTime(), instant(trouve.suivant.ts)) : maintenant.getTime();
     let ordre;
     if (premiere) {
       ordre = { ordre: premiere.ordre, ordre_motif: `révision de ${premiere.id} : l'ordre se juge sur la première capture (${premiere.ordre_motif || premiere.ordre})`, premiere_ecriture: premiere.premiere_ecriture ?? null };
     } else {
-      const borne = trouve.suivant ? Math.min(maintenant.getTime(), instant(trouve.suivant.ts)) : maintenant.getTime();
-      ordre = ordreDeLaCapture({ lecture: lireFenetre(msg.transcript, { fenetre }), debut: msg.ts, fin: borne, fichiersPoses: [fichier], ecritures });
+      ordre = ordreDeLaCapture({ lecture: lireUneFois(), debut: msg.ts, fin: borne, fichiersPoses: [fichier], ecritures });
     }
-    const id = `C-${session.slice(0, 8)}-${lignesDejaPresentes(fichierSession) + 1}`;
     const capture = { v: 1, id, ts: maintenant.toISOString(), message: jeton, session, projet: String(msg.projet ?? ""), suite: cite ? cite.id : null,
       revision_de: premiere ? premiere.id : null, demande: msg.message, pieces, parties_prenantes: parties, accord, entierement_deduite: entierement,
       ordre: ordre.ordre, ordre_motif: ordre.ordre_motif, premiere_ecriture: ordre.premiere_ecriture, avertissements: av };
@@ -467,7 +609,8 @@ export function poserCapture({ dir = dossierUtilisateur(), fichier, jeton, suite
       mkdirSync(dossierCaptures(dir), { recursive: true });
       appendFileSync(fichierSession, JSON.stringify(capture) + "\n", "utf8");
     } catch (e) { throw disque(`dossier de l'utilisateur non inscriptible : la capture ne s'écrit pas (${codeDe(e)})`); }
-    return { code: 0, capture };
+    const erreurs = jugerSessionDuMessage(dir, msg, { lecture: lireUneFois(), fenetre, ecritures, maintenant, source: "poser", fichiersPoses: [fichier] });
+    return { code: 0, capture, erreurs };
   } catch (e) {
     if (e instanceof ErreurCapture) return { code: e.sortie, erreur: e.message };
     throw e;
@@ -507,41 +650,18 @@ export function afficherCapture(c) {
 
 /**
  * Un tour par message gardé, tous projets, dans l'ordre du temps : { jeton, ts, session, projet, a_ecrit, premiere_ecriture, motif,
- * capture, revisions, ordre, entierement_deduite, interactif }. `a_ecrit` et `interactif` valent null quand la trace manque.
- * Une transcription se lit une fois par session, puis se libère.
+ * capture, revisions, ordre, entierement_deduite, interactif, jugement }. `a_ecrit` et `interactif` valent null quand la trace
+ * manque et qu'aucun jugement enregistré ne la couvre ; `jugement` dit d'où vient `a_ecrit` (lu, enregistre, indetermine). Une
+ * transcription se lit une fois par session, puis se libère. Avec `enregistrer`
+ * (appels --tours et --releve), les jugements lus et neufs s'enregistrent ; `erreurs` reçoit ceux qui ne s'écrivent pas.
  */
-export function tours(dir = dossierUtilisateur(), { fenetre = FENETRE_OCTETS, ecritures = ecrituresDuTour } = {}) {
-  const parMessage = new Map();
-  for (const c of lireToutesCaptures(dir)) { if (!parMessage.has(c.message)) parMessage.set(c.message, []); parMessage.get(c.message).push(c); }
+export function tours(dir = dossierUtilisateur(), { fenetre = FENETRE_OCTETS, ecritures = ecrituresDuTour, enregistrer = false, maintenant = new Date(), source = "tours", erreurs = [] } = {}) {
+  const contexte = contexteDeJugement(dir);
   const lignes = [];
   for (const [session, msgs] of messagesParSession(dir)) {
-    const lectures = new Map(), interactivites = new Map();
+    const lectures = new Map();
     const lire = (t) => { if (!lectures.has(t)) lectures.set(t, lireFenetre(t, { fenetre })); return lectures.get(t); };
-    const interactif = (t) => {
-      if (!interactivites.has(t)) {
-        const l = lire(t);
-        let v = null;
-        if (l.ok) { try { const r = analyserTranscript(l.texte); v = r.dernierHumain || r.depuis ? !r.nonInteractif : null; } catch { v = null; } }
-        interactivites.set(t, v);
-      }
-      return interactivites.get(t);
-    };
-    msgs.forEach((m, i) => {
-      const suivant = msgs.slice(i + 1).find((x) => typeof x.ts === "string") || null;
-      const cs = (parMessage.get(m.id) || []).slice().sort((x, y) => String(x.ts).localeCompare(String(y.ts)));
-      const premiere = cs.find((c) => !c.revision_de) || cs[0] || null;
-      let a_ecrit = null, premiere_ecriture = null, motif = null;
-      const l = lire(m.transcript || "");
-      if (!l.ok) motif = l.motif;
-      else {
-        const seg = segmentDuTour(l, { debut: m.ts, fin: suivant ? suivant.ts : null });
-        if (seg.motif) motif = seg.motif;
-        else { const r = ecrituresDuSegment(elaguerCapture(seg.entrees), ecritures); a_ecrit = Boolean(r.premiere); premiere_ecriture = r.premiere; }
-      }
-      lignes.push({ jeton: m.id, ts: m.ts, session: m.session || session, projet: String(m.projet ?? ""), a_ecrit, premiere_ecriture, motif,
-        capture: premiere ? premiere.id : null, revisions: cs.length - (premiere ? 1 : 0), ordre: premiere ? premiere.ordre ?? null : null,
-        entierement_deduite: premiere ? Boolean(premiere.entierement_deduite) : null, interactif: m.transcript ? interactif(m.transcript) : null });
-    });
+    lignes.push(...jugerSession(dir, session, msgs, { ...contexte, lire, ecritures, enregistrer, maintenant, source, erreurs }));
   }
   return lignes.sort((x, y) => instant(x.ts) - instant(y.ts));
 }
@@ -577,9 +697,12 @@ export function compterTours(liste) {
   };
 }
 
-/** Le relevé mensuel des captures : des comptes seulement, ni message ni projet. Sans message gardé, `mois` est vide et `ligne` le dit. */
-export function releve(dir = dossierUtilisateur(), { depuis = null, jusqua = null, fenetre = FENETRE_OCTETS, ecritures = ecrituresDuTour } = {}) {
-  const t = tours(dir, { fenetre, ecritures });
+/**
+ * Le relevé mensuel des captures : des comptes seulement, ni message ni projet. Sans message gardé, `mois` est vide et `ligne` le dit.
+ * Sans `enregistrer` (l'appel de `premier-coup-juste.mjs`), il relit les jugements enregistrés et n'écrit rien.
+ */
+export function releve(dir = dossierUtilisateur(), { depuis = null, jusqua = null, fenetre = FENETRE_OCTETS, ecritures = ecrituresDuTour, enregistrer = false, maintenant = new Date(), erreurs = [] } = {}) {
+  const t = tours(dir, { fenetre, ecritures, enregistrer, maintenant, source: "releve", erreurs });
   if (!t.length) return { version: VERSION, messages_gardes: 0, depuis, jusqua, seuil: SEUIL, mois: [], total: null, ligne: "aucun message gardé dans le dossier de l'utilisateur, rien à compter" };
   const tous = t.map((x) => moisLocal(x.ts)).sort();
   const debut = depuis ?? tous[0], fin = jusqua ?? tous[tous.length - 1];
@@ -603,7 +726,7 @@ export function formaterReleve(r) {
   const largeurs = COLONNES.map((_, k) => Math.max(...rangs.map((rang) => rang[k].length)));
   for (const rang of rangs) L.push(rang.map((cellule, k) => (k === 0 ? cellule.padEnd(largeurs[k]) : cellule.padStart(largeurs[k]))).join(" | "));
   L.push(`Tours avec une capture : ${r.total.captures} ; révisions : ${r.total.revisions}.`);
-  L.push("Un message gardé ouvre un tour. Tour de travail : tour d'une session interactive qui a écrit. Taux à l'heure : part des tours de travail dont la capture précède la première écriture. Tour non jugé : on ne sait pas s'il a écrit (transcription absente, illisible, ou plus longue que la fenêtre de 16 Mo) ; il ne compte pas dans les tours de travail.");
+  L.push("Un message gardé ouvre un tour. Tour de travail : tour d'une session interactive qui a écrit. Taux à l'heure : part des tours de travail dont la capture précède la première écriture. Tour non jugé : on ne sait pas s'il a écrit (transcription absente, illisible, ou plus longue que la fenêtre de 16 Mo, et aucun jugement enregistré) ; il ne compte pas dans les tours de travail.");
   return L.join("\n");
 }
 
@@ -615,7 +738,8 @@ export function formaterTours(lignes, total) {
   L.push("jeton                jour        heure  session   projet                a écrit (première écriture)                         capture           ordre          interactive");
   for (const x of lignes) {
     const [jour, heure] = jourHeure(x.ts);
-    const ecrit = x.a_ecrit === null ? `indéterminé (${x.motif || "trace incomplète"})` : x.a_ecrit ? `oui (${x.premiere_ecriture?.quoi ?? "?"})` : "non";
+    const enregistre = x.jugement === "enregistre" ? ", enregistré" : "";
+    const ecrit = x.a_ecrit === null ? `indéterminé (${x.motif || "trace incomplète"})` : x.a_ecrit ? `oui${enregistre} (${x.premiere_ecriture?.quoi ?? "?"})` : `non${enregistre}`;
     const ordre = x.capture ? ({ a_l_heure: "à l'heure", en_retard: "en retard", indetermine: "indéterminé" }[x.ordre] || String(x.ordre)) : "—";
     const inter = x.interactif === null ? "indéterminé" : x.interactif ? "oui" : "non";
     L.push(`${x.jeton.padEnd(19)}  ${jour}  ${heure.padEnd(5)}  ${String(x.session).slice(0, 8).padEnd(8)}  ${projetCourt(x.projet).slice(0, 20).padEnd(20)}  ${ecrit.slice(0, 50).padEnd(50)}  ${(x.capture ? `${x.capture}${x.revisions ? ` (+${x.revisions})` : ""}` : "aucune").padEnd(16)}  ${ordre.padEnd(13)}  ${inter}`);
@@ -653,17 +777,22 @@ if (lanceEnDirect) {
     } else if (v["--poser"]) {
       const r = poserCapture({ dir, fichier: v["--poser"], jeton: v["--message"], suite: v["--suite"] || null });
       if (r.code) sortir(r.code, r.erreur);
+      for (const x of r.erreurs || []) console.error(`capture : ${x}`);
       console.log(json ? JSON.stringify(r.capture, null, 2) : afficherCapture(r.capture));
     } else if (v["--lire"]) {
       const c = trouverCapture(dir, v["--lire"]);
       if (!c) sortir(2, `capture inconnue : ${v["--lire"]}`);
       console.log(json ? JSON.stringify(c, null, 2) : afficherCapture(c));
     } else if (v["--tours"]) {
-      const tous = tours(dir);
+      const erreurs = [];
+      const tous = tours(dir, { enregistrer: true, source: "tours", erreurs });
+      for (const x of erreurs) console.error(`capture : ${x}`);
       const affiches = v["--derniers"] ? tous.slice(-Number(v["--derniers"])) : tous;
       console.log(json ? JSON.stringify({ version: VERSION, total: tous.length, affiches: affiches.length, tours: affiches }, null, 2) : formaterTours(affiches, tous.length));
     } else {
-      const r = releve(dir, { depuis: v["--depuis"] || null, jusqua: v["--jusqua"] || null });
+      const erreurs = [];
+      const r = releve(dir, { depuis: v["--depuis"] || null, jusqua: v["--jusqua"] || null, enregistrer: true, erreurs });
+      for (const x of erreurs) console.error(`capture : ${x}`);
       console.log(json ? JSON.stringify(r, null, 2) : formaterReleve(r));
     }
     process.exitCode = 0;

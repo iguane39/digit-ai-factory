@@ -12,7 +12,7 @@
  * Joué par `oracles\self-tests.mjs` (I2, recette des scripts).
  */
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -476,6 +476,65 @@ check("VERT — de bout en bout : le hook réel garde le message et donne le jet
   egal(p.status, 0, p.stderr);
   vrai(p.stdout.startsWith(`Capture C-d1e2f3a4-1 · `) && /ordre : à l'heure/.test(p.stdout.split("\n")[0]) && /\(citée\)/.test(p.stdout.split("\n")[1]), p.stdout);
 });
+// ───────────────────────── sujet 1 (vague B) : le jugement d'un tour, enregistré à son premier jugement ─────────────────────────
+// Le fait : le 24/12/2026, 2 tours jugés la veille sont devenus « non jugés », leur transcription ayant dépassé la fenêtre de 16 Mo.
+const deuxTours = (P) => {
+  const t = P.transcript([E.humain(-0.011, "Premier", { entrypoint: "cli" }), E.outil(1, "Write", { file_path: ECRIT_DEPOT, content: "x" }),
+    E.humain(4.989, "Second", { entrypoint: "cli" }), E.texte(5.5, "Je capture d'abord, sans écrire.")]);
+  return { t, j1: P.garder(0, "Premier", { transcript: t }), j2: P.garder(5, "Second", { transcript: t }) };
+};
+const jugementsDe = (P, session = S) => readFileSync(join(P.U, "captures", "jugements", `${session}.jsonl`), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+check("ROUGE puis VERT — un tour jugé une fois le reste : --tours enregistre le jugement d'un tour clos ; quand la fenêtre ne le couvre plus, --tours et --releve le relisent au lieu de « non jugé »", () => {
+  const P = poste();
+  const { j1, j2 } = deuxTours(P);
+  egal(C.tours(P.U, { fenetre: 200 }).find((x) => x.jeton === j1).a_ecrit, null, "sans jugement enregistré, la fenêtre trop courte laisse le tour non jugé");
+  C.tours(P.U, { enregistrer: true, maintenant: a(10) });
+  egal(jugementsDe(P).map((j) => [j.jeton, j.a_ecrit, j.clos, j.source]), [[j1, true, true, "tours"]], "seul le tour clos qui a écrit s'enregistre");
+  const apres = C.tours(P.U, { fenetre: 200 });
+  const t1 = apres.find((x) => x.jeton === j1), t2 = apres.find((x) => x.jeton === j2);
+  egal([t1.a_ecrit, t1.premiere_ecriture, t1.interactif, t1.jugement], [true, { quoi: `Write de ${ECRIT_DEPOT}`, ts: iso(1) }, true, "enregistre"]);
+  egal([t2.a_ecrit, t2.jugement], [null, "indetermine"], "un tour encore ouvert qui n'a pas écrit ne s'enregistre pas « non » : il reste indéterminé");
+  const r = C.releve(P.U, { fenetre: 200 });
+  egal([r.total.tours, r.total.tours_de_travail, r.total.tours_indetermines], [2, 1, 1]);
+});
+check("ROUGE puis VERT — --poser enregistre le jugement des tours clos de sa session : la transcription disparue, --tours relit le tour qui a écrit", () => {
+  const P = poste();
+  const { t, j1, j2 } = deuxTours(P);
+  const r = poser(P, P.fichier(capture()), j2, 6);
+  egal([r.code, r.capture.ordre], [0, "a_l_heure"], r.erreur || r.capture?.ordre_motif);
+  rmSync(t);
+  const x = C.tours(P.U);
+  const t1 = x.find((y) => y.jeton === j1), t2 = x.find((y) => y.jeton === j2);
+  egal([t1.a_ecrit, t1.premiere_ecriture?.quoi, t1.jugement], [true, `Write de ${ECRIT_DEPOT}`, "enregistre"]);
+  egal([t2.capture, t2.ordre, t2.a_ecrit], [r.capture.id, "a_l_heure", null]);
+  egal(jugementsDe(P).map((j) => [j.jeton, j.source]), [[j1, "poser"]]);
+});
+check("ROUGE puis VERT — un ordre « indéterminé » enregistré se remplace par un ordre lu ; un jugement lu ne se dégrade jamais, même la transcription disparue, et la capture n'est pas réécrite", () => {
+  const P = poste();
+  const t = P.transcript([E.humain(-0.011, "Corrige la page.", { entrypoint: "cli" }), E.texte(1, "Je capture."), E.outil(3, "Write", { file_path: ECRIT_DEPOT, content: "x" })]);
+  const j = P.garder(0, "Corrige la page.", { transcript: t });
+  mkdirSync(join(P.U, "captures", "captures"), { recursive: true });
+  const fichierCaptures = join(P.U, "captures", "captures", `${S}.jsonl`);
+  writeFileSync(fichierCaptures, JSON.stringify({ v: 1, id: "C-d1e2f3a4-1", ts: iso(2), message: j, session: S, revision_de: null, entierement_deduite: false,
+    ordre: "indetermine", ordre_motif: "aucune entrée du tour dans la transcription", premiere_ecriture: null }) + "\n");
+  const lu = C.tours(P.U, { enregistrer: true, maintenant: a(10) }).find((x) => x.jeton === j);
+  egal([lu.ordre, lu.a_ecrit], ["a_l_heure", true], "l'ordre se rejuge sur la transcription qui porte maintenant le tour");
+  rmSync(t);
+  const plusTard = C.tours(P.U).find((x) => x.jeton === j);
+  egal([plusTard.ordre, plusTard.a_ecrit, plusTard.premiere_ecriture?.ts, plusTard.jugement], ["a_l_heure", true, iso(3), "enregistre"], "le jugement lu reste");
+  egal(readFileSync(fichierCaptures, "utf8").trim().split("\n").length, 1, "la capture n'est pas réécrite");
+});
+check("VERT et ROUGE — les appels --tours et --releve enregistrent les jugements ; releve() appelé sans option, comme par premier-coup-juste, n'écrit rien", () => {
+  for (const mode of ["--tours", "--releve"]) {
+    const P = poste();
+    deuxTours(P);
+    C.releve(P.U);
+    vrai(!existsSync(join(P.U, "captures", "jugements")), "releve() sans option a écrit un jugement");
+    const p = cli(P, mode);
+    egal(p.status, 0, p.stderr);
+    vrai(existsSync(join(P.U, "captures", "jugements", `${S}.jsonl`)) && jugementsDe(P).every((j) => j.source === mode.slice(2)), `${mode} n'a rien enregistré`);
+  }
+});
 check("aucun cas n'a écrit sous le vrai ~/.digit-ai/captures", () => { egal(etatReel(), reelAvant); });
-console.log(`\n${pass} PASS, ${fail} FAIL`);
+console.log(`\n${pass} PASS, ${fail} FAIL — recette dans les deux sens (double sens : cas VERT et cas ROUGE)`);
 process.exit(fail ? 1 : 0);
