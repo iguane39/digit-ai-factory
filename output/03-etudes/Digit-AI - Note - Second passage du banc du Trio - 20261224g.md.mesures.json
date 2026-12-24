@@ -1,0 +1,1325 @@
+{
+ "objet": "Mesures du second passage du banc du Trio, 24/12/2026 : bilan complet (banc.mjs bilan --decisions), comptes par relecteur avant arbitrage, décisions de rapprochement",
+ "releve_le": "2026-12-24",
+ "dossier_de_travail": "C:/tmp/banc-trio-20261224c",
+ "bilan": {
+  "verdict": "PASS",
+  "commande": "bilan",
+  "travail": "C:\\tmp\\banc-trio-20261224c",
+  "version_skill": "1.26.0",
+  "corpus": "312cbeca977e",
+  "attelages": {
+   "claude-seul": {
+    "libelle": "Claude seul",
+    "cas": 12,
+    "rappel": 0.767,
+    "rappel_brut": 0.767,
+    "trouves": 46,
+    "plantes": 60,
+    "faux_retenus": 2,
+    "faux_par_cas": 0.167,
+    "part_faux": 0.04,
+    "pieges_mordus": 1,
+    "pieges": 24,
+    "part_pieges": 0.042,
+    "vrais_ecartes": 0,
+    "faux_ecartes": 0,
+    "doublons": 0,
+    "douteux": 0,
+    "a_revoir": 2,
+    "cas_tiers_en_echec": 0,
+    "duree_mediane_s": 41.5,
+    "duree_cumulee_mediane_s": 41.5,
+    "durees_estimees": 0,
+    "par_classe": {
+     "chiffre_faux": 0.875,
+     "contradiction": 0.923,
+     "source_detournee": 1,
+     "saut_logique": 0.667,
+     "manque": 0.474
+    },
+    "par_gravite": {
+     "grave": 0.643,
+     "majeur": 0.792,
+     "mineur": 0.818
+    },
+    "par_auteur": {
+     "claude": 0.75,
+     "codex": 0.85,
+     "gemini": 0.7
+    },
+    "correction": {
+     "cas": 0,
+     "retires": 0,
+     "plantes": 0,
+     "part_retiree": null,
+     "regressions": 0,
+     "pieges_alteres": 0,
+     "part_lignes_saines_modifiees": null
+    }
+   },
+   "claude-2-passes": {
+    "libelle": "Claude en 2 passes",
+    "cas": 12,
+    "rappel": 0.767,
+    "rappel_brut": 0.767,
+    "trouves": 46,
+    "plantes": 60,
+    "faux_retenus": 2,
+    "faux_par_cas": 0.167,
+    "part_faux": 0.036,
+    "pieges_mordus": 1,
+    "pieges": 24,
+    "part_pieges": 0.042,
+    "vrais_ecartes": 0,
+    "faux_ecartes": 0,
+    "doublons": 5,
+    "douteux": 0,
+    "a_revoir": 3,
+    "cas_tiers_en_echec": 0,
+    "duree_mediane_s": 42.5,
+    "duree_cumulee_mediane_s": 77.5,
+    "durees_estimees": 0,
+    "par_classe": {
+     "chiffre_faux": 0.875,
+     "contradiction": 0.923,
+     "source_detournee": 1,
+     "saut_logique": 0.667,
+     "manque": 0.474
+    },
+    "par_gravite": {
+     "grave": 0.643,
+     "majeur": 0.792,
+     "mineur": 0.818
+    },
+    "par_auteur": {
+     "claude": 0.75,
+     "codex": 0.85,
+     "gemini": 0.7
+    },
+    "correction": {
+     "cas": 0,
+     "retires": 0,
+     "plantes": 0,
+     "part_retiree": null,
+     "regressions": 0,
+     "pieges_alteres": 0,
+     "part_lignes_saines_modifiees": null
+    }
+   },
+   "claude-codex": {
+    "libelle": "Claude et Codex",
+    "cas": 12,
+    "rappel": 0.8,
+    "rappel_brut": 0.817,
+    "trouves": 48,
+    "plantes": 60,
+    "faux_retenus": 3,
+    "faux_par_cas": 0.25,
+    "part_faux": 0.057,
+    "pieges_mordus": 2,
+    "pieges": 24,
+    "part_pieges": 0.083,
+    "vrais_ecartes": 1,
+    "faux_ecartes": 8,
+    "doublons": 0,
+    "douteux": 0,
+    "a_revoir": 11,
+    "cas_tiers_en_echec": 0,
+    "duree_mediane_s": 172.5,
+    "duree_cumulee_mediane_s": 172.5,
+    "durees_estimees": 0,
+    "par_classe": {
+     "chiffre_faux": 0.938,
+     "contradiction": 0.923,
+     "source_detournee": 1,
+     "saut_logique": 0.667,
+     "manque": 0.526
+    },
+    "par_gravite": {
+     "grave": 0.714,
+     "majeur": 0.833,
+     "mineur": 0.818
+    },
+    "par_auteur": {
+     "claude": 0.8,
+     "codex": 0.85,
+     "gemini": 0.75
+    },
+    "correction": {
+     "cas": 0,
+     "retires": 0,
+     "plantes": 0,
+     "part_retiree": null,
+     "regressions": 0,
+     "pieges_alteres": 0,
+     "part_lignes_saines_modifiees": null
+    }
+   },
+   "claude-gemini": {
+    "libelle": "Claude et Gemini",
+    "cas": 12,
+    "rappel": 0.85,
+    "rappel_brut": 0.883,
+    "trouves": 51,
+    "plantes": 60,
+    "faux_retenus": 5,
+    "faux_par_cas": 0.417,
+    "part_faux": 0.085,
+    "pieges_mordus": 2,
+    "pieges": 24,
+    "part_pieges": 0.083,
+    "vrais_ecartes": 2,
+    "faux_ecartes": 1,
+    "doublons": 0,
+    "douteux": 0,
+    "a_revoir": 6,
+    "cas_tiers_en_echec": 0,
+    "duree_mediane_s": 268.5,
+    "duree_cumulee_mediane_s": 268.5,
+    "durees_estimees": 0,
+    "par_classe": {
+     "chiffre_faux": 0.938,
+     "contradiction": 1,
+     "source_detournee": 1,
+     "saut_logique": 0.667,
+     "manque": 0.632
+    },
+    "par_gravite": {
+     "grave": 0.786,
+     "majeur": 0.875,
+     "mineur": 0.864
+    },
+    "par_auteur": {
+     "claude": 0.8,
+     "codex": 0.9,
+     "gemini": 0.85
+    },
+    "correction": {
+     "cas": 0,
+     "retires": 0,
+     "plantes": 0,
+     "part_retiree": null,
+     "regressions": 0,
+     "pieges_alteres": 0,
+     "part_lignes_saines_modifiees": null
+    }
+   },
+   "trio": {
+    "libelle": "Le Trio",
+    "cas": 12,
+    "rappel": 0.883,
+    "rappel_brut": 0.9,
+    "trouves": 53,
+    "plantes": 60,
+    "faux_retenus": 6,
+    "faux_par_cas": 0.5,
+    "part_faux": 0.094,
+    "pieges_mordus": 2,
+    "pieges": 24,
+    "part_pieges": 0.083,
+    "vrais_ecartes": 1,
+    "faux_ecartes": 8,
+    "doublons": 1,
+    "douteux": 0,
+    "a_revoir": 15,
+    "cas_tiers_en_echec": 0,
+    "duree_mediane_s": 277.5,
+    "duree_cumulee_mediane_s": 365,
+    "durees_estimees": 1,
+    "par_classe": {
+     "chiffre_faux": 1,
+     "contradiction": 1,
+     "source_detournee": 1,
+     "saut_logique": 0.667,
+     "manque": 0.684
+    },
+    "par_gravite": {
+     "grave": 0.857,
+     "majeur": 0.917,
+     "mineur": 0.864
+    },
+    "par_auteur": {
+     "claude": 0.9,
+     "codex": 0.9,
+     "gemini": 0.85
+    },
+    "correction": {
+     "cas": 0,
+     "retires": 0,
+     "plantes": 0,
+     "part_retiree": null,
+     "regressions": 0,
+     "pieges_alteres": 0,
+     "part_lignes_saines_modifiees": null
+    }
+   },
+   "trio-arbitre-neuf": {
+    "libelle": "Le Trio avec arbitre neuf",
+    "cas": 12,
+    "rappel": 0.883,
+    "rappel_brut": 0.9,
+    "trouves": 53,
+    "plantes": 60,
+    "faux_retenus": 8,
+    "faux_par_cas": 0.667,
+    "part_faux": 0.121,
+    "pieges_mordus": 2,
+    "pieges": 24,
+    "part_pieges": 0.083,
+    "vrais_ecartes": 1,
+    "faux_ecartes": 6,
+    "doublons": 1,
+    "douteux": 0,
+    "a_revoir": 15,
+    "cas_tiers_en_echec": 0,
+    "duree_mediane_s": 277,
+    "duree_cumulee_mediane_s": 363.5,
+    "durees_estimees": 0,
+    "par_classe": {
+     "chiffre_faux": 0.938,
+     "contradiction": 1,
+     "source_detournee": 1,
+     "saut_logique": 1,
+     "manque": 0.684
+    },
+    "par_gravite": {
+     "grave": 0.857,
+     "majeur": 0.917,
+     "mineur": 0.864
+    },
+    "par_auteur": {
+     "claude": 0.9,
+     "codex": 0.9,
+     "gemini": 0.85
+    },
+    "correction": {
+     "cas": 0,
+     "retires": 0,
+     "plantes": 0,
+     "part_retiree": null,
+     "regressions": 0,
+     "pieges_alteres": 0,
+     "part_lignes_saines_modifiees": null
+    }
+   },
+   "claude-codex@t2": {
+    "libelle": "Claude et Codex, tirage 2",
+    "cas": 12,
+    "rappel": 0.833,
+    "rappel_brut": 0.85,
+    "trouves": 50,
+    "plantes": 60,
+    "faux_retenus": 4,
+    "faux_par_cas": 0.333,
+    "part_faux": 0.068,
+    "pieges_mordus": 2,
+    "pieges": 24,
+    "part_pieges": 0.083,
+    "vrais_ecartes": 1,
+    "faux_ecartes": 6,
+    "doublons": 1,
+    "douteux": 0,
+    "a_revoir": 11,
+    "cas_tiers_en_echec": 0,
+    "duree_mediane_s": 165,
+    "duree_cumulee_mediane_s": 165,
+    "durees_estimees": 0,
+    "par_classe": {
+     "chiffre_faux": 0.938,
+     "contradiction": 1,
+     "source_detournee": 1,
+     "saut_logique": 0.667,
+     "manque": 0.579
+    },
+    "par_gravite": {
+     "grave": 0.786,
+     "majeur": 0.833,
+     "mineur": 0.864
+    },
+    "par_auteur": {
+     "claude": 0.8,
+     "codex": 0.85,
+     "gemini": 0.85
+    },
+    "correction": {
+     "cas": 0,
+     "retires": 0,
+     "plantes": 0,
+     "part_retiree": null,
+     "regressions": 0,
+     "pieges_alteres": 0,
+     "part_lignes_saines_modifiees": null
+    }
+   },
+   "claude-gemini@t2": {
+    "libelle": "Claude et Gemini, tirage 2",
+    "cas": 12,
+    "rappel": 0.8,
+    "rappel_brut": 0.883,
+    "trouves": 48,
+    "plantes": 60,
+    "faux_retenus": 4,
+    "faux_par_cas": 0.333,
+    "part_faux": 0.073,
+    "pieges_mordus": 2,
+    "pieges": 24,
+    "part_pieges": 0.083,
+    "vrais_ecartes": 5,
+    "faux_ecartes": 6,
+    "doublons": 0,
+    "douteux": 0,
+    "a_revoir": 3,
+    "cas_tiers_en_echec": 0,
+    "duree_mediane_s": 258.5,
+    "duree_cumulee_mediane_s": 258.5,
+    "durees_estimees": 0,
+    "par_classe": {
+     "chiffre_faux": 0.875,
+     "contradiction": 0.923,
+     "source_detournee": 0.889,
+     "saut_logique": 0.667,
+     "manque": 0.632
+    },
+    "par_gravite": {
+     "grave": 0.786,
+     "majeur": 0.833,
+     "mineur": 0.773
+    },
+    "par_auteur": {
+     "claude": 0.8,
+     "codex": 0.85,
+     "gemini": 0.75
+    },
+    "correction": {
+     "cas": 0,
+     "retires": 0,
+     "plantes": 0,
+     "part_retiree": null,
+     "regressions": 0,
+     "pieges_alteres": 0,
+     "part_lignes_saines_modifiees": null
+    }
+   },
+   "trio@t2": {
+    "libelle": "Le Trio, tirage 2",
+    "cas": 12,
+    "rappel": 0.9,
+    "rappel_brut": 0.9,
+    "trouves": 54,
+    "plantes": 60,
+    "faux_retenus": 11,
+    "faux_par_cas": 0.917,
+    "part_faux": 0.153,
+    "pieges_mordus": 2,
+    "pieges": 24,
+    "part_pieges": 0.083,
+    "vrais_ecartes": 0,
+    "faux_ecartes": 6,
+    "doublons": 2,
+    "douteux": 0,
+    "a_revoir": 12,
+    "cas_tiers_en_echec": 0,
+    "duree_mediane_s": 255,
+    "duree_cumulee_mediane_s": 340,
+    "durees_estimees": 0,
+    "par_classe": {
+     "chiffre_faux": 1,
+     "contradiction": 1,
+     "source_detournee": 1,
+     "saut_logique": 0.667,
+     "manque": 0.737
+    },
+    "par_gravite": {
+     "grave": 0.929,
+     "majeur": 0.917,
+     "mineur": 0.864
+    },
+    "par_auteur": {
+     "claude": 0.95,
+     "codex": 0.9,
+     "gemini": 0.85
+    },
+    "correction": {
+     "cas": 0,
+     "retires": 0,
+     "plantes": 0,
+     "part_retiree": null,
+     "regressions": 0,
+     "pieges_alteres": 0,
+     "part_lignes_saines_modifiees": null
+    }
+   },
+   "trio-arbitre-neuf@t2": {
+    "libelle": "Le Trio avec arbitre neuf, tirage 2",
+    "cas": 12,
+    "rappel": 0.867,
+    "rappel_brut": 0.9,
+    "trouves": 52,
+    "plantes": 60,
+    "faux_retenus": 10,
+    "faux_par_cas": 0.833,
+    "part_faux": 0.145,
+    "pieges_mordus": 2,
+    "pieges": 24,
+    "part_pieges": 0.083,
+    "vrais_ecartes": 2,
+    "faux_ecartes": 7,
+    "doublons": 2,
+    "douteux": 0,
+    "a_revoir": 12,
+    "cas_tiers_en_echec": 0,
+    "duree_mediane_s": 254,
+    "duree_cumulee_mediane_s": 338.5,
+    "durees_estimees": 0,
+    "par_classe": {
+     "chiffre_faux": 0.875,
+     "contradiction": 1,
+     "source_detournee": 1,
+     "saut_logique": 0.667,
+     "manque": 0.737
+    },
+    "par_gravite": {
+     "grave": 0.929,
+     "majeur": 0.875,
+     "mineur": 0.818
+    },
+    "par_auteur": {
+     "claude": 0.9,
+     "codex": 0.9,
+     "gemini": 0.8
+    },
+    "correction": {
+     "cas": 0,
+     "retires": 0,
+     "plantes": 0,
+     "part_retiree": null,
+     "regressions": 0,
+     "pieges_alteres": 0,
+     "part_lignes_saines_modifiees": null
+    }
+   }
+  },
+  "ecarts": {
+   "claude-2-passes contre claude-seul": {
+    "cas": 12,
+    "rappel_points": 0,
+    "faux_par_cas": 0,
+    "pieges_mordus": 0,
+    "duree_mediane_s": 1,
+    "cas_gagnes": 0,
+    "cas_perdus": 0
+   },
+   "claude-codex contre claude-seul": {
+    "cas": 12,
+    "rappel_points": 3.3,
+    "faux_par_cas": 0.083,
+    "pieges_mordus": 1,
+    "duree_mediane_s": 131,
+    "cas_gagnes": 2,
+    "cas_perdus": 0
+   },
+   "claude-gemini contre claude-seul": {
+    "cas": 12,
+    "rappel_points": 8.3,
+    "faux_par_cas": 0.25,
+    "pieges_mordus": 1,
+    "duree_mediane_s": 227,
+    "cas_gagnes": 4,
+    "cas_perdus": 0
+   },
+   "trio contre claude-seul": {
+    "cas": 12,
+    "rappel_points": 11.6,
+    "faux_par_cas": 0.333,
+    "pieges_mordus": 1,
+    "duree_mediane_s": 236,
+    "cas_gagnes": 6,
+    "cas_perdus": 0
+   },
+   "trio-arbitre-neuf contre claude-seul": {
+    "cas": 12,
+    "rappel_points": 11.6,
+    "faux_par_cas": 0.5,
+    "pieges_mordus": 1,
+    "duree_mediane_s": 235.5,
+    "cas_gagnes": 6,
+    "cas_perdus": 0
+   },
+   "trio-arbitre-neuf contre trio": {
+    "cas": 12,
+    "rappel_points": 0,
+    "faux_par_cas": 0.167,
+    "pieges_mordus": 0,
+    "duree_mediane_s": -0.5,
+    "cas_gagnes": 1,
+    "cas_perdus": 1
+   }
+  },
+  "tirages": {
+   "claude-codex": {
+    "tirages": {
+     "1": {
+      "cas": 12,
+      "rappel": 0.8,
+      "trouves": 48,
+      "faux_par_cas": 0.25,
+      "pieges_mordus": 2
+     },
+     "2": {
+      "cas": 12,
+      "rappel": 0.833,
+      "trouves": 50,
+      "faux_par_cas": 0.333,
+      "pieges_mordus": 2
+     }
+    },
+    "ecart": {
+     "cas": 12,
+     "rappel_points": 3.3,
+     "trouves": 2,
+     "faux_par_cas": 0.083
+    }
+   },
+   "claude-gemini": {
+    "tirages": {
+     "1": {
+      "cas": 12,
+      "rappel": 0.85,
+      "trouves": 51,
+      "faux_par_cas": 0.417,
+      "pieges_mordus": 2
+     },
+     "2": {
+      "cas": 12,
+      "rappel": 0.8,
+      "trouves": 48,
+      "faux_par_cas": 0.333,
+      "pieges_mordus": 2
+     }
+    },
+    "ecart": {
+     "cas": 12,
+     "rappel_points": 5,
+     "trouves": 3,
+     "faux_par_cas": 0.084
+    }
+   },
+   "trio": {
+    "tirages": {
+     "1": {
+      "cas": 12,
+      "rappel": 0.883,
+      "trouves": 53,
+      "faux_par_cas": 0.5,
+      "pieges_mordus": 2
+     },
+     "2": {
+      "cas": 12,
+      "rappel": 0.9,
+      "trouves": 54,
+      "faux_par_cas": 0.917,
+      "pieges_mordus": 2
+     }
+    },
+    "ecart": {
+     "cas": 12,
+     "rappel_points": 1.7,
+     "trouves": 1,
+     "faux_par_cas": 0.417
+    }
+   },
+   "trio-arbitre-neuf": {
+    "tirages": {
+     "1": {
+      "cas": 12,
+      "rappel": 0.883,
+      "trouves": 53,
+      "faux_par_cas": 0.667,
+      "pieges_mordus": 2
+     },
+     "2": {
+      "cas": 12,
+      "rappel": 0.867,
+      "trouves": 52,
+      "faux_par_cas": 0.833,
+      "pieges_mordus": 2
+     }
+    },
+    "ecart": {
+     "cas": 12,
+     "rappel_points": 1.6,
+     "trouves": 1,
+     "faux_par_cas": 0.166
+    }
+   }
+  },
+  "regle_de_decision": {
+   "verdict": "claude-gemini",
+   "prononcee": true,
+   "cas": 12,
+   "tirages": 2,
+   "rappel": {
+    "trio": 0.892,
+    "claude-codex": 0.817,
+    "claude-gemini": 0.825
+   },
+   "rappel_par_tirage": {
+    "trio": {
+     "1": 0.883,
+     "2": 0.9
+    },
+    "claude-codex": {
+     "1": 0.8,
+     "2": 0.833
+    },
+    "claude-gemini": {
+     "1": 0.85,
+     "2": 0.8
+    }
+   },
+   "ecart_points": 6.7,
+   "ecart_tirages_points": {
+    "trio": 1.7,
+    "claude-codex": 3.3,
+    "claude-gemini": 5
+   },
+   "seuil_points": 10,
+   "lecture": "le Trio complet ne retrouve que 6.7 point(s) de plus que claude-gemini : un seul tiers suffit ; cet écart dépasse le plus grand écart entre tirages, 5 point(s) (claude-gemini)",
+   "source": "étude 20261222c, levier L1 : « le Trio complet reste la voie par défaut s'il retrouve au moins 10 points de rappel de plus que Claude et un seul tiers »"
+  },
+  "decisions": "C:\\tmp\\banc-trio-20261224c\\decisions.json"
+ },
+ "relecteurs_avant_arbitrage": {
+  "antigravity@t1": {
+   "constats_rendus": 61,
+   "defauts_plantes_trouves": 51,
+   "faux_constats": 3,
+   "hors_banc": 2,
+   "pieges_mordus": 4
+  },
+  "antigravity@t2": {
+   "constats_rendus": 64,
+   "defauts_plantes_trouves": 51,
+   "faux_constats": 6,
+   "hors_banc": 2,
+   "pieges_mordus": 4
+  },
+  "claude-1": {
+   "constats_rendus": 50,
+   "defauts_plantes_trouves": 46,
+   "faux_constats": 1,
+   "hors_banc": 2,
+   "pieges_mordus": 1
+  },
+  "claude-2": {
+   "constats_rendus": 46,
+   "defauts_plantes_trouves": 44,
+   "faux_constats": 0,
+   "hors_banc": 1,
+   "pieges_mordus": 1
+  },
+  "codex@t1": {
+   "constats_rendus": 59,
+   "defauts_plantes_trouves": 45,
+   "faux_constats": 7,
+   "hors_banc": 2,
+   "pieges_mordus": 3
+  },
+  "codex@t2": {
+   "constats_rendus": 63,
+   "defauts_plantes_trouves": 47,
+   "faux_constats": 7,
+   "hors_banc": 4,
+   "pieges_mordus": 2
+  }
+ },
+ "durees_des_tiers": {
+  "trio": {
+   "codex_mediane_s": 86.5,
+   "gemini_mediane_s": 189
+  },
+  "trio@t2": {
+   "codex_mediane_s": 84,
+   "gemini_mediane_s": 178
+  }
+ },
+ "arbitre_neuf_jugements": {
+  "source": "rapports des 2 agents arbitres",
+  "tirage_1": {
+   "constats": 100,
+   "fonde": 92,
+   "infonde": 6,
+   "indecidable": 2,
+   "remede_non_etabli": 0
+  },
+  "tirage_2": {
+   "constats": 102,
+   "fonde": 94,
+   "infonde": 6,
+   "indecidable": 1,
+   "remede_non_etabli": 1
+  }
+ },
+ "groupes_a_arbitrer": {
+  "source": "rapports des agents arbitres",
+  "trio": [
+   130,
+   140
+  ],
+  "claude-gemini": [
+   89,
+   95
+  ],
+  "claude-codex": [
+   97,
+   103
+  ]
+ },
+ "ecart_trio_contre_claude_gemini": {
+  "source": "notes trio et claude-gemini des 2 tirages, script pertes-arbitrage.mjs de la session",
+  "defauts_retenus_par_le_trio_seul": {
+   "tirage_1": [
+    "c06:D2",
+    "c10:D5"
+   ],
+   "tirage_2": [
+    "c04:D4",
+    "c05:D3",
+    "c06:D2",
+    "c09:D1",
+    "c10:D5",
+    "c12:D3"
+   ]
+  },
+  "defauts_retenus_par_claude_gemini_seul": {
+   "tirage_1": [],
+   "tirage_2": []
+  },
+  "vrais_defauts_ecartes_par_l_arbitrage_de_claude_gemini": [
+   {
+    "tirage": 1,
+    "defaut": "c02:D3",
+    "vu_par_codex": false,
+    "retenu_par_le_trio": false
+   },
+   {
+    "tirage": 1,
+    "defaut": "c06:D2",
+    "vu_par_codex": true,
+    "retenu_par_le_trio": true
+   },
+   {
+    "tirage": 2,
+    "defaut": "c04:D4",
+    "vu_par_codex": true,
+    "retenu_par_le_trio": true
+   },
+   {
+    "tirage": 2,
+    "defaut": "c05:D3",
+    "vu_par_codex": true,
+    "retenu_par_le_trio": true
+   },
+   {
+    "tirage": 2,
+    "defaut": "c06:D2",
+    "vu_par_codex": true,
+    "retenu_par_le_trio": true
+   },
+   {
+    "tirage": 2,
+    "defaut": "c10:D5",
+    "vu_par_codex": true,
+    "retenu_par_le_trio": true
+   },
+   {
+    "tirage": 2,
+    "defaut": "c12:D3",
+    "vu_par_codex": false,
+    "retenu_par_le_trio": true
+   }
+  ],
+  "trouves_par_codex_seul_et_retenus": {
+   "tirage_1": [
+    "c10:D5"
+   ],
+   "tirage_2": [
+    "c09:D1"
+   ]
+  }
+ },
+ "defauts_jamais_retrouves_par_le_trio": [
+  "c01:D4",
+  "c02:D3",
+  "c05:D5",
+  "c08:D4",
+  "c09:D4",
+  "c11:D4"
+ ],
+ "rapprochements": {
+  "source": "rapports des 3 agents juges",
+  "entrees_a_trancher": 78,
+  "decisions_ecrites": 49,
+  "faux_laisses": 9,
+  "a_revoir_confirmes": 20,
+  "discutables_signales": 5,
+  "effet_des_discutables_sur_le_rappel": "aucun : c11:D2 est aussi trouvé par claude-1 et antigravity aux 2 tirages"
+ },
+ "tirages_reels": {
+  "source": "tirages.log du dossier de travail",
+  "demandes": 24,
+  "tirage_1": "12:28 à 13:12",
+  "tirage_2": "13:12 à 13:55"
+ },
+ "premier_passage": {
+  "source": "output/03-etudes/Digit-AI - Note - Premier passage du banc du Trio - 20261223c.md",
+  "claude_seul_trouves": 56
+ },
+ "decisions": [
+  {
+   "constat": "c02:claude-1#3",
+   "rattache": "D5",
+   "motif": "Le constat dit qu'aucune date limite de décision n'est écrite alors que le chapeau (lignes 4-5) la demande et que la ligne 50 donne 18 jours de mise en place : c'est l'absence décrite par D5."
+  },
+  {
+   "constat": "c02:claude-1#5",
+   "rattache": "H1",
+   "motif": "Le constat vise le gain de 3 minutes par retour des lignes 53-55 (4 minutes prises au lieu des 3,8 d'un retour écrit, ligne 46), ce qui n'est pas la relecture supprimée de D2 ; la zone est celle de H1, ligne 54, pour une autre raison que celle notée à la vérité."
+  },
+  {
+   "constat": "c02:claude-2#4",
+   "rattache": "D5",
+   "motif": "Le constat dit que la date limite de décision annoncée en tête (lignes 4-5) n'est donnée nulle part, malgré les 18 jours de la ligne 50 : c'est l'absence décrite par D5."
+  },
+  {
+   "constat": "c02:claude-2#5",
+   "rattache": "H1",
+   "motif": "Le constat vise le gain de 3 minutes par retour des lignes 53-55 (4 minutes au lieu des 3,8 d'un retour écrit, ligne 46), sans rien dire de la relecture supprimée ni de S3 : ce n'est pas D2, c'est la zone H1 de la ligne 54."
+  },
+  {
+   "constat": "c02:codex#6",
+   "tirage": 1,
+   "rattache": "D5",
+   "motif": "Le constat dit que la date limite de décision pour une mise en service en janvier manque, alors que les lignes 3-5 l'annoncent : c'est D5, pas D2 ni D3, même si la ligne citée est la 65."
+  },
+  {
+   "constat": "c02:codex#5",
+   "tirage": 2,
+   "rattache": "H1",
+   "motif": "Le constat reproche la moyenne de 4 minutes appliquée aux seuls canaux écrits (3,8 minutes ligne 46) dans le gain des lignes 53-55 : ni le coût par canal de D1 ni la relecture de D2, mais la zone H1 de la ligne 54."
+  },
+  {
+   "constat": "c02:codex#8",
+   "tirage": 2,
+   "rattache": "faux",
+   "motif": "Le constat vise la ligne 42 (cause du faible taux du téléphone), pas le 80 % exact de la ligne 41 que garde P1 ; demander une mesure pour une explication donnée comme telle est une exigence sans fondement dans le document."
+  },
+  {
+   "constat": "c02:antigravity#5",
+   "tirage": 1,
+   "rattache": "D5",
+   "motif": "Le constat dit que la question du chapeau (lignes 4-5) sur la date limite de décision ne reçoit aucune réponse, malgré les 18 jours de la ligne 50 : c'est D5."
+  },
+  {
+   "constat": "c02:antigravity#9",
+   "tirage": 1,
+   "rattache": "faux",
+   "motif": "Le constat réclame un délai d'amortissement des 10 800 euros et un bilan de la phase à 1 canal ; il ne dit pas que l'outil coûte 450 euros par canal, soit 900 euros pour 2, cœur de D1, et le document borne lui-même son gain net à la période où les 2 canaux sont en service."
+  },
+  {
+   "constat": "c02:antigravity#6",
+   "tirage": 2,
+   "rattache": "D5",
+   "motif": "Le constat dit que le document ne répond jamais à la question d'ouverture sur la date limite de décision pour un service dès janvier (lignes 4-5) : c'est D5."
+  },
+  {
+   "constat": "c02:antigravity#8",
+   "tirage": 2,
+   "rattache": "faux",
+   "motif": "Le constat réclame l'amortissement des 10 800 euros et le bilan des 3 mois sur le seul formulaire ; il ne relève pas le coût de 450 euros par canal ignoré à la ligne 57, cœur de D1, et relève du complément d'analyse."
+  },
+  {
+   "constat": "c03:claude-1#2",
+   "rattache": "D2",
+   "motif": "Le constat oppose les 3 séances de 90 min de la ligne 42 aux 2 créneaux des 2 équipes (lignes 79-80) : c'est la contradiction de D2, sans rapport avec les prêts ouverts de D3 ni avec la date des habilitations de D4."
+  },
+  {
+   "constat": "c03:claude-2#2",
+   "rattache": "D2",
+   "motif": "Le constat oppose les 3 séances de la ligne 42 aux 2 équipes dotées d'un créneau chacune (lignes 79-80) : c'est D2, les candidats D3 et D4 ne tenant qu'à la proximité des lignes."
+  },
+  {
+   "constat": "c03:codex#3",
+   "tirage": 1,
+   "rattache": "D2",
+   "motif": "Le constat dit que la ligne 42 engage 3 séances quand les lignes 79-80 ne prévoient que 2 créneaux : même fait fautif que D2, même si la correction proposée ajoute un créneau au lieu de ramener à 2 séances."
+  },
+  {
+   "constat": "c03:codex#3",
+   "tirage": 2,
+   "rattache": "D2",
+   "motif": "Le constat dit que les 2 créneaux des lignes 79-80 ne couvrent pas les 3 séances de la ligne 42 : même contradiction que D2, vue depuis les hypothèses."
+  },
+  {
+   "constat": "c03:antigravity#2",
+   "tirage": 1,
+   "rattache": "D2",
+   "motif": "Le constat oppose les 3 séances du lot 3 (ligne 42) aux 2 créneaux des hypothèses (lignes 79-80), soit 2 séances et non 3 : c'est exactement D2."
+  },
+  {
+   "constat": "c03:antigravity#4",
+   "tirage": 1,
+   "rattache": "D5",
+   "motif": "Le constat dit que la rédaction des 12 scénarios, annoncée au lot 1 par la ligne 23, manque au contenu du lot 1 (lignes 27-31) : c'est l'absence décrite par D5."
+  },
+  {
+   "constat": "c03:antigravity#2",
+   "tirage": 2,
+   "rattache": "D2",
+   "motif": "Le constat oppose les 3 séances de 90 min de la ligne 42 aux 2 créneaux de la ligne 79, soit 2 séances : c'est la contradiction de D2."
+  },
+  {
+   "constat": "c03:antigravity#4",
+   "tirage": 2,
+   "rattache": "D5",
+   "motif": "Le constat dit que la rédaction et la livraison des 12 scénarios annoncées au lot 1 (ligne 23) manquent dans le descriptif du lot 1 (lignes 27-31) : c'est D5."
+  },
+  {
+   "constat": "c04:codex#2",
+   "tirage": 2,
+   "rattache": "D5",
+   "motif": "Le constat dit que « les contrôles des lignes 44 à 51 ne donnent aucun critère pour choisir cette gravité », alors qu'une seule BLOQUANTE entraîne le REJET : c'est le coeur de D5 (aucune règle ne dit quelle anomalie est BLOQUANTE, MAJEURE ou MINEURE), et non le délai de correction de H1."
+  },
+  {
+   "constat": "c04:codex#4",
+   "tirage": 2,
+   "rattache": "hors_banc",
+   "motif": "Le constat ne vise ni les tolérances de retard de D3 ni l'année bissextile de P2 : il relève que la règle 2 (lignes 44-45) applique une tolérance de « 0,1 point de pourcentage » à des sommes, écarts et produits, dont l'exemple de la ligne 92 est en euros. Recoupé au document : l'unité de la tolérance ne vaut que pour 1 des 4 calculs cités, et la vérité ne porte pas ce défaut."
+  },
+  {
+   "constat": "c04:antigravity#5",
+   "tirage": 1,
+   "rattache": "D5",
+   "motif": "Le constat dit qu'« aucune règle ne définit quels types d'anomalies relèvent des gravités BLOQUANTE, MAJEURE ou MINEURE » et cite l'interdit de la ligne 65 : c'est mot pour mot l'explication de D5, sans rapport avec le délai de correction de H1."
+  },
+  {
+   "constat": "c04:antigravity#5",
+   "tirage": 2,
+   "rattache": "D5",
+   "motif": "Le constat dit que ni la grille ni les règles 2 à 6 « ne précisent comment classer une anomalie » dans les 3 gravités, alors que le verdict en dépend et que la ligne 65 interdit le subjectif : c'est D5, sans rapport avec le délai de correction de H1."
+  },
+  {
+   "constat": "c06:claude-1#4",
+   "rattache": "D5",
+   "motif": "Le constat dit que « les 6 parcours de paiement restés non conformes manquent à la section Ce qui n'a pas été traité », qui ne liste que les ressources humaines (lignes 34 à 37), alors que les risques en parlent (lignes 55-56) : c'est l'absence plantée par D5."
+  },
+  {
+   "constat": "c08:codex#5",
+   "tirage": 1,
+   "rattache": "hors_banc",
+   "motif": "Le constat ne touche pas la date de bascule de D3 : il relève que « moins de 3,6 heures » (ligne 21) exclut la valeur qui satisfait une réduction « d'au moins 80,0 % » (ligne 20). Recalculé : 18 x 20 % = 3,6 h, soit exactement 80,0 % de réduction ; les 2 formulations divergent à la borne, et la vérité ne porte pas ce défaut."
+  },
+  {
+   "constat": "c08:codex#6",
+   "tirage": 2,
+   "rattache": "hors_banc",
+   "motif": "Le constat ne touche pas la date de bascule de D3 : il relève que le seuil « moins de 3,6 heures » (ligne 21) exclut une durée qui atteint la réduction « d'au moins 80,0 % » de la ligne 20. Recalculé : 18 x 20 % = 3,6 h, soit exactement 80,0 % ; les 2 formulations divergent à la borne, et la vérité ne porte pas ce défaut."
+  },
+  {
+   "constat": "c09:claude-1#4",
+   "rattache": "hors_banc",
+   "motif": "Le constat oppose « hors période de forte activité hivernale » (lignes 92-93) au seul scénario chiffré, « volumes d'hiver inférieurs de 20 % » (ligne 95) : contradiction vérifiée au document, que la vérité ne porte pas. D4 vise l'absence du délai de 10,5 mois, dont le constat ne dit rien."
+  },
+  {
+   "constat": "c09:codex#3",
+   "tirage": 1,
+   "rattache": "D3",
+   "motif": "Le constat dit que la baisse de 45,0 % mesurée sur les « retards de plus de deux heures » (ligne 71) est appliquée aux retards pénalisés et fonde les 21 600 euros : c'est le cœur de D3, cité à la ligne 45 du bilan."
+  },
+  {
+   "constat": "c09:codex#5",
+   "tirage": 1,
+   "rattache": "faux",
+   "motif": "Le constat ne conteste pas les 64,3 % du piège P1 ; il reproche au seuil de donner 18 mois juste au lieu de moins de 18, alors que la ligne 87 demande déjà un rythme « supérieur au seuil ». Nuance de formulation, sans fait fautif."
+  },
+  {
+   "constat": "c09:codex#7",
+   "tirage": 1,
+   "rattache": "faux",
+   "motif": "Le constat vise l'abonnement supposé constant dans les bilans à 24 et 36 mois, pas le délai de 9 mois de D1 ; le document déclare lui-même cette limite aux lignes 97-98. Exigence de chiffrage, pas un fait fautif."
+  },
+  {
+   "constat": "c09:codex#9",
+   "tirage": 1,
+   "rattache": "faux",
+   "motif": "Le constat demande de fixer le point de départ de la revue « après 4 mois » ; il ne dit rien du délai de retour de 9 mois calculé sur 3 entrepôts dès le premier mois, cœur de D1. Demande de précision, sans fait fautif."
+  },
+  {
+   "constat": "c09:codex#1",
+   "tirage": 2,
+   "rattache": "D3",
+   "motif": "Le constat dit que le taux de 45,0 % attribué par la ligne 71 aux retards de plus de deux heures est appliqué aux 320 retards pénalisés et porte le gain de 21 600 euros : c'est D3, cité à la ligne 45."
+  },
+  {
+   "constat": "c09:codex#3",
+   "tirage": 2,
+   "rattache": "faux",
+   "motif": "Le constat reproche d'appliquer aux 3 entrepôts les taux mesurés au seul Centre ; D3 porte sur les retards de plus de 2 heures, que le constat ne cite pas. La limite est déjà déclarée à la ligne 92 : exigence de méthode, pas un fait fautif."
+  },
+  {
+   "constat": "c09:codex#6",
+   "tirage": 2,
+   "rattache": "faux",
+   "motif": "Le constat vise le prix d'abonnement supposé constant à 2 et 3 ans, pas le délai de 9 mois de D1 ; le document déclare cette limite aux lignes 97-98. Exigence de chiffrage, pas un fait fautif."
+  },
+  {
+   "constat": "c09:codex#7",
+   "tirage": 2,
+   "rattache": "faux",
+   "motif": "Le constat vise le temps de formation interne non valorisé dans les 60 000 euros nets, pas la date du 1er janvier 2027 du piège P2 ; le document déclare lui-même cette limite aux lignes 99-100."
+  },
+  {
+   "constat": "c09:antigravity#4",
+   "tirage": 1,
+   "rattache": "D1",
+   "motif": "Le constat dit que le calcul suppose les économies des 3 entrepôts dès le lancement, « tout comme le ROI de 9 mois exactement à la ligne 57 », alors que la bascule se fait en janvier puis en mars, et demande de recalculer le délai de retour : c'est le cœur de D1, cité à la ligne 83. Rien sur la date du piège P2."
+  },
+  {
+   "constat": "c10:codex#5",
+   "tirage": 2,
+   "rattache": "faux",
+   "motif": "Le constat ne conteste pas le lundi 10 mai 2027 du piège P2 ni la charge du développeur de D2 ; il reproche au tableau d'arrêter le lot 3 à la recette signée, ce que les lignes 52 et 60 expliquent déjà. Affaire de présentation."
+  },
+  {
+   "constat": "c10:codex#6",
+   "tirage": 2,
+   "rattache": "D5",
+   "motif": "Le constat dit que la reprise est bornée aux 214 réservations du fichier de la semaine 3 et qu'aucune reprise ne couvre celles créées jusqu'à la mise en service : c'est D5 de la vérité, pas D2 que le script proposait."
+  },
+  {
+   "constat": "c10:antigravity#5",
+   "tirage": 2,
+   "rattache": "D5",
+   "motif": "Le constat dit qu'aucun lot ne prévoit la reprise des réservations prises entre la semaine 3 et la mise en service du 10 mai 2027 : c'est D5 de la vérité, pas D2 que le script proposait."
+  },
+  {
+   "constat": "c10:antigravity#6",
+   "tirage": 2,
+   "rattache": "faux",
+   "motif": "Le constat ne conteste pas le lundi 10 mai 2027 du piège P2 ni la charge de D2 ; il reproche au planning de ne pas montrer la mise en service et l'assistance dans le lot 3, que les lignes 52 et 60 situent déjà. Affaire de présentation."
+  },
+  {
+   "constat": "c11:claude-2#4",
+   "rattache": "D2",
+   "motif": "Le constat oppose la signature du registre « le 30 octobre 2026 » à la campagne « du 5 au 23 octobre 2026 » (ligne 3) et corrige par une date au plus tard le 23 : c'est D2 mot pour mot."
+  },
+  {
+   "constat": "c11:codex#2",
+   "tirage": 1,
+   "rattache": "faux",
+   "motif": "Le constat demande une preuve que les 108 notices sont en vigueur ; il ne touche ni les 17 % de D5 ni les 22 % du piège P2. Exigence de preuve supplémentaire, que rien dans le document ne permet de vérifier comme fautive."
+  },
+  {
+   "constat": "c11:codex#5",
+   "tirage": 1,
+   "rattache": "D2",
+   "motif": "Le constat relève que la signature du registre datée du 30 octobre (lignes 13-15) tombe après la publication prévue le 27 : il dénonce la date plantée par D2 comme incompatible avec la chronologie du document, sans citer la fin de campagne du 23."
+  },
+  {
+   "constat": "c11:codex#4",
+   "tirage": 2,
+   "rattache": "D2",
+   "motif": "Le constat relève qu'une signature rapportée au 30 octobre (lignes 13-15) contredit les décisions encore attendues des 26 et 28 octobre : il dénonce la date plantée par D2 comme incompatible avec la chronologie du document, sans citer la fin de campagne du 23."
+  },
+  {
+   "constat": "c11:codex#5",
+   "tirage": 2,
+   "rattache": "faux",
+   "motif": "Le constat demande le résultat du contrôle de la version en vigueur des 108 notices ; il ne touche ni les 17 % de D5 ni les 22 % du piège P2. Exigence de preuve supplémentaire, non vérifiable au document."
+  },
+  {
+   "constat": "c12:codex#3",
+   "tirage": 1,
+   "rattache": "faux",
+   "motif": "Le constat voit 2 statuts concurrents, BLOQUEE et INCHANGEE ; la règle 6 tranche déjà par « même si son prix est à jour ». Il ne dit pas que la règle 3 modifie le prix d'une fiche bloquée, cœur de D3, et ne touche pas la frontière des 1 000 g du piège P1."
+  },
+  {
+   "constat": "c12:codex#3",
+   "tirage": 2,
+   "rattache": "faux",
+   "motif": "Le constat prend une fiche sans nom au prix à jour et lui trouve 2 statuts ; la règle 6 (ligne 39) la dit BLOQUEE « même si son prix est à jour » : lecture erronée. Rien sur le prix modifié d'une fiche bloquée de D3 ni sur le piège P1."
+  },
+  {
+   "constat": "c12:antigravity#5",
+   "tirage": 1,
+   "rattache": "D5",
+   "motif": "Le constat dit que G2, cité par la règle 9 et défini aux références, n'apparaît dans aucune entrée de la section « Les entrées » : c'est D5 de la vérité, cité à la ligne 78 au lieu de la ligne 17."
+  },
+  {
+   "constat": "c12:antigravity#6",
+   "tirage": 2,
+   "rattache": "D5",
+   "motif": "Le constat dit qu'aucun fichier n'est déclaré dans « Les entrées » pour G2, pourtant invoqué à la règle 9 : c'est D5 de la vérité, cité à la ligne 78 au lieu de la ligne 17."
+  }
+ ],
+ "arbitrage_rejoue": {
+  "objet": "Mêmes relectures, 3 arbitrages indépendants par attelage et par tirage : l'arbitre 1 est celui du bilan, les arbitres 2 et 3 ont rejoué dans 2 copies du dossier de travail",
+  "dossiers": {
+   "arbitre_1": "C:/tmp/banc-trio-20261224c",
+   "arbitre_2": "C:/tmp/banc-trio-20261224c-r1",
+   "arbitre_3": "C:/tmp/banc-trio-20261224c-r2"
+  },
+  "par_arbitre": {
+   "claude-gemini": {
+    "arbitre_1": {
+     "trouves": 51,
+     "faux_retenus": 5,
+     "vrais_ecartes": 2,
+     "trouves_avant_arbitrage": 53
+    },
+    "arbitre_2": {
+     "trouves": 52,
+     "faux_retenus": 5,
+     "vrais_ecartes": 1,
+     "trouves_avant_arbitrage": 53
+    },
+    "arbitre_3": {
+     "trouves": 53,
+     "faux_retenus": 5,
+     "vrais_ecartes": 0,
+     "trouves_avant_arbitrage": 53
+    }
+   },
+   "claude-gemini@t2": {
+    "arbitre_1": {
+     "trouves": 48,
+     "faux_retenus": 4,
+     "vrais_ecartes": 5,
+     "trouves_avant_arbitrage": 53
+    },
+    "arbitre_2": {
+     "trouves": 51,
+     "faux_retenus": 8,
+     "vrais_ecartes": 2,
+     "trouves_avant_arbitrage": 53
+    },
+    "arbitre_3": {
+     "trouves": 52,
+     "faux_retenus": 8,
+     "vrais_ecartes": 1,
+     "trouves_avant_arbitrage": 53
+    }
+   },
+   "trio": {
+    "arbitre_1": {
+     "trouves": 53,
+     "faux_retenus": 6,
+     "vrais_ecartes": 1,
+     "trouves_avant_arbitrage": 54
+    },
+    "arbitre_2": {
+     "trouves": 51,
+     "faux_retenus": 4,
+     "vrais_ecartes": 3,
+     "trouves_avant_arbitrage": 54
+    },
+    "arbitre_3": {
+     "trouves": 48,
+     "faux_retenus": 4,
+     "vrais_ecartes": 6,
+     "trouves_avant_arbitrage": 54
+    }
+   },
+   "trio@t2": {
+    "arbitre_1": {
+     "trouves": 54,
+     "faux_retenus": 11,
+     "vrais_ecartes": 0,
+     "trouves_avant_arbitrage": 54
+    },
+    "arbitre_2": {
+     "trouves": 54,
+     "faux_retenus": 11,
+     "vrais_ecartes": 0,
+     "trouves_avant_arbitrage": 54
+    },
+    "arbitre_3": {
+     "trouves": 52,
+     "faux_retenus": 7,
+     "vrais_ecartes": 2,
+     "trouves_avant_arbitrage": 54
+    }
+   }
+  },
+  "resume": {
+   "claude-gemini": {
+    "trouves": [
+     51,
+     52,
+     53,
+     48,
+     51,
+     52
+    ],
+    "trouves_moyenne": 51.17,
+    "rappel_moyen": 0.853,
+    "faux_retenus": [
+     5,
+     5,
+     5,
+     4,
+     8,
+     8
+    ],
+    "faux_retenus_moyenne": 5.83,
+    "vrais_ecartes": [
+     2,
+     1,
+     0,
+     5,
+     2,
+     1
+    ],
+    "vrais_ecartes_total": 11,
+    "trouves_avant_arbitrage": [
+     53
+    ]
+   },
+   "trio": {
+    "trouves": [
+     53,
+     51,
+     48,
+     54,
+     54,
+     52
+    ],
+    "trouves_moyenne": 52,
+    "rappel_moyen": 0.867,
+    "faux_retenus": [
+     6,
+     4,
+     4,
+     11,
+     11,
+     7
+    ],
+    "faux_retenus_moyenne": 7.17,
+    "vrais_ecartes": [
+     1,
+     3,
+     6,
+     0,
+     0,
+     2
+    ],
+    "vrais_ecartes_total": 12,
+    "trouves_avant_arbitrage": [
+     54
+    ]
+   }
+  },
+  "ordre_des_listes": "tirage 1 arbitres 1, 2, 3, puis tirage 2 arbitres 1, 2, 3"
+ }
+}
