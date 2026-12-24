@@ -52,7 +52,9 @@
  *     fiches d'exécution des agents `todo\observabilite\fiches-agents.jsonl`. Les lignes du registre ne portent aucun identifiant d'agent (hors le point `reception`) :
  *     le RATTACHEMENT est donc une INFÉRENCE, dite comme telle — l'identifiant d'agent quand la ligne le porte, sinon la même session (8 premiers caractères), un
  *     agent `relecteur` ou `verificateur`, terminé au plus FENETRE_FICHE_MIN minutes avant la passe, la plus récente fiche non déjà prise. Une passe sans fiche
- *     se compte « coût inconnu », jamais zéro ; une fiche sans jetons rend les jetons inconnus.
+ *     se compte « coût inconnu », jamais zéro ; une fiche sans jetons rend les jetons inconnus. Les fiches d'un agent REPRIS sont cumulatives (le test du lecteur
+ *     en 2 envois reprend le même agent) : le coût d'une passe est celui de sa seule course, la différence avec la fiche précédente du même agent
+ *     (`coursesDesFiches`) ; les passes d'un même agent prennent ses courses dans l'ordre, et une course que personne n'a consignée n'est comptée nulle part.
  *   · PRODUITS DONT LA CAPTURE PORTE UN FIL : la section `## Le fil` de `forge\CAPTURE.md` (au moins une ligne F-n, la règle de `oracles\hook-ouverture.mjs`), lue en
  *     lecture seule dans chaque dossier de la racine du parc (`--parc`, sinon FORGE_ROOT, sinon le parent du pilot) ; les arbres `_wt-*` et les dossiers cachés
  *     sont ignorés. Le relevé rend des comptes (captures lues, avec fil, sans fil, illisibles), jamais un nom.
@@ -344,11 +346,32 @@ export function lirePassesDuFil(racine, fichier = null) {
     }));
 }
 
-/** Les fiches d'exécution des agents : { etat: "lu" | "absent" | "illisible", fiches }. Une source absente ou illisible ne fait pas tomber le relevé : toutes les passes seront « coût inconnu ». */
+/**
+ * Les COURSES des fiches : une ligne par arrêt d'agent, qui ne porte que le coût de la course finie là. Le fait (24/12/2026, 2 rejeux de la vague B) : un agent
+ * repris écrit une ligne de plus, qui le mesure EN ENTIER (« la dernière ligne d'un `agent_id` fait foi », `oracles\lib-fiches-agents.mjs`) ; le test du lecteur
+ * en 2 envois reprend le même agent, et sa 2e passe aurait compté les 2 (220 000 jetons lus pour 148 000). La 1re ligne d'un agent est gardée telle quelle ;
+ * chaque ligne suivante rend, pour les jetons d'entrée, de sortie et la durée, sa différence avec la ligne précédente du même agent. Une différence qui ne se
+ * calcule pas (valeur absente d'un côté, cumul qui recule) vaut null : la course est « coût inconnu », jamais zéro ni négative. Lignes rendues dans l'ordre du
+ * temps ; l'entrée n'est pas modifiée. Pur.
+ */
+export function coursesDesFiches(fiches) {
+  const precedente = new Map();
+  const ecart = (f, p, cle) => { const a = nombre(f[cle]), b = nombre(p[cle]); return a !== null && b !== null && a >= b ? a - b : null; };
+  return fiches.map((f, rang) => ({ f, rang })).sort((a, b) => String(a.f.ts).localeCompare(String(b.f.ts)) || a.rang - b.rang).map(({ f }) => {
+    const p = f.agent_id ? precedente.get(f.agent_id) : null;
+    if (f.agent_id) precedente.set(f.agent_id, f);
+    return p ? { ...f, jetons_entree: ecart(f, p, "jetons_entree"), jetons_sortie: ecart(f, p, "jetons_sortie"), duree_s: ecart(f, p, "duree_s") } : f;
+  });
+}
+
+/**
+ * Les fiches d'exécution des agents, rendues en COURSES (`coursesDesFiches`) : { etat: "lu" | "absent" | "illisible", fiches }. Une source absente ou illisible
+ * ne fait pas tomber le relevé : toutes les passes seront « coût inconnu ».
+ */
 export function lireFiches(racine, fichier = null) {
   const f = fichier ?? join(racine, "todo", "observabilite", "fiches-agents.jsonl");
   if (!existsSync(f)) return { etat: "absent", fiches: [] };
-  try { return { etat: "lu", fiches: lireJsonl(f) }; } catch { return { etat: "illisible", fiches: [] }; }
+  try { return { etat: "lu", fiches: coursesDesFiches(lireJsonl(f)) }; } catch { return { etat: "illisible", fiches: [] }; }
 }
 
 /**

@@ -417,6 +417,46 @@ check("ROUGE — sans fichier de fiches : toutes les passes sont « coût inconn
   egal([c.passes, c.passes_sans_fiche, c.passes_jetons_connus, c.jetons_total, c.mediane_jetons_par_passe], [4, 4, 0, null, null]);
   egal(f.cout_source.fiches, "absent");
 });
+// — un agent repris : ses fiches sont cumulatives (« la dernière ligne d'un agent_id fait foi », lib-fiches-agents.mjs) —
+// Le test du lecteur en 2 envois reprend le MÊME agent : sa 2e fiche mesure les 2 passes. Le coût d'une passe est celui de sa seule course.
+// Agent « ag-r » : 1er arrêt 70 000 + 2 000 jetons en 30 s ; 2e arrêt, cumulé, 140 000 + 8 000 en 80 s. Passe 1 = 72 000 jetons, 0,5 min ;
+// passe 2 = (140 000 − 70 000) + (8 000 − 2 000) = 76 000 jetons, 50 s. Total 148 000 (et non 72 000 + 148 000 = 220 000), médiane 74 000.
+const REPRIS = [
+  ficheL({ ts: "2026-12-28T10:00:00Z", session: "aaaaaaaa", agent_id: "ag-r", type: "relecteur", duree_s: 30, jetons_entree: 70000, jetons_sortie: 2000 }),
+  ficheL({ ts: "2026-12-28T10:10:00Z", session: "aaaaaaaa", agent_id: "ag-r", type: "relecteur", duree_s: 80, jetons_entree: 140000, jetons_sortie: 8000 }),
+];
+const passesReprises = (extra) => [
+  lecteurL("RI-R1", "2026-12-28T10:02:00Z", "C:/essai/R.md", S1, extra),
+  filL("RI-R2", "2026-12-28T10:12:00Z", "RI-R1", "C:/essai/R.md", S1, [1, 0, 0], extra),
+];
+const coutRepris = (nom, extra, fiches = REPRIS) => mois(PCJ.mesurerFil({ racine: poste(nom, passesReprises(extra), fiches), mois: [MOIS2[0]], captures: { erreur: "essai" }, parc: null }), "2026-12").cout;
+check("ROUGE — un agent repris en 2 envois, passes qui portent son identifiant : la 2e passe coûte sa seule course (76 000), pas le cumul (148 000)", () => {
+  const c = coutRepris("pilot-repris-id", { agent_id: "ag-r" });
+  egal([c.passes, c.passes_jetons_connus, c.jetons_total, c.mediane_jetons_par_passe, c.minutes_total], [2, 2, 148000, 74000, 1.3]);
+  egal([c.rattachement.agent_id, c.rattachement.session_heure], [2, 0]);
+  egal(c.livrables.mediane_jetons_par_livrable, 148000, "le livrable coûte ses 2 courses, une fois chacune");
+});
+check("ROUGE — le même agent repris, passes sans identifiant (rattachement par session et heure) : mêmes coûts, 72 000 puis 76 000", () => {
+  const c = coutRepris("pilot-repris-heure", {});
+  egal([c.passes, c.passes_jetons_connus, c.jetons_total, c.mediane_jetons_par_passe], [2, 2, 148000, 74000]);
+  egal([c.rattachement.agent_id, c.rattachement.session_heure], [0, 2]);
+});
+check("ROUGE — un cumul qui recule, ou une fiche sans jetons avant la reprise : la course est « coût inconnu », jamais négative ni zéro ; les minutes connues restent comptées", () => {
+  const recule = [REPRIS[0], { ...REPRIS[1], jetons_entree: 60000 }];
+  const c = coutRepris("pilot-repris-recule", { agent_id: "ag-r" }, recule);
+  egal([c.passes, c.passes_jetons_connus, c.cout_inconnu, c.jetons_total, c.mediane_jetons_par_passe], [2, 1, 1, 72000, 72000]);
+  egal(c.passes_minutes_connues, 2);
+  const sans = [{ ...REPRIS[0], jetons_entree: null, jetons_sortie: null }, REPRIS[1]];
+  const d = coutRepris("pilot-repris-sans-jetons", { agent_id: "ag-r" }, sans);
+  egal([d.passes_jetons_connus, d.cout_inconnu, d.jetons_total], [0, 2, null], "sans le cumul d'avant, la course de la reprise ne se calcule pas");
+});
+check("VERT — coursesDesFiches : la 1re ligne d'un agent est gardée telle quelle, les suivantes rendent la différence ; un agent d'une seule ligne est inchangé ; l'entrée n'est pas modifiée", () => {
+  const seul = ficheL({ ts: "2026-12-28T09:00:00Z", session: "aaaaaaaa", agent_id: "ag-s", type: "relecteur", duree_s: 45, jetons_entree: 5000, jetons_sortie: 100 });
+  const entree = [REPRIS[1], seul, REPRIS[0]], copie = JSON.stringify(entree);
+  const r = PCJ.coursesDesFiches(entree);
+  egal(r.map((f) => [f.agent_id, f.jetons_entree, f.jetons_sortie, f.duree_s]), [["ag-s", 5000, 100, 45], ["ag-r", 70000, 2000, 30], ["ag-r", 70000, 6000, 50]]);
+  egal(JSON.stringify(entree), copie);
+});
 check("médiane : nombre pair = moyenne des deux du milieu, liste vide = null", () => {
   egal([PCJ.mediane([3, 1, 2]), PCJ.mediane([1, 2, 3, 4]), PCJ.mediane([])], [2, 2.5, null]);
 });
