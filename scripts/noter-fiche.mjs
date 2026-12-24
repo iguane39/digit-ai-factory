@@ -28,8 +28,9 @@
  *
  * Usage : node scripts\noter-fiche.mjs --agent <id> [--verdict-livrable PASS|FAIL] [--verdict-relecture sert|derive]
  *           [--cause-analysee <cause> --analyste <nom>] [--json]
- *   (un verdict au moins). Appelé par `scripts/relecture-intention.mjs --consigner <verdict.json> --agent <id>` (le verdict du test du lecteur, depuis ISTO 3.0, D-308 (b) du 20/12/2026), et
- *   pour la cause par la session qui reçoit la réponse de l'analyste (mode d'emploi : `gabarits/flotte/README.md`).
+ *   (un verdict au moins). Appelé pour la cause par la session qui reçoit la réponse de l'analyste (mode d'emploi : `gabarits/flotte/README.md`).
+ *   `--verdict-relecture` n'a plus d'appelant depuis le 24/12/2026 : `scripts/relecture-intention.mjs --consigner` le notait au point « reception », retiré avec les 3 relectures à verdict
+ *   (ISTO 3.2) ; son option `--agent` ne fait plus qu'écrire l'identifiant du relecteur sur la ligne du registre. L'option reste ici pour une note à la main, et sa recette la joue.
  * Exit : 0 verdict noté, ou déjà noté à la même valeur (rien n'est écrit) · 1 aucune fiche de cet agent, aucun fichier de fiches ou
  *        écriture impossible : rien n'est écrit · 2 usage invalide.
  * NON JUGÉ (déclaré) : la justesse du verdict, et celle de la cause analysée (le porteur la valide ou la corrige en la notant à son

@@ -335,7 +335,8 @@ rapport est ta seule interface de sortie.
 le hook de fin d'agent écrit ta fiche (durée, cause de fin, jetons ; ni nom, ni chemin, ni contenu), et
 `scripts\relever-flotte.mjs` la publie. Le résultat d'un test du lecteur ne s'y inscrit plus : la session le consigne
 au registre `todo\relectures-intention.jsonl` (`node scripts\relecture-intention.mjs --consigner <réponse> --point lecteur`,
-puis `--point fil` pour le second envoi), sans `--agent`. Tu n'as rien de plus à écrire.
+puis `--point fil` pour le second envoi). L'option `--agent` n'y nomme que le relecteur de la passe, pour le
+relevé de son coût : elle n'écrit rien sur ta fiche. Tu n'as rien de plus à écrire.
 
 **Ta fin peut être analysée, jamais par un hook** (D-219 (e), TF-2563, lot L5). Si ta fiche dit 17 minutes ou plus et une
 fin autre que `fini`, l'agent `analyste-echecs` (lecture seule) peut lire ta transcription et rendre sa cause parmi cinq. La

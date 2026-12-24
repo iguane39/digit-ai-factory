@@ -89,7 +89,7 @@ export const MESURES = Object.freeze({
   part_relectures_sert: { unite: "part", sur: "agents", quoi: "relecture(s) notée(s)", calcul: ({ agents }) => {
     const v = agents.filter(avecVerdictRelecture);
     return v.length ? { valeur: part(v.filter((a) => a.verdict_relecture === "sert").length, v.length), n: v.length }
-      : { valeur: null, n: 0, raison: "aucun test du lecteur n'est noté sur les fiches de la fenêtre (scripts/relecture-intention.mjs --consigner --agent)" };
+      : { valeur: null, n: 0, raison: "aucun verdict de relecture n'est noté sur les fiches de la fenêtre : son écrivain, le point « reception » de scripts/relecture-intention.mjs, est retiré depuis le 24/12/2026 (ISTO 3.2) ; seul scripts/noter-fiche.mjs --verdict-relecture l'écrit encore, à la main" };
   } },
   frictions_par_session: { unite: "frictions par session", sur: "frictions", quoi: "session(s)", calcul: ({ sessions, frictions }) => (sessions.size
     ? { valeur: frictions.length / sessions.size, n: sessions.size, detail: { frictions: frictions.length } }
