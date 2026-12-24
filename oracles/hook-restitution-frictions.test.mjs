@@ -175,7 +175,7 @@ try {
   // relevé en `refus_hook`, y compris celui du garde personnel `~/.claude/hooks/garde-rm-variable.mjs` (423 occurrences dans les transcriptions du poste, mesure du 14/12/2026), et « rien à remonter »
   // exigeait alors un retour ou un lot pour un refus qui ne dit rien du pilot. La règle (R-58) : `refus_hook` ne compte que le refus d'un hook du pilot (`oracles/`, un hook du projet
   // `${CLAUDE_PROJECT_DIR}`) ou de `forge/hooks/` d'un produit, lu au CHEMIN de la commande du hook que le transcript écrit entre crochets. ROUGE : un refus de `~/.claude/hooks/x.mjs` n'est pas relevé et
-  // n'exige ni retour ni lot. VERTS : un refus d'un hook du pilot ou de `forge/hooks/` est relevé et l'exige toujours ; un crochet sans chemin lisible (`[command hook 1]`, `[garde-main axiom]`) ou
+  // n'exige ni retour ni lot. VERTS : un refus d'un hook du pilot ou de `forge/hooks/` est relevé et l'exige toujours ; un crochet sans chemin lisible (`[command hook 1]`, `[garde-main Produit-68]`) ou
   // absent est relevé comme avant (prudence : le transcript ne dit pas de quel hook il s'agit).
   {
     const refusDe = (crochet, message = "REFUSÉ (essai)") => outil("Bash", { command: "rm -rf $D" }, `PreToolUse:Bash hook error: ${crochet}: ${message}`, { erreur: true });
@@ -187,7 +187,7 @@ try {
       ["[node \"${CLAUDE_PROJECT_DIR}/forge/hooks/factory.mjs\" remisage]", "forge/hooks/ d'un produit"], ["[\"C:/Program Files/Git/usr/bin/bash.exe\" \"${CLAUDE_PROJECT_DIR}/queue/local/guard.sh\"]", "hook du projet"]]
       .map(([c, q]) => [q, relever(c)]);
     verifier(duPilot.every(([, f]) => f.length === 1 && f[0].type === "refus_hook" && f[0].outil === "Bash"), `5 ter (TF-3182) : un refus d'un hook du pilot ou d'un produit (${duPilot.map(([q, f]) => `${q} : ${f.length}`).join(" ; ")}) → attendu 1 refus_hook chacun`);
-    const illisibles = [["[command hook 1]", "index sans chemin"], ["[garde-main axiom]", "nom sans chemin"], ["[node qo-gate-write.mjs]", "script sans dossier"]].map(([c, q]) => [q, relever(c).length]);
+    const illisibles = [["[command hook 1]", "index sans chemin"], ["[garde-main Produit-68]", "nom sans chemin"], ["[node qo-gate-write.mjs]", "script sans dossier"]].map(([c, q]) => [q, relever(c).length]);
     const sansCrochet = releveFrictions([humain("range le dépôt"), ...outil("Bash", { command: "rm -rf $D" }, "PreToolUse:Bash hook error: Commande refusée avant exécution", { erreur: true }), final(RIEN)]);
     verifier(illisibles.every(([, n]) => n === 1) && sansCrochet.length === 1 && sansCrochet[0].type === "refus_hook",
       `5 quater (TF-3182) : un refus dont le crochet ne porte aucun chemin (${illisibles.map(([q, n]) => `${q} : ${n}`).join(" ; ")}) ou n'a pas de crochet (${sansCrochet.length}) → attendu relevé comme avant (1 chacun), faute de chemin lisible`);

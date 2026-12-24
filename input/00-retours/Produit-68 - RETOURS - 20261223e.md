@@ -14,7 +14,7 @@ Le hook de lancement d'agents juge le commit à lire dans l'arbre de l'agent seu
 
 | id | Gravité | Portée | Retour (fait observé, avec preuve : fichier, message, mesure) | Proposition esquissée |
 |---|---|---|---|---|
-| RX-15 | mineur | générique | Le 23/12/2026 vers 15:30, le hook `flotte` refuse 5 appels d'agent `constructeur` en 2 vagues. Vague 1 : rubriques `raison-affectation`, `version-depart`, `commit-porteur` absentes ; le `CLAUDE.md` du produit ne les cite pas. Vague 2 : « le commit 855875e n'existe pas dans C:\dev\_wt-axiom-e2e », alors que ce commit est celui du dépôt du portail, nommé pour la stratégie à lire. Le produit compte 4 dépôts git indépendants. `forge/hors-run.jsonl` seq 28. | Accepter un commit qualifié par son dépôt (« commit <sha> de <arbre> ») ; citer les 3 rubriques dans le gabarit du `CLAUDE.md` de produit ; fixture : une consigne qui nomme le commit d'un second arbre existant passe. |
+| RX-15 | mineur | générique | Le 23/12/2026 vers 15:30, le hook `flotte` refuse 5 appels d'agent `constructeur` en 2 vagues. Vague 1 : rubriques `raison-affectation`, `version-depart`, `commit-porteur` absentes ; le `CLAUDE.md` du produit ne les cite pas. Vague 2 : « le commit 855875e n'existe pas dans C:\dev\_wt-Produit-68-e2e », alors que ce commit est celui du dépôt du portail, nommé pour la stratégie à lire. Le produit compte 4 dépôts git indépendants. `forge/hors-run.jsonl` seq 28. | Accepter un commit qualifié par son dépôt (« commit <sha> de <arbre> ») ; citer les 3 rubriques dans le gabarit du `CLAUDE.md` de produit ; fixture : une consigne qui nomme le commit d'un second arbre existant passe. |
 
 ## Remarques restées au produit
 

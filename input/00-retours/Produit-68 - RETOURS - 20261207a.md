@@ -14,7 +14,7 @@ Aucune forge n'est visée par ce lot : la seule friction du tour vient d'un hook
 
 | Remarque (chez le produit) | Corrigée comment | Généralisable ? | Verdict |
 |---|---|---|---|
-| Le hook poste `garde-main-axiom` (`~/.claude/hooks/garde-main-axiom.mjs`, l. 23-24) a refusé 3 commandes qui ne retouchaient rien : une lecture de configuration git, un `ls` du hook pre-push d'un dépôt, puis l'ajout de la ligne de ce retour au journal, parce que son texte citait les mêmes mots (hors-run seq 4). | Vérification abandonnée ; ligne écrite par un script dont la commande ne cite pas ces mots. | non | Rien de généralisable à une forge, parce que le hook est un réglage personnel du poste. La piste (ne refuser que les commandes qui écrivent sous les hooks git) est consignée au journal hors run pour le porteur. |
+| Le hook poste `garde-main-Produit-68` (`~/.claude/hooks/garde-main-Produit-68.mjs`, l. 23-24) a refusé 3 commandes qui ne retouchaient rien : une lecture de configuration git, un `ls` du hook pre-push d'un dépôt, puis l'ajout de la ligne de ce retour au journal, parce que son texte citait les mêmes mots (hors-run seq 4). | Vérification abandonnée ; ligne écrite par un script dont la commande ne cite pas ces mots. | non | Rien de généralisable à une forge, parce que le hook est un réglage personnel du poste. La piste (ne refuser que les commandes qui écrivent sous les hooks git) est consignée au journal hors run pour le porteur. |
 
 ## Retours sur les documents produits
 
