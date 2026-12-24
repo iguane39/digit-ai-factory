@@ -42,7 +42,12 @@ const jouer = (entree, projetDir = null) => {
   try { ctx = JSON.parse(r.stdout || "{}").hookSpecificOutput?.additionalContext || ""; } catch { ctx = "<stdout illisible>"; }
   return { code: r.status, ctx, out: r.stdout || "", err: r.stderr || "" };
 };
-const appel = (tool_input, tool_name = "Agent") => ({ tool_name, tool_input: { prompt: "x", description: "y", ...tool_input }, cwd: projet });
+// ISTO 3.2, ligne F3 (24/12/2026) : un agent qui écrit reçoit l'usage et sa ligne du fil dans le `prompt`, sinon le hook avertit. Les appels de cette recette qui jugent AUTRE CHOSE (la flotte, l'isolation,
+// la racine) portent donc par défaut ces 2 rubriques : un avertissement de plus ne doit pas les troubler. Faits inventés, comme toute fixture.
+const USAGE = "**Usage** (mots du responsable, 14/12/2026) : « je lirai le rapport du lot lundi pour décider si j'ouvre la mise en service de l'atelier ».";
+const LIGNE_FIL = "**Ta ligne du fil de la campagne** : F7 — effet visé : le responsable décide sans relancer l'équipe. Choix : un rapport d'une page ; écarté : un tableau de bord.";
+const USAGE_FIL = `${USAGE}\n\n${LIGNE_FIL}\n`;
+const appel = (tool_input, tool_name = "Agent") => ({ tool_name, tool_input: { prompt: USAGE_FIL, description: "y", ...tool_input }, cwd: projet });
 
 // TF-3171 (08/12/2026) — UNE CONSIGNE DE CONSTRUCTEUR OU D'OPUS PART AVEC SES RUBRIQUES. Les cas qui testent AUTRE CHOSE chez `constructeur` (le rappel de relecture) portent
 // une consigne conforme : celle que la MACHINE écrit (`--gabarit-consigne`, dépôt git jetable), dont les deux marqueurs sont remplis. C'est le remède du refus, joué.
@@ -56,7 +61,11 @@ const rGabarit = spawnSync(process.execPath, [SCRIPT_RELECTURE, "--gabarit-consi
 if (rGabarit.status !== 0) throw new Error(`le gabarit de consigne ne s'écrit pas : exit ${rGabarit.status} ${rGabarit.stderr}${rGabarit.stdout}`);
 const GABARIT_BRUT = readFileSync(gabaritMachine, "utf8");
 let remplis = 0;
-const CONSIGNE_VERTE = GABARIT_BRUT.replace(/<à écrire[^>\n]*>/g, () => (remplis++ === 0 ? "complexité manifeste : code neuf d'ampleur dans un seul dépôt." : "Corrige le sujet et rends le rapport."));
+// Les 4 rubriques et la mission remplies, les 2 rubriques « Usage » et « Ligne du fil » du squelette encore à recopier (marqueurs entre crochets) : refusée par aucune rubrique, avertie du seul usage et du fil.
+const CONSIGNE_SANS_USAGE = GABARIT_BRUT.replace(/<à écrire[^>\n]*>/g, () => (remplis++ === 0 ? "complexité manifeste : code neuf d'ampleur dans un seul dépôt." : "Corrige le sujet et rends le rapport."));
+// La même, les 2 rubriques recopiées : le remède du squelette, joué.
+const CONSIGNE_VERTE = CONSIGNE_SANS_USAGE.replace(/^\*\*Usage\*\*[^\n]*$/m, USAGE).replace(/^\*\*Ligne du fil\*\*[^\n]*$/m, LIGNE_FIL);
+if (CONSIGNE_VERTE === CONSIGNE_SANS_USAGE || /\[à recopier/.test(CONSIGNE_VERTE)) throw new Error("le gabarit de la machine ne porte pas les rubriques « Usage » et « Ligne du fil » à recopier");
 
 const ROUGES = [
   [{ subagent_type: "general-purpose" }, "la forme mesurée le 18/10 : générique sans modèle ni effort", /le modèle .* et l'effort/],
@@ -406,7 +415,7 @@ check("vert — TF-3171 : un `explorateur` sans rubriques passe, avec ou sans `m
   }
 });
 check("vert — TF-3171 : `campagne` sans rubriques n'est pas refusé (exit 0, silence : le rappel est retiré) ; un générique sonnet aussi ; la « Relecture d'intention » (description) n'est jamais refusée, même sur Opus", () => {
-  const c = lanceRub({ subagent_type: "campagne", prompt: "Corrige le sujet." });
+  const c = lanceRub({ subagent_type: "campagne", prompt: "Corrige le sujet.\n\n" + USAGE_FIL });
   if (c.code !== 0 || c.err.trim() || c.out.trim()) throw new Error(`campagne : exit ${c.code} ${c.err.slice(0, 300)} ${c.out.slice(0, 100)}`);
   const g = lanceRub({ subagent_type: "general-purpose", model: "sonnet", effort: "high", prompt: "Corrige le sujet." });
   if (g.code !== 0 || g.err.trim()) throw new Error(`générique sonnet : exit ${g.code} ${g.err.slice(0, 300)}`);
@@ -427,6 +436,127 @@ check("vert — TF-3171 : un générique `model: opus` dont la consigne dit « l
   });
 }
 
+// ---- ISTO 3.2, ligne F3 (24/12/2026) : la consigne d'un agent qui écrit recopie l'usage et sa ligne du fil, sinon le hook AVERTIT (jamais ne refuse) ----
+// Le fait attendu (texte 3.2.0, section 3) : « la consigne d'un agent qui écrit recopie l'usage et sa ligne du fil en entier. Un relecteur ne les reçoit qu'après avoir essayé l'usage. »
+// Ce contrôle se juge HORS des rubriques qui font refuser une consigne de constructeur : un constructeur aux 4 rubriques remplies et sans usage est lancé (exit 0), averti.
+// Rouge : un agent qui écrit (campagne, constructeur, redacteur, générique, sans type) sans l'usage et la ligne, ou avec le marqueur du gabarit resté, ou avec une rubrique trop courte.
+// Vert : les 2 rubriques recopiées (sous 4 formes d'écriture), un agent de lecture seule, une « Relecture d'intention », un autre outil.
+const AVERT_FIL = /USAGE ET LIGNE DU FIL ABSENTS DE LA CONSIGNE \(ISTO 3\.2/;
+const lanceFil = (tool_input, tool_name = "Agent", cwd = projet) => jouer({ tool_name, tool_input: { description: "Travail du lot", ...tool_input }, cwd });
+const sansFil = (r) => r.code === 0 && !r.err.trim() && !AVERT_FIL.test(r.ctx);
+for (const [ti, nom] of [
+  [{ subagent_type: "campagne" }, "campagne"], [{ subagent_type: "redacteur" }, "redacteur"],
+  [{ subagent_type: "general-purpose", model: "sonnet", effort: "high" }, "un générique qui déclare modèle et effort"],
+  [{}, "aucun type d'agent"], [{ subagent_type: "claude", model: "sonnet", effort: "high" }, "l'agent « claude »"],
+]) {
+  check(`rouge — ISTO 3.2 : « ${nom} » dont le prompt ne recopie ni l'usage ni la ligne du fil est averti (exit 0, stdout), les 2 rubriques nommées, rien sur stderr`, () => {
+    const r = lanceFil({ ...ti, prompt: "Corrige les trois sujets du lot dans le dépôt de l'atelier, recette ciblée." });
+    if (r.code !== 0 || r.err.trim()) throw new Error(`exit ${r.code}, stderr « ${r.err.slice(0, 200)} » : un avertissement ne refuse jamais`);
+    if (!AVERT_FIL.test(r.ctx)) throw new Error(`aucun avertissement : ${r.out.slice(0, 200)}`);
+    if (!/l'usage \(absente\)/.test(r.ctx) || !/la ligne du fil \(absente\)/.test(r.ctx)) throw new Error(`les 2 rubriques ne sont pas nommées absentes : ${r.ctx.slice(0, 500)}`);
+    if (!/--gabarit-consigne/.test(r.ctx) || !/ne lit que le `prompt`/.test(r.ctx) || !/l'appel part tel quel\.$/.test(r.ctx)) throw new Error(`remède, portée du hook ou fin du message absents : ${r.ctx.slice(-500)}`);
+  });
+}
+check("rouge — ISTO 3.2 : une mission d'agent d'écriture qui cite « lecture seule » (à propos d'un autre agent) ne le dispense pas : campagne, constructeur et redacteur sont avertis (cas réel du lot isto32b-a)", () => {
+  const mission = "Sujet 1 — avertir. Un agent de lecture seule (relecteur, explorateur) n'est pas averti : un relecteur ne reçoit la capture qu'après avoir essayé l'usage.";
+  for (const type of ["campagne", "constructeur", "redacteur"]) {
+    const r = lanceFil({ subagent_type: type, prompt: type === "constructeur" ? `${CONSIGNE_SANS_USAGE}\n${mission}` : mission }, "Agent", depotConsigne);
+    if (r.code !== 0 || !AVERT_FIL.test(r.ctx)) throw new Error(`${type} : la mention de « lecture seule » dispense de l'usage et de la ligne (exit ${r.code}) : ${r.out.slice(0, 200)}`);
+  }
+  // Le sens inverse reste vrai pour un générique : sa consigne « lecture seule » est celle d'un lecteur.
+  const g = lanceFil({ subagent_type: "general-purpose", model: "sonnet", effort: "high", prompt: mission });
+  if (AVERT_FIL.test(g.ctx)) throw new Error("un générique à consigne « lecture seule » reçoit l'avertissement d'usage");
+});
+check("rouge — ISTO 3.2 : l'ancien nom d'outil Task est jugé comme Agent", () => {
+  if (!AVERT_FIL.test(lanceFil({ subagent_type: "campagne", prompt: "Corrige le sujet." }, "Task").ctx)) throw new Error("Task passe sans avertissement");
+});
+check("vert — ISTO 3.2 : les 2 rubriques recopiées font taire l'avertissement, sous 4 formes d'écriture (gras avec parenthèse, puces, deux-points seul, titres)", () => {
+  const formes = [
+    USAGE_FIL,
+    "- Usage : « je décide lundi si l'atelier ouvre, d'après ce rapport ».\n- Ligne du fil : F7 — le responsable décide sans relancer l'équipe, un rapport d'une page.\n",
+    "Usage : je décide lundi, d'après ce rapport, si l'atelier ouvre.\nLigne du fil : F7, effet visé : décider sans relancer l'équipe.\n",
+    "## Usage\n\nLe responsable lira le rapport lundi pour décider si l'atelier ouvre.\n\n## Ligne du fil\n\nF7 — effet visé : décider sans relancer l'équipe ; choix : un rapport d'une page.\n",
+  ];
+  for (const f of formes) {
+    const r = lanceFil({ subagent_type: "campagne", prompt: `Corrige le sujet.\n\n${f}` });
+    if (!sansFil(r)) throw new Error(`avertissement ou refus malgré les 2 rubriques :\n${f}\n→ ${r.ctx.slice(0, 300)} ${r.err.slice(0, 200)}`);
+  }
+});
+check("rouge — ISTO 3.2 : une seule rubrique recopiée : l'avertissement nomme celle qui manque et seulement elle", () => {
+  const u = lanceFil({ subagent_type: "campagne", prompt: `Corrige le sujet.\n\n${USAGE}\n` });
+  if (!AVERT_FIL.test(u.ctx) || !/la ligne du fil \(absente\)/.test(u.ctx) || /l'usage \(/.test(u.ctx)) throw new Error(`usage seul : ${u.ctx.slice(0, 500)}`);
+  const f = lanceFil({ subagent_type: "campagne", prompt: `Corrige le sujet.\n\n${LIGNE_FIL}\n` });
+  if (!AVERT_FIL.test(f.ctx) || !/l'usage \(absente\)/.test(f.ctx) || /la ligne du fil \(/.test(f.ctx)) throw new Error(`ligne seule : ${f.ctx.slice(0, 500)}`);
+});
+check("rouge — ISTO 3.2 : une rubrique laissée au marqueur du gabarit (« [à recopier … ] » ou « <à écrire … > »), ou trop courte (moins de 20 caractères), est dite vide ou courte, pas présente", () => {
+  const vide = lanceFil({ subagent_type: "campagne", prompt: "Corrige le sujet.\n\n**Usage** (les mots du demandeur) : [à recopier : ce que le demandeur fera du livrable]\n\n**Ligne du fil** : <à écrire : la ligne du fil de la campagne, recopiée en entier>\n" });
+  if (!/l'usage \(vide/.test(vide.ctx) || !/la ligne du fil \(vide/.test(vide.ctx)) throw new Error(`marqueurs restés non jugés vides : ${vide.ctx.slice(0, 500)}`);
+  const court = lanceFil({ subagent_type: "campagne", prompt: "Corrige le sujet.\n\nUsage : réparer\nLigne du fil : F7\n" });
+  if (!/l'usage \(trop courte/.test(court.ctx) || !/la ligne du fil \(trop courte/.test(court.ctx)) throw new Error(`rubriques courtes non jugées : ${court.ctx.slice(0, 500)}`);
+});
+check("rouge — ISTO 3.2 : un titre qui nomme les 2 rubriques (« Usage et ligne du fil ») ne vaut pas rubrique recopiée : le paragraphe dessous n'est ni l'une ni l'autre", () => {
+  const r = lanceFil({ subagent_type: "campagne", prompt: "Corrige le sujet.\n\n## Usage et ligne du fil\n\nVoir la capture du produit, dans le dossier du lot, avant de commencer le travail.\n" });
+  if (!AVERT_FIL.test(r.ctx)) throw new Error(`un titre seul fait taire l'avertissement : ${r.out.slice(0, 200)}`);
+});
+for (const [ti, nom] of [
+  [{ subagent_type: "relecteur" }, "relecteur"], [{ subagent_type: "explorateur" }, "explorateur"], [{ subagent_type: "verificateur" }, "verificateur"],
+  [{ subagent_type: "analyste-echecs" }, "analyste-echecs"], [{ subagent_type: "Explore" }, "Explore (lecture seule du harnais)"], [{ subagent_type: "Plan" }, "Plan (lecture seule du harnais)"],
+  [{ subagent_type: "claude-code-guide" }, "claude-code-guide"],
+  [{ subagent_type: "general-purpose", model: "sonnet", effort: "high", prompt: "Relecteur aveugle : lis le texte, aucune écriture." }, "un générique dont la consigne dit « lecture seule »"],
+  [{ subagent_type: "campagne", description: "Relecture d'intention du lot essai" }, "la « Relecture d'intention » elle-même"],
+]) {
+  check(`vert — ISTO 3.2 : ${nom} (agent de lecture seule) sans usage ni ligne : aucun avertissement d'usage, exit 0`, () => {
+    const r = lanceFil({ prompt: "Lis le dépôt et compte les fichiers.", ...ti });
+    if (r.code !== 0 || r.err.trim() || AVERT_FIL.test(r.ctx)) throw new Error(`exit ${r.code}, avertissement ${AVERT_FIL.test(r.ctx)} : ${r.ctx.slice(0, 300)} ${r.err.slice(0, 200)}`);
+  });
+}
+check("vert — ISTO 3.2 : un autre outil que l'agent, sans usage ni ligne : silence", () => {
+  const r = jouer({ tool_name: "Bash", tool_input: { command: "ls", prompt: "x" }, cwd: projet });
+  if (r.code !== 0 || r.out.trim() || r.err.trim()) throw new Error(`exit ${r.code}, sortie « ${r.out.slice(0, 120)} »`);
+});
+check("rouge → vert — ISTO 3.2 : un `constructeur` aux 4 rubriques et à la mission remplies, mais sans l'usage ni la ligne (marqueurs « [à recopier … ] » restés) : LANCÉ (exit 0, rien sur stderr) et averti ; le remède joué (les 2 rubriques recopiées) le rend silencieux", () => {
+  const r = lanceRub({ subagent_type: "constructeur", prompt: CONSIGNE_SANS_USAGE });
+  if (r.code !== 0 || r.err.trim()) throw new Error(`le constructeur est refusé pour l'usage ou la ligne : exit ${r.code} ${r.err.slice(0, 300)}`);
+  if (!AVERT_FIL.test(r.ctx) || !/l'usage \(vide/.test(r.ctx) || !/la ligne du fil \(vide/.test(r.ctx)) throw new Error(`aucun avertissement : ${r.out.slice(0, 300)}`);
+  const v = lanceRub({ subagent_type: "constructeur", prompt: CONSIGNE_VERTE });
+  if (!sansFil(v) || v.out.trim()) throw new Error(`le remède joué avertit encore : exit ${v.code} ${v.ctx.slice(0, 300)} ${v.err.slice(0, 200)}`);
+});
+check("double sens — ISTO 3.2 : un `constructeur` sans les 4 rubriques reste REFUSÉ (exit 2) pour ses rubriques seules ; le refus ne nomme ni l'usage ni la ligne, et l'avertissement d'usage ne s'y ajoute pas", () => {
+  const r = lanceRub({ subagent_type: "constructeur", prompt: "Construis le module de rapport dans le dépôt du produit." });
+  if (!refusRub(r)) throw new Error(`exit ${r.code}, stderr « ${r.err.slice(0, 200)} »`);
+  if (/usage|ligne du fil/i.test(r.err.split("Détail par rubrique")[0].split("exige : ")[1] || "")) throw new Error(`le refus des rubriques nomme l'usage ou la ligne : ${r.err.slice(0, 500)}`);
+  if (r.out.trim()) throw new Error(`un refus écrit aussi sur stdout : ${r.out.slice(0, 200)}`);
+});
+check("vert — ISTO 3.2 : les 5 rubriques qui refusent gardent leur verdict cas par cas, usage et ligne recopiés ou non (dossier, raison, départ, commit porteur, appels payants)", () => {
+  const rub = (prompt, id) => { const r = lanceRub({ subagent_type: "constructeur", prompt }); if (!refusRub(r) || !r.err.includes(id)) throw new Error(`« ${id} » n'est plus refusé : exit ${r.code} ${r.err.slice(0, 300)}`); };
+  for (const suffixe of ["", `\n${USAGE_FIL}`]) {
+    rub(CONSIGNE_VERTE.replace(/^- Dossier temporaire[^\n]*$/m, "") + suffixe, "dossier-temporaire");
+    rub(CONSIGNE_VERTE.replace(/^- Raison de l'affectation[^\n]*$/m, "") + suffixe, "raison-affectation");
+    rub(CONSIGNE_VERTE.replace(/^- Version de départ[^\n]*$/m, "").replace(/^- Commit qui porte[^\n]*$/m, "") + suffixe, "version-depart");
+    rub(CONSIGNE_VERTE.replace(/^- Commit qui porte ce que l'agent doit lire : [0-9a-f]+/m, "- Commit qui porte ce que l'agent doit lire : deadbee") + suffixe, "commit-porteur");
+    rub(CONSIGNE_VERTE + "\nJoue `make test` en série complète avant le commit.\n" + suffixe, "appels-payants");
+  }
+});
+check("rouge — ISTO 3.2 : l'avertissement d'usage s'ajoute à celui de la flotte (générique sans modèle ni effort) sans le remplacer, exit 0", () => {
+  const r = lanceFil({ subagent_type: "general-purpose", prompt: "Corrige le sujet." });
+  if (r.code !== 0 || !AVERT_FIL.test(r.ctx) || !/FLOTTE D'AGENTS/.test(r.ctx)) throw new Error(`les 2 avertissements ne sont pas là : ${r.ctx.slice(0, 300)}`);
+  if (!/l'appel part tel quel\.$/.test(r.ctx)) throw new Error(`fin du message inattendue : « ${r.ctx.slice(-100)} »`);
+});
+{
+  const { jugerUsageEtFil, etatUsageEtFil } = await import(pathToFileURL(HOOK).href);
+  check("vert — ISTO 3.2 : jugerUsageEtFil et etatUsageEtFil sont exportées ; un autre outil n'est pas jugé ; une entrée vide ne plante pas ; un prompt de 400 000 caractères se juge en moins de 2 s (aucun retour arrière coûteux)", () => {
+    if (typeof jugerUsageEtFil !== "function" || typeof etatUsageEtFil !== "function") throw new Error("fonctions non exportées");
+    if (jugerUsageEtFil({ tool_name: "Bash", tool_input: { prompt: "x" } }) !== null) throw new Error("un autre outil est jugé");
+    if (jugerUsageEtFil({}) !== null || jugerUsageEtFil(null) !== null) throw new Error("une entrée vide est jugée");
+    const long = "Usage ".repeat(40000) + "\n" + "Ligne du fil ".repeat(10000) + "\n" + "x".repeat(100000);
+    const t0 = Date.now(); const m = jugerUsageEtFil({ tool_name: "Agent", tool_input: { subagent_type: "campagne", prompt: long } }); const ms = Date.now() - t0;
+    if (ms > 2000) throw new Error(`${ms} ms pour un prompt de ${long.length} caractères`);
+    if (!m) throw new Error("un prompt géant sans rubrique propre n'est pas averti");
+    const e = etatUsageEtFil(USAGE_FIL);
+    if (e.usage !== "renseignee" || e.fil !== "renseignee") throw new Error(`états : ${JSON.stringify(e)}`);
+  });
+}
+
 rmSync(racine, { recursive: true, force: true });
-console.log(`\nhook-flotte : ${pass} PASS, ${fail} FAIL`);
+console.log(`\nhook-flotte : ${pass} PASS, ${fail} FAIL — recette à double sens (cas rouges et verts)`);
 process.exit(fail ? 1 : 0);
