@@ -1,6 +1,6 @@
 # Règles projet — DÉCIDÉES le 2026-08-06
 
-*Dernière révision de R-60 : 2026-12-22 (ISTO 3.1.0, D-312 (a)) — la cascade n'est plus une pièce d'ISTO : un produit tient sa capture, la cascade devient facultative. Les révisions des autres règles sont datées dans leur section.*
+*Dernière révision de R-60 : 2026-12-24 (ISTO 3.2.0, D-320 (a) et D-321 (a)) — un produit tient aussi le fil de sa capture, et la cascade qu'il garde lui sert de fil. Les révisions des autres règles sont datées dans leur section.*
 
 **Les 17 règles sont adoptées** (décision humaine du 06/08). Arbitrages des conflits :
 C1 = `old\` (minuscule — graphie D-15) autorisé pour les livrables et **VERSIONNÉ**
@@ -1775,11 +1775,11 @@ Le fait, mesuré chez Produit-12 le 02/10/2026 : 99 exigences, 8 besoins, 0 stra
 écrites. La loi n° 7 était jouée sur les études (E9, E10) et sur les restitutions (S51), jamais sur
 le produit lui-même. L'humain, le même jour : « ça aurait dû être fait suite directement à ma
 demande, et devra être fait pour les autres futurs produits ». Le format commun de la cascade et son
-juge existent depuis ISTO 2.0.0 (`references\INTENTION.md`) ; le texte disait qu'il se joue « avant
+juge existent depuis ISTO 2.0.0 (historique git de `references\INTENTION.md`) ; le texte disait qu'il se joue « avant
 la clôture », et rien ne le jouait là.
 
 **R-60, révisée le 20/12/2026 (ISTO 3.0.0, D-308 (b)) : non bloquante.** La version du 14/10/2026 faisait de
-la cascade une porte de clôture. ISTO 3.0.0 (`references\INTENTION.md`) la range en annexe de la conception d'un
+la cascade une porte de clôture. ISTO 3.0.0 (historique git de `references\INTENTION.md`) la range en annexe de la conception d'un
 produit, non bloquante tant que son usage n'est pas mesuré. Le texte ci-dessous est celui en vigueur ; ce
 qui a changé : les points 1 et 2 disent « avertit » là où ils disaient « bloque », le point 3 ajoute le
 rattachement multiple, le point 5 retire la ratification tracée (I2), retirée avec les 20 règles de l'oracle.
@@ -1790,11 +1790,19 @@ rien vu (`output\03-etudes\Digit-AI - Etude - ISTO 3.0 passe sur le parc des pro
 retire de ses pièces et met à sa place la capture de l'usage, `forge\CAPTURE.md`. Ce qui change : le point 1 ne demande
 plus de cascade, et le point 4 ne la reporte plus au run de version suivant.
 
+**R-60, révisée le 24/12/2026 (ISTO 3.2.0, D-320 (a) et D-321 (a)) : le fil s'ajoute à la capture.** ISTO 3.2.0
+(`references\INTENTION.md`, section 3) fait revenir la transposition en stratégie, tactique et opérations sous la forme
+d'un fil d'une page, qui vit chez un produit dans `forge\CAPTURE.md`, sous les pièces. Ce qui change : le point 1 demande
+aussi le fil, et dit qu'une cascade tenue sert de fil. Le point 2 ne change pas : l'oracle ne juge que la cascade. Le
+point 5 ajoute que la ligne qui sert son effet n'est jugée par aucun contrôle. L'outillage de la 3.2 est dans
+`references\ISTO-OUTILLAGE.md`.
+
 **R-60.**
-1. **Un produit qui a un référentiel d'exigences tient sa capture de l'usage** dans `forge\CAPTURE.md` (ISTO 3.1.0,
-   section 1). Il peut aussi tenir une cascade dans `forge\etapes\conception\cascade\CASCADE.json`, au format
-   `pilot/cascade-isto@1` (gabarit `gabarits\CASCADE-ISTO.json`), outil de forge-conception. Une cascade absente rend
-   SANS_OBJET : elle n'est plus demandée.
+1. **Un produit qui a un référentiel d'exigences tient sa capture de l'usage** dans `forge\CAPTURE.md` (ISTO 3.2.0,
+   section 1), **et le fil de cette capture**, sous les pièces (section 3) : une ligne par effet visé chez une partie
+   prenante. Il peut aussi tenir une cascade dans `forge\etapes\conception\cascade\CASCADE.json`, au format
+   `pilot/cascade-isto@1` (gabarit `gabarits\CASCADE-ISTO.json`), outil de forge-conception ; un produit qui la tient
+   l'emploie comme fil. Une cascade absente rend SANS_OBJET : elle n'est plus demandée.
 2. **Avant `run_close`, la source est rejouée par `oracles\oracle-cascade-isto.mjs`** avec le référentiel
    d'exigences. Il ne juge que l'orphelin (une exigence ou une opération rattachée à aucune tactique) et la
    promesse non tenue (une tactique ou une stratégie qu'aucune opération ne réalise), en **avertissement** : la
@@ -1808,7 +1816,7 @@ plus de cascade, et le point 4 ne la reporte plus au run de version suivant.
    absente n'est plus attendue, quelle que soit la date d'ouverture. Mesuré le 14/10/2026 sur les 7 produits du poste qui ont un référentiel
    d'exigences : 1 cascade au format du produit et 6 absentes, tous antérieurs, 0 accusé.
 5. **Ce que R-60 ne juge pas** : que l'intention citée soit la vraie, qu'une tactique serve
-   réellement sa stratégie, que la cascade soit bien formée (indicateurs, justifications, historique,
+   réellement sa stratégie, qu'une ligne du fil serve son effet, que la cascade soit bien formée (indicateurs, justifications, historique,
    validation tracée : retirés). Aucun contrôle ne le juge : seul le test du lecteur (`references\INTENTION.md`,
    section 4) dit si le livrable sert.
 
