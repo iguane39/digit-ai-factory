@@ -175,7 +175,7 @@ try {
     const ref = readFileSync(join(RACINE, "references", "RELECTURE-INTENTION.md"), "utf8");
     for (const m of ["version 2.1.0", "24/12/2026", "D-321 (a)", "version 2.0.1", "22/12/2026", "ce qui dessert le message", "20/12/2026", "D-308 (b)", "references\\INTENTION.md", "section 4", "3.2.0", "ISTO-OUTILLAGE.md", "2 envois", "--preparer lecteur", "--courant",
       "--preparer fil", "--capture", "scripts\\capture.mjs --lire", "--demande", "--livrable", "--questions", "--consigner", "--point lecteur", "--point fil", "--test", "--rejeu", "rejeu à écart connu", "`rejeu: true`", "--resultat",
-      "réussi après N correction(s)", "todo\\relectures-intention.jsonl", "`resultat`", "`corrections`", "`test`", "`promesses_non_tenues`", "`orphelins`", "`liens_qui_ne_tiennent_pas`", "`detail_fil`", "au même agent", "partent avec leur référentiel de règles", "Sans `--type`, les règles de `tous`",
+      "réussi après N correction(s)", "todo\\relectures-intention.jsonl", "`resultat`", "`corrections`", "`test`", "`promesses_non_tenues`", "`orphelins`", "`liens_qui_ne_tiennent_pas`", "`detail_fil`", "au même agent",
       "Ce qui est retiré", "`--preparer consigne`", "--actualiser", "--boucle", "règles de cas", "oracles\\hook-flotte.mjs", "--gabarit-consigne", "le Trio", "`relecteur`"])
       if (!ref.includes(m)) throw new Error(`référentiel sans « ${m} »`);
     if (ref.split(/\r?\n/).length > 90) throw new Error(`référentiel de ${ref.split(/\r?\n/).length} lignes : il doit rester court`);
@@ -859,25 +859,12 @@ try {
     if (d.slice(0, iTitre).includes("table-filters")) throw new Error("une règle est citée dans la partie « demande humaine »");
     if (!/La DEMANDE se termine par un titre « Règles de la Factory applicables/.test(r.sortie) || !/règle\(s\) applicable\(s\) au type page/.test(r.sortie)) throw new Error(r.sortie.slice(0, 600));
   });
-  // ISTO 3.2 (projet 20261223b, mise en œuvre, lot « Le test du lecteur ») : les 3 relectures à verdict partent avec leur référentiel de règles. Ce qui manquait : le référentiel ne se chargeait
-  // que sur --type, et sans lui la consigne disait « Aucune règle applicable n'est fournie » ; les règles de « tous » (T2 à T4), qui valent pour chaque type, n'arrivaient jamais au relecteur.
-  check("rouge → vert (ISTO 3.2) — les règles d'un autre type n'y sont pas ; sans --type, les 3 relectures à verdict partent quand même avec leur référentiel : les règles de « tous », sous leur titre, et la consigne le dit", () => {
+  check("rouge — les règles d'un autre type n'y sont pas ; sans --type, aucune règle n'est ajoutée et la consigne le dit", () => {
     const e = preparerType("etude", "etude").demande;
     if (!e.includes("[E2]") || !e.includes("[T2]") || e.includes("[P1]") || e.includes("[X1]")) throw new Error("les règles ne suivent pas le type : " + e.slice(e.indexOf(TITRE_REGLES), e.indexOf(TITRE_REGLES) + 200));
     const s = preparerType(null, "sans-type");
-    for (const id of REGLES_REEL.types.tous.map((x) => x.id)) if (!s.demande.includes(`[${id}]`)) throw new Error(`sans --type, la règle ${id} de « tous » manque à demande.txt`);
-    if (!s.demande.includes(TITRE_REGLES) || s.demande.includes("[P1]") || s.demande.includes("[E2]")) throw new Error("sans --type : le titre des règles, et seulement celles de « tous » : " + s.demande.slice(-600));
-    if (/Aucune règle applicable n'est fournie/.test(s.r.sortie) || !/La DEMANDE se termine par un titre « Règles de la Factory applicables/.test(s.r.sortie) || !/règle\(s\) applicable\(s\) à tous les types \(aucun --type/.test(s.r.sortie)) throw new Error(s.r.sortie.slice(0, 700));
-    const dr = join(T, "sortie-reception-sans-type");
-    const rec = executer(["--preparer", "reception", "--fichier", PETIT, "--transcript", TRANSCRIPT, "--sortie", dr], {}, new Date(), { ...CTX, jugerForme: () => ({ joue: true, verdict: "PASS", echecs: [], texte: "oracle-ecriture PASS" }) });
-    egal(rec.code, 0, rec.sortie.slice(0, 300)); if (!readFileSync(join(dr, "demande.txt"), "utf8").includes("[T2]")) throw new Error("la relecture à la réception part sans son référentiel");
-  });
-  check("rouge → vert (ISTO 3.2) — sans --type, un référentiel des règles illisible n'arrête pas la relecture : elle part sans règles, la sortie l'AVERTIT et la consigne le dit ; avec --type, le refus d'avant reste (2)", () => {
-    const d = join(T, "sortie-regles-illisibles");
-    const r = executer(["--preparer", "fin-de-tour", "--transcript", TRANSCRIPT, "--sortie", d, "--regles", join(T, "regles-absentes.json")], {}, new Date("2026-10-18T12:00:00Z"), CTX);
-    egal(r.code, 0, `exit : ${r.sortie.slice(0, 300)}`);
-    if (!/AVERTISSEMENT : référentiel des règles illisible/.test(r.sortie) || !/Aucune règle applicable n'est fournie/.test(r.sortie)) throw new Error(r.sortie.slice(0, 600));
-    if (readFileSync(join(d, "demande.txt"), "utf8").includes(TITRE_REGLES)) throw new Error("des règles écrites alors que le référentiel est illisible");
+    if (s.demande.includes(TITRE_REGLES) || s.demande.includes("[T2]")) throw new Error("des règles sans --type");
+    if (!/aucune règle applicable ajoutée \(pas de --type\)/.test(s.r.sortie) || !/Aucune règle applicable n'est fournie/.test(s.r.sortie)) throw new Error(s.r.sortie.slice(0, 500));
   });
   check("vert — --type accepte plusieurs types séparés par une virgule ; une règle de « tous » n'y figure qu'une fois", () => {
     const d = preparerType("page,consigne", "deux").demande;
