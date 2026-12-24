@@ -474,6 +474,17 @@ const PARC = join(T, "parc");
   ecrire(join(PARC, "_wt-lot", "forge", "CAPTURE.md"), cap(section("| F1 | arbre lié | usage |")));
   ecrire(join(PARC, ".cache", "forge", "CAPTURE.md"), cap(section("| F1 | dossier caché | usage |")));
 }
+// Double sens, intégration de la vague B : le relevé lit le fil d'une capture par `oracles/lib-fil-capture.mjs`, comme l'ouverture, à la tolérance de la règle T9 de
+// forge-conception. Un identifiant en gras sous un titre numéroté compte « avec fil » (la lecture d'avant le comptait « sans fil » : `lib-fil-capture.test.mjs` la rejoue) ;
+// la même capture, son identifiant remplacé par le texte à remplir, reste « sans fil ».
+check("ROUGE → VERT — produits : un identifiant en gras sous un titre numéroté (`## 3. Le fil`, `| **F1** |`) compte avec fil ; le même titre sans ligne F-n compte sans fil", () => {
+  const parc = join(T, "parc-tolerance");
+  const tolere = (ligne) => `# Capture\n\n## Les pièces\n\n| a | b |\n\n## 3. Le fil\n\n| N° | Partie prenante |\n|---|---|\n${ligne}\n\n## La mesure d'usage\n`;
+  ecrire(join(parc, "Produit-10", "forge", "CAPTURE.md"), tolere("| **F1** | Une partie prenante | usage |"));
+  ecrire(join(parc, "Produit-11", "forge", "CAPTURE.md"), tolere("| *(à remplir)* | — | — |"));
+  const p = PCJ.produitsAvecFil(parc);
+  egal([p.captures_de_produit, p.lisibles, p.avec_fil, p.sans_fil, p.illisibles], [2, 2, 1, 1, 0]);
+});
 check("VERT — produits : 4 captures de produit, 3 lisibles dont 1 avec une ligne F-n dans « Le fil » ; un arbre _wt-, un dossier caché et un produit sans capture ne comptent pas", () => {
   const p = PCJ.produitsAvecFil(PARC);
   egal([p.captures_de_produit, p.lisibles, p.avec_fil, p.sans_fil, p.illisibles], [4, 3, 1, 2, 1]);

@@ -1118,6 +1118,16 @@ if (veut(3358)) {
       const P = produit("avec-revision", { version: "3.3.0", capture: revisee });
       if (lignesFil(jouerFil(P)).length) throw new Error("un fil révisé fait parler l'ouverture");
     });
+    // Double sens, intégration de la vague B (24/12/2026) : l'ouverture lit le fil par `lib-fil-capture.mjs`, à la tolérance de la règle T9 de forge-conception. Un identifiant
+    // en gras sous un titre numéroté se tait (la lecture d'avant, `| F1 |` sous `## Le fil` seulement, y disait « capture sans fil » : `lib-fil-capture.test.mjs` la rejoue) ;
+    // la même capture, son identifiant remplacé par le texte à remplir, parle encore.
+    check("TF-3358 rouge → vert — un identifiant en gras sous un titre numéroté (`## 3. Le fil`, `| **F1** |`) se tait, et la même capture sans identifiant dit la ligne", () => {
+      const tolere = (ligne) => `${CAPTURE_SANS_SECTION}${NL}## 3. Le fil${NL}${NL}${ENTETE}${NL}${SEP}${NL}${ligne}${NL}`;
+      const gras = produit("fil-en-gras", { version: "3.2.0", capture: tolere(LIGNE_F1.replace("| F1 |", "| **F1** |")) });
+      if (lignesFil(jouerFil(gras)).length) throw new Error("un identifiant en gras sous un titre numéroté fait parler l'ouverture");
+      const vide = produit("fil-numerote-vide", { version: "3.2.0", capture: tolere(placeholder) });
+      if (lignesFil(jouerFil(vide)).length !== 1) throw new Error("un titre numéroté sans ligne F-n ne dit pas la ligne");
+    });
     // Vert : référentiel 3.1.1, 3.2 sans capture, capture illisible.
     check("TF-3358 vert — sous un référentiel hérité en 3.1.1, une capture sans fil se tait", () => {
       const P = produit("ancienne-version", { version: "3.1.1", capture: CAPTURE_SANS_SECTION });

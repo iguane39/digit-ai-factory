@@ -711,8 +711,10 @@ if (iPilot >= 0 && existsSync(join(process.cwd(), "forge", "CAPTURE.md")) && exi
       try { capture = readFileSync(join(process.cwd(), "forge", "CAPTURE.md"), "utf8"); }
       catch (e) { lignes.push("", `- **Capture sans fil ?** \`forge/CAPTURE.md\` NON lue (${String(e.message).slice(0, 120)}) : le fil (ISTO 3.2) n'a pas pu être vérifié.`); }
       if (capture !== null) {
-        const section = (capture.split(/^##[ \t]+Le fil[ \t]*\r?$/m)[1] || "").split(/^##[ \t]/m)[0];
-        if (!/^\|[ \t]*F\d+[ \t]*\|/m.test(section))
+        // La section et ses lignes se lisent par `lib-fil-capture.mjs`, la même lecture que le relevé mensuel, à la tolérance de la règle T9 de forge-conception
+        // (identifiant en gras, ligne révisée, titre numéroté) : une capture que T9 lit ne reçoit pas ici « capture sans fil » (intégration de la vague B, 24/12/2026).
+        const { capturePorteUnFil } = await import(pathToFileURL(join(ICI, "lib-fil-capture.mjs")).href);
+        if (!capturePorteUnFil(capture))
           lignes.push("", `- **Capture sans fil (ISTO 3.2)** : \`forge/CAPTURE.md\` n'a pas de section « Le fil » portant au moins une ligne F-n ; le premier travail qui modifie le produit l'y ajoute, avant sa première exigence ou sa première délégation (modèle : \`${modele}\`, section « Le fil »).`);
       }
     }

@@ -55,7 +55,7 @@
  *     se compte « coût inconnu », jamais zéro ; une fiche sans jetons rend les jetons inconnus. Les fiches d'un agent REPRIS sont cumulatives (le test du lecteur
  *     en 2 envois reprend le même agent) : le coût d'une passe est celui de sa seule course, la différence avec la fiche précédente du même agent
  *     (`coursesDesFiches`) ; les passes d'un même agent prennent ses courses dans l'ordre, et une course que personne n'a consignée n'est comptée nulle part.
- *   · PRODUITS DONT LA CAPTURE PORTE UN FIL : la section `## Le fil` de `forge\CAPTURE.md` (au moins une ligne F-n, la règle de `oracles\hook-ouverture.mjs`), lue en
+ *   · PRODUITS DONT LA CAPTURE PORTE UN FIL : la section « Le fil » de `forge\CAPTURE.md` (au moins une ligne F-n, la lecture de `oracles\lib-fil-capture.mjs`, commune à l'ouverture), lue en
  *     lecture seule dans chaque dossier de la racine du parc (`--parc`, sinon FORGE_ROOT, sinon le parent du pilot) ; les arbres `_wt-*` et les dossiers cachés
  *     sont ignorés. Le relevé rend des comptes (captures lues, avec fil, sans fil, illisibles), jamais un nom.
  *   · UN COMPTE SANS SOURCE SE DIT « sans mesure », jamais zéro (section 6 : un indicateur n'est recevable que si son capteur a produit au moins une valeur).
@@ -77,6 +77,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { releve as releveCaptures, formaterReleve as formaterCaptures, SEUIL as SEUIL_CAPTURES } from "./capture.mjs";
 import { compterFil } from "./relecture-intention.mjs";
+import { capturePorteUnFil } from "../oracles/lib-fil-capture.mjs";
 import { dossierUtilisateur } from "../oracles/lib-marqueurs-session.mjs";
 
 export const VERSION = "1.2.0";   // 1.2.0 (24/12/2026, ISTO 3.2, lot M) : le fil, le coût des passes de relecteur, les produits qui portent un fil, les 3 seuils ; 1.1.0 : les captures
@@ -424,11 +425,11 @@ function coutDuMois(passes, rattachement) {
   };
 }
 
-/** Une ligne F-n dans la section « Le fil » d'un fichier de capture : la règle de `oracles\hook-ouverture.mjs`. */
-export function capturePorteUnFil(texte) {
-  const section = (String(texte).split(/^##[ \t]+Le fil[ \t]*\r?$/m)[1] || "").split(/^##[ \t]/m)[0];
-  return /^\|[ \t]*F\d+[ \t]*\|/m.test(section);
-}
+/**
+ * Une ligne F-n dans la section « Le fil » d'un fichier de capture : la lecture de `oracles\lib-fil-capture.mjs`, la même que celle de l'ouverture
+ * (`oracles\hook-ouverture.mjs`), à la tolérance de la règle T9 de forge-conception. Réexportée ici pour les lecteurs du relevé.
+ */
+export { capturePorteUnFil };
 
 /**
  * Les produits dont la capture porte un fil : des comptes sur les `forge\CAPTURE.md` des dossiers de la racine du parc, lus en lecture seule. Les arbres `_wt-*` et les
