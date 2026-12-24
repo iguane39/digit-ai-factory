@@ -49,8 +49,8 @@
  *     écart connu) ne compte ni dans les ruptures réelles ni dans les livrables : elle se compte à part.
  *   · CAPTURES QUI PORTENT UN FIL : lues au relevé de `scripts\capture.mjs` (`captures_avec_fil`), par mois.
  *   · COÛT DES PASSES DE RELECTEUR (points `lecteur` et `fil`, rejeux exclus), en jetons (entrée + sortie de la fiche) et en minutes, par passe et par livrable, lu aux
- *     fiches d'exécution des agents `todo\observabilite\fiches-agents.jsonl`. Les lignes du registre ne portent aucun identifiant d'agent (hors le point `reception`) :
- *     le RATTACHEMENT est donc une INFÉRENCE, dite comme telle — l'identifiant d'agent quand la ligne le porte, sinon la même session (8 premiers caractères), un
+ *     fiches d'exécution des agents `todo\observabilite\fiches-agents.jsonl`. Une ligne consignée avec `--agent` (`scripts\relecture-intention.mjs` 4.1.0, 24/12/2026) nomme son
+ *     relecteur, et son coût se rattache par cet identifiant. Une ligne qui ne le porte pas, comme toutes celles d'avant, se rattache par INFÉRENCE, dite comme telle : la même session (8 premiers caractères), un
  *     agent `relecteur` ou `verificateur`, terminé au plus FENETRE_FICHE_MIN minutes avant la passe, la plus récente fiche non déjà prise. Une passe sans fiche
  *     se compte « coût inconnu », jamais zéro ; une fiche sans jetons rend les jetons inconnus. Les fiches d'un agent REPRIS sont cumulatives (le test du lecteur
  *     en 2 envois reprend le même agent) : le coût d'une passe est celui de sa seule course, la différence avec la fiche précédente du même agent
@@ -63,7 +63,7 @@
  *     sur les 20 premiers livrables au fil), coût (médiane mensuelle d'une passe sous 60 000 jetons, « sous » : strictement). Sous 20 livrables testés (livrables
  *     distincts qui portent au moins une passe du fil réelle, cumulés depuis la première passe jusqu'au dernier mois du relevé, `--depuis` ne les borne pas), le
  *     verdict des deux seuils du fil et du coût est « indéterminé » et la revue se reporte d'un mois. Le relevé donne compte et verdict ; il ne décide rien.
- *   Limites déclarées : (1) le rattachement d'une fiche à une passe est une inférence, pas un identifiant ; (2) `jetons_entree` d'une fiche compte le cache écrit et
+ *   Limites déclarées : (1) sans `--agent` à la consignation, le rattachement d'une fiche à une passe est une inférence, pas un identifiant ; (2) `jetons_entree` d'une fiche compte le cache écrit et
  *   relu : la médiane en jetons est celle de la fiche, comparable au seuil du projet seulement à ce titre ; (3) un livrable est reconnu par son chemin, sans casse ni
  *   sens des barres ; (4) un mois se lit sur l'horodatage UTC de la ligne du registre, celui des captures sur l'heure locale.
  *
