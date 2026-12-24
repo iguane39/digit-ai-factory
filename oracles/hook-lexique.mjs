@@ -24,7 +24,8 @@
  *
  * ISTO 3.2, vague A (D-321 (a) du 23/12/2026) : dans un projet qui porte le référentiel ISTO, le hook garde aussi le message humain
  * du tour, mot pour mot, dans le dossier de l'utilisateur du poste, et ajoute une ligne qui rappelle la capture à enregistrer
- * (`garderMessage`, plus bas). Cette garde n'écrit dans aucun dépôt et ne bloque jamais.
+ * (`garderMessage`, plus bas) ; depuis la vague B (lot H), la même ligne nomme le fil et la commande qui l'enregistre avec la capture.
+ * Cette garde n'écrit dans aucun dépôt et ne bloque jamais.
  *
  * Usage : stdin JSON → stdout (contexte ajouté) ; `--self-test` : 4 cas positifs, 3 négatifs.
  */
@@ -518,8 +519,8 @@ export function niveauxEnService(dossier) {
  * LA RÈGLE. Pour un message humain (`estMessageHumain`) d'un projet qui porte le référentiel ISTO (`referentielIsto`), et seulement
  * quand l'entrée du hook porte un `session_id` ou un `transcript_path`, une ligne `{ v: 1, id, ts, session, transcript, projet,
  * message }` s'ajoute à `<dossier de l'utilisateur>/captures/messages/<session>.jsonl`. `message` est le texte reçu, sans nettoyage ;
- * `id` vaut `M-<8 premiers caractères de la session>-<rang>`. Puis une seule ligne de rappel porte ce jeton et la commande de capture
- * du pilot qui exécute ce hook (`ligneRappelCapture`). Aucun tri du message, aucun jugement : une question reçoit le même rappel.
+ * `id` vaut `M-<8 premiers caractères de la session>-<rang>`. Puis une seule ligne de rappel porte ce jeton, la commande de capture
+ * du pilot qui exécute ce hook et, depuis la vague B, le fil que cette commande enregistre avec elle (`ligneRappelCapture`). Aucun tri du message, aucun jugement : une question reçoit le même rappel.
  *
  * BORNES. Une garde impossible (dossier de l'utilisateur non inscriptible, identifiant de session inutilisable) est avalée : une note
  * sur stderr, aucun rappel, exit 0 inchangé. Sous `FORGE_SANS_OBSERVATION=1`, la règle des recettes du dépôt (rien ne s'écrit), rien
@@ -599,12 +600,26 @@ export function garderMessage({ message, sessionId = "", transcript = "", projet
   return { id, rang, fichier, session, suite: derniereCaptureDe(dir, session) };
 }
 
-/** La ligne de rappel de la capture, une seule, avec la commande exécutable telle quelle depuis le projet. Pure. */
+/**
+ * La ligne de rappel de la capture ET du fil, une seule, avec la commande exécutable telle quelle depuis le projet. Pure.
+ *
+ * ISTO 3.2, vague B, lot H (24/12/2026) : le rappel de la vague A ne parlait que de la capture (485 caractères) ; la commande
+ * `scripts/capture.mjs` 1.1.0 enregistre aussi le fil, et une session qui suivait le rappel à la lettre n'en enregistrait aucun. Il dit
+ * désormais ce qui s'affiche (les 5 lignes de la capture, puis le fil : un tableau d'une page, une ligne par effet visé), ce qui
+ * s'enregistre (les deux d'un coup, par la clé « fil » du fichier de `--poser`) et la commande du fil quand la capture pose une question
+ * (`--fil <fichier.json> --message <le jeton du tour, celui du rappel> --capture <capture d'origine>`). Les options et la clé sont celles
+ * de l'en-tête et du `--gabarit` de `capture.mjs` 1.1.0 ; la recette les relit dans sa source. Sous 700 caractères, suite comprise,
+ * pour un pilot dont le chemin compte jusqu'à 36 caractères : pour tenir la borne, l'ouverture « Tour de travail ? », la mention
+ * « exacts » et le libellé « Suite d'un travail déjà capturé » de la vague A sont raccourcis, leur sens est gardé (la dispense du tour
+ * sans écriture reste la dernière phrase). Il ne lit pas la demande, ne trie rien et ne peut ni refuser ni échouer.
+ */
 export function ligneRappelCapture(jeton, { pilot = PILOT_DU_HOOK, suite = null } = {}) {
-  return "[isto] Tour de travail ? Avant ta première écriture, affiche la capture en 5 lignes (usage, critère de succès, forme du livrable, questions à rejouer, accord attendu ou non), "
-    + "chaque pièce citée dans les mots exacts du demandeur ou marquée « déduite », "
-    + `puis enregistre-la : node "${join(pilot, "scripts", "capture.mjs")}" --poser <fichier.json de ton dossier temporaire> --message ${jeton} (modèle du fichier : --gabarit). `
-    + `Un tour qui n'écrit rien en est dispensé.${suite ? ` Suite d'un travail déjà capturé : --suite ${suite}.` : ""}`;
+  return "[isto] Avant ta première écriture, affiche la capture en 5 lignes (usage, critère de succès, forme du livrable, questions à rejouer, accord attendu ou non), "
+    + "chaque pièce citée dans les mots du demandeur ou « déduite », "
+    + "puis le fil : un tableau d'une page, une ligne par effet visé (stratégie, tactique, opérations). "
+    + `Enregistre les deux : node "${join(pilot, "scripts", "capture.mjs")}" --poser <fichier.json de ton dossier temporaire> --message ${jeton} (modèle : --gabarit, clé « fil »). `
+    + `Question posée : le fil suit la réponse, --fil <fichier.json> --message ${jeton} --capture <capture d'origine>. `
+    + `Un tour qui n'écrit rien en est dispensé.${suite ? ` Suite : --suite ${suite}.` : ""}`;
 }
 
 /** Le texte injecté pour un niveau demandé — une ligne, ou rien. `ref` : le référentiel du dossier. */
