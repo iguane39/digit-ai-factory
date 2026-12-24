@@ -24,7 +24,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { executer, rubriquesDeConsigne, depotDeConsigne, POINTS, RETIRES, TYPES, texteHumain, etatChaine, releverRegistre, numerosDeDecision, problemesReferentiel, verifierSources, reglesDesTypes, ecrituresParCommande, lireResultatLecteur, lireQuestions, reconnaitreEtude, lireDemande, consigneLecteur, lireFil } from "./relecture-intention.mjs";
+import { executer, rubriquesDeConsigne, depotDeConsigne, POINTS, RETIRES, TYPES, texteHumain, etatChaine, releverRegistre, numerosDeDecision, ecrituresParCommande, lireResultatLecteur, lireQuestions, reconnaitreEtude, lireDemande, consigneLecteur, lireFil } from "./relecture-intention.mjs";
 import * as RI from "./relecture-intention.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -107,13 +107,15 @@ try {
   });
 
 
-  check("rouge → vert (ISTO 3.2) — le référentiel (2.1.0) décrit le test du lecteur en 2 envois, l'outil, le registre et ses 3 comptes, renvoie à INTENTION.md section 4 (texte 3.2.0) et à ISTO-OUTILLAGE.md, et dit ce qui est retiré (D-308 (b))", () => {
+  check("rouge → vert (ISTO 3.2) — le référentiel (3.0.0) ne décrit plus que le test du lecteur en 2 envois, l'outil, le registre et ses comptes, renvoie à INTENTION.md section 4 (texte 3.2.0) et à ISTO-OUTILLAGE.md, et dit ce qui est retiré (D-308 (b), puis les 3 relectures à verdict et leur référentiel des règles le 24/12/2026)", () => {
     const ref = readFileSync(join(RACINE, "references", "RELECTURE-INTENTION.md"), "utf8");
-    for (const m of ["version 2.1.0", "24/12/2026", "D-321 (a)", "version 2.0.1", "22/12/2026", "ce qui dessert le message", "20/12/2026", "D-308 (b)", "references\\INTENTION.md", "section 4", "3.2.0", "ISTO-OUTILLAGE.md", "2 envois", "--preparer lecteur", "--courant",
+    for (const m of ["version 3.0.0", "24/12/2026", "D-321 (a)", "version 2.1.0", "version 2.0.1", "22/12/2026", "ce qui dessert le message", "20/12/2026", "D-308 (b)", "references\\INTENTION.md", "section 4", "3.2.0", "ISTO-OUTILLAGE.md", "2 envois", "--preparer lecteur", "--courant",
       "--preparer fil", "--capture", "scripts\\capture.mjs --lire", "--demande", "--livrable", "--questions", "--consigner", "--point lecteur", "--point fil", "--test", "--rejeu", "rejeu à écart connu", "`rejeu: true`", "--resultat",
       "réussi après N correction(s)", "todo\\relectures-intention.jsonl", "`resultat`", "`corrections`", "`test`", "`promesses_non_tenues`", "`orphelins`", "`liens_qui_ne_tiennent_pas`", "`detail_fil`", "au même agent",
-      "Ce qui est retiré", "`--preparer consigne`", "--actualiser", "--boucle", "règles de cas", "oracles\\hook-flotte.mjs", "--gabarit-consigne", "le Trio", "`relecteur`"])
+      "Ce qui est retiré", "`--preparer consigne`", "--actualiser", "--boucle", "règles de cas", "oracles\\hook-flotte.mjs", "--gabarit-consigne", "le Trio", "`relecteur`",
+      "relectures à verdict", "`--preparer fin-de-tour`", "`--preparer reception`", "`--preparer coherence`", "RELECTURE-INTENTION-REGLES.json", "`--regles`", "`relectures_a_verdict`", "version 4.0.0"])
       if (!ref.includes(m)) throw new Error(`référentiel sans « ${m} »`);
+    for (const m of [/## Les relectures qui restent/, /restent en service/, /CONSIGNE_V2/, /version 3\.1\.0\)/]) if (m.test(ref)) throw new Error(`le référentiel décrit encore une relecture retirée : ${m}`);
     if (ref.split(/\r?\n/).length > 90) throw new Error(`référentiel de ${ref.split(/\r?\n/).length} lignes : il doit rester court`);
   });
   // ==== D-308 (b) du 20/12/2026 (ISTO 3.0.0) : les retraits. `--preparer consigne`, le recalage des sources et la boucle de 2 passes n'existent plus ; l'ancien appel reçoit le motif ====
@@ -186,6 +188,17 @@ try {
     if (!/code\s+fin-de-tour\s+2\s+1/.test(texte.sortie)) throw new Error("le tableau ne compte plus les lignes d'avant : " + texte.sortie);
     egal(executer(["--releve", "--json", "--depuis", "2026-11-03", "--registre", reg], {}, new Date(), CTX).releve.relectures_a_verdict.relectures, 1, "même fenêtre de dates que le tableau");
     egal(executer(["--releve", "--json", "--registre", join(T, "rien-verdicts.jsonl")], {}, new Date(), CTX).releve.relectures_a_verdict.relectures, 0, "registre absent");
+  });
+  check("rouge → vert (ISTO 3.2) — le référentiel des règles sort avec les 3 relectures à verdict : `--regles` rend 2 avec le retrait, sa date et ce qui le remplace, à tout mode ; le fichier n'est plus au dépôt et le script n'en porte plus le code", () => {
+    for (const mode of [["--releve"], ["--preparer", "lecteur", "--demande", "Dis-moi si le plan tient.", "--livrable", TRANSCRIPT]]) {
+      const r = executer([...mode, "--regles", join(T, "regles.json")], {}, new Date(), CTX);
+      egal(r.code, 2, `exit (${mode[0]})`);
+      for (const m of [/option retirée le 24\/12\/2026/, /--regles/, /référentiel des règles/, /relectures à verdict/, /test du lecteur en 2 envois/]) if (!m.test(r.sortie)) throw new Error(`${mode[0]} : le refus ne dit pas ${m} : ${r.sortie}`);
+    }
+    egal(existsSync(join(RACINE, "references", "RELECTURE-INTENTION-REGLES.json")), false, "references/RELECTURE-INTENTION-REGLES.json est encore au dépôt");
+    const src = readFileSync(join(ICI, "relecture-intention.mjs"), "utf8");
+    for (const absent of ["problemesReferentiel", "verifierSources", "reglesDesTypes", "REGLES_DEFAUT", "fabriquerRegles", "chargerRegles", "regle: 600"]) if (src.includes(absent)) throw new Error(`« ${absent} » subsiste dans le script`);
+    egal(["problemesReferentiel", "verifierSources", "reglesDesTypes", "REGLES_DEFAUT"].filter((n) => n in RI).join(), "", "exports retirés");
   });
 
   // ---- la transcription par défaut : sans --session, --consigner prend pour session celle de la transcription la plus récente du projet courant ----
@@ -649,66 +662,6 @@ try {
     const refus = executer(["--consigner", verdict({ verdict: "sert", gravite: "aucune", ecarts: [], confiance: "elevee" }), "--point", "fin-de-tour", "--type", "code", "--rejeu", "--registre", reg], {}, new Date(), CTX);
     egal(refus.code, 2, "--rejeu hors des points lecteur et fil"); if (!/--rejeu ne vaut qu'aux points lecteur et fil/.test(refus.sortie)) throw new Error(refus.sortie);
     egal(lireB(reg).length, 3, "un refus a écrit au registre");
-  });
-
-  // ==== D-26 (a), premier ajout : les règles applicables au type de travail (loi n° 4 : une donnée volatile est une donnée) ====
-  const REGLES_REEL = JSON.parse(readFileSync(join(RACINE, "references", "RELECTURE-INTENTION-REGLES.json"), "utf8"));
-  const toutesLesRegles = Object.values(REGLES_REEL.types).flat();
-  const regle = (id) => toutesLesRegles.find((r) => r.id === id);
-  check("vert — le référentiel des règles est valide, daté, et couvre « tous » et chacun des 9 types du mandat", () => {
-    const p = problemesReferentiel(REGLES_REEL);
-    if (p.length) throw new Error(p.slice(0, 3).join(" ; "));
-    for (const t of ["tous", ...TYPES]) if (!(REGLES_REEL.types[t] || []).length) throw new Error(`aucune règle pour le type « ${t} »`);
-    if (!/consigne_relecteur/.test(JSON.stringify(Object.keys(REGLES_REEL))) || !/D-26 \(a\)/.test(REGLES_REEL.consigne_relecteur.v2) || !/2026-10-18/.test(REGLES_REEL.consigne_relecteur.v2)) throw new Error("la date et la décision de la consigne v2 ne sont pas dites");
-    if (!/mot pour mot/.test(REGLES_REEL.consigne_relecteur.v1)) throw new Error("la v1 n'est pas gardée");
-  });
-  check("vert (D-308 (b)) — le référentiel des règles est en 2.0.0 du 2026-12-20 ; T1 (contenu visible ajouté) et A1 (test rétro de l'auteur) en sortent ; E3 et E4 sont ancrées dans INTENTION.md ; consigne_relecteur.v2 dit les retraits et nomme le test du lecteur", () => {
-    egal(REGLES_REEL.version, "2.1.0", "version"); egal(REGLES_REEL.date, "2026-12-22", "date"); // D-312 (a) : X1 demande la capture de l'usage
-    if (!/D-308 \(b\)/.test(REGLES_REEL.decision)) throw new Error("la décision du référentiel ne cite pas D-308 (b)");
-    if (regle("T1") || regle("A1")) throw new Error("T1 ou A1 subsiste dans le référentiel");
-    for (const id of ["E3", "E4"]) if (regle(id).source.fichier !== "references/INTENTION.md") throw new Error(`${id} n'est plus sourcée dans INTENTION.md`);
-    const v2 = REGLES_REEL.consigne_relecteur.v2;
-    for (const m of [/D-308 \(b\)/, /contenu visible/, /TF-3134/, /TF-3153/, /--preparer lecteur/, /sortent de la consigne/]) if (!m.test(v2)) throw new Error(`consigne_relecteur.v2 ne dit pas ${m}`);
-  });
-  check("vert — les dérives mesurées le 18/10 qui restent y sont : le composant de filtres du socle (page, TF-0765) et la cascade du produit (étude et exigences, TF-1678) ; le contenu visible ajouté (T1, TF-1391) est retiré par D-308 (b)", () => {
-    for (const [id, motRegle, motFait] of [["P1", /table-filters/, /TF-0765/], ["E2", /cascade de ce produit/, /TF-1678/], ["X1", /cascade/, /TF-1678/]]) {
-      const r = regle(id); if (!r) throw new Error(`règle ${id} absente`);
-      if (!motRegle.test(r.regle) || !motFait.test(r.fait)) throw new Error(`règle ${id} : ${r.regle.slice(0, 80)} / ${r.fait.slice(0, 80)}`);
-    }
-    if (!REGLES_REEL.types.page.some((r) => r.id === "P1") || !REGLES_REEL.types.etude.some((r) => r.id === "E2") || !REGLES_REEL.types.exigences.some((r) => r.id === "X1")) throw new Error("une règle n'est pas rangée sous le bon type");
-  });
-  const sourcesReel = verifierSources(REGLES_REEL, RACINE);
-  check(`vert — chaque source se rejoue sur le disque : fichier présent, ancre retrouvée (${sourcesReel.avertissements.length} ligne(s) décalée(s) ou source de forge sœur non rejouée${sourcesReel.avertissements.length ? " : " + sourcesReel.avertissements.slice(0, 2).join(" ; ") : ""})`, () => {
-    if (sourcesReel.erreurs.length) throw new Error(sourcesReel.erreurs.slice(0, 3).join(" ; "));
-  });
-  check("rouge — un référentiel dont une règle n'a ni source ni fait, un identifiant en double, un type manquant ou une règle trop longue est refusé", () => {
-    const copie = () => JSON.parse(JSON.stringify(REGLES_REEL));
-    const sansSource = copie(); delete sansSource.types.page[0].source;
-    if (!problemesReferentiel(sansSource).some((x) => /source incomplète/.test(x))) throw new Error("source absente acceptée");
-    const sansFait = copie(); sansFait.types.page[0].fait = "";
-    if (!problemesReferentiel(sansFait).some((x) => /le fait/.test(x))) throw new Error("fait absent accepté");
-    const doublon = copie(); doublon.types.lot[0].id = doublon.types.page[0].id;
-    if (!problemesReferentiel(doublon).some((x) => /déjà pris/.test(x))) throw new Error("doublon accepté");
-    const sansType = copie(); delete sansType.types.presentation;
-    if (!problemesReferentiel(sansType).some((x) => /presentation/.test(x))) throw new Error("type manquant accepté");
-    const longue = copie(); longue.types.page[0].regle = "x".repeat(700);
-    if (!problemesReferentiel(longue).some((x) => /borne 600/.test(x))) throw new Error("règle de 700 caractères acceptée");
-    const sansLigne = copie(); sansLigne.types.page[0].source.ligne = 0;
-    if (!problemesReferentiel(sansLigne).some((x) => /source incomplète/.test(x))) throw new Error("ligne 0 acceptée");
-    if (problemesReferentiel(null).length === 0) throw new Error("null accepté");
-  });
-  check("rouge — verifierSources : une ancre disparue ou un fichier absent est une ERREUR ; une ligne décalée dont l'ancre est retrouvée n'est qu'un AVERTISSEMENT ; une forge sœur absente est dite", () => {
-    const rac = join(T, "doctrine"); mkdirSync(rac, { recursive: true });
-    writeFileSync(join(rac, "d.md"), "ligne un\nla règle qui compte\nligne trois\n");
-    const ref = (source) => ({ types: { page: [{ id: "P9", regle: "x".repeat(30), source, fait: "y".repeat(30) }] } });
-    const ok = verifierSources(ref({ fichier: "d.md", ligne: 2, ancre: "la règle qui compte" }), rac);
-    egal(ok.erreurs.length + ok.avertissements.length, 0, "source juste");
-    const decalee = verifierSources(ref({ fichier: "d.md", ligne: 1, ancre: "la règle qui compte" }), rac);
-    egal(decalee.erreurs.length, 0, "ligne décalée : erreurs"); egal(decalee.avertissements.length, 1, "ligne décalée : avertissements");
-    egal(verifierSources(ref({ fichier: "d.md", ligne: 2, ancre: "une règle qui a disparu" }), rac).erreurs.length, 1, "ancre disparue");
-    egal(verifierSources(ref({ fichier: "absent.md", ligne: 1, ancre: "x" }), rac).erreurs.length, 1, "fichier absent");
-    const soeur = verifierSources(ref({ fichier: "../forge-absente/SKILL.md", ligne: 1, ancre: "x" }), rac);
-    egal(soeur.erreurs.length, 0, "forge sœur : erreurs"); egal(soeur.avertissements.length, 1, "forge sœur : avertissements");
   });
 
   // Un dépôt git jetable et des fichiers datés : les pièces du test du lecteur de TF-2160, plus bas (le relevé du dépôt de la fin de tour, qui s'en servait aussi, est retiré le 24/12/2026).

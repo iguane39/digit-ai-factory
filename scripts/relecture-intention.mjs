@@ -60,7 +60,8 @@
  *   · `--preparer fin-de-tour`, `--preparer reception` et `--preparer coherence`, avec la lecture de la transcription, du dépôt, des worktrees, des commits et des sous-agents,
  *     la demande par renvoi (TF-2831), l'oracle de forme de la réception (A-2) et le bloc des règles applicables qu'elles joignaient à la demande ;
  *   · leur consigne à la lettre (`CONSIGNE_V2` : la stricte de la mesure du 18/10/2026 et ses 3 ajouts) et la forme JSON de leur verdict ;
- *   · l'inscription de lignes neuves aux points « fin-de-tour », « reception » et « coherence » par `--consigner`, avec `--agent` et la note du verdict sur la fiche d'un agent (D-219 (e)).
+ *   · l'inscription de lignes neuves aux points « fin-de-tour », « reception » et « coherence » par `--consigner`, avec `--agent` et la note du verdict sur la fiche d'un agent (D-219 (e)) ;
+ *   · leur référentiel des règles, `references/RELECTURE-INTENTION-REGLES.json`, avec `--regles` et les contrôles de forme et de sources qui ne servaient qu'à lui.
  * Un appel ancien reçoit un refus d'usage (2) qui dit le retrait, sa date et ce qui le remplace ; les lignes déjà au registre restent lues par `--releve`, qui les dit retirées.
  * Restent exportées parce que des hooks les lisent : `texteHumain` et `numerosDeDecision` (`oracles/hook-lexique.mjs`), `ecrituresParCommande` (`oracles/hook-restitution.mjs`).
  *
@@ -83,10 +84,9 @@ import { decouperCommande } from "../oracles/lib-decoupe-commande.mjs";
 let anonymiserTexte = null;
 try { ({ anonymiser: anonymiserTexte } = await import("../todo/anonymiser-entrant.mjs")); } catch { /* dit au refus de --consigner */ }
 
-export const VERSION = "4.0.0";   // 4.0.0 (24/12/2026, ISTO 3.2) : les 3 relectures à verdict sont retirées (fin de tour, réception, cohérence), le registre les lit encore ; 3.1.0 (24/12/2026, ISTO 3.2) : le test du lecteur en 2 envois (`--courant`, `--preparer fil`), le registre lie ses 2 passes et compte le fil ; 3.0.1 (22/12/2026, A7) : le point 3 de la consigne du lecteur juge aussi l'effet du message
+export const VERSION = "4.0.0";   // 4.0.0 (24/12/2026, ISTO 3.2) : les 3 relectures à verdict sont retirées (fin de tour, réception, cohérence) avec leur référentiel des règles, le registre les lit encore ; 3.1.0 (24/12/2026, ISTO 3.2) : le test du lecteur en 2 envois (`--courant`, `--preparer fil`), le registre lie ses 2 passes et compte le fil ; 3.0.1 (22/12/2026, A7) : le point 3 de la consigne du lecteur juge aussi l'effet du message
 const ICI = dirname(fileURLToPath(import.meta.url));
 export const REGISTRE_DEFAUT = join(ICI, "..", "todo", "relectures-intention.jsonl");
-export const REGLES_DEFAUT = join(ICI, "..", "references", "RELECTURE-INTENTION-REGLES.json");
 /**
  * Les points où une ligne s'inscrit encore : « lecteur », le premier envoi du test du lecteur (D-308 (b) du 20/12/2026), et « fil », son second envoi, les étapes 4 et 5 (ISTO 3.2).
  * Les points des relectures à verdict sont retirés et leurs lignes anciennes restent lues : « consigne » le 20/12/2026 (D-308 (b)), « fin-de-tour », « reception » et « coherence » le 24/12/2026.
@@ -98,7 +98,7 @@ export const RETRAIT_RELECTURES = "retiré le 24/12/2026 avec les 3 relectures �
 export const TYPES = ["etude", "restitution", "code", "page", "lot", "consigne", "presentation", "exigences", "autre"];
 /** HISTORIQUE (D-26 (a) du 18/10/2026) : la boucle bornée à 2 passes n'est plus exigée (D-308 (b) du 20/12/2026) ; la borne ne sert plus qu'à LIRE les chaînes déjà au registre (`etatChaine`, `--releve`). */
 export const MAX_PASSES = 2;
-export const BORNES = { demande: 40000, detailEcart: 300, regle: 600 };
+export const BORNES = { demande: 40000, detailEcart: 300 };
 
 const lignesJson = (txt) => txt.split("\n").filter((l) => l.trim()).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
 const coupe = (txt, borne, quoi) => (txt.length <= borne ? txt : `${txt.slice(0, borne)}\n[… COUPÉ : ${borne} caractères cités sur ${txt.length} (${quoi}, borne ${borne})]`);
@@ -160,66 +160,6 @@ export function numerosDeDecision(texte) {
     precedente = !!m;
   });
   return [...numeros];
-}
-
-// ---------- les règles applicables au type de travail ----------
-
-/** Les problèmes de forme d'un référentiel de règles (liste vide = valide). Pur. */
-export function problemesReferentiel(ref) {
-  const p = [];
-  if (!ref || typeof ref !== "object") return ["le référentiel n'est pas un objet JSON"];
-  if (ref.schema !== "pilot/relecture-intention-regles@1") p.push(`schema « ${ref.schema} » : attendu pilot/relecture-intention-regles@1`);
-  if (!/^\d+\.\d+\.\d+$/.test(String(ref.version || ""))) p.push("version absente ou mal formée (attendu X.Y.Z)");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(ref.date || ""))) p.push("date absente ou mal formée (attendu AAAA-MM-JJ)");
-  if (!ref.types || typeof ref.types !== "object") return [...p, "clé `types` absente"];
-  const ids = new Set();
-  for (const type of ["tous", ...TYPES]) {
-    if (!Array.isArray(ref.types[type])) { p.push(`type « ${type} » absent ou n'est pas une liste (une liste vide se déclare : [])`); continue; }
-    ref.types[type].forEach((r, i) => {
-      const nom = `${type}[${i}]${r?.id ? ` (${r.id})` : ""}`;
-      if (!r || typeof r !== "object") { p.push(`${nom} : n'est pas un objet`); return; }
-      if (!/^[A-Z]{1,3}\d{1,3}$/.test(String(r.id || ""))) p.push(`${nom} : identifiant absent ou mal formé (attendu 1 à 3 majuscules puis 1 à 3 chiffres)`);
-      else if (ids.has(r.id)) p.push(`${nom} : identifiant déjà pris`);
-      else ids.add(r.id);
-      if (typeof r.regle !== "string" || r.regle.trim().length < 20) p.push(`${nom} : règle absente ou trop courte`);
-      else if (r.regle.length > BORNES.regle) p.push(`${nom} : règle de ${r.regle.length} caractères (borne ${BORNES.regle} : une phrase)`);
-      if (!r.source || typeof r.source.fichier !== "string" || !r.source.fichier || !Number.isInteger(r.source.ligne) || r.source.ligne < 1 || typeof r.source.ancre !== "string" || !r.source.ancre)
-        p.push(`${nom} : source incomplète (fichier, ligne entière ≥ 1 et ancre exigés)`);
-      if (typeof r.fait !== "string" || r.fait.trim().length < 20) p.push(`${nom} : le fait qui a fondé la règle est absent ou trop court`);
-    });
-  }
-  return p;
-}
-
-/**
- * Les sources du référentiel se rejouent : le fichier existe, l'ANCRE (un extrait de la ligne citée) y figure. Une ligne décalée mais
- * une ancre retrouvée est un avertissement (la doctrine a bougé, la ligne est à reporter à la main dans le référentiel : le recalage automatique est retiré, D-308 (b)) ; une ancre disparue est une erreur
- * (la règle ne s'appuie plus sur rien). Pur sauf lecture de fichiers. `racine` : le dossier d'où se lisent les chemins de source.
- */
-export function verifierSources(ref, racine) {
-  const erreurs = [], avertissements = [];
-  const cache = new Map();
-  const lire = (f) => { if (!cache.has(f)) { try { cache.set(f, readFileSync(resolve(racine, f), "utf8").split(/\r?\n/)); } catch { cache.set(f, null); } } return cache.get(f); };
-  for (const type of Object.keys(ref?.types || {})) {
-    for (const r of ref.types[type] || []) {
-      const s = r?.source; if (!s?.fichier) continue;
-      const L = lire(s.fichier);
-      if (!L && s.fichier.startsWith("../")) { avertissements.push(`${r.id} : source d'une forge sœur absente de ce poste (${s.fichier}), non rejouée`); continue; }
-      if (!L) { erreurs.push(`${r.id} : fichier de source absent (${s.fichier})`); continue; }
-      if (s.ligne >= 1 && s.ligne <= L.length && L[s.ligne - 1].includes(s.ancre)) continue;
-      const k = L.findIndex((l) => l.includes(s.ancre));
-      if (k < 0) erreurs.push(`${r.id} : l'ancre « ${s.ancre.slice(0, 50)} » n'est plus dans ${s.fichier}`);
-      else avertissements.push(`${r.id} : ${s.fichier} ligne ${s.ligne} citée, ancre trouvée ligne ${k + 1}`);
-    }
-  }
-  return { erreurs, avertissements };
-}
-
-/** Les règles d'un ou plusieurs types, précédées de celles de tous les types, sans doublon. */
-export function reglesDesTypes(ref, types) {
-  const vus = new Set(), sortie = [];
-  for (const t of ["tous", ...types]) for (const r of ref.types?.[t] || []) if (!vus.has(r.id)) { vus.add(r.id); sortie.push(r); }
-  return sortie;
 }
 
 // ---------- ce qu'un lecteur ne reçoit jamais : fichier d'environnement, fichier de secret, fichier ignoré par git, motif de secret ----------
@@ -962,7 +902,7 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
   const cwd = contexte.cwd || process.cwd();
   const projetDir = contexte.projet || env.CLAUDE_PROJECT_DIR || cwd;   // le projet dont on lit la transcription
   const maison = contexte.maison || homedir();
-  const a = { mode: null, preparer: null, fichiers: [], transcript: null, sortie: null, registre: REGISTRE_DEFAUT, regles: REGLES_DEFAUT, point: null, type: null, session: null, depuis: null, json: false, verdict: null, id: null, reponse: null, agent: null, lot: null, arbre: null, modele: null, dossierTemporaire: null, demande: null, livrable: null, questions: null, resultat: null, test: null, rejeu: false, courant: false, capture: null };
+  const a = { mode: null, preparer: null, fichiers: [], transcript: null, sortie: null, registre: REGISTRE_DEFAUT, point: null, type: null, session: null, depuis: null, json: false, verdict: null, id: null, reponse: null, agent: null, lot: null, arbre: null, modele: null, dossierTemporaire: null, demande: null, livrable: null, questions: null, resultat: null, test: null, rejeu: false, courant: false, capture: null };
   const usage = (m) => ({ code: 2, sortie: `relecture-intention : ${m}` });
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i];
@@ -989,7 +929,7 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
       else if (x === "--transcript") a.transcript = val();
       else if (x === "--sortie") a.sortie = val();
       else if (x === "--registre") a.registre = val();
-      else if (x === "--regles") a.regles = val();
+      else if (x === "--regles") return usage("option retirée le 24/12/2026 (ISTO 3.2) : --regles — elle joignait le référentiel des règles (references/RELECTURE-INTENTION-REGLES.json, retiré avec elle) aux 3 relectures à verdict, retirées le même jour ; le test du lecteur en 2 envois les remplace : --preparer lecteur, puis --preparer fil");
       else if (x === "--point") a.point = val();
       else if (x === "--type") a.type = val();
       else if (x === "--agent") a.agent = val();
