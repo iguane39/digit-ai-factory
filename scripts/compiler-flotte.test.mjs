@@ -185,7 +185,7 @@ check("--json rend un verdict JSON lisible", () => {
 console.log("Réel (vrai compilateur, vrai oracle)");
 const oracleReel = oracleParDefaut(), compilateurReel = compilateurParDefaut();
 if (!oracleReel || !compilateurReel) {
-  console.log("  [NON JOUÉ] forge-agents ou forge-agents-security absent du poste : le double sens du réel n'est pas rejoué ici");
+  console.log("  [NON JOUÉ] 2 cas — forge-agents ou forge-agents-security absent du poste : le double sens du réel n'est pas rejoué ici"); // forme fermée de TF-1434 : sans « <n> cas », le cliquet comptait 2 cas perdus sur la machine hébergée (TF-3427)
 } else {
   const ENTETE = ["arbitre:", '  - "Le contrat est lu en première action"', "entrees:", "  - { artefact: consigne, de: orchestrateur }", "sorties:", "  - { artefact: rapport, vers: orchestrateur }", "modele: sonnet", ""].join("\n");
   const source = (outils, commentaires = []) => [...commentaires, "id: reseau", 'mandat: "Écrit dans un dépôt et lit la documentation officielle"', `outils: [${outils}]`, ENTETE].join("\n");

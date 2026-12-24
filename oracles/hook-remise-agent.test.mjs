@@ -25,7 +25,7 @@ const check = (nom, fn) => { try { fn(); console.log(`  [PASS] ${nom}`); pass++;
 const base = mkdtempSync(join(tmpdir(), "remise-agent-"));
 
 // Un produit FICTIF hors du dossier temporaire (un fichier du dossier temporaire est un brouillon, jamais servi) : seules des chaînes sont lues.
-const PRODUIT = "C:/dev/produit-fictif";
+const PRODUIT = process.platform === "win32" ? "C:/dev/produit-fictif" : "/dev-fictif/produit-fictif"; // un chemin absolu DU SYSTÈME : hors de Windows, « C:/… » est relatif, et la racine du projet remontait au dépôt qui joue la recette (cas TF-2598 rouge sur la machine hébergée du 14/12 au 24/12/2026, TF-3427)
 const PAGE = `${PRODUIT}/site/index.html`;
 let n = 0;
 const iso = (m) => new Date(Date.parse("2026-11-14T10:00:00Z") + m * 60000).toISOString();
@@ -109,7 +109,7 @@ for (const [page, nom] of FORMES_2571) {
 }
 // TF-2598 (16/11/2026) : le 15/11, le hook a refusé 2 fois la remise de l'agent du lot ag pour un `lanceur.js` de 3 lignes, écrit dans son dossier de mesure (hors du dépôt
 // cible), sans page ni feuille de style. Un .js n'est servi que s'il vit sous le dépôt cible ou si une page écrite dans le tour le référence.
-const MESURE = "D:/mesures/agent5-ag";
+const MESURE = process.platform === "win32" ? "D:/mesures/agent5-ag" : "/mesures-fictives/agent5-ag";
 check("vert — TF-2598 : un .js du dossier de mesure de l'agent, hors du dépôt cible et référencé par aucune page, ne bloque pas la remise", () => {
   for (const contenu of ["console.log('lancement');\nprocess.exitCode = 0;\n", "const t = Date.now();\nconsole.log(t);\n"]) {
     const r = jouer([...ecrit("Write", { file_path: `${MESURE}/lanceur.js`, content: contenu }, 0)]);
@@ -121,7 +121,7 @@ check("vert — TF-2598 : un .js du dossier de mesure de l'agent, hors du dépô
 check("rouge — TF-2598 : le même .js hors du dépôt, mais référencé par une page écrite dans le tour, est servi : la remise est refusée et le script nommé", () => {
   const page = `${PRODUIT}/site/mesure.html`;
   const r = jouer([...ecrit("Write", { file_path: `${MESURE}/lanceur.js`, content: "console.log('lancement');" }, 0),
-    ...ecrit("Write", { file_path: page, content: '<html><script src="D:/mesures/agent5-ag/lanceur.js"></script></html>' }, 1)]);
+    ...ecrit("Write", { file_path: page, content: `<html><script src="${MESURE}/lanceur.js"></script></html>` }, 1)]);
   if (!refuse(r) || !/lanceur\.js/.test(r.sortie.reason)) throw new Error(r.out.slice(0, 300));
 });
 check("rouge — TF-2598 : un .js SOUS le dépôt cible reste servi (aucun assouplissement) : la remise sans critique est refusée", () => {

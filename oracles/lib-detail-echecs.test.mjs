@@ -14,7 +14,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { detailDemande, detailDesEchecs, LARGEUR_MAX, LIGNES_MAX } from "./lib-detail-echecs.mjs";
+import { detailDemande, detailDesEchecs, finDeSortie, titresDesCas, LARGEUR_MAX, LIGNES_MAX } from "./lib-detail-echecs.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 let pass = 0, fail = 0;
@@ -65,6 +65,20 @@ check("verdict d'oracle — les constats en échec d'un verdict JSON sortent, r�
 check("bornes — une recette en échec qui n'a rien écrit se dit « sortie vide », sur une seule ligne", () => {
   const d = detailDesEchecs([{ nom: "muette.test.mjs", statut: "ECHEC", sortie: "", erreur: "" }]);
   att(d.length === 1 && /muette\.test\.mjs — sortie vide$/.test(d[0]), JSON.stringify(d));
+});
+check("titres des cas — les lignes de cas d'une sortie, joués ou non joués, et les noms d'un verdict JSON ; rouge : une ligne de bilan ou de prose n'est pas un cas, et le surplus se compte", () => {
+  const t = titresDesCas("  [PASS] cas a\n  [NON JOUÉ] 2 cas — sous Windows seulement\nprose\nrecette : 1 PASS, 0 FAIL\n");
+  att(t.length === 2 && /cas a$/.test(t[0]) && /NON JOUÉ/.test(t[1]), JSON.stringify(t));
+  const j = titresDesCas(JSON.stringify({ statut: "PASS", cas: 2, resultats: [{ nom: "premier", ok: true }, { nom: "second", ok: false }] }, null, 1));
+  att(j.length === 2 && j[0] === "[PASS] premier" && j[1] === "[FAIL] second", JSON.stringify(j));
+  const coupe = titresDesCas(Array.from({ length: 5 }, (_, i) => `[PASS] cas ${i}`).join("\n"), { max: 3 });
+  att(coupe.length === 4 && /et 2 autre\(s\) cas/.test(coupe[3]), JSON.stringify(coupe));
+  const fin = finDeSortie("a\n\nb\nc\n", 2);
+  att(fin.join("|") === "b|c" && finDeSortie("", 3).length === 0, JSON.stringify(fin));
+});
+check("câblage — le harnais imprime, à la demande, les titres des cas d'une recette qui en perd et la fin de la sortie d'une recette sans cas rouge lisible", () => {
+  const source = readFileSync(join(ICI, "self-tests.mjs"), "utf8");
+  att(/if \(detailDemande\(\)\) for \(const l of titresDesCas\(/.test(source) && /sans cas rouge lisible, fin de sa sortie/.test(source) && /finDeSortie\(resultats\.find/.test(source), "le harnais n'imprime pas ces 2 détails");
 });
 check("déclencheur — vert : imprimé sur la machine hébergée (CI=true) et à la demande (FORGE_RECETTE_DETAIL=1) ; rouge : sur le poste, sans demande, rien ne s'imprime", () => {
   att(detailDemande({ CI: "true" }) && detailDemande({ FORGE_RECETTE_DETAIL: "1" }), "le détail devait être demandé");

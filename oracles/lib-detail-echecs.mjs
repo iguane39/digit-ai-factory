@@ -35,6 +35,25 @@ export function constatsEnEchec(sortie) {
     .map((f) => `${f.regle || f.id || "constat"}${f.where || f.ou ? ` (${f.where || f.ou})` : ""} — ${String(f.message || f.msg || JSON.stringify(f)).replace(/\s+/g, " ").trim()}`);
 }
 
+/**
+ * Les titres des cas d'une recette : ses lignes de cas joués, non joués ou sautés, ou les noms de son tableau `resultats` quand elle rend du JSON. Le harnais
+ * les imprime sur la machine hébergée sous une ligne « CAS PERDUS » : le compte seul ne dit pas quels cas un autre système ne joue pas.
+ */
+export function titresDesCas(sortie, { max = 160, largeur = 120 } = {}) {
+  const texte = String(sortie || "");
+  let lignes = null;
+  if (texte.trim().startsWith("{")) {
+    try { const o = JSON.parse(texte); const t = [o.resultats, o.cas].find((x) => Array.isArray(x)); if (t) lignes = t.map((c) => `[${c && c.ok === false ? "FAIL" : "PASS"}] ${c && (c.nom || c.id) ? c.nom || c.id : JSON.stringify(c)}`); } catch { /* pas un verdict JSON : lecture par lignes */ }
+  }
+  // La marque se clôt par un crochet ou une espace, jamais par `\b` : la frontière de mot d'ASCII ne voit pas la fin de « JOUÉ ».
+  if (!lignes) lignes = texte.split(/\r?\n/).filter((l) => /^\s*(?:\[\s*(?:PASS|OK|FAIL|ECHEC|ÉCHEC|KO|NON JOU[ÉE]S?|SKIP)(?=[\]\s])|✓|✗|ok\b|not ok\b)/i.test(l));
+  const montrees = lignes.slice(0, max).map((l) => l.trim().slice(0, largeur));
+  return lignes.length > montrees.length ? [...montrees, `… et ${lignes.length - montrees.length} autre(s) cas`] : montrees;
+}
+
+/** Les dernières lignes non vides d'une sortie, coupées en largeur. */
+export const finDeSortie = (sortie, n = 8, largeur = 300) => String(sortie || "").split(/\r?\n/).filter((l) => l.trim()).slice(-n).map((l) => l.trim().slice(0, largeur));
+
 /** Les lignes à imprimer pour les recettes en échec de `resultats` ({ nom, statut, sortie, erreur }) ; vide quand aucune n'est en échec. */
 export function detailDesEchecs(resultats) {
   const sortie = [];

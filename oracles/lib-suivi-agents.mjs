@@ -184,11 +184,18 @@ export function nommeUnAvancement(consigne) {
 // encore échappé en JSON : `\n` y est un texte, et la fin d'une ligne de `git status` (« …avancement.jsonl\n M
 // forge/couts-….jsonl ») passait pour un chemin absolu « /couts-….jsonl ».
 const MOTIF_RELATIF = /(?<![\w:\\/.<>-])((?:[\w.<>-]+[\\/])+[^\s"'`|*?\\/]*avancement[^\s"'`|*?\\/]*\.jsonl)/gi;
-const MOTIF_ABSOLU = /(?<![\w.\\/-])(?:[A-Za-z]:[\\/]|\/[a-z]\/)[^\s"'`<>|*?]+/gi;
+// TF-3427 (24/12/2026) : hors de Windows, un chemin absolu commence par « / ». Le suivi ne reconnaissait que « C:\… » et « /c/… » (Git Bash) : sur une machine
+// Linux, aucun journal d'avancement n'était trouvé et tout agent passait pour « présumé arrêté » (21 cas rouges de la recette sur la machine hébergée, du 14/12
+// au 24/12/2026). `plateforme` s'injecte pour la recette ; sous Windows, rien ne change.
+export const estAbsoluNomme = (x, plateforme = process.platform) => /^(?:[A-Za-z]:[\\/]|\/[a-z]\/)/i.test(String(x)) || (plateforme !== "win32" && String(x).startsWith("/"));
+export const motifAbsolu = (plateforme = process.platform) => (plateforme === "win32"
+  ? /(?<![\w.\\/-])(?:[A-Za-z]:[\\/]|\/[a-z]\/)[^\s"'`<>|*?]+/gi
+  : /(?<![\w.:\\/-])(?:[A-Za-z]:[\\/]|\/)[^\s"'`<>|*?]+/gi); // « : » exclu devant la barre : la fin d'une adresse (« https://… ») n'est pas un chemin
+const MOTIF_ABSOLU = motifAbsolu();
 const FENETRE_DEBUT = 1024 * 1024; // le premier journal écrit par un agent de lot est apparu à 591 Ko de son transcript
 
 const deJson = (t) => t.replace(/\\r\\n|\\n|\\r/g, "\n").replace(/\\t/g, " ").replace(/\\"/g, '"').replace(/\\\\/g, "\\");
-const versWindows = (p) => (/^\/[a-z]\//i.test(p) ? `${p[1]}:${p.slice(2)}` : p); // /c/… (Git Bash) → c:/…
+export const versWindows = (p, plateforme = process.platform) => (plateforme === "win32" && /^\/[a-z]\//i.test(p) ? `${p[1]}:${p.slice(2)}` : p); // /c/… (Git Bash) → c:/…, sous Windows seulement
 
 /** Fichiers qui répondent à un chemin à paramètre (`avancement-<lot>.jsonl`) : le paramètre vaut n'importe quel nom. */
 function selonGabarit(chemin) {
@@ -217,7 +224,7 @@ export function cheminAvancement(cheminAgent) {
   const debut = deJson(brut);
   const vus = new Set();
   const absolus = [...[...debut.matchAll(MOTIF_ETIQUETTE)].map((m) => m[1]), ...[...debut.matchAll(MOTIF_AVANCEMENT)].map((m) => m[0])]
-    .filter((x) => /^(?:[A-Za-z]:[\\/]|\/[a-z]\/)/i.test(x));
+    .filter((x) => estAbsoluNomme(x));
   for (const x of absolus) {
     const p = versWindows(x);
     if (vus.has(p)) continue;

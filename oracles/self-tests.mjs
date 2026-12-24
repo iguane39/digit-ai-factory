@@ -64,7 +64,7 @@ import {
 import { confronterSensRouge, verdictSensRouge, SEUIL_I6_BLOQUANT } from "./lib-sens-rouge.mjs";
 import { creerGarde } from "./lib-garde-arbre-suivi.mjs";
 import { jugerForgeRoot, remedeForgeRoot } from "./lib-racine-parc.mjs";
-import { detailDemande, detailDesEchecs } from "./lib-detail-echecs.mjs";
+import { detailDemande, detailDesEchecs, finDeSortie, titresDesCas } from "./lib-detail-echecs.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 // TF-2895 (27/11/2026) — UNE OPTION INCONNUE NE LANCE PAS LA RECETTE ENTIÈRE. Le 26/11/2026, `--aide` a lancé l'agrégat complet deux fois dans la même
@@ -583,6 +583,8 @@ for (const b of bilan.baisses) {
     + "Une recette qui perd des cas rend un harnais vert — retirer un cas est un geste ÉCRIT : "
     + "rejouer avec `--appliquer` après avoir dit POURQUOI, ou restaurer les cas. Un cas que la recette ne "
     + "joue pas sur ce poste se DÉCLARE par une ligne « [NON JOUÉ] <n> cas — <motif> » (TF-1434).");
+  // TF-3427 : sur la machine hébergée, les titres des cas joués se lisent ici, pour les comparer à ceux du poste.
+  if (detailDemande()) for (const l of titresDesCas(resultats.find((r) => r.nom === b.nom)?.sortie)) console.log(`               · ${l}`);
 }
 // TF-1082 — une recette de la baseline ABSENTE du passage est nommée et fait échouer, exemption
 // comprise : le cliquet des cas ne voyait pas la disparition d'un fichier entier.
@@ -637,6 +639,11 @@ if (sensRouge.sansRouge.length) {
     + "seule façon d'en sortir :");
   // UN AVEU TRONQUÉ EST UN AVEU PARTIEL (même leçon que le cliquet) : toutes nommées, une par ligne.
   for (const { nom, via } of sensRouge.sansRouge) console.log(`               · ${nom} (${via})`);
+  // TF-3427 : sur la machine hébergée, la fin de la sortie de chacune dit pourquoi son cas rouge ne se lit pas (cas non joués, dépôt absent).
+  if (detailDemande()) for (const { nom } of sensRouge.sansRouge) {
+    console.log(`  [DÉTAIL] ${nom} — sans cas rouge lisible, fin de sa sortie :`);
+    for (const l of finDeSortie(resultats.find((r) => r.nom === nom)?.sortie)) console.log(`           · ${l}`);
+  }
 } else if (sensRouge.mesurees) {
   console.log(`  [SENS ROUGE] ${sensRouge.mesurees}/${sensRouge.mesurees} recette(s) verte(s) déclarent au moins `
     + "un cas ROUGE joué — le double sens est tenu sur tout le passage");

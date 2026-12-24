@@ -488,6 +488,8 @@ check("TF-0914 : le MÊME fichier, une fois COMMIS, entre dans l'index sans autr
   // TF-1903 (21/10/2026) — LE MÊME DÉPÔT, ÉCRIT AVEC UNE AUTRE CASSE DE LECTEUR, N'EST PAS UN AUTRE DÉPÔT. Le hook du
   // pilot s'appelle désormais par `${CLAUDE_PROJECT_DIR}`, que l'extension VS Code écrit `c:\…`, depuis une session
   // en `C:\…` : le 21/10, chaque écriture a été refusée « un autre dépôt ». Rouge ci-dessus (autre dépôt) gardé.
+  // TF-3427 (24/12/2026) : hors de Windows, le cas se déclare non joué, pour que le cliquet du harnais ne le compte pas perdu (TF-1434).
+  if (!(process.platform === "win32" && /^[A-Za-z]:/.test(F))) console.log("  [NON JOUÉ] 1 cas — TF-1903, casse du lecteur : un chemin à lettre de lecteur n'existe que sous Windows");
   if (process.platform === "win32" && /^[A-Za-z]:/.test(F)) {
     const autreCasse = (p) => (p[0] === p[0].toUpperCase() ? p[0].toLowerCase() : p[0].toUpperCase()) + p.slice(1);
     const rc = spawnSync(process.execPath, [join(autreCasse(F), "scripts", "readme-dossiers.mjs"), "--silencieux"], { cwd: F, encoding: "utf8" });
