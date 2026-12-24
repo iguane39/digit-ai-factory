@@ -2298,6 +2298,76 @@ if (veut(3337)) {
   }
 }
 
+// ---- TF-3346 (ACT-15, D-324 (c) du 24/12/2026) : l'ouverture du pilot dit à la SESSION que la revue de soi est due, son rang d'essai, sa pause ou son arrêt ------------------------------
+// Journaux et registre jetables (`FORGE_REVUE_DE_SOI_JOURNAUX`, `FORGE_REGISTRE_TODO`), instant posé (`FORGE_REVUE_DE_SOI_MAINTENANT`) : le lundi 28/12/2026 et le jeudi 31/12/2026, 9 h.
+// Les cas de la ligne se jouent par `--revue-de-soi-seule` (les seules lignes de la section, sans tirage) ; le câblage dans l'ouverture entière, et son absence chez un produit, une fois chacun.
+if (veut(3346)) {
+  const racineCas = mkdtempSync(join(tmpdir(), "ouverture-revue-de-soi-"));
+  const cwd = mkdtempSync(join(tmpdir(), "ouverture-revue-de-soi-cwd-"));
+  const poste = hostname().replace(/[^A-Za-z0-9_-]/g, "-");
+  const LUNDI = "2026-12-28T09:00:00+01:00", JEUDI = "2026-12-31T09:00:00+01:00";
+  const JOUR = 86400000;
+  const avant = (base, jours) => new Date(Date.parse(base) - jours * JOUR).toISOString();
+  let k = 0;
+  /** Un banc neuf : un dossier de journaux (poste → instants de revue) et un registre (événements). */
+  const poser = (journaux = {}, evenements = []) => {
+    const d = join(racineCas, `cas-${++k}`);
+    mkdirSync(d, { recursive: true });
+    for (const [p, revues] of Object.entries(journaux)) writeFileSync(join(d, `revue-de-soi-${p}.jsonl`), revues.map((r) => JSON.stringify({ schema: "pilot/revue-de-soi-releve@1", type: "revue", revue: r, poste: p })).join(NL) + NL, "utf8");
+    writeFileSync(join(d, "TODO.jsonl"), evenements.map((e) => JSON.stringify(e)).join(NL) + (evenements.length ? NL : ""), "utf8");
+    return { FORGE_REVUE_DE_SOI_JOURNAUX: d, FORGE_REGISTRE_TODO: join(d, "TODO.jsonl") };
+  };
+  const SECTION = "## Revue de soi hebdomadaire";
+  const puces = (out) => { const i = out.indexOf(SECTION); return (i < 0 ? "" : out.slice(i).split(/\n## /)[0]).split(NL).filter((l) => l.startsWith("- ")); };
+  const seule = (maintenant, banc) => execFileSync(process.execPath, [hook, "--revue-de-soi-seule"], { cwd, encoding: "utf8", timeout: delaiSousCharge(60000), env: { ...process.env, ...banc, FORGE_REVUE_DE_SOI_MAINTENANT: maintenant } });
+  const candidat = (id, ts, cle) => ({ ev: "creation", id, ts, titre: id, contenu: id, demandeur: "pilot, banc", source: "banc", date_demande: ts.slice(0, 10), forges_cibles_initiales: ["digit-ai-factory"],
+    score: { gain: 1, preuve: 1, effort: 1, valeur: 1 }, statut: "candidat", nature: "opportunite", revue_de_soi: { cle, regle: "outil-absent", revue: ts, poste } });
+  const maj = (id, ts, statut) => ({ ev: "maj", id, ts, statut });
+  const une = (out) => { const p = puces(out); if (p.length !== 1) throw new Error(`${p.length} ligne(s), 1 attendue : ${p.join(" / ") || out.slice(0, 300)}`); return p[0]; };
+  try {
+    const neuf = seule(JEUDI, poser());
+    check("TF-3346 rouge — aucun relevé sur ce poste : UNE ligne « revue de soi due », revue d'essai 1 sur 4, la commande, adressée à la session (le porteur n'est pas appelé)", () => {
+      const l = une(neuf);
+      if (!l.includes("**revue de soi due** (aucun relevé sur ce poste)") || !l.includes("revue d'essai 1 sur 4") || !l.includes("scripts/revue-de-soi.mjs --sortie")) throw new Error(l);
+      if (!l.includes("la session la joue d'elle-même") || !l.includes("sans la lui demander") || /en pause|à l'arrêt/.test(l)) throw new Error(l);
+    });
+    const jeudi3 = seule(JEUDI, poser({ [poste]: [avant(JEUDI, 3)] }));
+    const jeudi8 = seule(JEUDI, poser({ [poste]: [avant(JEUDI, 8)] }));
+    check("TF-3346 vert — un jeudi, dernier relevé du poste il y a 3 jours : la ligne dit « non due », sans commande", () => { const l = une(jeudi3); if (!l.includes("revue non due") || l.includes("revue-de-soi.mjs --sortie") || l.includes("**revue de soi due**")) throw new Error(l); });
+    check("TF-3346 rouge — dernier relevé du poste il y a 8 jours : due (plus de 7 jours), revue d'essai 2 sur 4", () => { const l = une(jeudi8); if (!l.includes("**revue de soi due** (dernier relevé du poste il y a 8 j)") || !l.includes("revue d'essai 2 sur 4")) throw new Error(l); });
+    const lundi = seule(LUNDI, poser({ [poste]: [avant(LUNDI, 2)] }));
+    const lundiJoue = seule(LUNDI, poser({ [poste]: [avant(LUNDI, 0.05)] }));
+    check("TF-3346 rouge — un lundi, dernier relevé le samedi : due « c'est lundi »", () => { const l = une(lundi); if (!l.includes("**revue de soi due** (c'est lundi)")) throw new Error(l); });
+    check("TF-3346 vert — un lundi, revue déjà jouée ce matin sur le poste : non due", () => { const l = une(lundiJoue); if (!l.includes("revue non due")) throw new Error(l); });
+    const autre = seule(JEUDI, poser({ "autre-poste": [avant(JEUDI, 1)] }));
+    check("TF-3346 vert — le relevé d'un AUTRE poste ne couvre pas celui-ci : due, et il compte au rang d'essai (2 sur 4)", () => { const l = une(autre); if (!l.includes("(aucun relevé sur ce poste)") || !l.includes("revue d'essai 2 sur 4")) throw new Error(l); });
+    const horsEssai = seule(LUNDI, poser({ [poste]: [avant(LUNDI, 21), avant(LUNDI, 14)], "autre-poste": [avant(LUNDI, 20), avant(LUNDI, 13)] }));
+    check("TF-3346 — 4 revues jouées sur 2 postes : la 5e se dit « hors essai »", () => { const l = une(horsEssai); if (!l.includes("revue n° 5, hors essai (les 4 revues d'essai sont jouées)")) throw new Error(l); });
+    const enPause = seule(LUNDI, poser({ [poste]: [avant(LUNDI, 14), avant(LUNDI, 7)] }, [candidat("TF-9501", avant(LUNDI, 13.9), "outil-absent:jq")]));
+    const levee = seule(LUNDI, poser({ [poste]: [avant(LUNDI, 14), avant(LUNDI, 7)] }, [candidat("TF-9501", avant(LUNDI, 13.9), "outil-absent:jq"), maj("TF-9501", avant(LUNDI, 1), "decide")]));
+    check("TF-3346 rouge — 2 revues de suite sans candidat tranché : la ligne dit « en pause » et que la revue ne rend que le relevé", () => { const l = une(enPause); if (!l.includes("**en pause** : 2 revues de suite sans candidat tranché") || !l.includes("ne rend que le relevé")) throw new Error(l); });
+    check("TF-3346 vert — un candidat tranché hier lève la pause : la ligne ne la dit plus", () => { const l = une(levee); if (/en pause/.test(l)) throw new Error(l); });
+    const arrete = seule(LUNDI, poser({ [poste]: [avant(LUNDI, 8)] }, [candidat("TF-9601", avant(LUNDI, 40), "outil-absent:a"), maj("TF-9601", avant(LUNDI, 38), "ecarte"),
+      candidat("TF-9602", avant(LUNDI, 40), "outil-absent:b"), maj("TF-9602", avant(LUNDI, 37), "ecarte"), candidat("TF-9603", avant(LUNDI, 40), "outil-absent:c"), maj("TF-9603", avant(LUNDI, 36), "decide")]));
+    check("TF-3346 rouge — 1 candidat retenu sur 3 tranchés à 30 jours : la ligne dit « à l'arrêt », relevé seul", () => { const l = une(arrete); if (!l.includes("**à l'arrêt** : 1 candidat(s) retenu(s) sur 3 tranché(s) à 30 jours") || !l.includes("ne rend que le relevé")) throw new Error(l); });
+
+    // ---- CÂBLAGE : l'ouverture ENTIÈRE du pilot porte la section une fois ; chez un produit (--pilot), elle n'est ni lue ni dite ----
+    const base = { ...process.env, ...poser(), FORGE_REVUE_DE_SOI_MAINTENANT: JEUDI, FORGE_SANS_OBSERVATION: "1", FORGE_ROOT: racineParcTest, FORGE_DELAI_RELEVE_FLOTTE_S: "3" };
+    const entiere = execFileSync(process.execPath, [hook, "--sans-bootstrap", "--sans-readme"], { cwd, encoding: "utf8", timeout: delaiSousCharge(240000), env: base });
+    const produit = execFileSync(process.execPath, [hook, "--sans-bootstrap", "--sans-readme", "--pilot", PILOT], { cwd, encoding: "utf8", timeout: delaiSousCharge(120000), env: base });
+    check("TF-3346 — l'ouverture ENTIÈRE du pilot porte la section une seule fois, avec sa ligne, après la revue hebdomadaire des propositions qu'elle alimente", () => {
+      if (entiere.split(SECTION).length !== 2) throw new Error(`${entiere.split(SECTION).length - 1} occurrence(s) de la section`);
+      if (!une(entiere).includes("**revue de soi due**")) throw new Error(puces(entiere).join(" / "));
+      const hebdo = entiere.indexOf("## Revue hebdomadaire des propositions");
+      if (!(hebdo >= 0 && hebdo < entiere.indexOf(SECTION))) throw new Error("la section ne suit pas la revue hebdomadaire des propositions");
+    });
+    check("TF-3346 vert — chez un produit (--pilot), la section n'est ni lue ni dite", () => { if (produit.includes(SECTION) || /revue de soi/i.test(produit)) throw new Error("la section paraît chez un produit"); });
+  } finally {
+    rmSync(racineCas, { recursive: true, force: true });
+    rmSync(cwd, { recursive: true, force: true });
+  }
+}
+
 if (filtre.actif) { const c = conclureFiltre("hook-ouverture", filtre, fail ? [`${fail} contrôle(s) en échec (lignes [FAIL] ci-dessus)`] : []); (c.code === 0 ? console.log : console.error)(c.ligne); process.exit(c.code); }
-console.log(`${NL}Recette hook d'ouverture (.env local, TF-0869 ; consommateurs, TF-2048 ; rejeu hebdomadaire, D-135 ; journal d'héritage, TF-2067 ; workflows hébergés en échec, TF-2442 ; recette hébergée du pilot, TF-3333 ; rappel de l'œil critique, TF-3334 ; essai nocturne de la porte de version stable, TF-3337) : ${pass} PASS, ${fail} FAIL`);
+console.log(`${NL}Recette hook d'ouverture (.env local, TF-0869 ; consommateurs, TF-2048 ; rejeu hebdomadaire, D-135 ; journal d'héritage, TF-2067 ; workflows hébergés en échec, TF-2442 ; recette hébergée du pilot, TF-3333 ; rappel de l'œil critique, TF-3334 ; essai nocturne de la porte de version stable, TF-3337 ; revue de soi hebdomadaire, TF-3346) : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);
