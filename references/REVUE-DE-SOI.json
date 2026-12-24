@@ -35,7 +35,7 @@
     "question": "Que faire de {objet}, sans preuve verte de moins de {seuil} jours ({etat}) ?",
     "de_quoi": "la preuve propre de la forge {objet}, rejouée sur son commit publié par scripts/rejouer-preuves-forges.mjs",
     "probleme": "{etat} ; une forge sans preuve verte de moins de {seuil} jours peut entrer cassée dans une version stable",
-    "pourquoi_vous": "aucune décision ne vous est demandée : rejouer une preuve et corriger une forge sont des gestes de session, sous le mandat permanent d'écriture des forges ; la session qui joue la revue prend l'option recommandée et vous la rend pour information",
+    "pourquoi_vous": "aucune décision ne vous est demandée : rejouer une preuve et corriger une forge sont des gestes de session, sous le mandat permanent d'écriture des forges ; une session du pilot prend l'option recommandée sans vous la demander, et vous la rend pour information",
     "options": {
      "a": { "libelle": "rejouer la preuve, puis corriger la forge si elle reste rouge", "effet": "un verdict de moins de 7 jours entre au journal ; un rouge ouvre sa correction dans la forge", "cout": "simple × court, une recette de forge sans appel payant", "retour": "possible : un commit de forge se renverse" },
      "b": { "libelle": "rejouer la preuve seulement", "effet": "le verdict est daté, la cause d'un rouge reste à instruire", "cout": "simple × court", "retour": "possible" },
@@ -67,7 +67,7 @@
     "question": "Faut-il jouer maintenant la revue datée de {objet}, due depuis le {revue_le} ?",
     "de_quoi": "la revue datée du sujet {objet}, champ revue_le du registre",
     "probleme": "due depuis {retard_j} jour(s) ; une revue datée que rien n'appelle reste une intention",
-    "pourquoi_vous": "aucune décision ne vous est demandée : jouer une mesure et consigner sa date sont des gestes de session ; la session qui joue la revue prend l'option recommandée et vous la rend pour information",
+    "pourquoi_vous": "aucune décision ne vous est demandée : jouer une mesure et consigner sa date sont des gestes de session ; une session du pilot prend l'option recommandée sans vous la demander, et vous la rend pour information",
     "options": {
      "a": { "libelle": "jouer la mesure et consigner revue_jouee_le", "effet": "la revue est soldée et son résultat est au registre", "cout": "simple × court", "retour": "possible : une nouvelle revue_le se pose" },
      "b": { "libelle": "reporter la revue à une nouvelle date", "effet": "la revue_le est repoussée, avec sa raison consignée", "cout": "simple × court", "retour": "possible" },
