@@ -288,7 +288,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Plan multi-agents Claude Codex Antigravity - 20261121r.md.banc.json | — | 6.4 Ko | `03-etudes/Digit-AI - Étude - Plan multi-agents Claude Codex Antigravity - 20261121r.md.banc.json` |
 | Digit-AI - Étude - Preuve de chaque affirmation ajoutée par une correction - 20261115a.md | 20261115a | 11.7 Ko | `03-etudes/Digit-AI - Étude - Preuve de chaque affirmation ajoutée par une correction - 20261115a.md` |
 | Digit-AI - Étude - Relecteurs a angle distinct - 20261122b.md | 20261122b | 31.7 Ko | `03-etudes/Digit-AI - Étude - Relecteurs a angle distinct - 20261122b.md` |
-| Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html | 20261223d | 135.8 Ko | `03-etudes/Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html` |
+| Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html | 20261223d | 154.6 Ko | `03-etudes/Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html` |
 | Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.md | 20261223d | 30.9 Ko | `03-etudes/Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.md` |
 | Digit-AI - Étude - Securite par defaut de bout en bout - 20261106a.json | 20261106a | 19.2 Ko | `03-etudes/Digit-AI - Étude - Securite par defaut de bout en bout - 20261106a.json` |
 | Digit-AI - Étude - Securite par defaut de bout en bout - 20261106a.md | 20261106a | 98.4 Ko | `03-etudes/Digit-AI - Étude - Securite par defaut de bout en bout - 20261106a.md` |
@@ -400,7 +400,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md *(archivé)* | 20261214a | 12.9 Ko | `03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222d.md *(archivé)* | 20261222d | 12.6 Ko | `03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222d.md` |
 | Digit-AI - Proposition - ISTO 3.2 projet de referentiel - 20261223a.md *(archivé)* | 20261223a | 24.2 Ko | `03-etudes/old/Digit-AI - Proposition - ISTO 3.2 projet de referentiel - 20261223a.md` |
-| REVUE.md | — | 14.6 Ko | `03-etudes/REVUE.md` |
+| REVUE.md | — | 18.6 Ko | `03-etudes/REVUE.md` |
 
 ### 04-plans
 
