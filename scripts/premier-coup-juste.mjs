@@ -57,6 +57,10 @@
  *     lecture seule dans chaque dossier de la racine du parc (`--parc`, sinon FORGE_ROOT, sinon le parent du pilot) ; les arbres `_wt-*` et les dossiers cachés
  *     sont ignorés. Le relevé rend des comptes (captures lues, avec fil, sans fil, illisibles), jamais un nom.
  *   · UN COMPTE SANS SOURCE SE DIT « sans mesure », jamais zéro (section 6 : un indicateur n'est recevable que si son capteur a produit au moins une valeur).
+ *   · LES 3 SEUILS, fixés d'avance (projet 20261223b, outillage) : captures (8 sur 10 avant la première écriture, repris de `capture.mjs`), fil (au moins 1 rupture
+ *     sur les 20 premiers livrables au fil), coût (médiane mensuelle d'une passe sous 60 000 jetons, « sous » : strictement). Sous 20 livrables testés (livrables
+ *     distincts qui portent au moins une passe du fil réelle, cumulés depuis la première passe jusqu'au dernier mois du relevé, `--depuis` ne les borne pas), le
+ *     verdict des deux seuils du fil et du coût est « indéterminé » et la revue se reporte d'un mois. Le relevé donne compte et verdict ; il ne décide rien.
  *   Limites déclarées : (1) le rattachement d'une fiche à une passe est une inférence, pas un identifiant ; (2) `jetons_entree` d'une fiche compte le cache écrit et
  *   relu : la médiane en jetons est celle de la fiche, comparable au seuil du projet seulement à ce titre ; (3) un livrable est reconnu par son chemin, sans casse ni
  *   sens des barres ; (4) un mois se lit sur l'horodatage UTC de la ligne du registre, celui des captures sur l'heure locale.
@@ -69,7 +73,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { releve as releveCaptures, formaterReleve as formaterCaptures } from "./capture.mjs";
+import { releve as releveCaptures, formaterReleve as formaterCaptures, SEUIL as SEUIL_CAPTURES } from "./capture.mjs";
 import { compterFil } from "./relecture-intention.mjs";
 import { dossierUtilisateur } from "../oracles/lib-marqueurs-session.mjs";
 
@@ -307,6 +311,9 @@ export function formaterTexteCaptures(captures) {
 
 // ───────────────────────── le fil et le coût (ISTO 3.2, lot M) ─────────────────────────
 
+export const SEUIL_FIL = { regle: "les étapes 4 et 5 relèvent au moins 1 rupture sur leurs 20 premiers livrables", livrables: 20, ruptures_min: 1 };
+export const SEUIL_COUT = { regle: "la médiane mensuelle d'une passe tient sous 60 000 jetons", jetons: 60000 };
+export const LIVRABLES_MIN = 20;
 export const FENETRE_FICHE_MIN = 60;
 export const TYPES_RELECTEUR = ["relecteur", "verificateur"];
 const SANS_MESURE = "sans mesure";
@@ -419,9 +426,23 @@ export function produitsAvecFil(parc) {
   return { etat: "mesuré", captures_de_produit: captures, lisibles, avec_fil: avec, sans_fil: lisibles - avec, illisibles };
 }
 
+/** Le verdict du seuil du fil : « sans mesure » sans livrable testé, « indéterminé » sous 20 livrables, puis tenu ou non tenu. */
+export function verdictFil({ livrables, ruptures }) {
+  if (!livrables) return SANS_MESURE;
+  if (livrables < LIVRABLES_MIN) return "indéterminé";
+  return ruptures >= SEUIL_FIL.ruptures_min ? "tenu" : "non tenu";
+}
+
+/** Le verdict du seuil du coût : « sans mesure » sans coût connu, « indéterminé » sous 20 livrables testés, puis la médiane contre 60 000 jetons (« sous » : strictement). */
+export function verdictCout({ mediane: m, livrables }) {
+  if (m === null || m === undefined) return SANS_MESURE;
+  if (livrables < LIVRABLES_MIN) return "indéterminé";
+  return m < SEUIL_COUT.jetons ? "tenu" : "non tenu";
+}
+
 /**
  * Le fil et le coût du relevé. `mois` : les mois du relevé [{ mois, repris_intention }] (le premier coup juste existant les rend) ; `captures` : le relevé de `capture.mjs`
- * ou { erreur } ; `parc` : la racine du parc, ou null. Lecture seule. Rend { depuis, jusqua, mois, produits, cout_source }.
+ * ou { erreur } ; `parc` : la racine du parc, ou null. Lecture seule. Rend { depuis, jusqua, mois, seuils, produits, cout_source }.
  */
 export function mesurerFil({ racine, mois, captures = null, parc = null, relectures = null, fiches = null }) {
   const passes = lirePassesDuFil(racine, relectures);
@@ -431,6 +452,8 @@ export function mesurerFil({ racine, mois, captures = null, parc = null, relectu
   const rattachement = rattacherFiches(reelles, lu.fiches);
   const capOk = Boolean(captures && !captures.erreur && captures.messages_gardes > 0);
   const capParMois = new Map((capOk ? captures.mois : []).map((m) => [m.mois, m]));
+  const filsJusque = (m) => reelles.filter((p) => p.point === "fil" && p.mois && p.mois <= m).sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
+  const livrablesJusque = (m) => new Set(filsJusque(m).map((p) => p.fichier)).size;
   const lignes = mois.map(({ mois: m, repris_intention }) => {
     const du = (liste) => liste.filter((p) => p.mois === m);
     const fils = du(reelles).filter((p) => p.point === "fil");
@@ -448,7 +471,30 @@ export function mesurerFil({ racine, mois, captures = null, parc = null, relectu
       cout: coutDuMois(du(reelles), rattachement),
     };
   });
-  return { depuis: mois.length ? mois[0].mois : null, jusqua: mois.length ? mois[mois.length - 1].mois : null, mois: lignes, produits: parc ? produitsAvecFil(parc) : { etat: SANS_MESURE, raison: "racine du parc non désignée" },
+  const fin = mois.length ? mois[mois.length - 1].mois : null;
+  // Seuil 1 — les captures : le verdict est celui de capture.mjs, qui garde son propre minimum de tours de travail.
+  const total = capOk ? captures.total : null;
+  const sCaptures = { id: "captures", regle: SEUIL_CAPTURES.regle, tours_de_travail: total ? total.tours_de_travail : null, a_l_heure: total ? total.travail_a_l_heure : null,
+    taux: total ? total.taux_a_l_heure_tours_de_travail : null, minimum_de_tours: SEUIL_CAPTURES.minimum, verdict: total ? total.seuil : SANS_MESURE };
+  // Seuil 2 — le fil : les 20 premiers livrables au fil (ordre de leur première passe), cumulés jusqu'au dernier mois du relevé.
+  const fils = fin ? filsJusque(fin) : [];
+  const ordre = [...new Set(fils.map((p) => p.fichier))], vingt = new Set(ordre.slice(0, SEUIL_FIL.livrables));
+  const ruptures20 = somme(fils.filter((p) => vingt.has(p.fichier)).map((p) => p.promesses_non_tenues + p.orphelins + p.liens_qui_ne_tiennent_pas));
+  const vFil = verdictFil({ livrables: ordre.length, ruptures: ruptures20 });
+  const sFil = { id: "fil", regle: SEUIL_FIL.regle, livrables_testes: ordre.length, ruptures_dans_les_20_premiers: ordre.length ? ruptures20 : null, verdict: vFil,
+    suite: vFil === "indéterminé" ? "sous 20 livrables testés, le verdict est indéterminé et la revue se reporte d'un mois"
+      : vFil === "non tenu" ? "le projet prévoit : un rejeu à écart connu vérifie que les étapes 4 et 5 détectent, puis la décision revient au porteur"
+      : vFil === SANS_MESURE ? "aucune passe du fil réelle au registre : le capteur n'a produit aucune valeur" : "seuil tenu" };
+  // Seuil 3 — le coût : la médiane des jetons par passe, mois par mois ; les livrables testés se cumulent jusqu'à chaque mois.
+  const moisCout = lignes.map((l) => {
+    const livrables = livrablesJusque(l.mois);
+    return { mois: l.mois, passes_a_cout_connu: l.cout.passes_jetons_connus, mediane_jetons: l.cout.mediane_jetons_par_passe, livrables_testes: livrables, verdict: verdictCout({ mediane: l.cout.mediane_jetons_par_passe, livrables }) };
+  });
+  const dernier = moisCout[moisCout.length - 1];
+  const sCout = { id: "cout", regle: SEUIL_COUT.regle, mois: moisCout, verdict: dernier ? dernier.verdict : SANS_MESURE,
+    suite: dernier && dernier.verdict === "indéterminé" ? "sous 20 livrables testés, le verdict est indéterminé et la revue se reporte d'un mois"
+      : dernier && dernier.verdict === "non tenu" ? "le projet prévoit : la décision revient au porteur, alléger la passe ou la garder ; les passes continuent d'ici là" : "" };
+  return { depuis: mois.length ? mois[0].mois : null, jusqua: fin, mois: lignes, seuils: [sCaptures, sFil, sCout], produits: parc ? produitsAvecFil(parc) : { etat: SANS_MESURE, raison: "racine du parc non désignée" },
     cout_source: { fiches: lu.etat, fenetre_fiche_min: FENETRE_FICHE_MIN, types_de_fiche: TYPES_RELECTEUR } };
 }
 
@@ -484,6 +530,11 @@ export function formaterFil(f) {
   const p = f.produits;
   L.push(p.etat === "mesuré" ? `Produits dont la capture porte un fil : ${p.avec_fil} sur ${p.lisibles} captures de produit lues (${p.illisibles} illisible(s)) ; aucun nom au relevé.`
     : `Produits dont la capture porte un fil : ${SANS_MESURE} (${p.raison}).`);
+  const [sc, sf, so] = f.seuils;
+  L.push("Seuils fixés d'avance (le relevé donne le compte et le verdict, il ne décide rien) :");
+  L.push(`  1. « ${sc.regle} » : ${sc.tours_de_travail === null ? SANS_MESURE : `${sc.a_l_heure} à l'heure sur ${sc.tours_de_travail} tours de travail${sc.taux === null ? "" : ` (${pct(sc.taux)})`}, jugé dès ${sc.minimum_de_tours} tours de travail`} — ${sc.verdict}.`);
+  L.push(`  2. « ${sf.regle} » : ${sf.livrables_testes} livrable(s) testé(s) au fil, ${sf.ruptures_dans_les_20_premiers === null ? `${SANS_MESURE} de rupture` : `${sf.ruptures_dans_les_20_premiers} rupture(s) dans les 20 premiers`} — ${sf.verdict} (${sf.suite}).`);
+  L.push(`  3. « ${so.regle} » : ${so.mois.map((m) => `${m.mois} médiane ${m.mediane_jetons === null ? SANS_MESURE : espaces(m.mediane_jetons)} sur ${m.passes_a_cout_connu} passe(s) à coût connu, ${m.livrables_testes} livrable(s) testé(s) au fil : ${m.verdict}`).join(" ; ")}${so.suite ? ` (${so.suite})` : ""}.`);
   return L.join("\n");
 }
 

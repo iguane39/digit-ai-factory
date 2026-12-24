@@ -17,7 +17,7 @@
  *   FIL ET COÛT (ISTO 3.2, vague B, lot M) : les ruptures relevées avant remise se lisent dans le registre des tests du lecteur (les 3 comptes de la passe 2),
  *           le rejeu à écart connu se compte à part ; les captures qui portent un fil, les produits dont la capture porte un fil (comptes seulement, jamais un nom)
  *           et le coût des passes de relecteur (jetons et minutes, lus aux fiches d'agents) se comptent ; un compte sans source se dit « sans mesure » et une passe
- *           sans fiche « coût inconnu », jamais zéro.
+ *           sans fiche « coût inconnu », jamais zéro ; les 3 seuils (captures, fil, coût) rendent tenu, non tenu, indéterminé (sous 20 livrables testés) ou sans mesure.
  * Joué par `oracles\self-tests.mjs` (recette des scripts).
  */
 import { mkdtempSync, mkdirSync, writeFileSync, readdirSync, rmSync, statSync } from "node:fs";
@@ -355,7 +355,9 @@ check("ROUGE — un registre sans aucune passe du fil : toutes les valeurs du fi
   const vide = poste("pilot-sans-fil", [lecteurL("RI-L1", "2026-12-28T10:00:00Z", "C:/essai/A.md", S1)], null);
   const f = PCJ.mesurerFil({ racine: vide, mois: [MOIS2[0]], captures: { erreur: "essai" }, parc: null });
   egal(mois(f, "2026-12").etat_ruptures, "sans mesure");
-  egal([mois(f, "2026-12").passes_du_fil, mois(f, "2026-12").ruptures], [0, null], "sans passe du fil, les ruptures sont « sans mesure », pas zéro");
+  const s = f.seuils.find((x) => x.id === "fil");
+  egal([s.verdict, s.livrables_testes, s.ruptures_dans_les_20_premiers], ["sans mesure", 0, null], "sans passe du fil, les ruptures du seuil sont « sans mesure », pas zéro");
+  if (!/sans mesure/.test(PCJ.formaterFil(f).split("\n").find((l) => /^ {2}2\. /.test(l)))) throw new Error("la ligne du seuil du fil ne dit pas « sans mesure »");
 });
 
 // — les captures qui portent un fil —
@@ -447,6 +449,52 @@ check("ROUGE — un parc absent ou sans aucune capture de produit : « sans mesu
   egal([b.etat, b.avec_fil ?? null], ["sans mesure", null]);
 });
 
+// — les seuils fixés d'avance —
+check("seuil du fil : 4 livrables testés (< 20) → « indéterminé », avec les 4 ruptures déjà vues et le report d'un mois ; le rejeu n'y entre pas", () => {
+  const s = fil2().seuils.find((x) => x.id === "fil");
+  egal([s.livrables_testes, s.ruptures_dans_les_20_premiers, s.verdict], [4, 4, "indéterminé"]);
+  if (!/reporte d'un mois/.test(s.suite)) throw new Error(`suite : ${s.suite}`);
+});
+const VINGT = (rupture) => Array.from({ length: 21 }, (_, i) => {
+  const n = String(i + 1).padStart(2, "0"), ts = `2027-01-${String(2 + Math.floor(i / 3)).padStart(2, "0")}T${String(8 + (i % 3)).padStart(2, "0")}:00:00Z`;
+  return filL(`RI-V${n}`, ts, null, `C:/essai/v${n}.md`, S1, rupture(i));
+});
+check("VERT — 20 livrables dont une rupture dans les 20 premiers → « tenu » ; ROUGE — 20 livrables sans rupture, la 21e en porte une → « non tenu » (les 20 premiers seulement)", () => {
+  const tenu = poste("pilot-vingt-tenu", VINGT((i) => (i === 19 ? [0, 1, 0] : [0, 0, 0])), null);
+  const non = poste("pilot-vingt-non", VINGT((i) => (i === 20 ? [0, 1, 0] : [0, 0, 0])), null);
+  const m = [{ mois: "2027-01", repris_intention: 0 }];
+  const a = PCJ.mesurerFil({ racine: tenu, mois: m, captures: { erreur: "essai" }, parc: null }).seuils.find((x) => x.id === "fil");
+  const b = PCJ.mesurerFil({ racine: non, mois: m, captures: { erreur: "essai" }, parc: null }).seuils.find((x) => x.id === "fil");
+  egal([a.livrables_testes, a.ruptures_dans_les_20_premiers, a.verdict], [21, 1, "tenu"]);
+  egal([b.livrables_testes, b.ruptures_dans_les_20_premiers, b.verdict], [21, 0, "non tenu"]);
+});
+check("verdictFil / verdictCout : 19 → indéterminé, 20 → jugé ; médiane 59 999 tenue, 60 000 non tenue (« sous » = strictement), aucune valeur connue → sans mesure", () => {
+  egal([PCJ.verdictFil({ livrables: 19, ruptures: 5 }), PCJ.verdictFil({ livrables: 20, ruptures: 0 }), PCJ.verdictFil({ livrables: 20, ruptures: 1 }), PCJ.verdictFil({ livrables: 0, ruptures: 0 })], ["indéterminé", "non tenu", "tenu", "sans mesure"]);
+  egal([PCJ.verdictCout({ mediane: 59999, livrables: 20 }), PCJ.verdictCout({ mediane: 60000, livrables: 20 }), PCJ.verdictCout({ mediane: 10, livrables: 19 }), PCJ.verdictCout({ mediane: null, livrables: 30 })], ["tenu", "non tenu", "indéterminé", "sans mesure"]);
+});
+check("seuil du coût : 20 livrables testés et 21 passes du fil à 70 000 jetons → médiane 70 000, « non tenu » ; à 10 000 → « tenu » ; sous 20 livrables → « indéterminé » même sous 60 000", () => {
+  const fiches = (jetons) => VINGT(() => [0, 0, 0]).map((p, i) => ficheL({ ts: new Date(Date.parse(p.ts) - 600000).toISOString(), session: "aaaaaaaa", agent_id: `ag-v${i}`, type: "relecteur", duree_s: 60, jetons_entree: jetons, jetons_sortie: 0 }));
+  const m = [{ mois: "2027-01", repris_intention: 0 }];
+  const cout = (nom, jetons) => PCJ.mesurerFil({ racine: poste(nom, VINGT(() => [0, 0, 0]), fiches(jetons)), mois: m, captures: { erreur: "essai" }, parc: null }).seuils.find((x) => x.id === "cout");
+  const haut = cout("pilot-cout-haut", 70000), bas = cout("pilot-cout-bas", 10000);
+  egal([haut.mois[0].mediane_jetons, haut.mois[0].verdict, haut.verdict], [70000, "non tenu", "non tenu"]);
+  egal([bas.mois[0].mediane_jetons, bas.mois[0].verdict], [10000, "tenu"]);
+  const peu = PCJ.mesurerFil({ racine: R2, mois: MOIS2, captures: { erreur: "essai" }, parc: null }).seuils.find((x) => x.id === "cout");
+  egal(peu.mois.map((x) => [x.mois, x.mediane_jetons, x.verdict]), [["2026-12", 51000, "indéterminé"], ["2027-01", 42000, "indéterminé"]]);
+});
+check("seuil des captures : repris du relevé de capture.mjs (novembre 2026 : 8 sur 10 → tenu) ; sans captures → « sans mesure »", () => {
+  const f = PCJ.mesurerFil({ racine: R2, mois: [{ mois: "2026-11", repris_intention: 0 }], captures: releveCaptures(UF), parc: null });
+  const s = f.seuils.find((x) => x.id === "captures");
+  egal([s.verdict, s.tours_de_travail, s.a_l_heure], ["tenu", 10, 8]);
+  egal(PCJ.mesurerFil({ racine: R2, mois: MOIS2, captures: releveCaptures(VIDE), parc: null }).seuils.find((x) => x.id === "captures").verdict, "sans mesure");
+});
+check("les 3 seuils se disent dans l'ordre captures, fil, coût, chacun avec sa règle, et le relevé ne décide rien", () => {
+  const f = fil2();
+  egal(f.seuils.map((s) => s.id), ["captures", "fil", "cout"]);
+  if (!/8 captures sur 10/.test(f.seuils[0].regle) || !/au moins 1 rupture/.test(f.seuils[1].regle) || !/60 000 jetons/.test(f.seuils[2].regle)) throw new Error(JSON.stringify(f.seuils.map((s) => s.regle)));
+  if (!/ne décide rien/.test(PCJ.formaterFil(f))) throw new Error("le texte ne dit pas que le relevé ne décide rien");
+});
+
 // — la ligne de commande —
 const lancerFil = (...a) => spawnSync(process.execPath, [SCRIPT, "--racine", R2, "--jusqua", "2027-01", "--utilisateur", VIDE, "--parc", PARC, ...a], { encoding: "utf8" });
 check("CLI --json : la clé fil porte les mois, les seuils et les produits ; décembre rend 1 rupture et le coût connu ; le premier coup juste existant est inchangé", () => {
@@ -457,6 +505,7 @@ check("CLI --json : la clé fil porte les mois, les seuils et les produits ; dé
   egal(j.fil.mois.map((m) => m.mois), ["2026-12", "2027-01"]);
   egal([mois(j.fil, "2026-12").ruptures, mois(j.fil, "2026-12").cout.mediane_jetons_par_passe], [1, 51000]);
   egal([j.fil.produits.captures_de_produit, j.fil.produits.avec_fil], [4, 1]);
+  egal(j.fil.seuils.map((s) => s.verdict), ["sans mesure", "indéterminé", "indéterminé"]);
   const { retours, ...attendu } = mesurer({ racine: R2, jusqua: "2027-01" });
   egal(j.mois, attendu.mois, "le premier coup juste ne bouge pas");
   egal(j.version, "1.2.0");
@@ -467,7 +516,7 @@ check("CLI texte : un bloc « Fil et coût » avant le détail des reprises, « 
   const l = p.stdout.split("\n");
   const debut = l.findIndex((x) => /^Fil et coût \(ISTO 3\.2/.test(x)), reprises = l.findIndex((x) => /^Reprises de /.test(x));
   if (debut < 0 || (reprises >= 0 && debut > reprises)) throw new Error(`bloc mal placé : ${debut} / ${reprises}`);
-  for (const attendu of [/sans mesure/, /coût inconnu/, /médians/, /Produits dont la capture porte un fil : 1 sur 3/])
+  for (const attendu of [/sans mesure/, /coût inconnu/, /8 captures sur 10/, /au moins 1 rupture sur leurs 20 premiers livrables/, /médiane/, /indéterminé/, /Produits dont la capture porte un fil : 1 sur 3/])
     if (!attendu.test(p.stdout)) throw new Error(`absent du texte : ${attendu}`);
   if (/Produit-0|essai\/|essai\\/.test(p.stdout)) throw new Error("un nom de produit ou de livrable est entré au relevé");
   if (/Produit-0|essai/.test(lancerFil("--json").stdout)) throw new Error("un nom de produit ou de livrable est entré au JSON");
