@@ -16,8 +16,8 @@
  *   TB1 · les commandes globales existent : période (préréglage, de, à), comparaison, objet (dès que
  *         les données déclarent deux objets), réinitialisation, et le bandeau qui les dit ;
  *   TB2 · AVERTISSEMENT (ISTO 3.0, D-308 (b) du 20/12/2026 ; remplace le TB2 d'avant, qui exigeait en FAIL que
- *         les quatre étages de la cascade ISTO structurent la page : la cascade n'est plus qu'une annexe de conception,
- *         non bloquante) : la page a des chapitres, et ceux qui portent `data-isto` le font dans le vocabulaire fermé,
+ *         les quatre étages de la cascade ISTO structurent la page : la cascade n'est plus un contrôle bloquant, un produit
+ *         qui en tient une l'emploie comme fil, `references/INTENTION.md` 3.2.0, section 3) : la page a des chapitres, et ceux qui portent `data-isto` le font dans le vocabulaire fermé,
  *         les quatre niveaux présents, dans l'ordre, les annexes après. Un écart avertit, il ne bloque plus ;
  *   TB3 · chaque tableau dit s'il découpe un total : `data-partition="oui"` porte une ligne de total
  *         et une colonne de part, `data-partition="non"` porte son motif écrit ;
@@ -134,7 +134,7 @@ export function jugerStatique(source, ou = "page") {
   } else ok("TB1", `commandes globales présentes (${dues.join(", ")}) et bandeau de lecture`);
 
   // TB2 — la cascade ISTO, en avertissement depuis ISTO 3.0 (D-308 (b) du 20/12/2026). Elle remplace le TB2 qui exigeait en FAIL
-  // les quatre étages : la cascade n'est plus qu'une annexe de conception (references/INTENTION.md 3.0.0), et ce qui sert le lecteur
+  // les quatre étages : la cascade n'est plus un contrôle bloquant, un produit qui en tient une l'emploie comme fil (references/INTENTION.md 3.2.0, section 3), et ce qui sert le lecteur
   // de la page, l'usage qu'il en fait, se juge par le test du lecteur, qu'aucun contrôle de forme ne remplace. Seule l'absence de
   // chapitre reste un FAIL : sans chapitre, la page n'a aucun endroit où ouvrir sur l'usage de son lecteur.
   const chapitres = balises(html, "section").filter((b) => (b.attrs.class || "").split(/\s+/).includes("chap"));
@@ -148,7 +148,7 @@ export function jugerStatique(source, ou = "page") {
     const ecarts = [sans.length && `${sans.length} chapitre(s) sans \`data-isto\` du vocabulaire fermé (${NIVEAUX.join(", ")}) : ${sans.map((c) => c.attrs.id || "?").join(", ")}`,
       absents.length && `niveau(x) absent(s) : ${absents.join(", ")}`,
       desordre > 0 && `ordre rompu : « ${niveaux[desordre]} » après « ${niveaux[desordre - 1]} » (la descente va de l'intention à l'opération, les annexes ferment)`].filter(Boolean);
-    if (ecarts.length) averti("TB2", ecarts.join(" ; ") + " — references\\INTENTION.md 3.0.0 : la cascade est une aide de lecture, non une exigence");
+    if (ecarts.length) averti("TB2", ecarts.join(" ; ") + " — references\\INTENTION.md 3.2.0, section 3 : la cascade est une aide de lecture, non une exigence");
     else ok("TB2", `${chapitres.length} chapitre(s), les quatre niveaux de la cascade présents et dans l'ordre`);
   }
 
@@ -390,6 +390,9 @@ if (args[0] === "--self-test") {
     const f2 = jugerStatique(page, "mutation");
     attendre(`rouge averti : ${nom} rend AVERTISSEMENT TB2`, f2.some((x) => x.regle === "TB2" && x.statut === "AVERTISSEMENT"), JSON.stringify(regles(f2).TB2));
     attendre(`TB2 ne bloque pas : ${nom}, la même page n'a aucun FAIL`, !f2.some((x) => x.statut === "FAIL"), JSON.stringify(f2.filter((x) => x.statut === "FAIL")).slice(0, 200));
+    // ISTO 3.2 : le message d'avertissement renvoie au texte courant du référentiel, jamais à la 3.0.0.
+    const mTB2 = f2.find((x) => x.regle === "TB2" && x.statut === "AVERTISSEMENT")?.message ?? "";
+    attendre(`le message TB2 de « ${nom} » cite INTENTION.md 3.2.0, section 3, et non la 3.0.0`, mTB2.includes("INTENTION.md 3.2.0, section 3") && !mTB2.includes("3.0.0"), mTB2.slice(-120));
   }
 
   // TBI — les règles d'interactions, dans Chromium : la verte, puis cinq rouges qui doivent échouer.

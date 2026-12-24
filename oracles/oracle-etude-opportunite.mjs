@@ -17,8 +17,8 @@
  *      avec l'IA un nombre de jours n'a pas de sens — complexité simple|moyen|complexe|
  *      très complexe × durée court|moyen|long|très long, comme au rapport d'audit) ;
  *
- * Règles RETIRÉES le 20/12/2026 (D-308 (b), ISTO 3.0, references\INTENTION.md, section « Les
- * retraits par rapport à la version 2.1.0 ») — leurs numéros ne sont pas réemployés :
+ * Règles RETIRÉES le 20/12/2026 (D-308 (b), ISTO 3.0 ; les retraits par rapport à la version 2.1.0 se lisent dans
+ * l'historique git de references\INTENTION.md et dans references\ISTO-OUTILLAGE.md) — leurs numéros ne sont pas réemployés :
  *   E9  (section « Intention de l'utilisateur » présente) — remplacée par E12 (capture en 4
  *       pièces), E11 (réponse en tête), E13 (usages) et E14 (bornes avec alternative) ;
  *   E10 (test rétro présent, joué par l'auteur) — remplacée par E15 (test du lecteur).
