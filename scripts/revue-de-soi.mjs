@@ -854,7 +854,7 @@ export function releveLisible(r) {
   const creations = r.evenements || [];
   if (creations.length) {
     const deSession = creations.filter((e) => e.fiche_decision?.ressort?.humain === false).length;
-    L.push(`Qui tranche : ${deSession} candidat(s) de ressort de session, que la session qui joue la revue prend et vous rend pour information ; ${creations.length - deSession} de votre ressort, à trancher à la revue hebdomadaire. Un candidat est tranché dès qu'il quitte l'état « candidat ».`);
+    L.push(`Qui tranche : ${deSession} candidat(s) de ressort de session, qu'une session du pilot prend sans vous les demander et vous rend pour information ; ${creations.length - deSession} de votre ressort, à trancher à la revue hebdomadaire. Un candidat est tranché dès qu'il quitte l'état « candidat ».`);
     L.push("");
   }
   const a = l.gardes.arret, pz = l.gardes.pause, rg = l.registre;
