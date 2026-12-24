@@ -175,6 +175,12 @@ check("rouge — le message dit pourquoi (21/10/2026), la voie permise (script d
   }
   if (r.err.includes("\u0000")) throw new Error("octet nul dans le message");
 });
+check("rouge — le message nomme la lecture en clair bornée (D-303 (a)) : --valeur, la liste fermée du pilot, et le refus de toute autre clé", () => {
+  const r = cmd("Bash", "cat .env");
+  for (const attendu of [/--valeur <CLE>/, /CLES-ENV-LISIBLES\.json/, /D-303 \(a\)/, /toute autre clé y est refusée/]) {
+    if (!attendu.test(r.err)) throw new Error(`message sans ${attendu} : ${r.err.slice(0, 400)}`);
+  }
+});
 check("rouge — le message nomme le fichier visé, pas son contenu : `cat .env.local` cite .env.local", () => {
   const r = cmd("Bash", "cat .env.local");
   if (!/`cat` lit et affiche `\.env\.local`/.test(r.err)) throw new Error(r.err.slice(0, 200));
@@ -294,6 +300,9 @@ const REMEDES = [
   ["Bash", "node scripts/env-masque.mjs .env", "script de masquage par chemin relatif"],
   ["Bash", `node "${SCRIPT}" api/local.settings.json`, "TF-2971 script de masquage sur local.settings.json"],
   ["PowerShell", `node "${SCRIPT}" C:\\dev\\cible\\Web.config --cles`, "TF-2971 script de masquage --cles sur Web.config"],
+  // D-303 (a) du 24/12/2026 : la lecture en clair d'une clé de la liste fermée passe par le même script ; la garde ne change pas.
+  ["Bash", `node "${SCRIPT}" .env --valeur NODE_PATH`, "D-303 script de masquage --valeur sur .env"],
+  ["PowerShell", `node "${SCRIPT}" C:\\dev\\produit\\.env --valeur PORT`, "D-303 script de masquage --valeur sous PowerShell"],
 ];
 for (const [outil, c, nom] of REMEDES) {
   check(`vert — remède joué : ${nom} (${outil}) : laisse passer`, () => {
@@ -657,7 +666,7 @@ try {
     try { contexte = JSON.parse(r.stdout || "{}")?.hookSpecificOutput?.additionalContext || ""; } catch { /* sortie non JSON */ }
     return { code: r.status, out: r.stdout || "", err: r.stderr || "", contexte };
   };
-  const sansValeur = (r) => { for (const v of Object.values(V)) for (const frag of [v, v.slice(0, 6), v.slice(-6)]) if (frag.length >= 6 && (r.out + r.err).includes(frag)) return false; return true; };
+  const sansValeur = (r) => { for (const v of Object.values(V)) for (const Produit-94 of [v, v.slice(0, 6), v.slice(-6)]) if (Produit-94.length >= 6 && (r.out + r.err).includes(Produit-94)) return false; return true; };
   for (const [nom, outil, reponse, cle, fichier] of [
     ["clé active imprimée par une commande Bash", "Bash", { stdout: `chargé : ${V.cle}\n`, stderr: "", interrupted: false }, "API_KEY", ".env"],
     ["mot de passe rangé en COMMENTAIRE, imprimé par un script maison (le constat)", "Bash", { stdout: `ancien mot de passe : ${V.commentee}\n` }, "DB_PASS", ".env"],

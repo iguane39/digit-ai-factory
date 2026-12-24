@@ -8,7 +8,7 @@ transitent jamais » figurait au noyau (`CLAUDE.md`), au gabarit d'agent de camp
 (R-14) ; aucun hook de `oracles\hook-*.mjs` ne l'exécutait. Tout ce qu'un outil affiche entre dans la
 transcription de la session : une valeur affichée est une valeur sortie du poste.
 
-## Ce que le hook refuse
+## Refus du hook
 
 Source : `oracles\hook-fichiers-env.mjs` (exit 2, motif sur stderr). Il décide sur des noms, il n'ouvre jamais un fichier.
 
@@ -21,7 +21,7 @@ Source : `oracles\hook-fichiers-env.mjs` (exit 2, motif sur stderr). Il décide 
 | `Read`, `Grep`, `Bash`, `PowerShell` (fiche d'accès, TF-2990) | la fiche d'accès locale d'un produit, `ACCES-*.local.md` (écrite par `generer-acces-local.mjs`, mots de passe en clair), comme un `.env` ; le modèle `.local.md.example` et la fiche versionnée `ACCES-TEST.md` passent |
 | `Read`, `Grep`, `Bash`, `PowerShell` (document de secrets, TF-3266) | un document Markdown qui se déclare secret par son NOM : `SECRETS.md`, `SECRETS-ROTATION.md`, `rotation-secrets.md`, `remediation.secrets.md` (le mot `secrets`, entre séparateurs `-`, `_`, `.` ou en bord de nom, casse indifférente), comme un `.env` ; les modèles `.example`, `.sample` et `.template` passent |
 
-## Ce qu'il laisse passer
+## Passages laissés par le hook
 
 - Les modèles : `.env.example`, `.env.sample`, `.env.template` (et `.env.local.example`, `.env.production.template`…).
 - Les faux positifs évidents : `.environment.md`, `.envrc`, `dotenv.md` (un nom qui contient « .env » au milieu d'un mot),
@@ -48,6 +48,20 @@ appel (un en-tête `## <chemin>` précède chaque rendu), et `--cle <NOM>` ne re
 clé `NOM`, jamais une valeur (TF-3122). Le script lit le fichier
 lui-même : la session ne voit que le masqué. Chez un produit, le message de refus donne le chemin absolu du script du
 pilot, sans copie chez le produit.
+
+**Lire en clair une clé sans secret (D-303 (a), 24/12/2026).** Le 17/12/2026, chez un produit, une session avait besoin de
+`NODE_PATH`. Aucune voie ne rendait cette valeur : elle l'a devinée depuis `.env.example`.
+`node scripts\env-masque.mjs <fichier> --valeur <CLE>` rend la valeur de la dernière affectation active de `CLE`. Il ne le fait
+que pour les clés de la liste fermée `references\CLES-ENV-LISIBLES.json` : `NODE_PATH`, `PATH`, `PORT`, `NODE_ENV`, `LOG_LEVEL`.
+Toute autre clé est refusée (exit 1), et le refus ne cite que des noms de clés. La voie est bornée 3 fois :
+
+- la clé demandée est dans la liste du pilot ;
+- une clé au nom de secret (`KEY`, `TOKEN`, `SECRET`, `PASSWORD`, `URL`, `USER`) fait refuser la liste en entier ;
+- une valeur à forme de secret rend `********`, même sous une clé de la liste.
+
+Seul un fichier d'environnement se lit ainsi : un JSON, un XML, une fiche ou un Markdown est refusé. Une clé de plus se décide.
+Elle s'ajoute à la liste avec sa décision, et la recette, qui épingle la liste, change dans le même enregistrement. Le hook ne
+change pas ; son refus cite cette voie. Recettes : `scripts\env-masque.test.mjs`, `oracles\hook-fichiers-env.test.mjs`.
 
 **Passer une clé à un processus sans l'afficher (TF-2861, 05/12/2026).** L'intention du hook est qu'aucune VALEUR de secret
 n'entre dans une transcription, pas que la session ne puisse plus rien faire des clés. Un banc réel, un corpus d'évaluation, un essai

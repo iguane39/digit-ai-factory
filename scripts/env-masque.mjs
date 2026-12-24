@@ -12,6 +12,15 @@
  *   node scripts\env-masque.mjs <f1> <f2>...        plusieurs fichiers en un appel (TF-3122) : un en-tête « ## <chemin> » précède chaque rendu
  *   node scripts\env-masque.mjs <f1> <f2>... --cle <NOM>   les seuls fichiers qui portent la clé NOM (clé active, exacte ou dernier segment d'un
  *                                                   chemin pointé), un chemin par ligne, jamais une valeur ; aucun porteur : un mot sur la sortie d'erreur, exit 0
+ *   node scripts\env-masque.mjs <fichier>... --valeur <CLE>   la valeur EN CLAIR de la clé CLE, pour les seules clés de la liste fermée du pilot
+ *                                                   (`references\CLES-ENV-LISIBLES.json`, décision humaine D-303 (a) du 24/12/2026) ; toute autre clé est refusée, exit 1
+ *
+ * `--valeur` EST LA SEULE VOIE DE LECTURE EN CLAIR, ET ELLE EST BORNÉE 3 FOIS. Le 17/12/2026, chez un produit, une session avait besoin de NODE_PATH : aucune
+ * voie ne rendait cette valeur sans secret, elle l'a devinée depuis `.env.example`. Le porteur a ouvert une liste FERMÉE de clés sans secret par nature.
+ *   1. la clé demandée est dans la liste du pilot, sinon refus (le message nomme la liste et ses clés, jamais une valeur) ;
+ *   2. une clé au NOM de secret (KEY, TOKEN, SECRET, PASSWORD, URL, USER…) n'entre pas dans la liste : la liste qui en porte une est refusée en entier ;
+ *   3. une valeur à FORME de secret (adresse à identifiants, préfixe de jeton connu, longue suite opaque) rend `********`, même sous une clé de la liste.
+ * Seul un fichier d'environnement (`CLE=valeur`) se lit ainsi ; un JSON, un XML, une fiche ou un Markdown est refusé. La garde `hook-fichiers-env.mjs` ne change pas.
  *
  * Ce qui est rendu, ligne à ligne :
  *   · `CLE=valeur`, `export CLE=valeur` → `CLE=********` (ou `CLE=<vide>` si la valeur est vide : savoir qu'une
@@ -30,9 +39,10 @@
  * chemin donné. Exit 0 rendu · 1 usage ou fichier illisible.
  */
 import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const AFFECTATION = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_.\-]*)\s*=(.*)$/;
+const AFFECTATION =/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_.\-]*)\s*=(.*)$/;
 const COMMENTAIRE_AFFECTATION = /^\s*#\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_.\-]*)\s*=(.*)$/;
 
 /** Rend le texte masqué d'un contenu de `.env` (ou, avec `cles`, la liste des clés). Pur : aucune lecture. */
@@ -289,19 +299,88 @@ export function porteLaCle(chemin, contenu, nom) {
     .some((k) => k === nom || k.replace(/\[\d+\]/g, "").split(/[.@]/).pop() === nom);
 }
 
+// ---- D-303 (a) du 24/12/2026 — `--valeur <CLE>` : la valeur en clair d'une clé de la LISTE FERMÉE du pilot -----------------
+/** La liste fermée des clés lisibles en clair : une donnée du pilot, datée et sourcée (loi n° 4), jamais une liste écrite ici. */
+export const LISTE_CLES_LISIBLES = join(dirname(fileURLToPath(import.meta.url)), "..", "references", "CLES-ENV-LISIBLES.json");
+const NOM_DE_CLE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+// Un nom de secret se reconnaît à un de ses MOTS (découpés sur ce qui n'est ni lettre ni chiffre) ou à un fragment sans ambiguïté
+// collé dans le nom (« APIKEY »). Par mots, pour que « LOG_LEVEL » ne soit pas pris pour « LOGIN » ni « NODE_PATH » pour un jeton.
+const MOTS_DE_SECRET = new Set(["KEY", "CLE", "SECRET", "TOKEN", "JETON", "PASS", "PASSWORD", "PASSWD", "PWD", "MDP", "CREDENTIAL", "CREDENTIALS", "AUTH",
+  "PRIVATE", "PRIVE", "CERT", "CERTIFICATE", "SIGNATURE", "SALT", "COOKIE", "SESSION", "DSN", "URL", "URI", "WEBHOOK", "USER", "USERNAME", "LOGIN",
+  "ACCOUNT", "COMPTE", "CONNECTION", "CONNECTIONSTRING"]);
+const FRAGMENTS_DE_SECRET = /KEY|SECRET|TOKEN|PASSW|PWD|CREDENTIAL|PRIVATE/i;
+/** Ce nom de clé désigne-t-il un secret ? Une telle clé ne se lit jamais en clair, liste ou non. */
+export const nomDeSecret = (nom) => FRAGMENTS_DE_SECRET.test(String(nom)) || String(nom).toUpperCase().split(/[^A-Z0-9]+/).some((m) => MOTS_DE_SECRET.has(m));
+/**
+ * Cette valeur a-t-elle la FORME d'un secret ? Une adresse qui porte ses identifiants, un préfixe de jeton connu, un en-tête de clé privée, ou une suite
+ * opaque de 40 signes et plus. Les séparateurs de chemin (`\`, `/`, `:`, `;`, `.`) coupent la suite : un NODE_PATH ou un PATH ordinaire ne s'y prend pas.
+ */
+export const valeurDeSecret = (v) => /:\/\/[^/\s:@]+:[^/\s@]+@/.test(v)
+  || /(?<![A-Za-z0-9])(?:sk|pk|rk|ghp|gho|ghs|ghu|github_pat|xox[abprs]|AKIA|AIza|eyJ)[-_][-_A-Za-z0-9]{8,}/.test(v)
+  || /(?<![A-Za-z0-9])(?:AKIA|AIza|eyJ)[A-Za-z0-9_-]{12,}/.test(v)
+  || /-----BEGIN [A-Z ]+-----/.test(v)
+  || /(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{40,}(?![A-Za-z0-9_-])/.test(v);
+/**
+ * La liste lue : `{ cles, motif }`. FERMÉE DANS LES 2 SENS : illisible, malformée, ou portant une seule entrée au nom de secret, elle est refusée
+ * EN ENTIER (`cles` vide, `motif` dit pourquoi) — une liste qu'une main aurait élargie à une clé d'API ne rend plus rien, au lieu de tout rendre.
+ */
+export function lireListeLisible(chemin = LISTE_CLES_LISIBLES, lire = (f) => readFileSync(f, "utf8")) {
+  let donnee;
+  try { donnee = JSON.parse(lire(chemin)); } catch { return { cles: [], motif: "la liste est illisible" }; }
+  const cles = donnee && Array.isArray(donnee.cles) ? donnee.cles : null;
+  if (!cles || !cles.length) return { cles: [], motif: "la liste ne porte pas de tableau « cles »" };
+  const fautives = cles.filter((k) => typeof k !== "string" || !NOM_DE_CLE.test(k) || nomDeSecret(k));
+  if (fautives.length) return { cles: [], motif: `${fautives.length} entrée(s) de la liste ont un nom de secret ou un nom mal formé : elle est refusée en entier` };
+  return { cles: [...cles], motif: null };
+}
+/**
+ * La valeur de la DERNIÈRE affectation active de `nom` dans un contenu de `.env` : une chaîne (guillemets ôtés ; sans guillemets, le commentaire de
+ * fin de ligne ôté), `undefined` quand aucune affectation active ne porte la clé (une clé commentée ne compte pas), `null` quand la valeur s'ouvre
+ * par un guillemet qu'elle ne referme pas sur sa ligne (valeur sur plusieurs lignes : non rendue). Pure : aucune lecture.
+ */
+export function valeurDe(contenu, nom) {
+  let valeur;
+  for (const ligne of String(contenu).replace(/^\uFEFF/, "").split(/\r?\n/)) {
+    const a = AFFECTATION.exec(ligne);
+    if (!a || a[1] !== nom) continue;
+    const brut = a[2].trim();
+    const q = brut[0];
+    if (q === '"' || q === "'") {
+      const fin = brut.indexOf(q, 1);
+      valeur = fin > 0 ? brut.slice(1, fin) : null;
+    } else valeur = brut.replace(/\s+#.*$/, "");
+  }
+  return valeur;
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const args = process.argv.slice(2);
   const USAGE = "usage : node scripts/env-masque.mjs <fichier>... [--cles]   (plusieurs fichiers : un en-tête « ## <chemin> » précède chacun)\n"
-    + "        node scripts/env-masque.mjs <fichier>... --cle <NOM>   (les seuls fichiers qui portent la clé NOM, un chemin par ligne, jamais une valeur)\n";
+    + "        node scripts/env-masque.mjs <fichier>... --cle <NOM>   (les seuls fichiers qui portent la clé NOM, un chemin par ligne, jamais une valeur)\n"
+    + "        node scripts/env-masque.mjs <fichier>... --valeur <CLE>   (la valeur en clair d'une clé de la liste fermée du pilot ; toute autre clé est refusée)\n";
   const cles = args.includes("--cles");
   let nomCle = null, iNom = -1;
   const iCle = args.indexOf("--cle");
   if (iCle >= 0) { nomCle = args[iCle + 1] ?? null; iNom = iCle + 1; }
-  const fichiers = args.filter((a, k) => !a.startsWith("--") && k !== iNom);
-  const inconnue = args.some((a) => a.startsWith("--") && a !== "--cles" && a !== "--cle");
-  if (!fichiers.length || inconnue || (iCle >= 0 && (!nomCle || nomCle.startsWith("--"))) || (iCle >= 0 && cles)) {
+  let nomValeur = null, iNomValeur = -1;
+  const iValeur = args.indexOf("--valeur");
+  if (iValeur >= 0) { nomValeur = args[iValeur + 1] ?? null; iNomValeur = iValeur + 1; }
+  const fichiers = args.filter((a, k) => !a.startsWith("--") && k !== iNom && k !== iNomValeur);
+  const inconnue = args.some((a) => a.startsWith("--") && a !== "--cles" && a !== "--cle" && a !== "--valeur");
+  if (!fichiers.length || inconnue || (iCle >= 0 && (!nomCle || nomCle.startsWith("--"))) || (iCle >= 0 && cles)
+    || (iValeur >= 0 && (!nomValeur || nomValeur.startsWith("--") || cles || iCle >= 0))) {
     process.stderr.write(USAGE);
     process.exit(1);
+  }
+  if (nomValeur !== null) {
+    // Le refus se décide AVANT toute lecture de fichier, et ne cite que des noms de clés.
+    const liste = lireListeLisible();
+    if (liste.motif || !liste.cles.includes(nomValeur) || nomDeSecret(nomValeur)) {
+      process.stderr.write(`env-masque : la clé ${nomValeur} n'est pas dans la liste fermée des clés lisibles en clair (references/CLES-ENV-LISIBLES.json, `
+        + `décision D-303 (a) du 24/12/2026${liste.motif ? ` ; ${liste.motif}` : ` : ${liste.cles.join(", ")}`}). Sa valeur ne se lit pas. `
+        + "Pour la passer à un processus sans la montrer : node scripts/avec-env.mjs <fichier> --cles " + nomValeur + " -- <commande>.\n");
+      process.exit(1);
+    }
   }
   let code = 0;
   const porteurs = [];
@@ -310,6 +389,24 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     try { contenu = readFileSync(chemin, "utf8"); } catch {
       process.stderr.write(`env-masque : fichier illisible : ${chemin}\n`);
       code = 1;
+      return;
+    }
+    if (nomValeur !== null) {
+      if (genreDe(chemin) !== "env") {
+        process.stderr.write(`env-masque : --valeur ne lit qu'un fichier d'environnement (CLE=valeur) : ${chemin} n'en est pas un, rien n'est rendu\n`);
+        code = 1;
+        return;
+      }
+      const v = valeurDe(contenu, nomValeur);
+      if (fichiers.length > 1) process.stdout.write(`${k ? "\n" : ""}## ${chemin}\n`);
+      if (v === undefined) { process.stderr.write(`env-masque : aucune affectation active de la clé ${nomValeur} dans ${chemin}\n`); return; }
+      if (v === null) { process.stderr.write(`env-masque : la valeur de ${nomValeur} dans ${chemin} tient sur plusieurs lignes, elle n'est pas rendue\n`); return; }
+      if (valeurDeSecret(v)) {
+        process.stdout.write("********\n");
+        process.stderr.write(`env-masque : la valeur de ${nomValeur} dans ${chemin} a une forme de secret, elle reste masquée\n`);
+        return;
+      }
+      process.stdout.write(`${v}\n`);
       return;
     }
     if (nomCle !== null) { if (porteLaCle(chemin, contenu, nomCle)) porteurs.push(chemin); return; }

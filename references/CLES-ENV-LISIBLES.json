@@ -1,0 +1,16 @@
+{
+ "schema": "pilot/cles-env-lisibles@1",
+ "decision": "D-303 (a) du 24/12/2026",
+ "date": "2026-12-24",
+ "pourquoi": "Liste FERMEE des cles d'un fichier d'environnement que scripts/env-masque.mjs --valeur <CLE> rend en clair. Ces cles ne portent pas de secret par nature : un chemin, un port, un mode, un niveau de journal. Toute autre cle est refusee. La garde oracles/hook-fichiers-env.mjs ne change pas.",
+ "source": "Reponse 303a du porteur du 24/12/2026 a la decision D-303, posee le 18/12/2026 ; fait d'origine : lot Produit-81 - RETOURS - 20261217b, ou une session a devine NODE_PATH depuis le fichier d'exemple (TF-3267).",
+ "regle_d_extension": "Une cle de plus se decide : elle s'ajoute ici avec sa decision, et la recette scripts/env-masque.test.mjs, qui epingle la liste, se met a jour dans le meme enregistrement. Une cle au nom de secret (KEY, TOKEN, SECRET, PASSWORD, URL, USER...) fait refuser la liste en entier.",
+ "retour_arriere": "Vider le tableau cles : plus aucune valeur ne se lit en clair.",
+ "cles": [
+  "NODE_PATH",
+  "PATH",
+  "PORT",
+  "NODE_ENV",
+  "LOG_LEVEL"
+ ]
+}

@@ -1,0 +1,57 @@
+{
+  "cible": "references/CLES-ENV-LISIBLES.json",
+  "date_iso": "2026-12-24T09:45:45.833Z",
+  "registre_version": "2.85.0",
+  "profil": "digit-ai",
+  "niveau": "diffuse",
+  "verdict": "PASS",
+  "perimetre": "disque",
+  "perimetre_motif": null,
+  "resume": {
+    "pass": 2,
+    "fail": 0,
+    "skip": 1,
+    "cache": 0
+  },
+  "bilan_fichiers": {
+    "jugé": [
+      "references\\CLES-ENV-LISIBLES.json"
+    ],
+    "exempté": [],
+    "délégué": [],
+    "signalé": []
+  },
+  "bilan_complet": true,
+  "exemptions_actives": [],
+  "resultats": [
+    {
+      "domaine": "Format / livraison / versioning",
+      "file": "references\\CLES-ENV-LISIBLES.json",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "domaine": "Sécurité / secrets",
+      "file": "references\\CLES-ENV-LISIBLES.json",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · aucun secret détecté"
+    },
+    {
+      "domaine": "Cohérence inter-documents",
+      "file": "references\\CLES-ENV-LISIBLES.json",
+      "verdict": "SKIP",
+      "detail": "cible fichier d'extension non gérée : .json"
+    }
+  ],
+  "actions_couverture": [],
+  "empreinte": {
+    "format": "forge-ops/empreinte@1",
+    "release": "references\\CLES-ENV-LISIBLES.json",
+    "ts": "2026-12-24T09:45:45.833Z",
+    "fichiers": {
+      "references\\CLES-ENV-LISIBLES.json": "8855d82653668ade68c0a0c2b8a067101ec060dff33ea6f839ddfb3681a09c3b"
+    }
+  },
+  "empreinte_motif": null,
+  "verdict_oracles": "PASS"
+}

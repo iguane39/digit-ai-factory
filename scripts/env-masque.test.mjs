@@ -10,12 +10,12 @@
  * usage faux est refusé. Les fixtures sont FICTIVES, écrites dans un dossier temporaire du poste : aucun vrai
  * `.env` n'est lu. Joué par `oracles\self-tests.mjs` (I2).
  */
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { masquer } from "./env-masque.mjs";
+import { masquer, valeurDe, valeurDeSecret, nomDeSecret, lireListeLisible, LISTE_CLES_LISIBLES } from "./env-masque.mjs";
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "env-masque.mjs");
 let pass = 0, fail = 0;
@@ -224,12 +224,12 @@ try {
   // TF-3266 (18/12/2026) : un document Markdown de secrets (valeurs avant et après rotation) — cellules de tableau, lignes de blocs de code,
   // couples clé-valeur, codes en ligne. Les fausses valeurs sont ASSEMBLÉES à l'exécution (aucun jeton en clair dans le fichier) et ne portent
   // aucun préfixe de clé connu.
-  const frag = (...p) => p.join("");
+  const Produit-94 = (...p) => p.join("");
   const MD = {
-    avant: frag("Av", "-", "7Kq", "!x", "Zp2"), apres: frag("Ap", "#", "9Lm", "$w", "Rt4"), sql: frag("Sq1", "_", "Lp", "%", "8vN3"),
-    cle: frag("kJ3h", "G7fD", "s9Qw", "E2rT", "y6U1", "iO8p"), env: frag("Val", "Env", "-", "4412", "x"), cmd: frag("Cm", "d@", "5Rt", "q9"),
-    json: frag("Js", "on", "-", "7788", "zz"), prose: frag("Pr", "os", "e&", "3Kd", "9"), code: frag("Cod", "e1", "!", "Q7", "wx"),
-    conn: frag("Cn", "9", "$", "xy", "Z12"), pas: frag("pas", "-", "de", "-", "secret"),
+    avant: Produit-94("Av", "-", "7Kq", "!x", "Zp2"), apres: Produit-94("Ap", "#", "9Lm", "$w", "Rt4"), sql: Produit-94("Sq1", "_", "Lp", "%", "8vN3"),
+    cle: Produit-94("kJ3h", "G7fD", "s9Qw", "E2rT", "y6U1", "iO8p"), env: Produit-94("Val", "Env", "-", "4412", "x"), cmd: Produit-94("Cm", "d@", "5Rt", "q9"),
+    json: Produit-94("Js", "on", "-", "7788", "zz"), prose: Produit-94("Pr", "os", "e&", "3Kd", "9"), code: Produit-94("Cod", "e1", "!", "Q7", "wx"),
+    conn: Produit-94("Cn", "9", "$", "xy", "Z12"), pas: Produit-94("pas", "-", "de", "-", "secret"),
   };
   const fMd = join(dossier, "SECRETS-ROTATION.md");
   writeFileSync(fMd, [
@@ -281,6 +281,116 @@ try {
     writeFileSync(f, "| Compte | Mot de passe | Clé |\n|---|---|---|\n| u | simple | autre |\n", "utf8");
     const r = jouer(f);
     if (r.out.includes("simple") || r.out.includes("autre") || !r.out.includes("| u | ******** | ******** |")) throw new Error(r.out);
+  });
+
+  // ---- D-303 (a) du 24/12/2026 — `--valeur <CLE>` : LA SEULE VOIE DE LECTURE EN CLAIR -----------------------------
+  // Le porteur ouvre la lecture en clair d'une LISTE FERMÉE de clés sans secret par nature (NODE_PATH, PATH, PORT,
+  // NODE_ENV, LOG_LEVEL), écrite et datée au pilot. Sens vert : une clé de la liste rend sa valeur. Sens rouge : toute
+  // autre clé est refusée sans qu'aucune valeur sorte ; une clé au nom de secret n'entre pas dans la liste, même
+  // ajoutée à la main ; une valeur à forme de secret reste masquée, même sous une clé de la liste.
+  const VALEUR_INTERDITE = "tok-fictif-jamais-rendu-303";
+  const envLisible = join(dossier, "lisible.env");
+  writeFileSync(envLisible, [
+    "# chemins du produit d'essai",
+    "NODE_PATH=C:\\outils\\node_modules",
+    'export PORT="8080"',
+    "NODE_ENV=production # mode du service",
+    "LOG_LEVEL='debug'",
+    "LOG_LEVEL=info",
+    "# PATH=C:\\ancien",
+    `API_KEY=${VALEUR_INTERDITE}`,
+    `SECRET_PORT=${VALEUR_INTERDITE}`,
+  ].join("\n") + "\n", "utf8");
+  const CLES_DECIDEES = ["NODE_PATH", "PATH", "PORT", "NODE_ENV", "LOG_LEVEL"];
+  check("vert — --valeur NODE_PATH rend en clair la valeur d'une clé de la liste fermée (D-303 (a))", () => {
+    const r = jouer(envLisible, "--valeur", "NODE_PATH");
+    if (r.code !== 0 || r.out !== "C:\\outils\\node_modules\n") throw new Error(`exit ${r.code}, sortie « ${r.out} », erreur « ${r.err} »`);
+  });
+  check("vert — --valeur : guillemets ôtés, « export » admis, commentaire de fin de ligne ôté, dernière affectation retenue", () => {
+    const lu = Object.fromEntries(["PORT", "NODE_ENV", "LOG_LEVEL"].map((k) => [k, jouer(envLisible, "--valeur", k)]));
+    for (const [k, attendu] of [["PORT", "8080\n"], ["NODE_ENV", "production\n"], ["LOG_LEVEL", "info\n"]]) {
+      if (lu[k].code !== 0 || lu[k].out !== attendu) throw new Error(`${k} : exit ${lu[k].code}, sortie « ${lu[k].out} », attendu « ${attendu} »`);
+    }
+  });
+  check("vert — --valeur : une clé de la liste absente du fichier, ou seulement rangée en commentaire, ne rend rien et le dit (exit 0)", () => {
+    const r = jouer(envLisible, "--valeur", "PATH");
+    if (r.code !== 0 || r.out !== "" || !/aucune affectation active/.test(r.err)) throw new Error(`exit ${r.code}, sortie « ${r.out} », erreur « ${r.err} »`);
+    if (r.err.includes("ancien")) throw new Error("la valeur de la clé commentée est citée sur la sortie d'erreur");
+  });
+  check("vert — --valeur se place avant ou après le fichier, et plusieurs fichiers reçoivent chacun leur en-tête", () => {
+    if (jouer("--valeur", "PORT", envLisible).out !== "8080\n") throw new Error("option placée avant le fichier : valeur non rendue");
+    const autre = join(dossier, "autre.env");
+    writeFileSync(autre, "PORT=9090\n", "utf8");
+    const r = jouer(envLisible, autre, "--valeur", "PORT");
+    if (r.code !== 0 || r.out !== `## ${envLisible}\n8080\n\n## ${autre}\n9090\n`) throw new Error(`exit ${r.code}, sortie :\n${r.out}`);
+  });
+  for (const cle of ["API_KEY", "SECRET_PORT", "TOKEN", "DATABASE_URL", "INCONNUE"]) {
+    check(`rouge — --valeur ${cle} est refusée : exit 1, sortie standard vide, aucune valeur sur aucune sortie`, () => {
+      const r = jouer(envLisible, "--valeur", cle);
+      if (r.code !== 1 || r.out !== "") throw new Error(`exit ${r.code}, sortie « ${r.out} »`);
+      if ((r.out + r.err).includes(VALEUR_INTERDITE)) throw new Error("la valeur d'une clé refusée est sortie");
+      if (!/liste ferm[ée]e/.test(r.err)) throw new Error(`le refus ne nomme pas la liste fermée : ${r.err}`);
+    });
+  }
+  check("rouge — le refus nomme le fichier de la liste et ses 5 clés, pour que la session sache quoi demander", () => {
+    const r = jouer(envLisible, "--valeur", "API_KEY");
+    const manquantes = ["CLES-ENV-LISIBLES.json", ...CLES_DECIDEES].filter((x) => !r.err.includes(x));
+    if (manquantes.length) throw new Error(`absents du message : ${manquantes.join(", ")}`);
+  });
+  check("rouge — --valeur exige un nom de clé, et ne se combine ni avec --cles ni avec --cle", () => {
+    for (const args of [[envLisible, "--valeur"], [envLisible, "--valeur", "PORT", "--cles"], [envLisible, "--valeur", "PORT", "--cle", "PORT"], ["--valeur", "PORT"]]) {
+      const r = jouer(...args);
+      if (r.code !== 1 || r.out !== "" || !/^usage/.test(r.err)) throw new Error(`${args.slice(1).join(" ")} : exit ${r.code}, sortie « ${r.out} »`);
+    }
+  });
+  check("rouge — --valeur ne lit qu'un fichier d'environnement : un .json est refusé sans rien rendre", () => {
+    const f = join(dossier, "local.settings.json");
+    writeFileSync(f, JSON.stringify({ Values: { NODE_PATH: "valeur-json-fictive" } }), "utf8");
+    const r = jouer(f, "--valeur", "NODE_PATH");
+    if (r.code !== 1 || r.out !== "" || (r.out + r.err).includes("valeur-json-fictive")) throw new Error(`exit ${r.code}, sortie « ${r.out} », erreur « ${r.err} »`);
+  });
+  check("rouge — une valeur à forme de secret est masquée même sous une clé de la liste (adresse à identifiants, longue suite opaque)", () => {
+    // Valeurs ASSEMBLÉES à l'exécution : un faux jeton écrit en clair dans une source se fait refuser à l'envoi par l'hébergeur.
+    const opaque = "a1B2".repeat(12), adresse = ["https://", "compte", ":", "motdepasse", "@hote.exemple/chemin"].join("");
+    const f = join(dossier, "piege.env");
+    writeFileSync(f, `NODE_PATH=${opaque}\nPATH=${adresse}\nPORT=3000\n`, "utf8");
+    for (const [k, v] of [["NODE_PATH", opaque], ["PATH", adresse]]) {
+      const r = jouer(f, "--valeur", k);
+      if (r.code !== 0 || r.out !== "********\n" || (r.out + r.err).includes(v)) throw new Error(`${k} : exit ${r.code}, sortie « ${r.out.replace(v, "<valeur>")} »`);
+      if (!/forme de secret/.test(r.err)) throw new Error(`${k} : le masquage n'est pas dit sur la sortie d'erreur`);
+    }
+    if (jouer(f, "--valeur", "PORT").out !== "3000\n") throw new Error("une valeur ordinaire du même fichier n'est plus rendue");
+    if (valeurDeSecret("C:\\outils\\node_modules;C:\\Users\\poste\\AppData\\Roaming\\npm\\node_modules") || valeurDeSecret("/usr/local/lib/node_modules:/opt/outils/lib/node_modules/commun")) {
+      throw new Error("un chemin ordinaire est pris pour un secret : NODE_PATH ne se lirait plus");
+    }
+  });
+  check("rouge — une clé au nom de secret n'entre jamais dans la liste : la liste qui en porte une est refusée EN ENTIER", () => {
+    for (const k of ["API_KEY", "TOKEN", "CLIENT_SECRET", "DB_PASSWORD", "DATABASE_URL", "SMTP_USER", "APIKEY", "PRIVATE_PEM"]) {
+      if (!nomDeSecret(k)) throw new Error(`« ${k} » n'est pas reconnue comme un nom de secret`);
+    }
+    for (const k of CLES_DECIDEES) if (nomDeSecret(k)) throw new Error(`la clé décidée « ${k} » est prise pour un nom de secret`);
+    const piegee = lireListeLisible("liste-jetable.json", () => JSON.stringify({ cles: ["PORT", "API_KEY"] }));
+    if (piegee.cles.length !== 0 || !piegee.motif) throw new Error(`liste piégée acceptée : ${JSON.stringify(piegee)}`);
+    for (const contenu of ["{", JSON.stringify({ cles: "PORT" }), JSON.stringify({ cles: ["PORT", 12] }), JSON.stringify({ cles: ["port manquant"] })]) {
+      const l = lireListeLisible("liste-jetable.json", () => contenu);
+      if (l.cles.length !== 0 || !l.motif) throw new Error(`liste malformée acceptée : ${contenu}`);
+    }
+    const saine = lireListeLisible("liste-jetable.json", () => JSON.stringify({ cles: ["PORT", "NODE_ENV"] }));
+    if (saine.cles.join(",") !== "PORT,NODE_ENV" || saine.motif) throw new Error(`liste saine refusée : ${JSON.stringify(saine)}`);
+  });
+  check("vert — la liste du pilot est celle de la décision, et elle seule : une clé de plus se décide (D-303)", () => {
+    const liste = lireListeLisible();
+    if (liste.motif) throw new Error(`liste du pilot refusée : ${liste.motif}`);
+    if ([...liste.cles].sort().join(",") !== [...CLES_DECIDEES].sort().join(",")) throw new Error(`liste lue : ${liste.cles.join(", ")}`);
+    const brut = JSON.parse(readFileSync(LISTE_CLES_LISIBLES, "utf8"));
+    if (!/^D-303/.test(String(brut.decision || "")) || !/^\d{4}-\d{2}-\d{2}$/.test(String(brut.date || ""))) throw new Error("la liste ne dit ni sa décision ni sa date");
+  });
+  check("vert — valeurDe : pure, la dernière affectation active l'emporte, une valeur sur plusieurs lignes n'est pas rendue", () => {
+    if (valeurDe("A=1\nA=2\n# A=3\n", "A") !== "2") throw new Error("dernière affectation active non retenue");
+    if (valeurDe("B=1\n", "A") !== undefined) throw new Error("clé absente : attendu undefined");
+    if (valeurDe('A="début\nsuite"\n', "A") !== null) throw new Error("valeur sur plusieurs lignes : attendu null");
+    if (valeurDe("A=\n", "A") !== "") throw new Error("valeur vide : attendu chaîne vide");
+    if (valeurDe(String.fromCharCode(0xfeff) + "A=1\r\nB=2\r\n", "A") !== "1") throw new Error("BOM ou fins de ligne Windows : la première clé du fichier n'est plus lue");
   });
 } finally { rmSync(dossier, { recursive: true, force: true }); }
 

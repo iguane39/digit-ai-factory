@@ -598,7 +598,11 @@ export function juger(entree) {
     motif: `LECTURE DE .env REFUSÉE (D-106 (b)) — ${fautes.join(" ; ")}. Les .env ne transitent jamais : le 21/10/2026, une clé d'un `
       + "`.env` a été affichée en clair dans une session, et tout ce qu'un outil affiche entre dans la transcription. "
       + `Voie permise : \`node ${SCRIPT_MASQUE} <fichier>\` (chaque valeur remplacée par ********) ou \`node ${SCRIPT_MASQUE} <fichier> --cles\` `
-      + "(la liste des seules clés). Les modèles `.env.example`, `.env.sample` et `.env.template` se lisent librement. "
+      + "(la liste des seules clés). "
+      // D-303 (a) du 24/12/2026 : la seule voie de lecture en clair, bornée à la liste fermée du pilot. La garde ne change pas : elle la nomme.
+      + `Pour la VALEUR d'une clé sans secret par nature (un chemin, un port, un mode), liste fermée \`references/CLES-ENV-LISIBLES.json\` du pilot `
+      + `(D-303 (a) du 24/12/2026) : \`node ${SCRIPT_MASQUE} <fichier> --valeur <CLE>\` ; toute autre clé y est refusée. `
+      + "Les modèles `.env.example`, `.env.sample` et `.env.template` se lisent librement. "
       + "Les fichiers de configuration à secrets (`local.settings*.json`, `appsettings*.json`, `web.config`, `*.publishsettings`) "
       + "sont gardés de même (TF-2971) : le même script masque leurs valeurs JSON et XML. "
       + "La fiche d'accès locale d'un produit (`ACCES-*.local.md`, TF-2990) l'est aussi : le même script en rend les comptes et les rôles, "
