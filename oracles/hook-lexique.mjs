@@ -36,6 +36,7 @@ import { fileURLToPath } from "node:url";
 import { racineDuProjet } from "./lib-racine-projet.mjs";
 import { consommerMarqueur, dossierUtilisateur, nomSur } from "./lib-marqueurs-session.mjs";
 import { reglePoseeParLePorteur, defautSignale } from "./lib-frictions.mjs";
+import { versionDuReferentielIsto, referentielIsto } from "./lib-referentiel-isto.mjs";
 
 /** Le lexique, dans l'ordre du noyau. Chaque règle : motif sur le message ENTIER, skill, glose. */
 // Ce qui suit « Trio de » ou « Trio d' » pour en faire un appel : un pronom facultatif (T19, revue 20261217a), puis un infinitif
@@ -533,30 +534,9 @@ export function niveauxEnService(dossier) {
  */
 const PILOT_DU_HOOK = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** La version que dit l'en-tête d'un référentiel ISTO (« version 3.1.1 », dans ses 2 000 premiers caractères) : [majeure, mineure], ou null. */
-export function versionDuReferentielIsto(fichier) {
-  try {
-    const m = /version\s+(\d+)\.(\d+)/i.exec(readFileSync(fichier, "utf8").slice(0, 2000));
-    return m ? [Number(m[1]), Number(m[2])] : null;
-  } catch { return null; }
-}
-
-/**
- * Le référentiel ISTO qui met la garde en service dans ce dossier : celui du pilot (`references/INTENTION.md`, toute version), celui
- * qu'un produit a hérité (`forge/INTENTION.md`) à partir de la 3.2, ou null.
- */
-export function referentielIsto(dossier) {
-  try {
-    if (!dossier) return null;
-    if (existsSync(join(dossier, "references", "INTENTION.md"))) return "references\\INTENTION.md";
-    const herite = join(dossier, "forge", "INTENTION.md");
-    if (existsSync(herite)) {
-      const v = versionDuReferentielIsto(herite);
-      if (v && (v[0] > 3 || (v[0] === 3 && v[1] >= 2))) return "forge\\INTENTION.md";
-    }
-  } catch { /* illisible : aucun référentiel */ }
-  return null;
-}
+// La version et la garde du référentiel ISTO vivent dans `lib-referentiel-isto.mjs`, une bibliothèque sans dépendance : le hook de lancement
+// les lit sans charger ce hook (intégration de la vague B, 24/12/2026). Elles restent exportées d'ici pour leurs lecteurs d'avant.
+export { versionDuReferentielIsto, referentielIsto };
 
 /** La session d'une entrée du hook : son `session_id`, à défaut le nom de sa transcription ; null si aucun n'est un nom de fichier sûr. */
 export function sessionDeLEntree(sessionId, transcript) {

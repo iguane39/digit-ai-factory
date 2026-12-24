@@ -29,7 +29,7 @@
  *
  * Depuis le 24/12/2026 (ISTO 3.2, ligne F3), il AVERTIT aussi quand la consigne d'un agent qui écrit ne recopie ni l'usage ni sa ligne du fil (`jugerUsageEtFil`) : un avertissement, jamais
  * un refus, jugé hors des rubriques qui font refuser une consigne de constructeur ; un agent de lecture seule n'est pas averti. Le contrôle ne vaut que sous un référentiel ISTO
- * qui porte le fil : celui du pilot, ou celui qu'un produit a hérité en 3.2 ou plus (`referentielIsto` de `hook-lexique.mjs`) ; ailleurs, rien ne change.
+ * qui porte le fil : celui du pilot, ou celui qu'un produit a hérité en 3.2 ou plus (`referentielIsto` de `lib-referentiel-isto.mjs`) ; ailleurs, rien ne change.
  *
  * Et quand l'appel demande `isolation: "worktree"` depuis une racine de session dont la lettre de lecteur est en minuscule
  * (`c:\…`), il avertit que le harnais refusera l'isolation et nomme la racine canonique (TF-2443, voir `racineEnMinuscule`).
@@ -49,7 +49,7 @@ import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { racineDuProjet } from "./lib-racine-projet.mjs";
 import { jugerForgeRoot, remedeForgeRoot } from "./lib-racine-parc.mjs";
-import { referentielIsto } from "./hook-lexique.mjs";
+import { referentielIsto } from "./lib-referentiel-isto.mjs";
 
 export const OUTILS = new Set(["Agent", "Task"]);
 export const GENERIQUES = new Set(["general-purpose", "claude", "Explore", "Plan", ""]);
@@ -378,7 +378,7 @@ const LIBELLE_ETAT = { absente: "absente", vide: "vide : le marqueur du squelett
 export function jugerUsageEtFil(entree, options = {}) {
   if (!agentEcrit(entree)) return null;
   // RIEN NE CHANGE POUR QUI N'EST PAS CONCERNÉ (intégration de la vague B, 24/12/2026). Le contrôle ne vaut que là où le texte 3.2 s'applique : le pilot, ou un produit dont le
-  // référentiel hérité dit la 3.2 ou plus — la garde du hook de réception (`referentielIsto` de `hook-lexique.mjs`), importée et non recopiée. Sans elle, un produit resté en
+  // référentiel hérité dit la 3.2 ou plus — la garde du hook de réception (`referentielIsto` de `lib-referentiel-isto.mjs`, une bibliothèque sans dépendance : importer le hook de réception coûtait 20 ms à chaque chargement de ce fichier), importée et non recopiée. Sans elle, un produit resté en
   // 3.1.1 recevait un avertissement sur une « ligne du fil » que son référentiel ne connaît pas. Le référentiel se cherche à la racine du projet, jamais dans le sous-dossier
   // où la session s'est déplacée (TF-1943). Une lecture qui échoue vaut « non concerné » : le hook se tait, il ne refuse ni n'échoue.
   if (!referentielIsto(options.dossier ?? racineDuProjet(entree?.cwd, options.env ?? process.env))) return null;
