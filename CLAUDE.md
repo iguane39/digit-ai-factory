@@ -33,7 +33,7 @@ assouplir jamais) ; conflit → factory, consigné au ledger.
    l'action laissée à l'humain se justifie ; dépenses et gates restent humains (R-29).
 6. *Un rendu générique est un défaut, pas un goût* — la DA se dérive de l'expérience
    client visée (`systeme-de-marque`) ; généricité et baseline en oracle.
-7. *Le résultat sert l'intention, pas la lettre* — ISTO 3.0 :
+7. *Le résultat sert l'intention, pas la lettre* — ISTO 3.2 :
    `references\INTENTION.md`.
 8. *Le réglage sûr s'applique à la création* ; l'exception se décide (R-66).
 

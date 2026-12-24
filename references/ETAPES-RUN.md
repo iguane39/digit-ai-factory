@@ -272,11 +272,11 @@ se résout par observation datée consignée en hypothèse — pas de suspension
 surface implicite SaaS est proposée d'office en exigences candidates et s'écarte
 explicitement (cf. `enumere-la-surface`).
 
-**Capture de l'usage** (ISTO 3.0, loi transverse n° 7, `references\INTENTION.md` 3.0.0, D-308 (b) du 20/12/2026) : avant
+**Capture de l'usage** (ISTO 3.2, loi transverse n° 7, `references\INTENTION.md` 3.2.0, section 1 ; D-308 (b) du 20/12/2026) : avant
 la première exigence, les quatre pièces de la capture (l'usage, le critère de succès, la forme du livrable, les questions à
 rejouer) se citent dans les mots du demandeur ou se marquent « déduites ». Pour un produit, le porteur valide la capture des
 utilisateurs, et le client la confirme quand elle engage son métier ; l'accord se trace (citation et date, ou décision au ledger).
-La cascade Intention, Stratégie, Tactique, Opération n'est plus que l'annexe de la conception : stratégies, tactiques,
+Le fil de la capture (section 3) transpose l'usage en stratégie, tactique et opérations ; la cascade Intention, Stratégie, Tactique, Opération, quand le produit la tient, lui sert de fil : stratégies, tactiques,
 contraintes et non-objectifs vont dans `forge\etapes\conception\cascade\CASCADE.json` (gabarit `gabarits\CASCADE-ISTO.json`),
 une exigence pouvant avoir plusieurs rattachements. Sa vue `forge\etapes\conception\CASCADE.md` se génère par la famille
 `gd-cascade-produit` (`<pilot>\gabarits\documents\cascade-produit\generateur\generer-vue-cascade.mjs`), jamais à la main ; la
@@ -582,7 +582,7 @@ sans GO, clore en `pret_production_en_attente_GO` (état de succès).
 
 *Après la mise en service* : le test rétro de l'auteur (« le service rend-il l'effet promis ? ») est retiré. La question se
 répond par la mesure de l'usage du produit en service, relevée à chaque version et remise avec le lot de retours
-(`ETAPE-MEP.md` §5 ; `references\INTENTION.md` 3.0.0, section 6 : sorties utilisées ÷ sorties produites, D-308 (b) et D-309 (a)
+(`ETAPE-MEP.md` §5 ; `references\INTENTION.md` 3.2.0, section 6 : sorties utilisées ÷ sorties produites, D-308 (b) et D-309 (a)
 du 20/12/2026). Elle n'entre ni dans le contrat « prêt client » ni dans le GO : elle se lit après usage réel.
 
 ## 7. Clore le run

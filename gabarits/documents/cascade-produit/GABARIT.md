@@ -13,7 +13,7 @@
 
 ## Version 2.0.0 : la cascade passe en annexe d'ISTO 3.0 (20/12/2026)
 
-La cascade n'est plus un contrôle du cœur d'ISTO : `references\INTENTION.md` 3.0.0 la range en
+La cascade n'est plus un contrôle du cœur d'ISTO : `references\INTENTION.md` 3.0.0 (lisible dans l'historique git de ce fichier) la range en
 **annexe**, pour la conception d'un produit seulement. Elle a 3 effets sur cette famille :
 
 - la cinquième partie, « Test rétro », devient **« Orphelins et promesses non tenues »** : le test rétro
@@ -31,8 +31,8 @@ en écart, et elle se régénère au prochain changement de sa source (antérior
 ## La règle qui commande toutes les autres
 
 **La vue ne s'écrit pas : elle se génère depuis la source de la cascade, et sa partie « Orphelins et
-promesses non tenues » est lue de l'oracle.** La source fait foi (`references\INTENTION.md`, section
-« Annexe, hors du cœur : la cascade de produit ») ; la vue est ce que lit le demandeur pour ratifier.
+promesses non tenues » est lue de l'oracle.** La source fait foi (un produit qui tient une cascade l'emploie comme fil,
+`references\INTENTION.md`, section 3) ; la vue est ce que lit le demandeur pour ratifier.
 *Une vue rédigée à la main dérive de sa source à la première exigence ajoutée, et le demandeur ratifie
 alors un document qui ne dit plus ce que le produit tient.*
 
@@ -85,7 +85,7 @@ générateur, et sa recette le vérifie (`--self-test`).
 
 ## La carte d'impact d'une page, forme cible
 
-`references\INTENTION.md` 3.0.0 (annexe) vise pour la cascade une forme plus courte : la **carte d'impact**
+ISTO 3.0.0 (annexe, lisible dans l'historique git de `references\INTENTION.md`) visait pour la cascade une forme plus courte : la **carte d'impact**
 d'une page (Impact Mapping). Elle n'est **pas obligatoire** : aucune partie de la vue ne la porte, aucun
 contrôle ne la juge, et une cascade qui ne l'a pas reste valide. Elle se pose en tête de la conception d'une
 page, avant les exigences, quand l'auteur veut cadrer le sujet sur ce que la page change chez ceux qui s'en

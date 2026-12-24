@@ -116,7 +116,7 @@ produit, relu à chaque campagne.
 
 ## 8. Réutilisation pour un prochain produit
 
-Dans l'ordre, en partant de la capture de l'usage de la loi n° 7 (`references\INTENTION.md` 3.0.0, section 1) :
+Dans l'ordre, en partant de la capture de l'usage de la loi n° 7 (`references\INTENTION.md` 3.2.0, section 1) :
 l'usage du commanditaire et son critère de succès, cités dans ses mots et validés → l'entonnoir (visible · cliqué · converti)
 décliné sur SES marches → les familles F1-F6 confrontées à ses décisions à prendre → une
 étude datée pour les prix du jour (jamais recopiés d'ici) → l'escalier budgétaire avec ses

@@ -41,8 +41,8 @@ version 1.0.0 »).
 
 ## Structure — l'usage du lecteur d'abord, la descente ensuite
 
-La page ouvre sur l'usage de son lecteur (`references\INTENTION.md` 3.0.0, section 1) : qui agit avec elle, pour décider quoi,
-cité dans ses mots. La descente de la cascade de la loi transverse n° 7 reste la structure conseillée, en annexe d'ISTO : un chapitre
+La page ouvre sur l'usage de son lecteur (`references\INTENTION.md` 3.2.0, section 1) : qui agit avec elle, pour décider quoi,
+cité dans ses mots. La descente de la cascade de la loi transverse n° 7 reste la structure conseillée, comme aide de lecture et sans exigence : un chapitre
 par étage, dans l'ordre, chacun déclaré par `data-isto` sur sa `section.chap`. Depuis D-308 (b) du 20/12/2026, le contrôle TB2 avertit
 d'un étage absent ou déplacé, il ne bloque plus.
 
@@ -59,7 +59,7 @@ ferment la page. Chaque chapitre ouvre comme le veut le socle : ce qu'il apprend
 qu'il contient (`.contenu`), ses termes (`.termes`) et, avant un tableau, un exemple de lecture.
 
 *Le test du lecteur se joue sur la page* : un relecteur qui n'a pas écrit la page, muni des seuls mots du demandeur, doit pouvoir
-décider avec elle ce que l'usage cité annonce, et dire ce qui lui manque pour agir (`references\INTENTION.md` 3.0.0, section 4).
+décider avec elle ce que l'usage cité annonce, et dire ce qui lui manque pour agir (`references\INTENTION.md` 3.2.0, section 4).
 Le lien de chaque action à la tactique qu'elle sert, de chaque tactique à la stratégie, et de la stratégie à l'usage cité, aide ce
 lecteur : il se lit sur la page, sans qu'aucun contrôle ne le juge.
 

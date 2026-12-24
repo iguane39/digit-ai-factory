@@ -47,7 +47,7 @@
         "regle": "Avant de produire une étude, la capture en 4 pièces (usage, critère de succès, forme du livrable, questions à rejouer) est citée dans les mots du demandeur ou marquée « déduite ».",
         "source": {
           "fichier": "references/INTENTION.md",
-          "ligne": 26,
+          "ligne": 32,
           "ancre": "Quatre pièces, chacune citée dans les mots du demandeur"
         },
         "fait": "01/09/2026 : l'étude d'opportunité DataForSEO a répondu à ses huit questions et passé ses contrôles de forme, puis son destinataire l'a refusée : « Le problème est que cette étude n'explique rien » ; l'intention n'était écrite nulle part."
@@ -67,8 +67,8 @@
         "regle": "Un choix d'une étude que le lecteur peut contester (nombre de marchés, profondeur, cadence) s'écrit avec sa raison et l'alternative écartée.",
         "source": {
           "fichier": "references/INTENTION.md",
-          "ligne": 60,
-          "ancre": "Un choix que le lecteur peut contester"
+          "ligne": 101,
+          "ancre": "retenu pour obtenir cet effet (un nombre de marchés, une profondeur, une technologie)"
         },
         "fait": "01/09/2026 : le destinataire de l'étude DataForSEO demandait « pourquoi 6 marchés et pas 7, quelles profondeurs, quels périmètres ? »."
       },
@@ -77,7 +77,7 @@
         "regle": "Chaque question posée par le demandeur reçoit sa réponse depuis le livrable seul, une à une.",
         "source": {
           "fichier": "references/INTENTION.md",
-          "ligne": 69,
+          "ligne": 142,
           "ancre": "répondre à chaque question à rejouer depuis le livrable"
         },
         "fait": "01/09/2026 : « Je ne sais pas ce qu'on peut faire avec ces outils, les datas qu'ils permettent de récolter, pour quels usages, avec quels intérêts » — une information non comprise a le même effet qu'une information tue."

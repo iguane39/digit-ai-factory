@@ -1,16 +1,14 @@
-# ISTO — servir l'usage du demandeur
+# La méthode : ISTO — servir l'usage du demandeur
 
-Référentiel versionné (loi n° 4, daté-éditable) — **version 3.1.1, 22/12/2026**. Précise la 3.1.0 du même jour, sur la
-décision du porteur A7 du 22/12/2026 (réponse « A6, A7 ») : le test du lecteur (section 4, point 3) juge aussi l'effet du
-message, pas seulement ce qui manque pour agir. Il précise une règle existante et n'en ajoute aucune (section 5). La 3.1.0
-remplaçait la 3.0.0 du 20/12/2026, sur la décision D-312 (a) du porteur du 22/12/2026 : les 6 amendements tirés du passage
-d'ISTO 3.0 sur les 12 produits construits d'un poste
-(`output/03-etudes/Digit-AI - Etude - ISTO 3.0 passe sur le parc des produits - 20261222a.md`). La 3.0.0 venait des
-décisions D-308 (b) et D-309 (a) du 20/12/2026. Porté par la **loi transverse n° 7** du noyau ; né du retour humain du
-01/09/2026 (TF-0791). Les versions antérieures (1.0.0 à 3.1.0) restent lisibles dans l'historique git de ce fichier.
+Version 3.2.0, mise en service le 24/12/2026, décisions D-320 (a) et D-321 (a) du porteur ; projet validé le 23/12/2026 :
+`output/03-etudes/Digit-AI - Proposition - ISTO 3.2 projet de referentiel - 20261223b.md`. Elle complète la 3.1.1 : la capture se déclenche à la
+réception, la transposition revient sous la forme d'un fil d'une page, et un relecteur suit ce fil dans les 2 sens. Les
+contrôles, les outils et l'histoire des versions vivent dans `references/ISTO-OUTILLAGE.md`.
 
-ISTO garde son nom (Intention, Stratégie, Tactique, Opération) : il désigne la méthode entière, de la capture de l'usage
-à la mesure de son effet. Depuis la 3.1.0, la cascade en 4 niveaux n'en fait plus partie.
+ISTO porte de nouveau ses 4 niveaux : Intention, Stratégie, Tactique, Opération. L'Intention est la capture de la
+section 1. La Stratégie, la Tactique et les Opérations sont les colonnes du fil de la section 3. Une demande suit 6
+temps, dans cet ordre : la capture (section 1), le fil (section 3), la validation (section 2), le test avant remise
+(section 4), les retours (section 5), la mesure (section 6).
 
 ## Le principe
 
@@ -23,6 +21,12 @@ Le 01/09/2026, une étude a répondu à ses 8 questions écrites et passé ses c
 refusée : « Le problème est que cette étude n'explique rien. Je ne sais pas ce qu'on peut faire avec ces outils […]
 pourquoi 6 marchés et pas 7 ». Il voulait comprendre pour décider lui-même ; personne ne le lui avait demandé.
 
+## Les 3 objectifs
+
+Le porteur attend 3 choses d'ISTO, dites le 22/12/2026. La première : « analyser et comprendre les intentions de
+l'utilisateur lors de ses demandes ». La deuxième : les transposer en « une stratégie, une tactique et des opérations ».
+La troisième : « s'assurer du fil de bout en bout dans les 2 sens ».
+
 ## 1. Capturer avant de produire
 
 Quatre pièces, chacune citée dans les mots du demandeur ou marquée « déduite » :
@@ -34,13 +38,22 @@ Quatre pièces, chacune citée dans les mots du demandeur ou marquée « déduit
 | Forme du livrable | Que reçoit-il : document corrigé, options comparées, plan d'action, code, maquette ? | un challenge rend le document corrigé, une proposition au moins 2 options |
 | Questions à rejouer | Quelles questions a-t-il posées, ou poserait-il en lisant ? | « pour quels usages, avec quels intérêts ? » |
 
+La capture s'écrit à la réception de la demande, avant la première écriture du tour. Elle s'enregistre avec son heure
+et la demande mot pour mot. Une pièce citée reprend les mots exacts du message ; le reste se marque « déduite ». Elle
+s'affiche en 5 lignes : une par pièce, et une qui dit si le travail attend un accord. Une partie prenante de plus prend
+une ligne de plus. Le porteur qui la lit peut interrompre avant le travail.
+
+Une capture dont aucune pièce n'est citée s'annonce « entièrement déduite ». Une demande qui poursuit un travail déjà
+capturé cite cette capture et ne dit que ce qui change. Un tour qui n'écrit rien est dispensé de capture.
+
 Deux autres marques existent. « Relayée » sert quand le demandeur rapporte la demande d'un tiers dont on n'a pas les
 mots. « Proxy » sert quand l'utilisateur ne peut pas être interrogé : visiteur anonyme, destinataire d'un envoi, jury.
 Une ligne « proxy » se capture par une mesure (parcours sur le site, questionnaire de sortie, réponse reçue). Elle se
 confirme auprès de 3 personnes réelles avant le GO, quand c'est possible. Une demande venue d'une autre session porte
 « comment je saurai que c'est fait », avec au moins un signal vérifiable.
 
-Une pièce déduite qui change le livrable ou le périmètre se pose en question avant le travail qui en dépend.
+Une pièce déduite se pose en question avant le travail qui en dépend, quand une autre lecture de la demande changerait
+l'usage servi, le critère de succès, le livrable ou le périmètre.
 
 Quand l'utilisateur du résultat n'est pas le demandeur, l'usage se capture chez l'utilisateur, et chaque partie prenante
 a sa ligne. Exemple : chez un produit de courrier, le porteur commande, le cabinet paie, et la gestionnaire reçoit le
@@ -53,15 +66,18 @@ pièce par pièce, une ligne par partie prenante.
 
 La validation coûte un aller-retour ; elle se dose selon ce qu'une reprise coûterait.
 
-| Demande | Validation |
-|---|---|
-| Question simple, explication | aucune : la réponse ouvre sur l'usage qu'elle sert |
-| Travail courant | les 4 pièces ouvrent le livrable ; le porteur peut arrêter tôt |
-| Travail à enjeu : plus de 30 minutes, livrable pour un tiers, dépense, produit | les 4 pièces et un squelette du livrable (plan, extrait, maquette grossière) vont au porteur ; le travail qui en dépend attend son accord |
+| Demande | Ce qui s'écrit avant de produire | Validation |
+|---|---|---|
+| Tour qui n'écrit rien : question, explication | rien : la réponse ouvre sur l'usage qu'elle sert | aucune |
+| Travail courant | la capture et le fil (section 3) | aucune pause : ils s'affichent et s'enregistrent avant la première écriture, et le porteur peut reprendre la session en cours de tour |
+| Travail à enjeu : plus de 30 minutes, livrable pour un tiers, dépense, produit | la capture, le fil, et un extrait ou une maquette grossière du livrable | ils vont au porteur, et le travail qui en dépend attend son accord, sauf demande claire |
 
-La liste des cas à enjeu est un indice, pas un critère : une demande claire, dont aucune pièce déduite ne change le
-livrable, n'attend pas d'accord. Pour un produit, l'accord porte aussi sur la capture des utilisateurs : le porteur la
-valide, et le client la confirme quand elle engage son métier.
+La liste des cas à enjeu est un indice, pas un critère. Chez un produit, la reprise d'un défaut est un travail courant ;
+l'ajout ou le changement d'une capacité est à enjeu. Une demande est claire quand ses lectures plausibles mènent au même
+usage, au même critère de succès, au même livrable et au même périmètre : elle avance sans nouvel accord, et la capture
+le dit. Une dépense, un livrable pour un tiers et une capture entièrement déduite attendent toujours l'accord. Pour un
+produit, l'accord porte aussi sur la capture des utilisateurs : le porteur la valide, et le client la confirme quand
+elle engage son métier.
 
 L'accord se trace : sa citation et sa date dans la restitution, ou la décision qui le porte au ledger. Tant qu'il manque,
 seuls avancent les travaux réversibles déjà couverts par le mandat.
@@ -73,30 +89,91 @@ décision se repose à chaque ouverture. Le relevé d'ouverture nomme les décis
 Pour une action répétée auprès de tiers (envois, publications), l'accord porte sur la règle, un plafond par jour et un
 échantillon relu avant l'envoi.
 
-## 3. Choisir en le justifiant
+## 3. Transposer : le fil
 
-Un choix que le lecteur peut contester (un nombre de marchés, une profondeur, une technologie) porte sa raison et
-l'alternative écartée. Les contraintes (budget, droit, sécurité, délai) et les non-objectifs se déclarent ; une liste
-vide vaut « aucun ». Quand 2 parties prenantes ont des intentions qui divergent, un arbitrage écrit dit laquelle prime.
+Le fil transpose la capture en ce qui sera produit. Il s'écrit à la suite de la capture, dans un tableau d'une page au
+plus, et s'enregistre avec elle. Quand la capture pose une question, il s'écrit après la réponse et se rattache à la
+capture d'origine.
 
-Une dépense reconduite (publicité, calcul, jetons) est un choix contestable : elle porte, dès sa création, son seuil
-d'arrêt et sa date de revue. Quand plusieurs variantes sont produites pour être comparées, la décision qui les clôt se
-consigne, et les variantes non retenues s'archivent.
+Chaque ligne dit la ou les pièces de la
+capture qu'elle sert, puis 3 choses. La stratégie est l'effet visé chez celui qui se servira du résultat : ce qu'il
+pourra faire ou savoir. La tactique est le choix
+retenu pour obtenir cet effet (un nombre de marchés, une profondeur, une technologie), avec sa raison et l'alternative
+écartée. Les opérations sont les éléments à produire, nommés.
+
+Exemple, le fil de la demande du 22/12/2026 sur ISTO :
+
+| N° | Pièce servie | Stratégie : l'effet visé | Tactique : le choix, l'alternative écartée | Opérations : les éléments à produire |
+|---|---|---|---|---|
+| F1 | succès : « confirmer que c'est ok » ; questions : les 3 objectifs | savoir si ISTO tient chaque objectif | confronter les 3 objectifs au référentiel et à la pratique ; écarté : un nouveau challenge | 1 tableau, 3 constats, les sources |
+| F2 | succès : « identifier les manques à combler » | savoir quoi combler | partir des causes d'échec de la version 2.1 ; écarté : rétablir sa cascade à 20 règles | 5 actions, leur ordre, ce qui reste tel quel |
+| F3 | usage (déduit) : décider | pouvoir décider sans relire les référentiels | une décision à options ; écarté : appliquer d'office | 1 décision à options |
+
+L'usage, le critère de succès et chaque question à rejouer sont servis par une ligne au moins ; la forme du livrable et
+les contraintes bornent l'ensemble. Un travail d'un seul élément a un fil d'une ligne, qui dit toutes les pièces qu'elle
+sert. Un fil qui déborde la page se découpe en lots : chaque lot a son fil d'une page, qui part des lignes du fil
+d'ensemble.
+
+Le fil porte aussi ce qui borne le travail. Les contraintes (budget, droit, sécurité, délai) et les non-objectifs se
+déclarent sous le tableau ; une liste vide vaut « aucun ». Quand 2 parties prenantes ont des intentions qui divergent,
+un arbitrage écrit dit laquelle prime. Une dépense reconduite (publicité, calcul, jetons) porte, dès sa création, son
+seuil d'arrêt et sa date de revue. Quand plusieurs variantes sont produites pour être comparées, la décision qui les
+clôt se consigne, et les variantes non retenues s'archivent.
+
+Le fil vit avec le travail. Quand un premier résultat révèle un effet oublié ou un choix à revoir, une ligne datée,
+marquée « révisée », s'ajoute sans effacer la précédente. Un fil récrit après la production pour épouser le livrable
+est un défaut.
+
+Pour un produit, le fil vit dans `forge/CAPTURE.md`, sous les pièces : une ligne par effet visé chez une partie
+prenante, qu'elle nomme. Le fil d'une demande y part d'une ligne du produit, ou la révise. Une exigence cite sa ligne,
+ou ses lignes quand elle en sert plusieurs ; un test cite déjà son exigence. Les opérations du fil d'une demande
+nomment les exigences et les essais qu'elles touchent. Un produit qui tient une cascade l'emploie comme fil. Quand la
+capture d'un produit n'a pas encore de fil, le premier travail qui modifie le produit l'y ajoute, avant sa première
+exigence ou sa première délégation.
+
+Le fil accompagne ceux qui exécutent : la consigne d'un agent qui écrit recopie l'usage et sa ligne du fil en entier.
+Un relecteur ne les reçoit qu'après avoir essayé l'usage.
 
 ## 4. Le test du lecteur, avant remise
 
 Un relecteur qui n'a pas écrit le livrable reçoit les seuls mots du demandeur et le livrable. Il doit :
 
 1. accomplir l'usage avec le livrable seul (décider, choisir, appliquer) ;
-2. répondre à chaque question à rejouer depuis le livrable ;
+2. répondre à chaque question à rejouer depuis le livrable, d'après la liste qu'il en reçoit ;
 3. dire ce qui lui manque pour agir, et ce qui dessert le message : un passage qui contredit ce que le livrable promeut,
    ou qui prend une place trop forte par sa position, sa taille ou sa couleur.
 
-Un échec est un défaut à corriger avant remise. Seuls les contraintes et les interdits explicites se jugent à la lettre :
-un ajout utile n'est pas une dérive, une restriction non autorisée en reste une. Une contrainte jugée à la lettre qui
-livrerait une donnée connue fausse ou périmée se pose en question au demandeur avant la remise. Sur un livrable à enjeu,
-le Trio tient le rôle du relecteur, sauf quand le dossier porte des données qu'un tiers ne doit pas voir : un agent
-`relecteur` le tient alors.
+Le fil se suit ensuite dans les 2 sens. Le relecteur reçoit alors la capture et le fil enregistrés, révisions
+comprises. Il relève lui-même les éléments livrés : les parties d'un document, les fichiers modifiés d'un code. Puis il
+va :
+
+4. à la descente, des mots du demandeur aux pièces de la capture ; de l'usage, du critère de succès et de chaque
+   question à leur ligne ; puis de chaque ligne à ses éléments livrés ;
+5. à la remontée, de chaque élément livré à sa ligne, de la ligne à sa pièce, puis de la pièce à ce qui la fonde : les
+   mots du demandeur, le message relayé, la mesure d'un proxy, ou l'hypothèse marquée « déduite ».
+
+Pour un produit, la descente passe par les exigences et leurs essais.
+
+À chaque lien, il dit en quoi l'élément réalise le choix, et le choix l'effet ; un lien qui ne tient pas se signale. Un
+usage, un critère de succès ou une question sans ligne, une ligne sans élément livré sont des promesses non tenues. Un
+élément livré sans ligne est un orphelin. La forme et les contraintes se vérifient sur l'ensemble remis. Un élément se
+compte au grain des opérations du fil : une section, un tableau, une décision, un écran, une fonction.
+
+| Travail | Ce qui est dû avant remise |
+|---|---|
+| Livrable à enjeu | les étapes 1 à 3, tenues par le Trio ; puis les étapes 4 et 5, dans une passe à part d'un agent `relecteur` |
+| Livrable courant, code compris | l'étape 1, puis les étapes 4 et 5, en 2 envois au même agent `relecteur` : la capture et le fil ne partent qu'au second |
+| Tour qui ne remet rien : registre, rangement, enregistrement au dépôt | rien : sa capture et son fil s'affichent et s'enregistrent |
+
+Une publication ou un envoi à un tiers est une remise. Quand plusieurs lots concourent à une remise, le test porte sur
+le résultat assemblé. Quand le dossier porte des données qu'un tiers ne doit pas voir, un agent `relecteur` tient le
+rôle du Trio.
+
+Un échec, une promesse non tenue ou un orphelin est un défaut à corriger avant remise. Un orphelin reçoit une ligne
+datée, marquée « ajout » et dite au demandeur, ou se retire ; il reste compté. Un ajout qui change le périmètre attend
+l'accord du porteur. Seuls les contraintes et les interdits explicites se jugent à la lettre : un ajout utile n'est pas
+une dérive quand sa ligne dit l'effet qu'il sert, une restriction non autorisée en reste une. Une contrainte jugée à la
+lettre qui livrerait une donnée connue fausse ou périmée se pose en question au demandeur avant la remise.
 
 Pour une étude, le test vérifie aussi 3 parties : la réponse et sa recommandation en tête ; ce qu'on peut faire, avec
 quelles données et pour quel usage ; les bornes retenues avec leur alternative.
@@ -107,16 +184,14 @@ brouillon supprimé, un écran jamais ouvert, une sortie réécrite sont des éc
 tient lieu. Un envoi à un tiers est une remise : quand il est irréversible, le test se joue avant l'envoi, sur un
 échantillon.
 
-Outil : `node scripts/relecture-intention.mjs --preparer lecteur --demande <f> --livrable <f> [--questions <f>]` rend la
-consigne du relecteur ; `--consigner` inscrit le résultat au registre `todo/relectures-intention.jsonl`.
-
 ## 5. Apprendre des retours
 
-La capture se révise dans son fichier, à la pièce que le retour touche. Trois événements la déclenchent : le produit
-change de nature, une capacité hors capture s'ajoute, le même refus revient une 2e fois. Un refus isolé pour écart
-d'intention devient un cas de rejeu : l'usage manqué, une réponse qui échoue, des réponses acceptables de formes
-différentes. Un refus répété devient une préférence durable, inscrite au profil du produit et lue à l'ouverture de
-chaque session. Une règle ajoutée à ISTO nomme la règle qu'elle retire.
+La capture se révise dans son fichier, à la pièce que le retour touche, et le fil à la ligne qui en dépend. Trois
+événements la déclenchent : le produit change de nature, une capacité hors capture s'ajoute, le même refus revient une
+2e fois. Un refus isolé pour écart d'intention devient un cas de rejeu : l'usage manqué, une réponse qui échoue, des
+réponses acceptables de formes différentes. Un refus répété devient une préférence durable, inscrite au profil du
+produit et lue à l'ouverture de chaque session. Une règle ajoutée à ISTO nomme la règle qu'elle retire ; à défaut, elle
+cite la décision du porteur qui l'assume, son coût et son seuil.
 
 Une décision qui ajoute, retire ou réoriente une capacité nomme la pièce de la capture qu'elle sert ou qu'elle révise ;
 sans elle, la capture est réputée périmée.
@@ -128,7 +203,8 @@ ISTO se juge à son effet sur vos reprises, avec son coût à côté.
 | Indicateur | Formule | Source | Revue |
 |---|---|---|---|
 | Premier coup juste | livrables acceptés sans reprise pour écart d'intention ÷ livrables remis, par mois | retours du registre et des ledgers, `scripts/premier-coup-juste.mjs` | à 30 jours (19/01/2027), puis chaque mois |
-| Coût | jetons et minutes de capture, de validation et de test du lecteur, par livrable | journaux des sessions | même date |
+| Fil | ruptures relevées avant remise (promesses non tenues, orphelins, liens qui ne tiennent pas), par mois, à côté des reprises après remise ; captures enregistrées avant la première écriture ÷ tours de travail ; captures entièrement déduites ; produits dont la capture porte un fil | enregistrements des captures et des fils, registre des tests du lecteur | à 30 jours de l'application de la 3.2, puis chaque mois |
+| Coût | jetons et minutes des passes de relecteur, par livrable | fiches d'exécution des agents | même date |
 | Usage d'un produit en service | l'effet attendu chez son utilisateur, lu dans sa source, avec la part qu'on ne sait pas attribuer ; sa forme dépend du produit (tableau suivant) | relevés du produit | à chaque version |
 
 | Produit | Indicateur d'usage |
@@ -142,54 +218,9 @@ ISTO se juge à son effet sur vos reprises, avec son coût à côté.
 Un indicateur n'est recevable que si son capteur a produit au moins une fois une valeur. Avant le GO, la source de la
 mesure est nommée et câblée. Une exigence qui interdit la mesure se nomme et se décide.
 
-Un contrôle d'ISTO qui ne fait pas monter le premier coup juste en 30 jours sort.
+Les contrôles ajoutés par la version 3.2 se jugent à 30 jours de leur application, contre une base relevée avant elle,
+puis chaque mois. Leurs seuils sont fixés d'avance, dans `references/ISTO-OUTILLAGE.md`. Sous 20 livrables testés, le
+verdict est « indéterminé » et la revue se reporte d'un mois.
 
-## Contrôles
-
-Ces contrôles outillent la méthode ; aucun ne juge qu'une capture est la vraie, ni qu'un livrable sert : seul le test du
-lecteur, puis la mesure, le disent.
-
-| Où | Contrôle | Ce qu'il vérifie |
-|---|---|---|
-| Restitution, bloc 1 | `oracles/oracle-synthese.mjs`, règle S191 de l'usage, qui remplace S51 | la ligne « Usage » d'un tour de travail |
-| Restitution, bloc 4 | `oracles/oracle-synthese.mjs`, règle S192 du test du lecteur, qui remplace S79 | la ligne « Test du lecteur » d'un tour qui a écrit un livrable |
-| Étude | `oracles/oracle-etude-opportunite.mjs`, gabarit `gabarits/ETUDE-OPPORTUNITE.md` | la réponse en tête, la section des usages, les bornes avec leur alternative |
-| Capture d'un produit | `gabarits/HERITAGE.json`, mode « présence » de `forge/CAPTURE.md` | que le fichier de capture existe ; son contenu n'est pas jugé |
-| Accord qui ne vient pas | `oracles/hook-ouverture.mjs`, relevé des décisions | les décisions posées depuis plus de 30 jours sans réponse |
-| Mesure | `scripts/premier-coup-juste.mjs` | l'indicateur de la section 6 |
-
-## Les retraits par rapport à la version 3.0.0
-
-Les ajouts de la 3.1.0 ont chacun leur contrepartie, sauf un, assumé par D-312 (a).
-
-| Ajout | Retiré en contrepartie |
-|---|---|
-| Le capteur qui doit avoir produit une valeur (section 6) | la phrase « Un plafond de dépense ne se relève pas sans ce bilan » : le seuil d'arrêt de chaque dépense (section 3) le remplace |
-| Le fichier de capture d'un produit (sections 1 et 5) | l'annexe de la cascade de produit et son contrôle `oracle-cascade-isto` : la cascade n'est plus une pièce d'ISTO, et R-60 ne demande plus d'en écrire une ; forge-conception peut la garder comme outil |
-| Le seuil d'arrêt d'une dépense (section 3) | couvert par le retrait du plafond de dépense |
-| La relance à 30 jours (section 2) | aucun : ajout assumé, 9 produits sur 12 ayant une décision bloquante de plus d'un mois au 22/12/2026 |
-
-Les autres changements de la 3.1.0 élargissent ou remplacent une phrase existante sans ajouter de règle :
-
-- les marques « relayée » et « proxy » (section 1) ;
-- l'action répétée auprès de tiers (section 2) ;
-- les variantes à clore (section 3) ;
-- le support réel du test, la contrainte qui livrerait une donnée fausse, et l'envoi qui vaut remise (section 4) ;
-- les déclencheurs de révision de la capture (section 5) ;
-- les formes de l'indicateur d'usage (section 6).
-
-## Les retraits par rapport à la version 2.1.0
-
-Chaque élément retiré a son remplaçant dans le texte ci-dessus.
-
-| Retiré | Remplacé par |
-|---|---|
-| La règle S51 : présence d'une intention et d'un test rétro au bloc 1 | le test du lecteur sur les travaux à enjeu ; l'usage en tête ailleurs |
-| Le test rétro joué par l'auteur sur sa propre chaîne | le test du lecteur |
-| Les règles de cas de la relecture : ajout visible, document corrigé, 2 options, capacité ajoutée | la pièce « forme du livrable » et les cas de rejeu |
-| La relecture de chaque consigne d'agent et la boucle de 2 passes partout | une passe avant remise, sur les travaux à enjeu |
-| Les contrôles de consigne et de recalage dans le script de relecture | les hooks qui jugent les consignes d'agent |
-| L'oracle de cascade bloquant à 20 règles et la déclinaison par phase transverse | l'annexe de forge-conception, non bloquante, elle-même retirée d'ISTO en 3.1.0 |
-| Le rattachement unique d'une exigence | les rattachements multiples |
-| Les indicateurs « non mesurés » exigés en conception | un bilan d'effet après usage réel |
-| La règle S79 : la ligne « Relecture d'intention » de chaque restitution | la ligne « Test du lecteur », sur les tours qui ont écrit un livrable |
+Un contrôle d'ISTO antérieur à la 3.2 qui ne fait pas monter le premier coup juste en 30 jours sort. Un contrôle ajouté
+par la 3.2 se juge sur son seuil : sous ce seuil, il revient en décision au porteur, avec ses comptes.
