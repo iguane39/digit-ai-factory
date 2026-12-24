@@ -14,6 +14,10 @@
  *   CAPTURES (ISTO 3.2, vague A) : sans message gardé, une ligne le dit et la mesure existante est inchangée ; avec des captures, la
  *           clé `captures` porte les comptes de `scripts\capture.mjs --releve` ; le dossier de l'utilisateur se désigne par
  *           `--utilisateur`, et le vrai `~/.digit-ai` n'est jamais lu (FORGE_UTILISATEUR_DIR jetable pour toutes les commandes).
+ *   FIL ET COÛT (ISTO 3.2, vague B, lot M) : les ruptures relevées avant remise se lisent dans le registre des tests du lecteur (les 3 comptes de la passe 2),
+ *           le rejeu à écart connu se compte à part ; les captures qui portent un fil, les produits dont la capture porte un fil (comptes seulement, jamais un nom)
+ *           et le coût des passes de relecteur (jetons et minutes, lus aux fiches d'agents) se comptent ; un compte sans source se dit « sans mesure » et une passe
+ *           sans fiche « coût inconnu », jamais zéro.
  * Joué par `oracles\self-tests.mjs` (recette des scripts).
  */
 import { mkdtempSync, mkdirSync, writeFileSync, readdirSync, rmSync, statSync } from "node:fs";
@@ -24,11 +28,14 @@ import { fileURLToPath } from "node:url";
 import {
   normaliser, classerRetour, lireRestitutions, lireRetours, lireRelectures, mesurer, plageDeMois, coutParMois, formaterTexte,
 } from "./premier-coup-juste.mjs";
+import * as PCJ from "./premier-coup-juste.mjs";
 import { releve as releveCaptures } from "./capture.mjs";
 import { garderMessage } from "../oracles/hook-lexique.mjs";
 
 // ISTO 3.2 : la mesure lit aussi le dossier de l'utilisateur ; sous recette, un dossier jetable et vide, jamais le vrai `~/.digit-ai`.
 process.env.FORGE_UTILISATEUR_DIR = mkdtempSync(join(tmpdir(), "premier-coup-juste-u-"));
+// ISTO 3.2, lot M : le relevé lit aussi les captures des produits sous la racine du parc ; sous recette, un parc jetable et vide, jamais le vrai.
+process.env.FORGE_ROOT = mkdtempSync(join(tmpdir(), "premier-coup-juste-parc-"));
 const SCRIPT = fileURLToPath(new URL("./premier-coup-juste.mjs", import.meta.url));
 let pass = 0, fail = 0;
 const check = (nom, fn) => { try { fn(); console.log(`  [PASS] ${nom}`); pass++; } catch (e) { console.error(`  [FAIL] ${nom} — ${e.message}`); fail++; } };
@@ -213,14 +220,19 @@ check("ROUGE — sans aucun message gardé : une ligne le dit, la clé captures 
   const j = JSON.parse(p.stdout);
   const { retours, ...attendu } = mesurer({ racine: R });
   egal({ depuis: j.depuis, jusqua: j.jusqua, mois: j.mois }, { depuis: attendu.depuis, jusqua: attendu.jusqua, mois: attendu.mois }, "mesure existante");
-  egal(Object.keys(j), ["version", "depuis", "jusqua", "mois", "captures"]);
+  egal(Object.keys(j), ["version", "depuis", "jusqua", "mois", "captures", "fil"]);   // lot M : la clé `fil` s'ajoute, rien d'autre ne bouge
   egal(j.captures.messages_gardes, 0);
   if (!/aucun message gardé/.test(j.captures.ligne)) throw new Error(`ligne : ${j.captures.ligne}`);
   const t = lancer("--utilisateur", VIDE);
   egal(t.status, 0, t.stderr);
   // Test du lecteur du 23/12/2026 : le bloc des captures se lit avec les indicateurs, avant le détail des reprises ; retiré, le texte est celui d'avant.
   const sans = formaterTexte(mesurer({ racine: R })).split("\n");
-  const avec = t.stdout.replace(/\r?\n$/, "").split("\n");
+  // Lot M : le bloc « Fil et coût » (lignes contiguës, une ligne vide avant lui) s'ajoute lui aussi ; retiré, le texte est celui d'avant.
+  const brut = t.stdout.replace(/\r?\n$/, "").split("\n");
+  const debutFil = brut.findIndex((l) => /^Fil et coût \(ISTO 3\.2/.test(l));
+  if (debutFil < 1) throw new Error("le bloc « Fil et coût » est absent du texte");
+  let finFil = debutFil; while (finFil < brut.length && brut[finFil].trim() !== "") finFil++;
+  const avec = [...brut.slice(0, debutFil - 1), ...brut.slice(finFil)];
   const i = avec.findIndex((l) => /^Captures \(ISTO 3\.2\) : aucun message gardé/.test(l));
   if (i < 1) throw new Error(`ligne des captures absente : ${avec.slice(-3).join(" | ")}`);
   egal(avec.filter((l) => /^Captures \(ISTO 3\.2\)/.test(l)).length, 1, "une seule ligne ajoutée");
@@ -276,6 +288,202 @@ check("lecture seule : le dossier de l'utilisateur lu est identique après les c
   egal(avant(U), a);
 });
 
+// ───────────────────────── le fil et le coût d'ISTO 3.2 (vague B, lot M) ─────────────────────────
+// Un poste fabriqué, noms inventés : 2 mois (2026-12, 2027-01), 6 livrables réels (A, B, D, E ont un fil), 1 rejeu à écart connu (C), des fiches d'agents qui
+// couvrent une partie des passes. Chaque nombre attendu se recompte à la main dans le commentaire de son cas.
+const S1 = "aaaaaaaa-1111-4111-8111-111111111111", S2 = "bbbbbbbb-2222-4222-8222-222222222222";
+const passe = (o) => ({ ev: "relecture", alerte: false, passe: 0, suite_de: null, projet: "projet-essai", ...o });
+const lecteurL = (id, ts, fichier, session, extra = {}) => passe({ ts, id, point: "lecteur", type: "etude", resultat: "reussi", corrections: 0, chaine: id, session, fichier, ...extra });
+const filL = (id, ts, test, fichier, session, c, extra = {}) => passe({ ts, id, point: "fil", type: "etude", test, promesses_non_tenues: c[0], orphelins: c[1], liens_qui_ne_tiennent_pas: c[2], elements_livres: 5, chaine: id, session, fichier, ...extra });
+const ficheL = (o) => ({ schema: "pilot/fiches-agents@1", session_source: "hook", modele: "claude-sonnet-5-5", effort: "medium", appels_outils: 2, cause_fin: "fini", projet: "digit-ai-factory", partielle: false, lacunes: [], ...o });
+function poste(nom, passes, fiches) {
+  const r = join(T, nom);
+  ecrire(join(r, "output", "04-plans", nomS("Fil", "20261228a")), synth(""));
+  ecrire(join(r, "todo", "TODO.jsonl"), jsonl([{ ...base, id: "TF-9101", date_demande: "2026-12-29", titre: "un retour", contenu: "x" }]));
+  ecrire(join(r, "todo", "relectures-intention.jsonl"), jsonl(passes));
+  if (fiches) ecrire(join(r, "todo", "observabilite", "fiches-agents.jsonl"), jsonl(fiches));
+  return r;
+}
+const PASSES = [
+  lecteurL("RI-L1", "2026-12-28T10:00:00Z", "C:/essai/A.md", S1),
+  filL("RI-F1", "2026-12-28T10:20:00Z", "RI-L1", "C:/essai/A.md", S1, [1, 0, 0]),
+  lecteurL("RI-L2", "2026-12-29T10:00:00Z", "C:/essai/B.md", S2),
+  filL("RI-F2", "2026-12-29T10:20:00Z", "RI-L2", "c:\\essai\\b.md", S2, [0, 0, 0], { agent_id: "agent-f2" }),
+  lecteurL("RJ-L", "2026-12-30T09:00:00Z", "C:/essai/C.md", S1, { rejeu: true }),
+  filL("RJ-F", "2026-12-30T09:20:00Z", "RJ-L", "C:/essai/C.md", S1, [2, 1, 1], { rejeu: true }),
+  lecteurL("RI-L3", "2027-01-04T10:00:00Z", "C:/essai/D.md", S1),
+  filL("RI-F3", "2027-01-04T10:20:00Z", "RI-L3", "C:/essai/D.md", S1, [0, 2, 1]),
+  filL("RI-F4", "2027-01-05T15:00:00Z", null, "C:/essai/E.md", S2, [0, 0, 0]),
+];
+const FICHES = [
+  ficheL({ ts: "2026-12-28T09:55:00Z", session: "aaaaaaaa", agent_id: "ag-1", type: "relecteur", duree_s: 120, jetons_entree: 50000, jetons_sortie: 1000 }),
+  ficheL({ ts: "2026-12-28T10:15:00Z", session: "aaaaaaaa", agent_id: "ag-2", type: "verificateur", duree_s: 300, jetons_entree: 70000, jetons_sortie: 2000 }),
+  ficheL({ ts: "2026-12-01T00:00:00Z", session: "zzzzzzzz", agent_id: "agent-f2", type: "relecteur", duree_s: 600, jetons_entree: 30000, jetons_sortie: 500 }),
+  ficheL({ ts: "2026-12-29T09:58:00Z", session: "bbbbbbbb", agent_id: "ag-4", type: "campagne", duree_s: 900, jetons_entree: 9000000, jetons_sortie: 90000 }),
+  ficheL({ ts: "2027-01-04T09:50:00Z", session: "aaaaaaaa", agent_id: "ag-5", type: "relecteur", duree_s: 60, jetons_entree: null, jetons_sortie: null }),
+  ficheL({ ts: "2027-01-04T10:19:00Z", session: "aaaaaaaa", agent_id: "ag-6", type: "verificateur", duree_s: 240, jetons_entree: 40000, jetons_sortie: 2000 }),
+  ficheL({ ts: "2027-01-05T11:00:00Z", session: "bbbbbbbb", agent_id: "ag-7", type: "relecteur", duree_s: 100, jetons_entree: 5000, jetons_sortie: 100 }),
+];
+const R2 = poste("pilot-fil", PASSES, FICHES);
+const MOIS2 = [{ mois: "2026-12", repris_intention: 1 }, { mois: "2027-01", repris_intention: 0 }];
+const fil2 = () => PCJ.mesurerFil({ racine: R2, mois: MOIS2, captures: { erreur: "essai" }, parc: null });
+const mois = (f, m) => f.mois.find((x) => x.mois === m);
+
+// — les ruptures relevées avant remise —
+check("VERT — décembre : 2 passes du fil réelles, 1 promesse non tenue, 0 orphelin, 0 lien ; 2 livrables ; à côté des reprises après remise du relevé", () => {
+  const d = mois(fil2(), "2026-12");
+  egal([d.passes_du_fil, d.livrables, d.promesses_non_tenues, d.orphelins, d.liens_qui_ne_tiennent_pas, d.ruptures, d.passes_avec_rupture, d.sans_test_lie], [2, 2, 1, 0, 0, 1, 1, 0]);
+  egal([d.etat_ruptures, d.reprises_apres_remise], ["mesuré", 1]);
+});
+check("VERT — janvier 2027 (l'année change) : 2 passes du fil dont 1 sans test lié, 0 promesse, 2 orphelins, 1 lien qui ne tient pas", () => {
+  const j = mois(fil2(), "2027-01");
+  egal([j.passes_du_fil, j.livrables, j.promesses_non_tenues, j.orphelins, j.liens_qui_ne_tiennent_pas, j.ruptures, j.passes_avec_rupture, j.sans_test_lie], [2, 2, 0, 2, 1, 3, 1, 1]);
+});
+check("ROUGE — le rejeu à écart connu ne compte ni dans les ruptures réelles ni dans les livrables ; il se compte à part (2 lignes, 1 test, 1 passe du fil, 4 ruptures)", () => {
+  const d = mois(fil2(), "2026-12");
+  egal(d.ruptures, 1, "les 4 ruptures du rejeu ne sont pas réelles");
+  egal(d.rejeux, { lignes: 2, tests: 1, passes_fil: 1, ruptures: 4, promesses_non_tenues: 2, orphelins: 1, liens_qui_ne_tiennent_pas: 1 });
+  egal(mois(fil2(), "2027-01").rejeux.lignes, 0);
+});
+check("ROUGE — un mois sans aucune passe du fil dit « sans mesure », jamais zéro", () => {
+  const f = PCJ.mesurerFil({ racine: R2, mois: [{ mois: "2026-11", repris_intention: 0 }, ...MOIS2], captures: { erreur: "essai" }, parc: null });
+  const n = mois(f, "2026-11");
+  egal([n.etat_ruptures, n.ruptures, n.promesses_non_tenues, n.orphelins, n.liens_qui_ne_tiennent_pas, n.passes_du_fil], ["sans mesure", null, null, null, null, 0]);
+  egal(n.reprises_apres_remise, 0, "les reprises après remise du relevé existant restent un compte mesuré");
+});
+check("ROUGE — un registre sans aucune passe du fil : toutes les valeurs du fil sont « sans mesure », le seuil du fil aussi", () => {
+  const vide = poste("pilot-sans-fil", [lecteurL("RI-L1", "2026-12-28T10:00:00Z", "C:/essai/A.md", S1)], null);
+  const f = PCJ.mesurerFil({ racine: vide, mois: [MOIS2[0]], captures: { erreur: "essai" }, parc: null });
+  egal(mois(f, "2026-12").etat_ruptures, "sans mesure");
+  egal([mois(f, "2026-12").passes_du_fil, mois(f, "2026-12").ruptures], [0, null], "sans passe du fil, les ruptures sont « sans mesure », pas zéro");
+});
+
+// — les captures qui portent un fil —
+const UF = U;
+{
+  // 3 des 10 captures de novembre 2026 portent un fil : un envoi de fil par capture 1, 2 et 3.
+  const dossier = join(UF, "captures", "fils");
+  mkdirSync(dossier, { recursive: true });
+  writeFileSync(join(dossier, "11cccccc-0000-4000-8000-000000000001.jsonl"), [1, 2, 3].map((n) => JSON.stringify({ v: 1, id: `F-11cccccc-${n}`, ts: "2026-11-06T10:00:00.000Z", type: "fil", capture: `C-11cccccc-${n}` })).join("\n") + "\n");
+}
+check("VERT — captures qui portent un fil : 3 sur 10 en novembre, lues dans le relevé de capture.mjs, et le fil des captures dit « sans mesure » quand aucune capture n'existe", () => {
+  const f = PCJ.mesurerFil({ racine: R2, mois: [{ mois: "2026-11", repris_intention: 0 }], captures: releveCaptures(UF), parc: null });
+  egal([mois(f, "2026-11").captures, mois(f, "2026-11").captures_avec_fil], [10, 3]);
+  const sans = PCJ.mesurerFil({ racine: R2, mois: [{ mois: "2026-11", repris_intention: 0 }], captures: releveCaptures(VIDE), parc: null });
+  egal([mois(sans, "2026-11").captures, mois(sans, "2026-11").captures_avec_fil, mois(sans, "2026-11").etat_captures], [null, null, "sans mesure"]);
+  const erreur = PCJ.mesurerFil({ racine: R2, mois: [{ mois: "2026-11", repris_intention: 0 }], captures: { erreur: "illisible" }, parc: null });
+  egal(mois(erreur, "2026-11").etat_captures, "sans mesure");
+});
+
+// — le coût des passes de relecteur —
+check("VERT — coût de décembre : 4 passes, 1 sans fiche (« coût inconnu », pas zéro), 3 à coût connu : jetons 51 000 + 72 000 + 30 500, médiane 51 000, 17 minutes", () => {
+  const c = mois(fil2(), "2026-12").cout;
+  egal([c.passes, c.passes_sans_fiche, c.passes_jetons_connus, c.passes_minutes_connues], [4, 1, 3, 3]);
+  egal([c.jetons_total, c.mediane_jetons_par_passe, c.minutes_total], [153500, 51000, 17]);
+});
+check("VERT — le rattachement : l'identifiant d'agent d'abord (une fiche d'une autre session et d'un autre jour), puis la session et l'heure (la dernière fiche non prise, 60 min au plus avant la passe)", () => {
+  const r = PCJ.rattacherFiches(PCJ.lirePassesDuFil(R2).filter((p) => !p.rejeu), PCJ.lireFiches(R2).fiches);
+  const par = (id) => r.get(id);
+  egal([par("RI-F2").rattachement, par("RI-F2").fiche.agent_id], ["agent_id", "agent-f2"]);
+  egal([par("RI-L1").rattachement, par("RI-L1").fiche.agent_id], ["session_heure", "ag-1"]);
+  egal([par("RI-F1").rattachement, par("RI-F1").fiche.agent_id], ["session_heure", "ag-2"]);
+});
+check("ROUGE — une passe sans fiche : « coût inconnu » — la fiche d'un agent de campagne de la même session ne se rattache pas (seuls relecteur et verificateur), une fiche à 4 h ne se rattache pas", () => {
+  const r = PCJ.rattacherFiches(PCJ.lirePassesDuFil(R2).filter((p) => !p.rejeu), PCJ.lireFiches(R2).fiches);
+  egal([r.get("RI-L2").fiche, r.get("RI-L2").rattachement], [null, null]);
+  egal([r.get("RI-F4").fiche, r.get("RI-F4").rattachement], [null, null]);
+});
+check("ROUGE — une fiche ne sert qu'une passe : deux passes de la même session pour une seule fiche, la seconde est « coût inconnu »", () => {
+  const passes = [lecteurL("RI-X1", "2026-12-28T10:00:00Z", "C:/essai/X.md", S1), lecteurL("RI-X2", "2026-12-28T10:05:00Z", "C:/essai/Y.md", S1)].map((p) => ({ id: p.id, ts: p.ts, session: p.session, agent_id: null, rejeu: false }));
+  const r = PCJ.rattacherFiches(passes, [ficheL({ ts: "2026-12-28T09:59:00Z", session: "aaaaaaaa", agent_id: "ag-9", type: "relecteur", duree_s: 60, jetons_entree: 100, jetons_sortie: 10 })]);
+  egal([r.get("RI-X1").rattachement, r.get("RI-X2").rattachement], ["session_heure", null]);
+});
+check("coût de janvier : une fiche sans jetons (jetons « inconnus », minutes connues), une passe sans fiche ; la médiane ne porte que le coût connu (42 000)", () => {
+  const c = mois(fil2(), "2027-01").cout;
+  egal([c.passes, c.passes_sans_fiche, c.passes_jetons_connus, c.passes_minutes_connues], [3, 1, 1, 2]);
+  egal([c.jetons_total, c.mediane_jetons_par_passe, c.minutes_total], [42000, 42000, 5]);
+});
+check("par livrable : décembre 1 livrable au coût complet (123 000 jetons, 7 minutes) et 1 partiel ; janvier 1 partiel et 1 inconnu, médiane par livrable « sans mesure »", () => {
+  const d = mois(fil2(), "2026-12").cout.livrables, j = mois(fil2(), "2027-01").cout.livrables;
+  egal([d.total, d.cout_complet, d.cout_partiel, d.cout_inconnu, d.mediane_jetons_par_livrable], [2, 1, 1, 0, 123000]);
+  egal([j.total, j.cout_complet, j.cout_partiel, j.cout_inconnu, j.mediane_jetons_par_livrable], [2, 0, 1, 1, null]);
+});
+check("ROUGE — sans fichier de fiches : toutes les passes sont « coût inconnu », médiane « sans mesure », jamais zéro ; la lecture ne lève pas", () => {
+  const p = poste("pilot-sans-fiches", PASSES, null);
+  const f = PCJ.mesurerFil({ racine: p, mois: MOIS2, captures: { erreur: "essai" }, parc: null });
+  const c = mois(f, "2026-12").cout;
+  egal([c.passes, c.passes_sans_fiche, c.passes_jetons_connus, c.jetons_total, c.mediane_jetons_par_passe], [4, 4, 0, null, null]);
+  egal(f.cout_source.fiches, "absent");
+});
+check("médiane : nombre pair = moyenne des deux du milieu, liste vide = null", () => {
+  egal([PCJ.mediane([3, 1, 2]), PCJ.mediane([1, 2, 3, 4]), PCJ.mediane([])], [2, 2.5, null]);
+});
+
+// — les produits dont la capture porte un fil (comptes, jamais un nom) —
+const PARC = join(T, "parc");
+{
+  const cap = (corps) => `# Capture\n\n## Les pièces\n\n| a | b |\n\n${corps}`;
+  const section = (ligne) => `## Le fil\n\n| N° | Partie prenante |\n|---|---|\n${ligne}\n\n## La mesure d'usage\n`;
+  ecrire(join(PARC, "Produit-00", "forge", "CAPTURE.md"), cap(section("| F1 | Une partie prenante | usage |")));
+  ecrire(join(PARC, "Produit-01", "forge", "CAPTURE.md"), cap(section("| *(à remplir)* | — | — |")));
+  ecrire(join(PARC, "Produit-02", "forge", "CAPTURE.md"), cap(`## Le fil\n\nrien\n\n## La mesure d'usage\n\n| F1 | ailleurs | x |\n`));
+  ecrire(join(PARC, "Produit-03", "README.md"), "pas de capture\n");
+  mkdirSync(join(PARC, "Produit-04", "forge", "CAPTURE.md"), { recursive: true });
+  ecrire(join(PARC, "_wt-lot", "forge", "CAPTURE.md"), cap(section("| F1 | arbre lié | usage |")));
+  ecrire(join(PARC, ".cache", "forge", "CAPTURE.md"), cap(section("| F1 | dossier caché | usage |")));
+}
+check("VERT — produits : 4 captures de produit, 3 lisibles dont 1 avec une ligne F-n dans « Le fil » ; un arbre _wt-, un dossier caché et un produit sans capture ne comptent pas", () => {
+  const p = PCJ.produitsAvecFil(PARC);
+  egal([p.captures_de_produit, p.lisibles, p.avec_fil, p.sans_fil, p.illisibles], [4, 3, 1, 2, 1]);
+  egal(p.etat, "mesuré");
+  egal(Object.keys(p).sort(), ["avec_fil", "captures_de_produit", "etat", "illisibles", "lisibles", "sans_fil"], "aucune clé de nom ou de chemin");
+});
+check("ROUGE — une ligne F-n hors de la section « Le fil » ou la ligne modèle « (à remplir) » ne comptent pas (Produit-01 et Produit-02 sont sans fil)", () => {
+  egal(PCJ.produitsAvecFil(PARC).avec_fil, 1);
+});
+check("ROUGE — un parc absent ou sans aucune capture de produit : « sans mesure », jamais zéro produit", () => {
+  const a = PCJ.produitsAvecFil(join(T, "parc-absent")), b = PCJ.produitsAvecFil(join(PARC, "Produit-03"));
+  egal([a.etat, a.avec_fil ?? null], ["sans mesure", null]);
+  egal([b.etat, b.avec_fil ?? null], ["sans mesure", null]);
+});
+
+// — la ligne de commande —
+const lancerFil = (...a) => spawnSync(process.execPath, [SCRIPT, "--racine", R2, "--jusqua", "2027-01", "--utilisateur", VIDE, "--parc", PARC, ...a], { encoding: "utf8" });
+check("CLI --json : la clé fil porte les mois, les seuils et les produits ; décembre rend 1 rupture et le coût connu ; le premier coup juste existant est inchangé", () => {
+  const p = lancerFil("--json");
+  egal(p.status, 0, p.stderr);
+  const j = JSON.parse(p.stdout);
+  egal(Object.keys(j), ["version", "depuis", "jusqua", "mois", "captures", "fil"]);
+  egal(j.fil.mois.map((m) => m.mois), ["2026-12", "2027-01"]);
+  egal([mois(j.fil, "2026-12").ruptures, mois(j.fil, "2026-12").cout.mediane_jetons_par_passe], [1, 51000]);
+  egal([j.fil.produits.captures_de_produit, j.fil.produits.avec_fil], [4, 1]);
+  const { retours, ...attendu } = mesurer({ racine: R2, jusqua: "2027-01" });
+  egal(j.mois, attendu.mois, "le premier coup juste ne bouge pas");
+  egal(j.version, "1.2.0");
+});
+check("CLI texte : un bloc « Fil et coût » avant le détail des reprises, « sans mesure » et « coût inconnu » dits en toutes lettres, aucun nom de produit ni de livrable", () => {
+  const p = lancerFil();
+  egal(p.status, 0, p.stderr);
+  const l = p.stdout.split("\n");
+  const debut = l.findIndex((x) => /^Fil et coût \(ISTO 3\.2/.test(x)), reprises = l.findIndex((x) => /^Reprises de /.test(x));
+  if (debut < 0 || (reprises >= 0 && debut > reprises)) throw new Error(`bloc mal placé : ${debut} / ${reprises}`);
+  for (const attendu of [/sans mesure/, /coût inconnu/, /médians/, /Produits dont la capture porte un fil : 1 sur 3/])
+    if (!attendu.test(p.stdout)) throw new Error(`absent du texte : ${attendu}`);
+  if (/Produit-0|essai\/|essai\\/.test(p.stdout)) throw new Error("un nom de produit ou de livrable est entré au relevé");
+  if (/Produit-0|essai/.test(lancerFil("--json").stdout)) throw new Error("un nom de produit ou de livrable est entré au JSON");
+});
+check("CLI : --parc sans valeur → exit 2 ; sans --parc, la racine du parc est FORGE_ROOT (ici jetable et vide : produits « sans mesure »)", () => {
+  egal(spawnSync(process.execPath, [SCRIPT, "--racine", R2, "--parc"], { encoding: "utf8" }).status, 2);
+  const p = spawnSync(process.execPath, [SCRIPT, "--racine", R2, "--jusqua", "2027-01", "--utilisateur", VIDE, "--json"], { encoding: "utf8" });
+  egal(p.status, 0, p.stderr);
+  egal(JSON.parse(p.stdout).fil.produits.etat, "sans mesure");
+});
+check("lecture seule : le poste fabriqué, les fiches et le parc sont identiques après les commandes du fil", () => {
+  const a = [avant(R2), avant(PARC), avant(UF)];
+  lancerFil("--json"); lancerFil();
+  egal([avant(R2), avant(PARC), avant(UF)], a);
+});
+
 rmSync(T, { recursive: true, force: true });
-console.log(`\n${pass} PASS, ${fail} FAIL`);
+console.log(`\n${pass} PASS, ${fail} FAIL — recette dans les deux sens (double sens : cas VERT et cas ROUGE)`);
 process.exit(fail ? 1 : 0);
