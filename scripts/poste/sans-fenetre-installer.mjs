@@ -98,9 +98,13 @@ async function selfTest(temoin) {
   const resultats = cas.map(([nom, args, ok]) => { try { return { nom, ok: !!ok(args ? masquer(args) : null) }; } catch (e) { return { nom, ok: false, erreur: e.message }; } });
   // Chargement réel : un module ESM qui importe spawnSync reçoit l'enveloppe, et execFile garde sa version promise.
   const esm = spawnSync(process.execPath, ["--require", SOURCE, "--input-type=module", "-e",
-    "import cp, { spawnSync, execFile } from 'node:child_process'; import { promisify } from 'node:util'; const r = await promisify(execFile)(process.execPath, ['-e', 'process.stdout.write(\"ok\")']); process.stdout.write(String(cp.__sansFenetre === true && spawnSync === cp.spawnSync && r.stdout === 'ok'))"],
+    "import cp, { spawnSync, execFile } from 'node:child_process'; import { promisify } from 'node:util'; const r = await promisify(execFile)(process.execPath, ['-e', 'process.stdout.write(\"ok\")']); process.stdout.write([cp.__sansFenetre === true, spawnSync === cp.spawnSync, r.stdout === 'ok'].join(','))"],
     { encoding: "utf8", windowsHide: true });
-  resultats.push({ nom: "ESM : import nommé enveloppé, promisify(execFile) intact", ok: esm.stdout === "true", ...(esm.stdout === "true" ? {} : { sortie: (esm.stdout + esm.stderr).slice(0, 300) }) });
+  // Le masque ne se pose que sous Windows (`sans-fenetre.cjs`). Ailleurs, le chargement réel prouve l'inverse : aucune enveloppe, et le module ne change rien.
+  // Vu rouge sur la machine hébergée du 14/12 au 24/12/2026 (TF-3427) : le cas attendait l'enveloppe sur un système qui n'en pose pas.
+  const sousWindows = process.platform === "win32", attenduEsm = sousWindows ? "true,true,true" : "false,true,true";
+  resultats.push({ nom: sousWindows ? "ESM : import nommé enveloppé, promisify(execFile) intact" : "ESM hors de Windows : aucune enveloppe posée, promisify(execFile) intact",
+    ok: esm.stdout === attenduEsm, ...(esm.stdout === attenduEsm ? {} : { sortie: (esm.stdout + esm.stderr).slice(0, 300) }) });
   if (process.platform === "win32") {
     const dossier = mkdtempSync(join(tmpdir(), "sans-fenetre-"));
     try {

@@ -124,6 +124,17 @@ function tuer(pid) {
   return { status: 0 };
 }
 
+/**
+ * Arrête `pid` ET ses descendants. Sous Windows, `taskkill /T` le fait d'un geste. Ailleurs, un signal ne vise qu'un processus : les descendants se relèvent
+ * par la liste, AVANT l'arrêt du parent (orphelins, ils changent de parent et ne se retrouvent plus), et s'arrêtent du plus profond au plus proche.
+ * Le fait (TF-3427, machine hébergée, du 14/12 au 24/12/2026) : passé sa durée maximale, le relais n'arrêtait que la commande ; son petit-enfant vivait encore.
+ */
+function tuerArbre(pid) {
+  if (process.platform === "win32") return tuer(pid);
+  for (const p of descendants(listerProcessus(), pid).reverse()) tuer(p);
+  return tuer(pid);
+}
+
 /** Arrête `pid` (et ses descendants avec `arbre`), puis vérifie par la liste. Rend { code, dits: [lignes] }. */
 export function arreter(pid, { arbre = false, attenteS = 10, debut = null, lister = listerProcessus, tuerPid = tuer } = {}) {
   const dits = [];
@@ -218,7 +229,7 @@ function relais(argv) {
     writeFileSync(inscription, JSON.stringify({ pid: process.pid, pid_commande: enfant.pid ?? null, commande: [cmd, ...args].join(" "), debut: new Date().toISOString(), debut_systeme: listerProcessus().get(process.pid)?.debut || null, duree_max_min: dureeMin, fichier_pid: fichierPid }, null, 1) + "\n");
   } catch { /* registre inaccessible : la tâche tourne, sans compter au plafond */ }
   let coupe = false, fini = false;
-  const minuteur = setTimeout(() => { coupe = true; if (enfant.pid) tuer(enfant.pid); }, dureeMin * 60000);
+  const minuteur = setTimeout(() => { coupe = true; if (enfant.pid) tuerArbre(enfant.pid); }, dureeMin * 60000);
   const debutMs = Date.now();
   const finir = (code, erreur, signal) => {
     if (fini) return; fini = true;

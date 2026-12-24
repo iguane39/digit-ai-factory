@@ -262,8 +262,13 @@ check("TF-1434 — la lecture : plusieurs déclarations s'additionnent, fins de 
   check("TF-2480 — arbreLie : le répertoire git d'un arbre lié n'est pas le répertoire commun ; fins de barre, séparateurs et casse ne comptent pas", () => {
     att(arbreLie("C:/depot/.git/worktrees/wt-a", "C:/depot/.git") === true, "un arbre lié n'est pas reconnu");
     att(arbreLie("C:/depot/.git", "C:/depot/.git") === false, "l'arbre principal est pris pour un arbre lié");
-    att(arbreLie("C:\\depot\\.git\\", "C:/depot/.git") === false, "la forme du chemin (séparateurs, barre finale) fait un arbre lié");
-    if (process.platform === "win32") att(arbreLie("c:/DEPOT/.git", "C:/depot/.git") === false, "la casse d'un chemin Windows fait un arbre lié");
+    att(arbreLie("/depot/.git/", "/depot/.git") === false, "la barre finale fait un arbre lié");
+    // Sous Windows seulement : la barre inverse y sépare et la casse n'y compte pas. Ailleurs, « C:\depot\.git\ » est un nom de fichier, pas ce chemin
+    // (vu rouge sur la machine hébergée du 14/12 au 24/12/2026, TF-3427).
+    if (process.platform === "win32") {
+      att(arbreLie("C:\\depot\\.git\\", "C:/depot/.git") === false, "la forme du chemin (séparateurs, barre finale) fait un arbre lié");
+      att(arbreLie("c:/DEPOT/.git", "C:/depot/.git") === false, "la casse d'un chemin Windows fait un arbre lié");
+    }
   });
 
   check("TF-2480 — decisionInscription : une hausse s'inscrit en arbre ordinaire, pas en arbre de campagne sauf geste écrit ; une baisse ou une disparition n'inscrit jamais", () => {

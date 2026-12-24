@@ -525,6 +525,7 @@ for (const { nom, remede, args: argsParc } of ETAT_DU_PARC) {
   resultats.push({
     nom: `${nom} (parc réel)`,
     statut: ok ? "OK" : "ECHEC",
+    sortie: r.stdout, erreur: r.stderr, // TF-3427 : le verdict d'un oracle d'état en échec se lit au journal hébergé (lib-detail-echecs)
     detail: ok
       ? `I4 — ${verdict || "sans verdict lisible"} sur le parc${sansObjet ? ` · non jugé : ${sansObjet.slice(0, 220)}${sansObjet.length > 220 ? "…" : ""}` : ""}`
       : `I4 — ${verdict || "FAIL"} sur le parc · remède : ${remede}`,
