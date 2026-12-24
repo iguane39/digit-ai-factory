@@ -1,7 +1,7 @@
 {
  "schema": "pilot/classes@1",
- "version": "1.89.0",
- "date": "2026-12-24",
+ "version": "1.90.0",
+ "date": "2026-12-25",
  "regle": "Tout retour remis dans un lot daté du 03/09/2026 ou après porte une `classe` prise dans ce référentiel. Une classe est UN DÉFAUT GÉNÉRALISÉ — la règle qui aurait évité le retour — jamais une famille. Une clé absente d'ici refuse le lot à l'ingestion, avec les clés proches ; une clé nouvelle se crée ICI, datée, sourcée, rattachée à sa famille, jamais dans un sidecar.",
  "pourquoi": "Mesure du 03/09/2026 (mandat d'amélioration continue, pas 0) sur les 788 items du registre. Cinquante items déclarent en toutes lettres une récidive (« déjà corrigé », « reproduit », « récidive ») — 6 % du registre, en hausse chaque semaine d'août (1, 11, 15, 19 par semaine). Aucun champ ne permettait de les compter : le mot était dans la prose. Et un classement AUTOMATIQUE par famille de mots-clés a été essayé avant celui-ci : il rendait 94 % de « récidives » sur les grandes familles, 321 items dans plusieurs familles à la fois, 196 dans aucune — inexploitable, parce qu'une famille (« page HTML ») n'est pas un défaut (« polices distantes chargées »). D'où les deux niveaux : la FAMILLE sert à lire, la CLASSE sert à compter. Et d'où l'obligation que le producteur DÉCLARE la classe : personne ne la devine à sa place.",
  "modele": {
@@ -5012,6 +5012,20 @@
    "oracle": "scripts/retirer-arbres-campagne.test.mjs, cas « --arbre borne le retrait même avec --depot »",
    "voisines": [
     "arbre-de-campagne-jamais-retire"
+   ]
+  },
+  {
+   "cle": "entree-de-hook-lue-vide-hors-de-windows",
+   "famille": "hook-ou-gate",
+   "libelle": "Un hook demande si son entrée standard est un terminal par `process.stdin.isTTY`, ce qui ouvre le flux et rend l'entrée non bloquante hors de Windows : une entrée pas encore écrite se lit vide, et le hook passe sans rien juger. Le 24/12/2026, sur la machine hébergée (Linux), le lanceur des hooks hérités finissait en 80 ms avec le code 0, son entrée jamais écrite.",
+   "creee_le": "2026-12-25",
+   "fondee_par": [
+    "TF-3427"
+   ],
+   "regle": "Un hook lit son entrée par `isatty(0)` de node:tty puis par une lecture synchrone, jamais après avoir touché `process.stdin` ; hors de Windows, une lecture qui reçoit EAGAIN attend la suite au lieu de conclure. Sous Windows, l'entrée d'un tube reste bloquante et le défaut n'existe pas (gabarits/hooks-factory.mjs, fonction lireEntree).",
+   "oracle": "gabarits/hooks-factory.test.mjs, cas « 9 bis » (le hook de fin de tour attend son entrée) et « 9 ter » (une entrée écrite après le lancement arrive au hook), joués sous Linux par la recette hébergée",
+   "voisines": [
+    "outil-bloque-sur-entree-standard-ouverte"
    ]
   }
  ],
