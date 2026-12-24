@@ -30,6 +30,7 @@ import { verifier as verifierFormeLot } from "../gabarits/oracle-lot-retours.mjs
 import { localiserProduit, causeDuRefus } from "./localiser-produit.mjs";
 import { anonymiserCandidature, pseudoProduit, pseudonymeDeRacine, anonymiser, EST_EMETTEUR_FORGE, MARQUEUR_REGISTRE_JETABLE } from "./anonymiser-entrant.mjs";
 import { PRODUITS_DE_L_ECOSYSTEME } from "../scripts/lib-parc.mjs";
+import { publierTables, messagePublication } from "../scripts/lib-confidentiel.mjs";
 import { aQualifier } from "./identifiants-techniques.mjs";
 import { aQualifier as adressesIpAQualifier, messageAQualifier as messageAdressesIp } from "./adresses-ip.mjs";
 import { aQualifier as personnesAQualifier, messageAQualifier as messagePersonnes } from "./noms-de-personnes.mjs";
@@ -852,6 +853,10 @@ if (deductions.length) {
   console.error(`[R-48 · décidé d'office] forges_cibles_initiales DÉDUIT pour ${deductions.length} ` +
     `candidature(s), la déduction est écrite dans leur champ « source » : ${deductions.join(" · ")}`);
 }
+// TF-3429 (24/12/2026) — LA TABLE DES PRODUITS ÉTENDUE S'ENREGISTRE ET S'ENVOIE AU CANAL, sans geste de plus. Le fait : 14
+// entrées inscrites sur un poste depuis le 26/11 n'étaient ni enregistrées ni envoyées le 24/12. Jamais un refus : le
+// registre est écrit, et un envoi manqué se DIT. Des tables désignées, un banc ou un essai ne publient rien.
+{ const dit = messagePublication(publierTables({ motif: "l'ingestion d'un lot" })); if (dit) console.error(dit); }
 console.log(`[OK] ${nouvelles.length - 1 - nbRectifications} candidature(s) ingérée(s) en CANDIDAT` +
   (nbRectifications ? ` et ${nbRectifications} rectification(s) MARQUÉE(S) sur leur item (TF-0703)` : "") +
   ` (lot ${lotSha.slice(0, 12)}) — la décision reste humaine`);
