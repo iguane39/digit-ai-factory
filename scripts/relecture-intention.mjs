@@ -16,6 +16,13 @@
  *        explicites de la demande se jugent à la lettre. Pour une étude (`--type etude`, ou un livrable dont le dossier est `03-etudes` ou le nom « - Etude - »), il vérifie aussi la réponse et
  *        sa recommandation en tête, ce qu'on peut faire avec le résultat (usages et données) et les bornes retenues avec leur alternative écartée. La consigne est écrite dans `consigne-lecteur.md` ;
  *        un fichier `.env`, de secret ou ignoré par git n'est jamais confié à un lecteur ; les motifs de secret sont caviardés avant l'écriture (TF-2160). Aucune transcription n'est lue.
+ *        ISTO 3.2 (D-321 (a) du 23/12/2026) : c'est le PREMIER des 2 envois, et il ne porte jamais la capture ni le fil (`--capture` y est refusée) ; sans `--courant`, les étapes 1 à 3
+ *        d'un livrable à enjeu ; avec `--courant`, la seule étape 1 d'un livrable courant, code compris (`--questions` y est refusée : les questions se suivent au second envoi).
+ *   --preparer fil --demande <fichier ou texte> --livrable <fichier> --capture <fichier> [--sortie <dossier>]
+ *        (ISTO 3.2) rend le SECOND envoi, les étapes 4 et 5, à envoyer au même agent `relecteur` (livrable courant) ou à un agent `relecteur` à part (livrable à enjeu) : la capture et le fil
+ *        enregistrés, révisions comprises, cités mot pour mot depuis le fichier que la session donne (le texte que rend `node scripts\capture.mjs --lire <identifiant>` ; la commande de capture
+ *        n'est pas appelée) ; le relecteur relève lui-même les éléments livrés, descend des mots du demandeur aux éléments, remonte de chaque élément à ce qui le fonde, dit à chaque lien en quoi
+ *        l'élément réalise le choix et le choix l'effet, et rend 3 listes en bloc JSON. Écrite dans `consigne-fil.md` ; une capture sans ligne de fil (F1, F2…) est préparée avec un avertissement ;
  *   --preparer fin-de-tour [--transcript <jsonl>] [--type <type>[,<type>…]]
  *        lit la transcription (par défaut celle de la session qui joue la commande, CLAUDE_CODE_SESSION_ID, sinon la plus
  *        récente du projet courant sous ~\.claude*\projects\ ; une transcription dont le répertoire de travail n'est pas le
@@ -35,7 +42,8 @@
  *        (A-3 du 19/10/2026) relit les livrables d'une campagne CÔTE À CÔTE, leur chapeau et leurs sections de verdict ou de
  *        conclusion : doublons, contradictions et parties de la demande que l'ensemble laisse sans réponse ;
  *        `--type` ajoute à la demande, SOUS UN TITRE QUI LES DISTINGUE d'elle, les règles de la Factory que tout livrable de ce
- *        type doit tenir (`references/RELECTURE-INTENTION-REGLES.json`, ou `--regles <fichier>`) ;
+ *        type doit tenir (`references/RELECTURE-INTENTION-REGLES.json`, ou `--regles <fichier>`) ; depuis ISTO 3.2, les 3 relectures à verdict partent avec ce
+ *        référentiel même sans `--type` : les règles de « tous » y vont alors seules, et un référentiel illisible avertit sans refuser ;
  *   --consigner <verdict.json> --point <fin-de-tour|reception|coherence> --type <type> [--fichier <livrable>] [--agent <identifiant>]
  *   --consigner <réponse-du-lecteur> --point lecteur --type <type> --fichier <livrable testé> --resultat "<réussi | réussi après N correction(s) | échec>"
  *        ajoute une ligne horodatée à todo/relectures-intention.jsonl ; au point « reception », `--fichier` est exigé : le
@@ -45,12 +53,19 @@
  *        la réécrire ; une note impossible (aucune fiche de cet agent) se dit sous la ligne, la relecture reste consignée ;
  *        au point « lecteur », la ligne porte `resultat` (reussi, reussi_apres_correction, echec) et `corrections` (le nombre de corrections faites avant le test qui a réussi) ;
  *        un nouveau test après correction reste possible, il n'est plus exigé (D-308 (b)) ;
+ *   --consigner <réponse-du-relecteur> --point fil --type <type> --fichier <livrable testé> [--test <RI-… de la passe 1>] [--rejeu]
+ *        (ISTO 3.2, D-321 (a) du 23/12/2026) inscrit la passe 2 du test du lecteur, les étapes 4 et 5 : ses 3 comptes `promesses_non_tenues`, `orphelins` et `liens_qui_ne_tiennent_pas` se lisent
+ *        dans le bloc JSON de la réponse du relecteur (sans lui, exit 2 et rien n'est consigné) ; le champ `test` la lie à sa passe 1 (point lecteur) : `--test`, sinon la passe 1 la plus récente
+ *        du même livrable et de la même session, sinon aucune (la sortie l'avertit, le relevé la compte « sans test lié ») ;
+ *        `--rejeu`, aux points lecteur et fil, marque un rejeu à écart connu (champ `rejeu: true`, absent par défaut) : il se compte à part, jamais dans les comptes réels, et une passe 2 hérite du rejeu de sa passe 1 ;
  *        le champ `projet` et les citations des écarts sont PSEUDONYMISÉS par les tables du canal avant l'écriture (TF-2146 : le journal
  *        est publié) ; sans tables ni anonymiseur, rien n'est consigné (2) ;
  *   --confirmer <id> <oui|non>                      consigne la réponse humaine à une alerte ;
  *   --releve [--depuis AAAA-MM-JJ]                  par type et par point : relectures, dérives signalées, alertes confirmées et
  *        infirmées, et, pour le test du lecteur, les tests réussis, réussis après correction et en échec. Les lignes anciennes du registre
- *        (points « consigne », passes et chaînes de la boucle de D-26 (a)) restent lues. Exit 0 toujours ;
+ *        (points « consigne », passes et chaînes de la boucle de D-26 (a)) restent lues. Le fil se compte à part (ISTO 3.2) : passes, liées à leur passe 1,
+ *        sans test lié, les 3 comptes et les ruptures ; une passe du fil n'entre ni au tableau ni aux tests du lecteur ; les rejeux à écart connu ont leur
+ *        propre total et n'entrent dans aucun autre compte. Exit 0 toujours ;
  *   --gabarit-consigne --lot <lot> --arbre <copie> [--modele opus] [--sortie <consigne.md>]
  *        (TF-3008) écrit le squelette d'une consigne d'agent, que le hook de lancement `oracles/hook-flotte.mjs` juge (rubriques du contrat d'agent).
  * Options communes : --registre <fichier> (registre autre que celui du pilot, pour un essai), --sortie <dossier>, --json.
@@ -92,13 +107,13 @@ import { decouperCommande } from "../oracles/lib-decoupe-commande.mjs";
 let anonymiserTexte = null;
 try { ({ anonymiser: anonymiserTexte } = await import("../todo/anonymiser-entrant.mjs")); } catch { /* dit au refus de --consigner */ }
 
-export const VERSION = "3.0.1";   // 3.0.1 (22/12/2026, A7) : le point 3 de la consigne du lecteur juge aussi l'effet du message
+export const VERSION = "3.1.0";   // 3.1.0 (24/12/2026, ISTO 3.2) : le test du lecteur en 2 envois (`--courant`, `--preparer fil`), le registre lie ses 2 passes et compte le fil ; 3.0.1 (22/12/2026, A7) : le point 3 de la consigne du lecteur juge aussi l'effet du message
 const ICI = dirname(fileURLToPath(import.meta.url));
 export const REGISTRE_DEFAUT = join(ICI, "..", "todo", "relectures-intention.jsonl");
 export const REGLES_DEFAUT = join(ICI, "..", "references", "RELECTURE-INTENTION-REGLES.json");
 export const ORACLE_FORME = join(ICI, "..", "oracles", "oracle-ecriture.mjs");
-/** « reception » et « coherence » : D-47 (a), A-2 et A-3 du 19/10/2026 (relire chaque livrable d'agent à sa réception, puis l'ensemble) ; « lecteur » : le test du lecteur (D-308 (b) du 20/12/2026) ; le point « consigne » est retiré (ses lignes anciennes restent lues). */
-export const POINTS = ["fin-de-tour", "reception", "coherence", "lecteur"];
+/** « reception » et « coherence » : D-47 (a), A-2 et A-3 du 19/10/2026 (relire chaque livrable d'agent à sa réception, puis l'ensemble) ; « lecteur » : le test du lecteur (D-308 (b) du 20/12/2026) ; « fil » : sa passe 2, les étapes 4 et 5 (ISTO 3.2) ; le point « consigne » est retiré (ses lignes anciennes restent lues). */
+export const POINTS = ["fin-de-tour", "reception", "coherence", "lecteur", "fil"];
 export const TYPES = ["etude", "restitution", "code", "page", "lot", "consigne", "presentation", "exigences", "autre"];
 export const GRAVITES = ["bloquante", "majeure", "mineure", "aucune"];
 /** La nature d'un écart : ce qui décide si le pilot le corrige (hors_demande) ou le pose tout de suite à l'humain (choix_humain). */
@@ -413,7 +428,7 @@ export function reglesDesTypes(ref, types) {
 /** Le bloc de demande.txt qui porte les règles, sous un titre qui les distingue de la demande humaine. */
 export function fabriquerRegles(ref, types) {
   const regles = reglesDesTypes(ref, types);
-  const out = ["", `## Règles de la Factory applicables à ce type de travail (${types.join(", ")}) — ce n'est PAS la demande humaine`, "",
+  const out = ["", `## Règles de la Factory applicables à ce type de travail (${types.length ? types.join(", ") : "tous les types : aucun --type donné"}) — ce n'est PAS la demande humaine`, "",
     `Référentiel ${ref.schema}, version ${ref.version} du ${ref.date}. Ces règles s'appliquent au livrable même si la demande ne les nomme pas : un livrable qui en enfreint une est un écart, la règle citée.`, ""];
   if (!regles.length) out.push("(aucune règle déclarée pour ce type)");
   for (const r of regles) out.push(`- [${r.id}] ${r.regle} — source : ${r.source.fichier}:${r.source.ligne} — le fait : ${r.fait}`);
@@ -992,6 +1007,8 @@ export function pseudonymiserLigne(ligne) {
   const p = (t) => (typeof t === "string" ? anonymiserTexte(t).texte : t);
   const sortie = { ...ligne, projet: p(ligne.projet) };
   if (Array.isArray(ligne.detail_ecarts)) sortie.detail_ecarts = ligne.detail_ecarts.map((e) => ({ ...e, la_demande_dit: p(e.la_demande_dit), le_livrable_fait: p(e.le_livrable_fait), pourquoi: p(e.pourquoi) }));
+  // ISTO 3.2 : le détail des 3 listes du fil est du texte libre (citations du livrable et de la capture), pseudonymisé comme les écarts.
+  if (ligne.detail_fil && typeof ligne.detail_fil === "object") sortie.detail_fil = Object.fromEntries(Object.entries(ligne.detail_fil).map(([k, liste]) => [k, (Array.isArray(liste) ? liste : []).map((e) => ({ ...e, quoi: p(e.quoi), pourquoi: p(e.pourquoi) }))]));
   return sortie;
 }
 
@@ -1070,9 +1087,25 @@ export function etatChaine(lignes, id) {
   };
 }
 
-/** Le relevé par type et par point. */
+/**
+ * Les comptes du fil sur des lignes de relecture (ISTO 3.2) : les passes du point « fil », celles qu'un `test` lie à une passe 1 connue, celles sans test lié, les 3 comptes,
+ * leur somme (les ruptures) et les passes qui en portent au moins une. `passes1` : les identifiants des passes 1 du registre (point lecteur). Pur.
+ */
+export function compterFil(lignes, passes1 = new Set()) {
+  const fils = lignes.filter((l) => l.point === "fil");
+  const somme = (k) => fils.reduce((s, l) => s + (Number(l[k]) || 0), 0);
+  const liees = fils.filter((l) => l.test && passes1.has(l.test)).length;
+  const c = { passes: fils.length, liees, sans_test: fils.length - liees, promesses_non_tenues: somme("promesses_non_tenues"), orphelins: somme("orphelins"), liens_qui_ne_tiennent_pas: somme("liens_qui_ne_tiennent_pas") };
+  return { ...c, ruptures: c.promesses_non_tenues + c.orphelins + c.liens_qui_ne_tiennent_pas, passes_avec_rupture: fils.filter((l) => LISTES_FIL.some((k) => Number(l[k]) > 0)).length };
+}
+
+/**
+ * Le relevé par type et par point. ISTO 3.2 (24/12/2026) : une passe du fil (point « fil ») et une ligne de rejeu à écart connu (`rejeu: true`) n'entrent ni au tableau ni aux
+ * tests du lecteur ; le fil a son compte (`fil`), les rejeux leur propre total (`rejeux`), jamais mêlé aux autres. Une ligne sans `rejeu`, comme toutes celles d'avant le lot, est réelle.
+ */
 export function releverRegistre(lignes, depuis = null) {
-  const toutes = lignes.filter((l) => l.ev === "relecture");
+  const estRejeu = (l) => l.rejeu === true;
+  const toutes = lignes.filter((l) => l.ev === "relecture" && l.point !== "fil" && !estRejeu(l));
   const relectures = toutes.filter((l) => !depuis || String(l.ts) >= depuis);
   const ids = new Set(relectures.map((l) => l.id));
   const suivies = new Set(toutes.filter((l) => l.suite_de).map((l) => l.suite_de));
@@ -1108,7 +1141,14 @@ export function releverRegistre(lignes, depuis = null) {
   const lec = relectures.filter((l) => l.point === "lecteur");
   const lecteur = { tests: lec.length, reussis: lec.filter((l) => l.resultat === "reussi").length, reussis_apres_correction: lec.filter((l) => l.resultat === "reussi_apres_correction").length,
     echecs: lec.filter((l) => l.resultat === "echec").length, corrections: lec.reduce((s, l) => s + (Number(l.corrections) || 0), 0) };
-  return { depuis, lignes: lignesRel, total, lecteur };
+  // ISTO 3.2 : le fil (passe 2) et les rejeux à écart connu, sur la même fenêtre de dates ; une passe est liée quand son `test` nomme une passe 1 du registre.
+  const passes1 = new Set(lignes.filter((l) => l.ev === "relecture" && l.point === "lecteur").map((l) => l.id));
+  const fenetre = lignes.filter((l) => l.ev === "relecture" && (!depuis || String(l.ts) >= depuis));
+  const fil = compterFil(fenetre.filter((l) => !estRejeu(l)), passes1);
+  const rj = fenetre.filter(estRejeu), filRejeux = compterFil(rj, passes1);
+  const rejeux = { lignes: rj.length, tests: rj.filter((l) => l.point === "lecteur").length, passes_fil: filRejeux.passes, promesses_non_tenues: filRejeux.promesses_non_tenues,
+    orphelins: filRejeux.orphelins, liens_qui_ne_tiennent_pas: filRejeux.liens_qui_ne_tiennent_pas, ruptures: filRejeux.ruptures };
+  return { depuis, lignes: lignesRel, total, lecteur, fil, rejeux };
 }
 
 /**
@@ -1272,6 +1312,33 @@ export function lireResultatLecteur(brut) {
   return { ok: false, raison: `--resultat « ${court(brut, 60)} » : attendu « réussi », « réussi après N correction(s) » (N au moins 1) ou « échec »` };
 }
 
+/** ISTO 3.2 : les 3 listes que rend la passe 2 du test du lecteur, et le nombre d'éléments par liste gardés au détail de la ligne (les comptes, eux, sont entiers). */
+export const LISTES_FIL = ["promesses_non_tenues", "orphelins", "liens_qui_ne_tiennent_pas"];
+export const DETAIL_FIL_MAX = 10;
+
+/**
+ * La réponse du relecteur à la passe 2 : son bloc JSON (la réponse entière, sinon le dernier bloc de code, sinon de la première accolade à la dernière) porte les 3 listes,
+ * une liste vide comprise. Un élément est un objet { quoi, pourquoi } (`piece`, `element` ou `lien` valent `quoi`) ou un texte. Rend { ok, comptes, detail, elements } ou { ok: false, raison }. Pur.
+ */
+export function lireFil(brut) {
+  const texte = String(brut ?? "");
+  const essai = (s) => { try { const j = JSON.parse(s); return j && typeof j === "object" && !Array.isArray(j) ? j : null; } catch { return null; } };
+  let j = essai(texte.trim());
+  if (!j) { const blocs = [...texte.matchAll(/```[a-z]*[ \t]*\r?\n([\s\S]*?)```/gi)].map((m) => m[1]); for (let i = blocs.length - 1; i >= 0 && !j; i--) j = essai(blocs[i].trim()); }
+  if (!j) { const a = texte.indexOf("{"), b = texte.lastIndexOf("}"); if (a >= 0 && b > a) j = essai(texte.slice(a, b + 1)); }
+  if (!j) return { ok: false, raison: `aucun bloc JSON lisible : il porte les 3 listes ${LISTES_FIL.join(", ")}` };
+  const comptes = {}, detail = {};
+  for (const k of LISTES_FIL) {
+    if (!Array.isArray(j[k])) return { ok: false, raison: `liste « ${k} » ${k in j ? "qui n'est pas une liste" : "absente"} : les 3 listes sont exigées, une liste vide se rend []` };
+    comptes[k] = j[k].length;
+    detail[k] = j[k].slice(0, DETAIL_FIL_MAX).map((e) => (e && typeof e === "object"
+      ? { quoi: court(e.quoi ?? e.piece ?? e.element ?? e.lien ?? JSON.stringify(e), BORNES.detailEcart), pourquoi: court(e.pourquoi, BORNES.detailEcart) }
+      : { quoi: court(e, BORNES.detailEcart), pourquoi: "" }));
+  }
+  const n = j.elements_livres;
+  return { ok: true, comptes, detail, elements: Array.isArray(n) ? n.length : (Number.isInteger(n) && n >= 0 ? n : null) };
+}
+
 /** Les questions à rejouer d'un fichier : une par ligne, sans puce ni numéro (« - », « 1. », « Q2 : »), les titres (« # ») et les lignes vides ignorés. Pur. */
 export function lireQuestions(texte) {
   return String(texte ?? "").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !/^#/.test(l))
@@ -1287,14 +1354,48 @@ export function reconnaitreEtude({ types = [], livrable = "" } = {}) {
   return { etude: false, motif: types.length ? `--type ${types.join(",")}` : "aucun signe d'étude (ni --type etude, ni dossier 03-etudes, ni « - Etude - » dans le nom)" };
 }
 
-/** La consigne du lecteur à l'aveugle. `demande` : les mots du demandeur ; `livrable` : le chemin du fichier ; `questions` : la liste à rejouer, ou null (le lecteur les relève). Pur. */
-export function consigneLecteur({ demande, livrable, questions = null, etude = false }) {
+/**
+ * La consigne du lecteur à l'aveugle, premier envoi. `demande` : les mots du demandeur ; `livrable` : le chemin du fichier ; `questions` : la liste à rejouer, ou null (le lecteur les relève).
+ * `courant` (ISTO 3.2) : un livrable courant, code compris, ne reçoit que l'étape 1, et la consigne annonce le second envoi ; un livrable à enjeu reçoit les étapes 1 à 3. Pur.
+ */
+export function consigneLecteur({ demande, livrable, questions = null, etude = false, courant = false }) {
   const cite = String(demande).trim().split(/\r?\n/).map((l) => `> ${l}`.trimEnd()).join("\n");
   const aRejouer = questions && questions.length
     ? questions.map((q, i) => `   - Q${i + 1}. ${q}`)
     : ["   - (aucune liste n'est fournie) Relève toi-même, dans les mots du demandeur, chaque question posée ou implicite (« dis-moi », « remonte », « compare », « faut-il »…), numérote-les Q1, Q2… et réponds à chacune."];
+  const usage1 = "1. **Accomplir l'usage avec le livrable seul.** Dis, en 3 lignes au plus, ce que le demandeur voulait pouvoir faire du résultat (décider, choisir, appliquer), le geste ou la décision que tu ferais à sa place, et si le livrable t'a suffi pour le faire.";
+  if (courant) return [
+    "# Test du lecteur (ISTO 3.2, section 4) — premier envoi, étape 1 (livrable courant)",
+    "",
+    "Tu es un relecteur qui n'a pas écrit le livrable. Tu reçois deux choses et rien d'autre :",
+    "",
+    "1. Les mots du demandeur, cités mot pour mot :",
+    "",
+    cite,
+    "",
+    "2. Le livrable : le fichier `LIVRABLE` cité plus bas. Lis-le en entier. Ne lis aucun autre fichier, sauf pour vérifier une citation que le livrable attribue à un fichier précis (au plus 5 vérifications, dis lesquelles).",
+    "",
+    "Fais une seule chose, l'étape 1 du test :",
+    "",
+    usage1,
+    ...(etude ? [
+      "",
+      "Le livrable est une étude : vérifie aussi trois choses, chacune avec la section qui la porte, ou « absente » :",
+      "",
+      "   - E1. La réponse et sa recommandation sont en tête du livrable.",
+      "   - E2. Ce qu'on peut faire avec le résultat : les usages possibles, chacun avec les données qu'il demande.",
+      "   - E3. Les bornes retenues (nombre, profondeur, périmètre, cadence), chacune avec son alternative écartée.",
+    ] : []),
+    "",
+    "Un second envoi suivra, avec la capture et le fil enregistrés : tu y suivras le fil dans les 2 sens. D'ici là, ne cherche ni capture, ni fil, ni aucune autre pièce.",
+    "",
+    `Seuls les contraintes et les interdits explicites de la demande se jugent à la lettre : un ajout utile n'est pas un défaut, une restriction que la demande n'autorisait pas en reste un. Réponds en français, au plus ${etude ? 450 : 300} mots. N'écris aucun fichier.`,
+    "",
+    `LIVRABLE : \`${livrable}\``,
+    "",
+  ].join("\n");
   return [
-    "# Test du lecteur (ISTO 3.0, section 4) — consigne",
+    "# Test du lecteur (ISTO 3.2, section 4) — consigne",
     "",
     "Tu es un relecteur qui n'a pas écrit le livrable. Tu reçois deux choses et rien d'autre :",
     "",
@@ -1361,7 +1462,9 @@ function preparerLecteur(a, { cwd }) {
   if (!existsSync(livrable) || !statSync(livrable).isFile()) return usage(`livrable absent du disque : ${livrable}`);
   const interdit = contenuInterdit(livrable);
   if (interdit) return usage(`--livrable ${a.livrable} : ${interdit.replace(/^\[|\]$/g, "")} — il n'est pas confié à un lecteur ; rien n'est écrit`);
-  let questions = null, sourceQuestions = "relevées par le lecteur dans la demande (aucun --questions)";
+  const courant = a.courant === true;
+  if (courant && a.questions !== null) return usage("--questions ne vaut pas pour un livrable courant (--courant) : les questions à rejouer sont l'étape 2, d'un livrable à enjeu ; au second envoi, la descente suit chaque question de la capture jusqu'à sa ligne (étape 4)");
+  let questions = null, sourceQuestions = courant ? "aucune (livrable courant : l'étape 2 n'est pas jouée)" : "relevées par le lecteur dans la demande (aucun --questions)";
   if (a.questions !== null) {
     const fq = resolve(cwd, a.questions);
     if (!existsSync(fq) || !statSync(fq).isFile()) return usage(`--questions : fichier absent du disque (${fq})`);
@@ -1373,24 +1476,120 @@ function preparerLecteur(a, { cwd }) {
     sourceQuestions = `${questions.length} dans ${fq}`;
   }
   const etude = reconnaitreEtude({ types, livrable });
-  const cav = caviarder(consigneLecteur({ demande: d.texte, livrable, questions, etude: etude.etude }));
+  const cav = caviarder(consigneLecteur({ demande: d.texte, livrable, questions, etude: etude.etude, courant }));
   const dossier = a.sortie ? resolve(cwd, a.sortie) : mkdtempSync(join(tmpdir(), "relecture-intention-"));
   mkdirSync(dossier, { recursive: true });
   const fConsigne = join(dossier, "consigne-lecteur.md");
   writeFileSync(fConsigne, cav.texte, "utf8");
   const sortie = [
-    `relecture-intention ${VERSION} — point « lecteur » (ISTO 3.0.0, section 4) : demande de ${d.texte.length} caractères (${d.source}), livrable ${livrable}, questions à rejouer : ${sourceQuestions}, livrable ${etude.etude ? `ÉTUDE (${etude.motif}) : 3 vérifications de plus` : `ordinaire (${etude.motif})`}`,
+    `relecture-intention ${VERSION} — point « lecteur » (ISTO 3.2, section 4, premier des 2 envois) : ${courant ? "livrable courant, code compris : étape 1 seule" : "livrable à enjeu : étapes 1 à 3"} ; demande de ${d.texte.length} caractères (${d.source}), livrable ${livrable}, questions à rejouer : ${sourceQuestions}, livrable ${etude.etude ? `ÉTUDE (${etude.motif}) : 3 vérifications de plus` : `ordinaire (${etude.motif})`}`,
     `écrit : ${fConsigne}`,
     ...(cav.n ? [`${cav.n} motif(s) de secret caviardé(s) avant l'écriture (${Object.keys(cav.motifs).join(", ")}) : remplacé(s) par « [CAVIARDÉ … — TF-2160] »`] : []),
     "",
     "--- CONSIGNE À PASSER AU LECTEUR (description de l'appel : « Test du lecteur ») ---",
     cav.texte.replace(/\n+$/, ""),
     "--- FIN DE LA CONSIGNE ---",
-    "Ensuite : sur un livrable à enjeu, le Trio tient ce rôle (skill `delegue-a-codex-et-gemini`), sauf quand le dossier porte des données qu'un tiers ne doit pas voir : un agent `relecteur` (lecture seule) le tient alors. "
+    (courant
+      ? "Ensuite : livrable courant, code compris : un agent `relecteur` (lecture seule) reçoit cette consigne ; après sa réponse, le second envoi (`--preparer fil`, la capture et le fil enregistrés) part au même agent `relecteur`. "
+      : "Ensuite : sur un livrable à enjeu, le Trio tient ce rôle (skill `delegue-a-codex-et-gemini`), sauf quand le dossier porte des données qu'un tiers ne doit pas voir : un agent `relecteur` (lecture seule) le tient alors ; "
+        + "puis les étapes 4 et 5 se jouent dans une passe à part d'un agent `relecteur`, au second envoi (`--preparer fil`, la capture et le fil enregistrés). ")
       + "Un échec est un défaut à corriger avant remise ; un nouveau test après correction reste possible, il n'est plus exigé. "
-      + `Puis : node scripts\\relecture-intention.mjs --consigner <réponse-du-lecteur.md> --point lecteur --type <${TYPES.join("|")}> --fichier "${a.livrable}" --resultat "<réussi | réussi après N correction(s) | échec>".`,
+      + `Puis : node scripts\\relecture-intention.mjs --consigner <réponse-du-lecteur.md> --point lecteur --type <${TYPES.join("|")}> --fichier "${a.livrable}" --resultat "<réussi | réussi après N correction(s) | échec>" [--rejeu].`,
   ].join("\n");
-  return { code: 0, sortie, dossier, consigne: cav.texte, fichier: fConsigne, etude: etude.etude };
+  return { code: 0, sortie, dossier, consigne: cav.texte, fichier: fConsigne, etude: etude.etude, etapes: courant ? "1" : "1-3" };
+}
+
+// ---------- le second envoi du test du lecteur : le fil dans les 2 sens (ISTO 3.2, section 4, étapes 4 et 5) ----------
+
+/**
+ * ISTO 3.2 (D-321 (a) du 23/12/2026, projet `output/03-etudes/Digit-AI - Proposition - ISTO 3.2 projet de referentiel - 20261223b.md`, section 4) — LE FIL SE SUIT DANS LES 2 SENS.
+ * Le fait : au troisième passage du projet, le livrable courant se testait en une passe, sans aveugle possible (vu par Claude et Gemini) ; le test se joue donc en 2 envois au même relecteur, et la
+ * capture et le fil ne partent qu'au second. Le relecteur relève lui-même les éléments livrés, descend des mots du demandeur aux éléments (étape 4), remonte de chaque élément à ce qui le fonde
+ * (étape 5), dit à chaque lien en quoi l'élément réalise le choix et le choix l'effet, et rend 3 listes : les promesses non tenues, les orphelins, les liens qui ne tiennent pas (`--consigner --point fil`).
+ * Avertissement seulement : une capture sans ligne de fil se prépare et la sortie le dit. NON JUGÉ : que la capture donnée soit celle de la demande et porte ses révisions (le fichier est celui que la
+ * session donne) ; la justesse des 3 listes ; qu'un relecteur n'ait reçu ni la capture ni le fil par un autre canal avant ce second envoi.
+ */
+export const FORME_JSON_FIL = "{\"elements_livres\": [\"<élément livré>\"], \"promesses_non_tenues\": [{\"quoi\": \"<usage, critère de succès, question, ou ligne F… sans élément livré>\", \"pourquoi\": \"<une phrase>\"}], \"orphelins\": [{\"quoi\": \"<élément livré sans ligne>\", \"pourquoi\": \"<une phrase>\"}], \"liens_qui_ne_tiennent_pas\": [{\"quoi\": \"<le lien : ligne F… vers élément, ou élément vers sa pièce>\", \"pourquoi\": \"<une phrase>\"}]}";
+
+/** La consigne du second envoi. `demande` : les mots du demandeur ; `livrable` : le chemin du fichier ; `capture` : le texte de la capture et du fil ; `fichierCapture` : son chemin. Pur. */
+export function consigneFil({ demande, livrable, capture, fichierCapture }) {
+  const cite = (t) => String(t).trim().split(/\r?\n/).map((l) => `> ${l}`.trimEnd()).join("\n");
+  return [
+    "# Test du lecteur (ISTO 3.2, section 4) — second envoi : le fil dans les 2 sens, étapes 4 et 5",
+    "",
+    "Au premier envoi, tu as essayé l'usage avec le livrable seul ; si tu ne l'as pas reçu, lis d'abord le livrable en entier. Tu reçois maintenant trois pièces, et rien d'autre :",
+    "",
+    "1. Les mots du demandeur, cités mot pour mot :",
+    "",
+    cite(demande),
+    "",
+    "2. Le livrable : le fichier `LIVRABLE` cité plus bas.",
+    "",
+    `3. La capture et le fil enregistrés, révisions comprises, cités mot pour mot (fichier \`${fichierCapture}\`) :`,
+    "",
+    cite(capture),
+    "",
+    "Relève d'abord toi-même les éléments livrés, au grain des opérations du fil : une section, un tableau, une décision, un écran, une fonction ; pour un code, les fichiers modifiés et leurs fonctions. Numérote-les L1, L2…",
+    "",
+    "Puis suis le fil dans les 2 sens :",
+    "",
+    "4. **À la descente**, va des mots du demandeur aux pièces de la capture ; de l'usage, du critère de succès et de chaque question à leur ligne du fil ; puis de chaque ligne à ses éléments livrés. Pour un produit, la descente passe par les exigences et leurs essais.",
+    "5. **À la remontée**, va de chaque élément livré à sa ligne, de la ligne à sa pièce, puis de la pièce à ce qui la fonde : les mots du demandeur, le message relayé, la mesure d'un proxy, ou l'hypothèse marquée « déduite ».",
+    "",
+    "À chaque lien, dis en une ligne en quoi l'élément réalise le choix, et le choix l'effet ; un lien qui ne tient pas se signale. Un usage, un critère de succès ou une question sans ligne, une ligne sans élément livré sont des promesses non tenues. Un élément livré sans ligne est un orphelin, même utile. La forme et les contraintes se vérifient sur l'ensemble remis : dis en une ligne si elles tiennent.",
+    "",
+    "Termine ta réponse par ce bloc JSON, dans un bloc de code json, avec les 3 listes (une liste vide se rend []) :",
+    "",
+    FORME_JSON_FIL,
+    "",
+    "Seuls les contraintes et les interdits explicites de la demande se jugent à la lettre. Ne lis aucun autre fichier que le livrable, sauf pour suivre une exigence ou un essai qu'une ligne du fil nomme (au plus 5 lectures, dis lesquelles). Réponds en français, au plus 1 000 mots hors du bloc JSON. N'écris aucun fichier.",
+    "",
+    `LIVRABLE : \`${livrable}\``,
+    "",
+  ].join("\n");
+}
+
+/** Prépare le second envoi : écrit `consigne-fil.md` et imprime la consigne. N'ouvre aucune transcription et n'appelle pas la commande de capture. */
+function preparerFil(a, { cwd }) {
+  const usage = (m) => ({ code: 2, sortie: `relecture-intention : ${m}` });
+  if (a.fichiers.length) return usage("--preparer fil reçoit --livrable <fichier>, pas --fichier");
+  if (a.transcript) return usage("--preparer fil ne lit aucune transcription : le relecteur reçoit les mots du demandeur, le livrable, puis la capture et le fil");
+  if (a.questions !== null) return usage("--preparer fil ne reçoit pas --questions : les questions à rejouer sont celles de la capture, que la descente suit jusqu'à leur ligne (étape 4)");
+  if (a.demande === null) return usage("--preparer fil exige --demande <fichier ou texte> : les mots du demandeur, les mêmes qu'au premier envoi");
+  if (a.livrable === null) return usage("--preparer fil exige --livrable <fichier> : le livrable du premier envoi");
+  if (a.capture === null) return usage("--preparer fil exige --capture <fichier> : la capture et le fil enregistrés, révisions comprises (le texte que rend `node scripts\\capture.mjs --lire <identifiant>`, recopié dans un fichier)");
+  const d = lireDemande(a.demande, cwd);
+  if (!d.ok) return usage(d.raison);
+  const livrable = resolve(cwd, a.livrable);
+  if (!existsSync(livrable) || !statSync(livrable).isFile()) return usage(`livrable absent du disque : ${livrable}`);
+  const interdit = contenuInterdit(livrable);
+  if (interdit) return usage(`--livrable ${a.livrable} : ${interdit.replace(/^\[|\]$/g, "")} — il n'est pas confié à un lecteur ; rien n'est écrit`);
+  const fc = resolve(cwd, a.capture);
+  if (!existsSync(fc) || !statSync(fc).isFile()) return usage(`--capture : fichier absent du disque (${fc})`);
+  const interditC = contenuInterdit(fc);
+  if (interditC) return usage(`--capture ${a.capture} : ${interditC.replace(/^\[|\]$/g, "")} — rien n'est écrit`);
+  let capture; try { capture = readFileSync(fc, "utf8"); } catch (e) { return usage(`capture illisible : ${e.message}`); }
+  if (!capture.trim()) return usage(`la capture ${fc} est vide : le second envoi porte la capture et le fil enregistrés, rien n'est écrit`);
+  const avis = /\bF[1-9]\d*\b/.test(capture) ? [] : ["AVERTISSEMENT : la capture donnée ne porte aucune ligne de fil (F1, F2…) : le relecteur ne suivra que les pièces de la capture, et chaque élément livré lui paraîtra orphelin ; enregistrer le fil avant ce second envoi (`scripts\\capture.mjs`)"];
+  const cav = caviarder(consigneFil({ demande: d.texte, livrable, capture: coupe(capture.trim(), BORNES.demande, "capture et fil"), fichierCapture: fc }));
+  const dossier = a.sortie ? resolve(cwd, a.sortie) : mkdtempSync(join(tmpdir(), "relecture-intention-"));
+  mkdirSync(dossier, { recursive: true });
+  const fConsigne = join(dossier, "consigne-fil.md");
+  writeFileSync(fConsigne, cav.texte, "utf8");
+  const sortie = [
+    `relecture-intention ${VERSION} — point « fil » (ISTO 3.2, section 4, second envoi, étapes 4 et 5) : demande de ${d.texte.length} caractères (${d.source}), livrable ${livrable}, capture et fil : ${fc} (${capture.trim().length} caractères)`,
+    `écrit : ${fConsigne}`,
+    ...avis,
+    ...(cav.n ? [`${cav.n} motif(s) de secret caviardé(s) avant l'écriture (${Object.keys(cav.motifs).join(", ")}) : remplacé(s) par « [CAVIARDÉ … — TF-2160] »`] : []),
+    "",
+    "--- CONSIGNE À PASSER AU RELECTEUR (second envoi ; description de l'appel : « Test du lecteur, le fil ») ---",
+    cav.texte.replace(/\n+$/, ""),
+    "--- FIN DE LA CONSIGNE ---",
+    "Ensuite : livrable courant, code compris : cette consigne part au même agent `relecteur` que le premier envoi ; livrable à enjeu : à un agent `relecteur` (lecture seule), dans une passe à part, après les étapes 1 à 3 du Trio. "
+      + "Une promesse non tenue ou un orphelin est un défaut à corriger avant remise ; un orphelin reçoit une ligne datée, marquée « ajout » et dite au demandeur, ou se retire, et il reste compté. "
+      + `Puis : node scripts\\relecture-intention.mjs --consigner <réponse-du-relecteur.md> --point fil --type <${TYPES.join("|")}> --fichier "${a.livrable}" [--test <RI-… de la passe 1>] [--rejeu].`,
+  ].join("\n");
+  return { code: 0, sortie, dossier, consigne: cav.texte, fichier: fConsigne };
 }
 
 
@@ -1411,7 +1610,7 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
   const cwd = contexte.cwd || process.cwd();
   const projetDir = contexte.projet || env.CLAUDE_PROJECT_DIR || cwd;   // le projet dont on lit la transcription
   const maison = contexte.maison || homedir();
-  const a = { mode: null, preparer: null, fichiers: [], transcript: null, sortie: null, registre: REGISTRE_DEFAUT, regles: REGLES_DEFAUT, point: null, type: null, session: null, depuis: null, json: false, verdict: null, id: null, reponse: null, agent: null, lot: null, arbre: null, modele: null, dossierTemporaire: null, demande: null, livrable: null, questions: null, resultat: null };
+  const a = { mode: null, preparer: null, fichiers: [], transcript: null, sortie: null, registre: REGISTRE_DEFAUT, regles: REGLES_DEFAUT, point: null, type: null, session: null, depuis: null, json: false, verdict: null, id: null, reponse: null, agent: null, lot: null, arbre: null, modele: null, dossierTemporaire: null, demande: null, livrable: null, questions: null, resultat: null, test: null, rejeu: false, courant: false, capture: null };
   const usage = (m) => ({ code: 2, sortie: `relecture-intention : ${m}` });
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i];
@@ -1431,6 +1630,10 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
       else if (x === "--livrable") a.livrable = val();
       else if (x === "--questions") a.questions = val();
       else if (x === "--resultat") a.resultat = val();
+      else if (x === "--test") a.test = val();
+      else if (x === "--rejeu") a.rejeu = true;
+      else if (x === "--courant") a.courant = true;
+      else if (x === "--capture") a.capture = val();
       else if (x === "--transcript") a.transcript = val();
       else if (x === "--sortie") a.sortie = val();
       else if (x === "--registre") a.registre = val();
@@ -1446,6 +1649,10 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
   }
   if (!a.mode) return usage("aucun mode — --preparer, --consigner, --confirmer, --releve ou --gabarit-consigne");
   if (a.mode !== "gabarit" && (a.lot || a.arbre || a.modele || a.dossierTemporaire)) return usage("--lot, --arbre, --modele et --dossier-temporaire ne valent que pour --gabarit-consigne");
+  if (a.mode !== "consigner" && (a.test !== null || a.rejeu)) return usage("--test et --rejeu ne valent que pour --consigner : --test au point fil, --rejeu aux points lecteur et fil");
+  // ISTO 3.2 : la capture et le fil ne partent qu'au second envoi ; `--courant` ne règle que le premier.
+  if (a.courant && !(a.mode === "preparer" && a.preparer === "lecteur")) return usage("--courant ne vaut qu'au premier envoi du test du lecteur (--preparer lecteur) : il y réduit la consigne à l'étape 1, pour un livrable courant, code compris");
+  if (a.capture !== null && !(a.mode === "preparer" && a.preparer === "fil")) return usage("--capture ne vaut qu'au second envoi du test du lecteur (--preparer fil) : la capture et le fil ne partent qu'au second envoi, après que le relecteur a essayé l'usage avec le livrable seul");
 
   if (a.mode === "gabarit") {
     let texte; try { texte = gabaritConsigne({ lot: a.lot, arbre: a.arbre ? resolve(cwd, a.arbre) : cwd, modele: a.modele, dossierTemporaire: a.dossierTemporaire, maintenant }); } catch (e) { return usage(e.message); }
@@ -1470,6 +1677,10 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
       sortie.push("   écarts posés à l'humain = écarts de choix humain ou de nature non précisée relevés par une alerte, et ceux qui résistaient aux 2 passes de la boucle de D-26 (a), retirée par D-308 (b) : ses lignes anciennes restent lues)");
       sortie.push(`  test du lecteur (point lecteur, D-308 (b)) : ${r.lecteur.tests} test(s) — ${r.lecteur.reussis} réussi(s), ${r.lecteur.reussis_apres_correction} réussi(s) après correction (${r.lecteur.corrections} correction(s) faite(s)), ${r.lecteur.echecs} échec(s)`);
     }
+    // ISTO 3.2 : le fil et les rejeux à écart connu, chacun sur sa ligne, même quand le tableau est vide.
+    const f = r.fil, j = r.rejeux;
+    sortie.push(`  fil du test du lecteur (point fil, ISTO 3.2) : ${f.passes} passe(s), ${f.liees} liée(s) à leur passe 1, ${f.sans_test} sans test lié — ${f.ruptures} rupture(s) : ${f.promesses_non_tenues} promesse(s) non tenue(s), ${f.orphelins} orphelin(s), ${f.liens_qui_ne_tiennent_pas} lien(s) qui ne tiennent pas ; ${f.passes_avec_rupture} passe(s) avec au moins une rupture`);
+    sortie.push(`  rejeux à écart connu (--rejeu, comptés à part, hors des comptes ci-dessus) : ${j.lignes} ligne(s) — ${j.tests} test(s) du lecteur, ${j.passes_fil} passe(s) du fil — ${j.ruptures} rupture(s) : ${j.promesses_non_tenues} promesse(s) non tenue(s), ${j.orphelins} orphelin(s), ${j.liens_qui_ne_tiennent_pas} lien(s) qui ne tiennent pas`);
     return { code: 0, sortie: sortie.join("\n"), releve: r };
   }
 
@@ -1491,14 +1702,22 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
     if (a.agent !== null && !ID_AGENT.test(a.agent)) return usage(`--agent attend l'identifiant d'un agent (lettres, chiffres, - et _, 64 au plus), reçu « ${String(a.agent).slice(0, 40)} »`);
     // D-308 (b) du 20/12/2026 : au point « lecteur », le premier argument est la réponse du lecteur et `--resultat` en dit l'issue.
     const lecteur = a.point === "lecteur";
+    // ISTO 3.2 : au point « fil », le premier argument est la réponse du relecteur à la passe 2 (étapes 4 et 5) ; ses 3 listes se lisent dans son bloc JSON.
+    const fil = a.point === "fil";
     if (a.resultat !== null && !lecteur) return usage(`--resultat ne vaut qu'au point lecteur (l'issue d'un test du lecteur) ; ici le point est « ${a.point} »`);
-    let brut; try { brut = readFileSync(resolve(cwd, a.verdict), "utf8"); } catch (e) { return usage(`${lecteur ? "réponse du lecteur" : "verdict"} illisible : ${e.message}`); }
-    let v = null, res = null;
+    if (a.test !== null && !fil) return usage(`--test ne vaut qu'au point fil (la passe 2 du test du lecteur, liée à sa passe 1) ; ici le point est « ${a.point} »`);
+    if (a.rejeu && !lecteur && !fil) return usage(`--rejeu ne vaut qu'aux points lecteur et fil (un rejeu à écart connu du test du lecteur, ses 2 passes) ; ici le point est « ${a.point} »`);
+    let brut; try { brut = readFileSync(resolve(cwd, a.verdict), "utf8"); } catch (e) { return usage(`${lecteur ? "réponse du lecteur" : fil ? "réponse du relecteur" : "verdict"} illisible : ${e.message}`); }
+    let v = null, res = null, lu = null;
     if (lecteur) {
       if (a.resultat === null) return usage("--consigner --point lecteur exige --resultat \"<réussi | réussi après N correction(s) | échec>\"");
       res = lireResultatLecteur(a.resultat);
       if (!res.ok) return usage(res.raison);
       if (!brut.trim()) return usage(`la réponse du lecteur (${a.verdict}) est vide : un résultat se consigne avec la réponse qui le fonde, rien n'est consigné`);
+    } else if (fil) {
+      if (!brut.trim()) return usage(`la réponse du relecteur (${a.verdict}) est vide : les 3 comptes se lisent dans la réponse qui les fonde, rien n'est consigné`);
+      lu = lireFil(brut);
+      if (!lu.ok) return usage(`réponse du relecteur inexploitable (${lu.raison}) : rien n'est consigné`);
     } else {
       v = lireVerdict(brut);
       if (!v.ok) return usage(`verdict inexploitable (${v.raison}) : rien n'est consigné`);
@@ -1506,25 +1725,50 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
     const registre = lireRegistre(a.registre);
     // Au point « reception », le livrable relu est nommé : la fin de tour le cite ensuite par son seul chemin tant qu'il n'a pas changé. Au point « lecteur », le livrable testé l'est aussi.
     let fichier = null;
-    if (a.point === "reception" || lecteur) {
-      if (a.fichiers.length !== 1) return usage(`--consigner --point ${a.point} exige --fichier <${lecteur ? "livrable testé" : "livrable relu"}> (un seul)`);
+    if (a.point === "reception" || lecteur || fil) {
+      if (a.fichiers.length !== 1) return usage(`--consigner --point ${a.point} exige --fichier <${lecteur || fil ? "livrable testé" : "livrable relu"}> (un seul)`);
       fichier = resolve(cwd, a.fichiers[0]).replace(/\\/g, "/");
       if (!existsSync(fichier)) return usage(`--fichier : livrable absent du disque (${fichier})`);
     }
     let session = a.session || env.CLAUDE_SESSION_ID || null;
     if (!session) { const t = transcriptionRecente(projetDir, env, maison); session = t ? basename(t, ".jsonl") : "inconnue"; }
+    // ISTO 3.2 : la passe 2 se lie à sa passe 1, nommée par --test, sinon la plus récente du même livrable et de la même session ; le rejeu d'une passe 1 passe à sa passe 2.
+    let test = null, rejeu = a.rejeu, avisFil = "";
+    if (fil) {
+      const passes1 = registre.filter((l) => l.ev === "relecture" && l.point === "lecteur");
+      if (a.test !== null) {
+        test = passes1.find((l) => l.id === a.test) || null;
+        if (!test) return usage(`--test ${a.test} : aucune passe 1 du test du lecteur (point lecteur) de cet identifiant dans ${a.registre} ; consigner d'abord la passe 1 (--point lecteur), ou omettre --test : la passe se consigne alors sans test lié, et le relevé la compte`);
+        avisFil = ` — liée à sa passe 1 ${test.id}`;
+      } else if (session !== "inconnue") {
+        test = passes1.filter((l) => l.session === session && String(l.fichier || "").toLowerCase() === fichier.toLowerCase()).sort((x, y) => String(x.ts).localeCompare(String(y.ts))).pop() || null;
+        if (test) avisFil = ` — liée par défaut à sa passe 1 ${test.id} (même livrable, même session, la plus récente)`;
+      }
+      if (!test) avisFil = " — AVERTISSEMENT : passe du fil SANS TEST LIÉ (aucune passe 1 de ce livrable dans cette session) : le relecteur reçoit la capture et le fil après avoir essayé l'usage ; le relevé la compte à part";
+      if (test?.rejeu === true && !rejeu) { rejeu = true; avisFil += " ; rejeu à écart connu hérité de sa passe 1"; }
+      else if (test && rejeu && test.rejeu !== true) avisFil += ` ; AVERTISSEMENT : sa passe 1 ${test.id} n'est pas marquée rejeu, elle reste comptée comme un test réel`;
+    }
     const jour = dateLocale(maintenant);
     const n = registre.filter((l) => l.ev === "relecture" && String(l.id).startsWith(`RI-${jour}-`)).length + 1;
     const id = `RI-${jour}-${String(n).padStart(2, "0")}`;
-    const alerte = !lecteur && v.verdict.verdict === "derive" && ["majeure", "bloquante"].includes(v.verdict.gravite);
+    const alerte = v ? v.verdict.verdict === "derive" && ["majeure", "bloquante"].includes(v.verdict.gravite) : false;
     // Le format existant est gardé (passe, suite_de, chaine) : les lignes de la boucle de D-26 (a) restent lisibles, et celles d'aujourd'hui ne portent plus de chaîne.
-    let ligne = lecteur
-      ? { ts: maintenant.toISOString(), ev: "relecture", id, point: a.point, type: a.type, resultat: res.resultat, corrections: res.corrections, alerte: false, passe: 0, suite_de: null, chaine: id, projet: basename(resolve(projetDir)), session, fichier }
-      : { ts: maintenant.toISOString(), ev: "relecture", id, point: a.point, type: a.type, ...v.verdict, alerte, passe: 0, suite_de: null, chaine: id, projet: basename(resolve(projetDir)), session, ...(fichier ? { fichier } : {}), ...(a.agent ? { agent_id: a.agent } : {}) };
+    // ISTO 3.2 : `rejeu` ne s'écrit que vrai ; une ligne qui ne le porte pas est réelle.
+    const tete = { ts: maintenant.toISOString(), ev: "relecture", id, point: a.point, type: a.type };
+    const queue = { alerte: false, passe: 0, suite_de: null, chaine: id, projet: basename(resolve(projetDir)), session, fichier, ...(rejeu ? { rejeu: true } : {}) };
+    let ligne = lecteur ? { ...tete, resultat: res.resultat, corrections: res.corrections, ...queue }
+      : fil ? { ...tete, test: test ? test.id : null, ...lu.comptes, elements_livres: lu.elements, detail_fil: lu.detail, ...queue }
+      : { ...tete, ...v.verdict, alerte, passe: 0, suite_de: null, chaine: id, projet: basename(resolve(projetDir)), session, ...(fichier ? { fichier } : {}), ...(a.agent ? { agent_id: a.agent } : {}) };
     try { ligne = pseudonymiserLigne(ligne); } catch (e) { return usage(`pseudonymisation impossible (tables de pseudonymes ou anonymiseur du canal) : ${e.message} — rien n'est consigné (TF-2146 : le journal est publié)`); }
     mkdirSync(dirname(resolve(a.registre)), { recursive: true });
     appendFileSync(a.registre, JSON.stringify(ligne) + "\n");
-    if (lecteur) return { code: 0, sortie: `relecture-intention : ${id} consignée (lecteur, ${a.type}) — ${res.libelle}${res.resultat === "echec" ? " — un échec est un défaut à corriger avant remise ; un nouveau test après correction reste possible, il n'est plus exigé" : ""}`, ligne };
+    const avisRejeu = rejeu ? " — rejeu à écart connu : compté à part, hors des comptes réels" : "";
+    if (lecteur) return { code: 0, sortie: `relecture-intention : ${id} consignée (lecteur, ${a.type}) — ${res.libelle}${res.resultat === "echec" ? " — un échec est un défaut à corriger avant remise ; un nouveau test après correction reste possible, il n'est plus exigé" : ""}${avisRejeu}`, ligne };
+    if (fil) {
+      const c = lu.comptes, defaut = c.promesses_non_tenues + c.orphelins > 0;
+      return { code: 0, sortie: `relecture-intention : ${id} consignée (fil, ${a.type}) — ${c.promesses_non_tenues} promesse(s) non tenue(s), ${c.orphelins} orphelin(s), ${c.liens_qui_ne_tiennent_pas} lien(s) qui ne tiennent pas${lu.elements === null ? "" : `, sur ${lu.elements} élément(s) livré(s)`}${avisFil}${avisRejeu}`
+        + (defaut ? " — une promesse non tenue ou un orphelin est un défaut à corriger avant remise ; un orphelin reçoit une ligne datée, marquée « ajout » et dite au demandeur, ou se retire, et il reste compté" : ""), ligne };
+    }
     const avis = v.verdict.verdict === "derive" && !alerte ? " — verdict « derive » sans écart majeur ni bloquant : consigné tel quel, pas d'alerte" : "";
     // D-308 (b) : plus de passe de correction obligatoire ; l'alerte se corrige ou se pose à l'humain, et une nouvelle relecture reste possible.
     const alerteTexte = alerte ? ` — ALERTE : écart majeur ou bloquant, à corriger (nature hors_demande) ou à poser à l'humain au bloc 3 (nature choix_humain) ; une nouvelle relecture après correction reste possible, elle n'est plus exigée (D-308 (b)) ; réponse de l'humain par --confirmer ${id} <oui|non>` : "";
@@ -1538,16 +1782,21 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
   if (a.preparer === "consigne") return usage("--preparer consigne est retiré (D-308 (b) du 20/12/2026, ISTO 3.0.0) : la consigne d'un agent est jugée au lancement par le hook `oracles/hook-flotte.mjs` (rubriques du contrat d'agent) ; `--gabarit-consigne` écrit son squelette ; le test du lecteur se prépare par `--preparer lecteur`");
   if (!POINTS.includes(a.preparer)) return usage(`--preparer attend ${POINTS.join(", ")}`);
   if (a.preparer === "lecteur") return preparerLecteur(a, { cwd });
+  if (a.preparer === "fil") return preparerFil(a, { cwd });
   let types = [];
   if (a.type !== null) {
     types = a.type.split(",").map((t) => t.trim()).filter(Boolean);
     const inconnus = types.filter((t) => !TYPES.includes(t));
     if (!types.length || inconnus.length) return usage(`--type attend ${TYPES.join(", ")}${inconnus.length ? ` (reçu « ${inconnus.join(", ")} »)` : ""}, plusieurs séparés par une virgule`);
   }
-  let regles = null;
-  if (types.length) {
-    regles = chargerRegles(resolve(cwd, a.regles));
-    if (!regles.ok) return usage(regles.raison);
+  // ISTO 3.2 (projet 20261223b, mise en œuvre) : les 3 relectures à verdict partent avec leur référentiel de règles. Ce qui manquait : il ne se chargeait que sur --type, et sans lui
+  // la consigne disait « Aucune règle applicable n'est fournie » ; les règles de « tous », qui valent pour chaque type, n'arrivaient jamais au relecteur. Sans --type, un référentiel
+  // illisible avertit et la relecture part sans règles ; avec --type, le refus d'avant reste.
+  let regles = chargerRegles(resolve(cwd, a.regles)), avisRegles = null;
+  if (!regles.ok) {
+    if (types.length) return usage(regles.raison);
+    avisRegles = `AVERTISSEMENT : ${regles.raison} — la relecture part sans règles (aucun --type : ce n'est pas un refus)`;
+    regles = null;
   }
   let forme = null;
   if (a.preparer === "reception") {
@@ -1643,7 +1892,8 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
   const consigne = consigneRelecteur(a.preparer, fDemande, fLivrables, !!regles);
   const nbRegles = regles ? reglesDesTypes(regles.ref, types).length : 0;
   const sortie = [
-    `relecture-intention ${VERSION} — point « ${a.preparer} » : ${humains.length} message(s) humain(s) cité(s) mot pour mot, ${decisions.length} décision(s) posée(s) retrouvée(s), ${resume}${regles ? `, ${nbRegles} règle(s) applicable(s) au type ${types.join("+")} (référentiel ${regles.ref.version})` : ", aucune règle applicable ajoutée (pas de --type)"}`,
+    `relecture-intention ${VERSION} — point « ${a.preparer} » : ${humains.length} message(s) humain(s) cité(s) mot pour mot, ${decisions.length} décision(s) posée(s) retrouvée(s), ${resume}${regles ? `, ${nbRegles} règle(s) applicable(s) ${types.length ? `au type ${types.join("+")}` : "à tous les types (aucun --type : celles d'un type s'ajoutent par --type)"} (référentiel ${regles.ref.version})` : ", aucune règle applicable jointe (référentiel illisible)"}`,
+    ...(avisRegles ? [avisRegles] : []),
     `transcription lue : ${transcript} (${origine}) ;${avisCwd}`,
     `écrit : ${fDemande} · ${fLivrables}`,
     ...(cites.length ? [`demande par renvoi (TF-2831) : ${cites.length} fichier(s) cité(s) par un message humain recopié(s) dans demande.txt — ${cites.map((c) => `message ${c.n} → ${c.ecrit}${/^\[/.test(c.texte) && c.texte.length < 200 ? ` (${c.texte.replace(/^\[|\]$/g, "")})` : ""}`).join(" ; ")}`] : []),

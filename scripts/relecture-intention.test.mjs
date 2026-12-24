@@ -17,6 +17,10 @@
  *           l'usage, les questions à rejouer, ce qui manque ; 3 vérifications de plus pour une étude) et ne lit aucune transcription ; `--consigner --point lecteur --resultat` inscrit « réussi », « réussi après N
  *           correction(s) » ou « échec » au registre, format existant gardé ; `--releve` compte le test à part. RETRAITS jugés : les règles de cas (contenu visible, livrable corrigé, 2 options, capacité nouvelle),
  *           `--preparer consigne` et ses contrôles, le recalage des sources, l'obligation de la boucle de 2 passes (les lignes anciennes du registre restent lues).
+ * LES 2 ENVOIS (ISTO 3.2) : `--preparer lecteur` rend les étapes 1 à 3, ou la seule étape 1 avec `--courant`, et ne porte jamais la capture ni le fil (`--capture` y refuse) ; `--preparer fil` rend les étapes
+ *           4 et 5 avec la capture et le fil cités, et avertit d'une capture sans fil.
+ * LE FIL (ISTO 3.2, D-321 (a) du 23/12/2026) : `--consigner --point fil` lie la passe 2 à sa passe 1 et inscrit 3 comptes (promesses non tenues, orphelins, liens qui ne tiennent pas) ; un rejeu à écart connu
+ *           (`--rejeu`) se compte à part ; une ligne d'avant le lot reste réelle et le relevé d'avant garde ses comptes.
  * Joué par `oracles\self-tests.mjs` (I2).
  */
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, utimesSync } from "node:fs";
@@ -24,7 +28,8 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { executer, STRICTE, FORME_JSON, FORME_JSON_V1, CONSIGNE_V2, AJOUT_REGLES, AJOUT_NATURE, AJOUT_RECOMMANDATION, consigneRelecteur, rubriquesDeConsigne, depotDeConsigne, POINTS, RETIRES, MAX_PASSES, TYPES, texteHumain, lireVerdict, etatChaine, releverRegistre, numerosDeDecision, problemesReferentiel, verifierSources, reglesDesTypes, relusALaReception, sectionsDeConclusion, jugerForme, ecrituresParCommande, lireResultatLecteur, lireQuestions, reconnaitreEtude, lireDemande, consigneLecteur } from "./relecture-intention.mjs";
+import { executer, STRICTE, FORME_JSON, FORME_JSON_V1, CONSIGNE_V2, AJOUT_REGLES, AJOUT_NATURE, AJOUT_RECOMMANDATION, consigneRelecteur, rubriquesDeConsigne, depotDeConsigne, POINTS, RETIRES, MAX_PASSES, TYPES, texteHumain, lireVerdict, etatChaine, releverRegistre, numerosDeDecision, problemesReferentiel, verifierSources, reglesDesTypes, relusALaReception, sectionsDeConclusion, jugerForme, ecrituresParCommande, lireResultatLecteur, lireQuestions, reconnaitreEtude, lireDemande, consigneLecteur, lireFil } from "./relecture-intention.mjs";
+import * as RI from "./relecture-intention.mjs";
 import { SCHEMA } from "../oracles/lib-fiches-agents.mjs";
 import { SCHEMA_VERDICT } from "./noter-fiche.mjs";
 
@@ -166,10 +171,12 @@ try {
     if (!fin.sortie.includes(join(SORTIE, "demande.txt")) || !fin.sortie.includes(join(SORTIE, "livrables.md"))) throw new Error("chemins des deux fichiers absents");
     if (!/Lecture seule : tu lis EXACTEMENT deux fichiers/.test(fin.sortie)) throw new Error("lecture seule non dite");
   });
-  check("vert — le référentiel (2.0.0, D-308 (b)) décrit le test du lecteur, l'outil et le registre, renvoie à INTENTION.md section 4 et dit ce qui est retiré", () => {
+  check("rouge → vert (ISTO 3.2) — le référentiel (2.1.0) décrit le test du lecteur en 2 envois, l'outil, le registre et ses 3 comptes, renvoie à INTENTION.md section 4 (texte 3.2.0) et à ISTO-OUTILLAGE.md, et dit ce qui est retiré (D-308 (b))", () => {
     const ref = readFileSync(join(RACINE, "references", "RELECTURE-INTENTION.md"), "utf8");
-    for (const m of ["version 2.0.1", "22/12/2026", "ce qui dessert le message", "20/12/2026", "D-308 (b)", "references\\INTENTION.md", "section 4", "--preparer lecteur", "--demande", "--livrable", "--questions", "--consigner", "--point lecteur", "--resultat",
-      "réussi après N correction(s)", "todo\\relectures-intention.jsonl", "`resultat`", "`corrections`", "Ce qui est retiré", "`--preparer consigne`", "--actualiser", "--boucle", "règles de cas", "oracles\\hook-flotte.mjs", "--gabarit-consigne", "le Trio", "`relecteur`"])
+    for (const m of ["version 2.1.0", "24/12/2026", "D-321 (a)", "version 2.0.1", "22/12/2026", "ce qui dessert le message", "20/12/2026", "D-308 (b)", "references\\INTENTION.md", "section 4", "3.2.0", "ISTO-OUTILLAGE.md", "2 envois", "--preparer lecteur", "--courant",
+      "--preparer fil", "--capture", "scripts\\capture.mjs --lire", "--demande", "--livrable", "--questions", "--consigner", "--point lecteur", "--point fil", "--test", "--rejeu", "rejeu à écart connu", "`rejeu: true`", "--resultat",
+      "réussi après N correction(s)", "todo\\relectures-intention.jsonl", "`resultat`", "`corrections`", "`test`", "`promesses_non_tenues`", "`orphelins`", "`liens_qui_ne_tiennent_pas`", "`detail_fil`", "au même agent", "partent avec leur référentiel de règles", "Sans `--type`, les règles de `tous`",
+      "Ce qui est retiré", "`--preparer consigne`", "--actualiser", "--boucle", "règles de cas", "oracles\\hook-flotte.mjs", "--gabarit-consigne", "le Trio", "`relecteur`"])
       if (!ref.includes(m)) throw new Error(`référentiel sans « ${m} »`);
     if (ref.split(/\r?\n/).length > 90) throw new Error(`référentiel de ${ref.split(/\r?\n/).length} lignes : il doit rester court`);
   });
@@ -196,12 +203,12 @@ try {
     for (const absent of ["livrableCorrigeAbsent", "suiteOuPropositionIncomplete", "indicesDatesNonReserves", "mesureClaudePSansProfil", "detteNonDeclaree", "reglesSansTexte", "actualiserSources", "actualiserTexte", "AJOUT_CONTENU_VISIBLE", "AJOUT_LIVRABLE_CORRIGE", "AJOUT_SUITE_FORMATION", "fabriquerLivrablesConsigne", "ajoutPartDeclaree"])
       if (src.includes(absent)) throw new Error(`« ${absent} » subsiste dans le script (retiré par D-308 (b))`);
   });
-  check("rouge (D-308 (b)) — `--consigner --point consigne` n'est plus écrit (2, le motif dit que les lignes anciennes restent lues) ; les points qui restent sont fin-de-tour, reception, coherence et lecteur", () => {
+  check("rouge (D-308 (b)) — `--consigner --point consigne` n'est plus écrit (2, le motif dit que les lignes anciennes restent lues) ; les points qui restent sont fin-de-tour, reception, coherence et lecteur, et le point fil s'y ajoute (ISTO 3.2, la passe 2 du test du lecteur)", () => {
     const reg = join(T, "registre-point-retire.jsonl");
     const r = executer(["--consigner", join(T, "verdict-retire.json"), "--point", "consigne", "--type", "code", "--registre", reg], {}, new Date(), CTX);
     egal(r.code, 2, "exit"); if (!/retiré par D-308 \(b\)/.test(r.sortie) || !/lignes anciennes restent lues/.test(r.sortie)) throw new Error(r.sortie);
     egal(existsSync(reg), false, "registre créé par un refus");
-    egal(POINTS.join(), "fin-de-tour,reception,coherence,lecteur", "points");
+    egal(POINTS.join(), "fin-de-tour,reception,coherence,lecteur,fil", "points");
   });
 
   // ---- la transcription par défaut --------------------------------------------------------------------------------
@@ -606,6 +613,170 @@ try {
     egal(existsSync(join(T, "registre-lecteur-sans-tables.jsonl")), false, "journal créé malgré le refus");
   });
 
+  // ==== ISTO 3.2 (D-321 (a) du 23/12/2026, section 4 du projet 20261223b) : LE TEST DU LECTEUR EN 2 ENVOIS ====
+  // Premier envoi (`--preparer lecteur`) : les étapes 1 à 3 pour un livrable à enjeu, la seule étape 1 pour un livrable courant, code compris (--courant) ; jamais la capture ni le fil.
+  // Second envoi (`--preparer fil`) : les étapes 4 et 5, avec la capture et le fil enregistrés, révisions comprises, par le fichier que la session donne. Noms inventés.
+  const CAPTURE_L = join(LECT, "capture-et-fil.txt");
+  writeFileSync(CAPTURE_L, ["Capture C-ab12cd34-2 · 24/12/2026 10:00:00 · message M-ab12cd34-2 · ordre : à l'heure", "Usage : choisir les marchés à ouvrir (citée)", "Critère de succès : une liste de marchés justifiée (déduite)",
+    "Forme du livrable : une note (citée)", "Questions à rejouer : pourquoi 6 et pas 7 (citée)", "Accord : non attendu", "", "Le fil", "| Ligne | Effet visé | Choix | Opérations |", "|---|---|---|---|",
+    "| F1 | choisir les marchés | une réponse en tête | section « La réponse » |", "| F2 | justifier le 7e écarté | un tableau des volumes | MARQUEUR-DU-FIL-7Q |", "Révision du 24/12/2026 10:20 : F2 ajoutée (ajout)."].join("\n") + "\n");
+  const filPrep = (extra) => executer(["--preparer", "fil", ...extra], { CLAUDE_CONFIG_DIR: join(T, "profil-vide") }, new Date("2026-12-24T10:00:00Z"), CTX);
+  check("rouge → vert (ISTO 3.2) — `--preparer fil` : la consigne du second envoi cite les mots du demandeur, nomme le livrable, cite la capture et le fil enregistrés (révisions comprises), fait relever les éléments livrés, pose la descente (4) et la remontée (5), à chaque lien en quoi l'élément réalise le choix et le choix l'effet, et les 3 listes en bloc JSON ; écrite dans consigne-fil.md", () => {
+    const d = join(T, "sortie-fil");
+    const r = filPrep(["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--capture", CAPTURE_L, "--sortie", d]);
+    egal(r.code, 0, `exit : ${r.sortie.slice(0, 300)}`);
+    egal(readFileSync(join(d, "consigne-fil.md"), "utf8"), r.consigne, "le fichier est la consigne imprimée");
+    for (const m of ["> je voudrais savoir pourquoi 6 marchés et pas 7", `LIVRABLE : \`${LIVRABLE_L}\``, "> | F2 | justifier le 7e écarté | un tableau des volumes | MARQUEUR-DU-FIL-7Q |", "> Révision du 24/12/2026 10:20 : F2 ajoutée (ajout).",
+      "Relève d'abord toi-même les éléments livrés", "au grain des opérations du fil : une section, un tableau, une décision, un écran, une fonction", "les fichiers modifiés",
+      "**À la descente**", "des mots du demandeur aux pièces de la capture", "de l'usage, du critère de succès et de chaque question à leur ligne", "de chaque ligne à ses éléments livrés", "Pour un produit, la descente passe par les exigences et leurs essais",
+      "**À la remontée**", "de chaque élément livré à sa ligne, de la ligne à sa pièce", "les mots du demandeur, le message relayé, la mesure d'un proxy, ou l'hypothèse marquée « déduite »",
+      "en quoi l'élément réalise le choix, et le choix l'effet", "un lien qui ne tient pas se signale", "sont des promesses non tenues", "est un orphelin", "La forme et les contraintes se vérifient sur l'ensemble remis",
+      "\"promesses_non_tenues\"", "\"orphelins\"", "\"liens_qui_ne_tiennent_pas\"", "N'écris aucun fichier"])
+      if (!r.consigne.includes(m)) throw new Error(`la consigne du second envoi ne porte pas « ${m} » : ${r.consigne.slice(0, 900)}`);
+    if (/Accomplir l'usage avec le livrable seul\.\*\*|Répondre à chaque question à rejouer depuis le livrable/.test(r.consigne)) throw new Error("le second envoi refait les étapes 1 à 3");
+    for (const m of [/« fil »/, /étapes 4 et 5/, /même agent `relecteur`/, /passe à part/, /--consigner <réponse-du-relecteur\.md> --point fil/, /--test/]) if (!m.test(r.sortie)) throw new Error(`la sortie ne dit pas ${m} : ${r.sortie.slice(-800)}`);
+    if (/AVERTISSEMENT/.test(r.sortie)) throw new Error("un avertissement sur une capture qui porte un fil : " + r.sortie.slice(0, 400));
+    if (!RI.FORME_JSON_FIL || !r.consigne.includes(RI.FORME_JSON_FIL)) throw new Error("la consigne ne porte pas la forme JSON des 3 listes");
+    egal(lireFil(RI.FORME_JSON_FIL).ok, true, "la forme JSON que la consigne demande se lit par --consigner --point fil");
+  });
+  check("rouge (ISTO 3.2) — `--preparer fil` refuse (2, rien n'est écrit) : sans --capture, une capture absente, vide ou `.env`, sans --demande, sans --livrable, un livrable absent, --questions, --fichier, --transcript, --courant ; une capture sans aucune ligne de fil se prépare, et la sortie l'AVERTIT, sans refus", () => {
+    const d = join(T, "sortie-refus-fil");
+    const vide = join(LECT, "capture-vide.txt"); writeFileSync(vide, " \n");
+    mkdirSync(join(LECT, "env"), { recursive: true }); const envCap = join(LECT, "env", ".env"); writeFileSync(envCap, "CLE=x\n");
+    for (const [extra, quoi, motif] of [
+      [["--demande", DEMANDE_L, "--livrable", LIVRABLE_L], "sans --capture", /exige --capture/],
+      [["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--capture", join(LECT, "absente.txt")], "capture absente", /fichier absent du disque/],
+      [["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--capture", vide], "capture vide", /est vide/],
+      [["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--capture", envCap], "capture .env", /\.env/],
+      [["--livrable", LIVRABLE_L, "--capture", CAPTURE_L], "sans --demande", /exige --demande/],
+      [["--demande", DEMANDE_L, "--capture", CAPTURE_L], "sans --livrable", /exige --livrable/],
+      [["--demande", DEMANDE_L, "--livrable", join(LECT, "absent.md"), "--capture", CAPTURE_L], "livrable absent", /absent du disque/],
+      [["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--capture", CAPTURE_L, "--questions", QUESTIONS_L], "--questions", /ne reçoit pas --questions/],
+      [["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--capture", CAPTURE_L, "--fichier", LIVRABLE_L], "--fichier", /--livrable <fichier>, pas --fichier/],
+      [["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--capture", CAPTURE_L, "--transcript", TRANSCRIPT], "--transcript", /ne lit aucune transcription/],
+      [["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--capture", CAPTURE_L, "--courant"], "--courant", /--courant ne vaut qu'au premier envoi/]]) {
+      const r = filPrep([...extra, "--sortie", d]);
+      egal(r.code, 2, quoi); if (!motif.test(r.sortie)) throw new Error(`${quoi} : ${r.sortie.slice(0, 300)}`);
+    }
+    egal(existsSync(d), false, "dossier de sortie créé par un refus");
+    const sansFil = join(LECT, "capture-sans-fil.txt"); writeFileSync(sansFil, "Capture C-zz99yy88-1 · usage : choisir les marchés (citée)\n");
+    const r = filPrep(["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--capture", sansFil, "--sortie", join(T, "sortie-fil-sans-fil")]);
+    egal(r.code, 0, "une capture sans fil se prépare"); if (!/AVERTISSEMENT : la capture donnée ne porte aucune ligne de fil/.test(r.sortie)) throw new Error(r.sortie.slice(0, 500));
+  });
+  check("rouge → vert (ISTO 3.2) — `--preparer lecteur --courant` : un livrable courant, code compris, ne reçoit que l'étape 1 (accomplir l'usage) ; ni questions à rejouer, ni manque, ni message ; la consigne annonce le second envoi, la sortie nomme `--preparer fil` et le même agent `relecteur` ; sans --courant, les étapes 1 à 3 d'un livrable à enjeu", () => {
+    const d = join(T, "sortie-lecteur-courant");
+    const r = lecteur(["--courant", "--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--sortie", d]);
+    egal(r.code, 0, `exit : ${r.sortie.slice(0, 300)}`);
+    egal(readFileSync(join(d, "consigne-lecteur.md"), "utf8"), r.consigne, "le fichier est la consigne imprimée");
+    egal(r.etapes, "1", "étapes rendues");
+    for (const m of ["> je voudrais savoir pourquoi 6 marchés et pas 7", "Accomplir l'usage avec le livrable seul", `LIVRABLE : \`${LIVRABLE_L}\``, "second envoi", "N'écris aucun fichier"])
+      if (!r.consigne.includes(m)) throw new Error(`la consigne du livrable courant ne porte pas « ${m} » : ${r.consigne.slice(0, 600)}`);
+    for (const m of [/Répondre à chaque question à rejouer/, /Dire ce qui te manque pour agir/, /ce qui dessert le message/, /- Q1\./, /Relève toi-même, dans les mots du demandeur, chaque question/])
+      if (m.test(r.consigne)) throw new Error(`la consigne du livrable courant porte ${m} (étapes 2 et 3 : livrable à enjeu)`);
+    for (const m of [/« lecteur »/, /livrable courant/, /étape 1 seule/, /--preparer fil/, /même agent `relecteur`/]) if (!m.test(r.sortie)) throw new Error(`la sortie ne dit pas ${m} : ${r.sortie.slice(-700)}`);
+    const etude = lecteur(["--courant", "--type", "etude", "--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--sortie", join(T, "sortie-courant-etude")]);
+    if (!/E1\. La réponse et sa recommandation sont en tête/.test(etude.consigne) || /- Q1\./.test(etude.consigne)) throw new Error("une étude courante garde ses 3 vérifications, sans les questions : " + etude.consigne.slice(-600));
+    const enjeu = lecteur(["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--sortie", join(T, "sortie-lecteur-enjeu")]);
+    egal(enjeu.etapes, "1-3", "étapes d'un livrable à enjeu (défaut)");
+    if (!/étapes 1 à 3/.test(enjeu.sortie) || !/à enjeu/.test(enjeu.sortie) || !/--preparer fil/.test(enjeu.sortie)) throw new Error(enjeu.sortie.slice(-700));
+  });
+  check("rouge (ISTO 3.2) — le premier envoi ne porte jamais la capture ni le fil : `--preparer lecteur --capture` refuse (2, rien n'est écrit), à enjeu comme courant ; aucune consigne du premier envoi ne porte un mot du fil que le second envoi cite ; --courant avec --questions, ou hors du premier envoi, refuse (2)", () => {
+    const d = join(T, "sortie-lecteur-avec-capture");
+    for (const extra of [[], ["--courant"]]) {
+      const r = lecteur([...extra, "--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--capture", CAPTURE_L, "--sortie", d]);
+      egal(r.code, 2, `--capture au premier envoi ${extra.join(" ")}`); if (!/second envoi/.test(r.sortie) || !/--preparer fil/.test(r.sortie)) throw new Error(r.sortie);
+    }
+    egal(existsSync(d), false, "dossier de sortie créé par un refus");
+    const second = filPrep(["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--capture", CAPTURE_L, "--sortie", join(T, "s-second-envoi")]);
+    if (!String(second.consigne).includes("MARQUEUR-DU-FIL-7Q")) throw new Error("le second envoi ne cite pas le fil : le rouge ne prouve rien");
+    for (const extra of [[], ["--courant"], ["--questions", QUESTIONS_L], ["--courant", "--type", "etude"]]) {
+      const r = lecteur([...extra, "--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--sortie", join(T, `s-sans-fil-${Math.random().toString(36).slice(2)}`)]);
+      egal(r.code, 0, `exit ${extra.join(" ")}`);
+      if (/MARQUEUR-DU-FIL-7Q|\| F1 \||C-ab12cd34-2/.test(r.consigne)) throw new Error(`la consigne du premier envoi porte la capture ou le fil (${extra.join(" ")})`);
+    }
+    const q = lecteur(["--courant", "--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--questions", QUESTIONS_L, "--sortie", join(T, "s-courant-questions")]);
+    egal(q.code, 2, "--courant avec --questions"); if (!/--questions ne vaut pas pour un livrable courant/.test(q.sortie)) throw new Error(q.sortie);
+    const hors = executer(["--preparer", "fin-de-tour", "--transcript", TRANSCRIPT, "--courant", "--sortie", join(T, "s-courant-fin")], {}, new Date(), CTX);
+    egal(hors.code, 2, "--courant hors du premier envoi"); if (!/--courant ne vaut qu'au premier envoi/.test(hors.sortie)) throw new Error(hors.sortie);
+  });
+
+  // ==== ISTO 3.2 (D-321 (a) du 23/12/2026, section 4 du projet 20261223b) : LE REGISTRE LIE LES 2 PASSES D'UN MÊME TEST ET COMPTE LE FIL ====
+  // La passe 2 (point fil, étapes 4 et 5) porte 3 comptes lus dans le bloc JSON du relecteur : promesses non tenues, orphelins, liens qui ne tiennent pas ; `test` la lie à sa passe 1 (point lecteur).
+  // Un rejeu à écart connu (--rejeu, champ `rejeu`) se compte à part, jamais dans les comptes réels ; une ligne d'avant le lot, sans ce champ, est réelle. Noms inventés.
+  const REGF = join(T, "registre-fil.jsonl");
+  const reponseFil = (o, nom) => { const f = join(LECT, `reponse-fil-${nom}.md`); writeFileSync(f, typeof o === "string" ? o : `Descente : F1 vers L1, la section « La réponse » réalise le choix.\n\n\`\`\`json\n${JSON.stringify(o)}\n\`\`\`\n`); return f; };
+  const FIL_2P_1O = { elements_livres: ["L1 section « La réponse »", "L2 tableau des volumes", "L3 annexe"], promesses_non_tenues: [{ quoi: "Q1 pourquoi 6 et pas 7", pourquoi: "aucune ligne ne la porte, chez Zorglub comme ailleurs" }, { quoi: "F2", pourquoi: "ligne sans élément livré" }], orphelins: [{ quoi: "L3 annexe", pourquoi: "aucune ligne du fil" }], liens_qui_ne_tiennent_pas: [] };
+  const consignerFil = (extra, reg = REGF, rep = reponseFil(FIL_2P_1O, "2p1o"), session = "sess-f") => executer(["--consigner", rep, "--point", "fil", "--registre", reg, "--session", session, ...extra], {}, new Date("2026-12-24T12:00:00Z"), CTX);
+  const consignerPasse1 = (extra, reg = REGF, session = "sess-f") => executer(["--consigner", REPONSE_L, "--point", "lecteur", "--registre", reg, "--session", session, "--type", "code", "--fichier", LIVRABLE_L, "--resultat", "réussi", ...extra], {}, new Date("2026-12-24T11:00:00Z"), CTX);
+  check("rouge → vert (ISTO 3.2) — `--consigner --point fil` lie la passe 2 à sa passe 1 et inscrit les 3 comptes lus dans le bloc JSON du relecteur (promesses non tenues, orphelins, liens qui ne tiennent pas) ; format existant gardé, détail pseudonymisé ; sans --test, la passe 1 du même livrable et de la même session, sinon aucune et la sortie l'avertit", () => {
+    const p1 = consignerPasse1([]);
+    egal(p1.code, 0, p1.sortie);
+    const r = consignerFil(["--type", "code", "--fichier", LIVRABLE_L, "--test", p1.ligne.id]);
+    egal(r.code, 0, r.sortie);
+    const l = lireB(REGF);
+    egal(l.length, 2, "lignes");
+    const x = l[1];
+    egal(x.ev, "relecture", "ev"); egal(x.point, "fil", "point"); egal(x.test, p1.ligne.id, "test lié"); egal(x.id, "RI-20261224-02", "id");
+    egal(JSON.stringify([x.promesses_non_tenues, x.orphelins, x.liens_qui_ne_tiennent_pas, x.elements_livres]), "[2,1,0,3]", "les 3 comptes et les éléments livrés");
+    egal(x.alerte, false, "alerte"); egal(x.suite_de, null, "suite_de"); egal(x.chaine, x.id, "chaîne"); egal(x.fichier, LIVRABLE_L.replace(/\\/g, "/"), "fichier"); egal("rejeu" in x || "rejeu" in l[0], false, "rejeu absent par défaut");
+    egal(x.detail_fil.promesses_non_tenues.length, 2, "détail des promesses"); egal(x.detail_fil.orphelins[0].quoi, "L3 annexe", "détail de l'orphelin");
+    if (/Zorglub/.test(readFileSync(REGF, "utf8")) || !/Client-A/.test(x.detail_fil.promesses_non_tenues[0].pourquoi)) throw new Error("le détail du fil n'est pas pseudonymisé : " + JSON.stringify(x.detail_fil));
+    for (const m of [/RI-20261224-02 consignée \(fil, code\)/, /2 promesse\(s\) non tenue\(s\), 1 orphelin\(s\), 0 lien\(s\) qui ne tiennent pas/, new RegExp(`passe 1 ${p1.ligne.id}`)]) if (!m.test(r.sortie)) throw new Error(`la sortie ne dit pas ${m} : ${r.sortie}`);
+    const auto = consignerFil(["--type", "code", "--fichier", LIVRABLE_L], REGF, reponseFil({ promesses_non_tenues: [], orphelins: [], liens_qui_ne_tiennent_pas: [{ quoi: "L1 vers F1", pourquoi: "la section ne justifie pas le choix" }] }, "1l"));
+    egal(auto.code, 0, auto.sortie); egal(lireB(REGF)[2].test, p1.ligne.id, "lien par défaut : même livrable, même session"); if (!/liée par défaut/.test(auto.sortie)) throw new Error(auto.sortie);
+    const seule = consignerFil(["--type", "code", "--fichier", LIVRABLE_L], REGF, reponseFil(FIL_2P_1O, "seule"), "sess-autre");
+    egal(seule.code, 0, seule.sortie); egal(lireB(REGF)[3].test, null, "sans passe 1 : aucun test lié"); if (!/SANS TEST LIÉ/.test(seule.sortie)) throw new Error(seule.sortie);
+  });
+  check("rouge (ISTO 3.2) — `--consigner --point fil` refuse (2, registre intact) : une réponse vide ou sans bloc JSON lisible, une des 3 listes absente ou qui n'est pas une liste, sans --fichier, --resultat, un --test inconnu ou qui n'est pas une passe 1, --test hors du point fil", () => {
+    const avant = readFileSync(REGF, "utf8");
+    const vide = join(LECT, "reponse-fil-vide.md"); writeFileSync(vide, "  \n");
+    for (const [extra, quoi, motif, rep] of [
+      [["--type", "code", "--fichier", LIVRABLE_L], "réponse vide", /est vide/, vide],
+      [["--type", "code", "--fichier", LIVRABLE_L], "sans bloc JSON", /aucun bloc JSON lisible/, reponseFil("Je n'ai rien trouvé, tout tient.", "sans-json")],
+      [["--type", "code", "--fichier", LIVRABLE_L], "liste absente", /liste « orphelins » absente/, reponseFil({ promesses_non_tenues: [], liens_qui_ne_tiennent_pas: [] }, "sans-orphelins")],
+      [["--type", "code", "--fichier", LIVRABLE_L], "pas une liste", /liste « liens_qui_ne_tiennent_pas » qui n'est pas une liste/, reponseFil({ promesses_non_tenues: [], orphelins: [], liens_qui_ne_tiennent_pas: 2 }, "nombre")],
+      [["--type", "code"], "sans --fichier", /exige --fichier <livrable testé>/],
+      [["--type", "code", "--fichier", LIVRABLE_L, "--resultat", "réussi"], "--resultat", /--resultat ne vaut qu'au point lecteur/],
+      [["--type", "code", "--fichier", LIVRABLE_L, "--test", "RI-20991231-01"], "test inconnu", /aucune passe 1 du test du lecteur/],
+      [["--type", "code", "--fichier", LIVRABLE_L, "--test", lireB(REGF)[1].id], "test = une passe du fil", /aucune passe 1 du test du lecteur/]]) {
+      const r = consignerFil(extra, REGF, rep);
+      egal(r.code, 2, quoi); if (!motif.test(r.sortie)) throw new Error(`${quoi} : ${r.sortie.slice(0, 300)}`);
+    }
+    const horsPoint = executer(["--consigner", REPONSE_L, "--point", "lecteur", "--type", "code", "--fichier", LIVRABLE_L, "--resultat", "réussi", "--test", "RI-20261224-01", "--registre", REGF], {}, new Date(), CTX);
+    egal(horsPoint.code, 2, "--test hors du point fil"); if (!/--test ne vaut qu'au point fil/.test(horsPoint.sortie)) throw new Error(horsPoint.sortie);
+    egal(readFileSync(REGF, "utf8"), avant, "registre modifié par un refus");
+  });
+  check("vert (ISTO 3.2) — `--releve` compte le fil à part (passes, liées à leur passe 1, sans test lié, les 3 comptes, ruptures, passes avec rupture) ; une passe du fil n'entre ni au tableau ni aux tests du lecteur ; un registre d'avant le lot garde ses comptes", () => {
+    const avant = releverRegistre(lireB(REGL));
+    egal(JSON.stringify(avant.lecteur), JSON.stringify({ tests: 3, reussis: 1, reussis_apres_correction: 1, echecs: 1, corrections: 2 }), "le registre d'avant garde ses tests du lecteur");
+    egal(JSON.stringify(avant.fil), JSON.stringify({ passes: 0, liees: 0, sans_test: 0, promesses_non_tenues: 0, orphelins: 0, liens_qui_ne_tiennent_pas: 0, ruptures: 0, passes_avec_rupture: 0 }), "aucun fil dans un registre d'avant");
+    const rel = executer(["--releve", "--json", "--registre", REGF], {}, new Date(), CTX).releve;
+    egal(rel.total.relectures, 1, "une seule ligne au tableau : la passe 1"); egal(rel.lecteur.tests, 1, "une passe 2 n'est pas un second test");
+    egal(JSON.stringify([rel.fil.passes, rel.fil.liees, rel.fil.sans_test, rel.fil.promesses_non_tenues, rel.fil.orphelins, rel.fil.liens_qui_ne_tiennent_pas, rel.fil.ruptures, rel.fil.passes_avec_rupture]), "[3,2,1,4,2,1,7,3]", "le fil au relevé");
+    if (rel.lignes.some((x) => x.point === "fil")) throw new Error("une ligne de point fil au tableau");
+    const texte = executer(["--releve", "--registre", REGF], {}, new Date(), CTX).sortie;
+    if (!/fil du test du lecteur \(point fil, ISTO 3\.2\) : 3 passe\(s\), 2 liée\(s\) à leur passe 1, 1 sans test lié — 7 rupture\(s\) : 4 promesse\(s\) non tenue\(s\), 2 orphelin\(s\), 1 lien\(s\) qui ne tiennent pas ; 3 passe\(s\) avec au moins une rupture/.test(texte)) throw new Error(texte);
+    egal(executer(["--releve", "--json", "--depuis", "2026-12-25", "--registre", REGF], {}, new Date(), CTX).releve.fil.passes, 0, "relevé depuis une date postérieure");
+  });
+  check("rouge → vert (ISTO 3.2, rejeu à écart connu) — une ligne marquée `rejeu` (--rejeu, aux 2 passes) n'entre dans aucun compte réel : ni au tableau, ni aux tests du lecteur, ni aux ruptures du fil ; elle se compte dans son propre total ; une ligne d'avant le lot, sans ce champ, compte comme réelle ; --rejeu hors des points lecteur et fil refuse (2)", () => {
+    const reg = join(T, "registre-rejeu.jsonl");
+    writeFileSync(reg, JSON.stringify({ ts: "2026-12-22T07:11:02.464Z", ev: "relecture", id: "RI-20261222-01", point: "lecteur", type: "etude", resultat: "reussi_apres_correction", corrections: 11, alerte: false, passe: 0, suite_de: null, chaine: "RI-20261222-01", projet: "monprojet", session: "s-ancienne", fichier: "c:/x/ancien.md" }) + "\n");
+    const p1 = consignerPasse1(["--rejeu"], reg, "sess-r");
+    egal(p1.code, 0, p1.sortie); egal(p1.ligne.rejeu, true, "passe 1 marquée rejeu"); if (!/rejeu à écart connu/.test(p1.sortie)) throw new Error(p1.sortie);
+    const p2 = consignerFil(["--type", "code", "--fichier", LIVRABLE_L, "--test", p1.ligne.id], reg, reponseFil(FIL_2P_1O, "rejeu"), "sess-r");
+    egal(p2.code, 0, p2.sortie); egal(p2.ligne.rejeu, true, "passe 2 marquée par héritage de sa passe 1"); if (!/hérité de sa passe 1/.test(p2.sortie)) throw new Error(p2.sortie);
+    const rel = executer(["--releve", "--json", "--registre", reg], {}, new Date(), CTX).releve;
+    egal(rel.total.relectures, 1, "le tableau ne compte que la ligne réelle d'avant le lot");
+    egal(JSON.stringify(rel.lecteur), JSON.stringify({ tests: 1, reussis: 0, reussis_apres_correction: 1, echecs: 0, corrections: 11 }), "tests du lecteur réels");
+    egal(JSON.stringify([rel.fil.passes, rel.fil.ruptures]), "[0,0]", "aucune rupture réelle");
+    egal(JSON.stringify(rel.rejeux), JSON.stringify({ lignes: 2, tests: 1, passes_fil: 1, promesses_non_tenues: 2, orphelins: 1, liens_qui_ne_tiennent_pas: 0, ruptures: 3 }), "le total propre des rejeux");
+    const texte = executer(["--releve", "--registre", reg], {}, new Date(), CTX).sortie;
+    if (!/rejeux à écart connu \(--rejeu, comptés à part, hors des comptes ci-dessus\) : 2 ligne\(s\) — 1 test\(s\) du lecteur, 1 passe\(s\) du fil — 3 rupture\(s\)/.test(texte)) throw new Error(texte);
+    const refus = executer(["--consigner", verdict({ verdict: "sert", gravite: "aucune", ecarts: [], confiance: "elevee" }), "--point", "fin-de-tour", "--type", "code", "--rejeu", "--registre", reg], {}, new Date(), CTX);
+    egal(refus.code, 2, "--rejeu hors des points lecteur et fil"); if (!/--rejeu ne vaut qu'aux points lecteur et fil/.test(refus.sortie)) throw new Error(refus.sortie);
+    egal(lireB(reg).length, 3, "un refus a écrit au registre");
+  });
+
   // ==== D-26 (a), premier ajout : les règles applicables au type de travail (loi n° 4 : une donnée volatile est une donnée) ====
   const REGLES_REEL = JSON.parse(readFileSync(join(RACINE, "references", "RELECTURE-INTENTION-REGLES.json"), "utf8"));
   const toutesLesRegles = Object.values(REGLES_REEL.types).flat();
@@ -684,12 +855,25 @@ try {
     if (d.slice(0, iTitre).includes("table-filters")) throw new Error("une règle est citée dans la partie « demande humaine »");
     if (!/La DEMANDE se termine par un titre « Règles de la Factory applicables/.test(r.sortie) || !/règle\(s\) applicable\(s\) au type page/.test(r.sortie)) throw new Error(r.sortie.slice(0, 600));
   });
-  check("rouge — les règles d'un autre type n'y sont pas ; sans --type, aucune règle n'est ajoutée et la consigne le dit", () => {
+  // ISTO 3.2 (projet 20261223b, mise en œuvre, lot « Le test du lecteur ») : les 3 relectures à verdict partent avec leur référentiel de règles. Ce qui manquait : le référentiel ne se chargeait
+  // que sur --type, et sans lui la consigne disait « Aucune règle applicable n'est fournie » ; les règles de « tous » (T2 à T4), qui valent pour chaque type, n'arrivaient jamais au relecteur.
+  check("rouge → vert (ISTO 3.2) — les règles d'un autre type n'y sont pas ; sans --type, les 3 relectures à verdict partent quand même avec leur référentiel : les règles de « tous », sous leur titre, et la consigne le dit", () => {
     const e = preparerType("etude", "etude").demande;
     if (!e.includes("[E2]") || !e.includes("[T2]") || e.includes("[P1]") || e.includes("[X1]")) throw new Error("les règles ne suivent pas le type : " + e.slice(e.indexOf(TITRE_REGLES), e.indexOf(TITRE_REGLES) + 200));
     const s = preparerType(null, "sans-type");
-    if (s.demande.includes(TITRE_REGLES) || s.demande.includes("[T2]")) throw new Error("des règles sans --type");
-    if (!/aucune règle applicable ajoutée \(pas de --type\)/.test(s.r.sortie) || !/Aucune règle applicable n'est fournie/.test(s.r.sortie)) throw new Error(s.r.sortie.slice(0, 500));
+    for (const id of REGLES_REEL.types.tous.map((x) => x.id)) if (!s.demande.includes(`[${id}]`)) throw new Error(`sans --type, la règle ${id} de « tous » manque à demande.txt`);
+    if (!s.demande.includes(TITRE_REGLES) || s.demande.includes("[P1]") || s.demande.includes("[E2]")) throw new Error("sans --type : le titre des règles, et seulement celles de « tous » : " + s.demande.slice(-600));
+    if (/Aucune règle applicable n'est fournie/.test(s.r.sortie) || !/La DEMANDE se termine par un titre « Règles de la Factory applicables/.test(s.r.sortie) || !/règle\(s\) applicable\(s\) à tous les types \(aucun --type/.test(s.r.sortie)) throw new Error(s.r.sortie.slice(0, 700));
+    const dr = join(T, "sortie-reception-sans-type");
+    const rec = executer(["--preparer", "reception", "--fichier", PETIT, "--transcript", TRANSCRIPT, "--sortie", dr], {}, new Date(), { ...CTX, jugerForme: () => ({ joue: true, verdict: "PASS", echecs: [], texte: "oracle-ecriture PASS" }) });
+    egal(rec.code, 0, rec.sortie.slice(0, 300)); if (!readFileSync(join(dr, "demande.txt"), "utf8").includes("[T2]")) throw new Error("la relecture à la réception part sans son référentiel");
+  });
+  check("rouge → vert (ISTO 3.2) — sans --type, un référentiel des règles illisible n'arrête pas la relecture : elle part sans règles, la sortie l'AVERTIT et la consigne le dit ; avec --type, le refus d'avant reste (2)", () => {
+    const d = join(T, "sortie-regles-illisibles");
+    const r = executer(["--preparer", "fin-de-tour", "--transcript", TRANSCRIPT, "--sortie", d, "--regles", join(T, "regles-absentes.json")], {}, new Date("2026-10-18T12:00:00Z"), CTX);
+    egal(r.code, 0, `exit : ${r.sortie.slice(0, 300)}`);
+    if (!/AVERTISSEMENT : référentiel des règles illisible/.test(r.sortie) || !/Aucune règle applicable n'est fournie/.test(r.sortie)) throw new Error(r.sortie.slice(0, 600));
+    if (readFileSync(join(d, "demande.txt"), "utf8").includes(TITRE_REGLES)) throw new Error("des règles écrites alors que le référentiel est illisible");
   });
   check("vert — --type accepte plusieurs types séparés par une virgule ; une règle de « tous » n'y figure qu'une fois", () => {
     const d = preparerType("page,consigne", "deux").demande;
@@ -1382,5 +1566,5 @@ try {
 } finally {
   rmSync(T, { recursive: true, force: true });
 }
-console.log(`\nrelecture-intention : ${pass} PASS, ${fail} FAIL`);
+console.log(`\nrelecture-intention : ${pass} PASS, ${fail} FAIL — recette à double sens (cas rouges et verts)`);
 process.exit(fail ? 1 : 0);
