@@ -695,6 +695,30 @@ if (iPilot >= 0 && existsSync(join(process.cwd(), "forge", "ENGAGEMENTS.md"))) {
   } catch (e) { lignes.push("", `- engagements des documents remis : NON jugés (${String(e.message).slice(0, 160)}) — D-193 (a), TF-2333`); }
 }
 
+// TF-3358 (ISTO 3.2, vague B, lot P, ligne F2 du fil ; D-320 (a) du 23/12/2026) — UNE CAPTURE SANS FIL SE DIT À L'OUVERTURE. Le fil d'un produit (une ligne F-n par effet
+// visé chez une partie prenante : stratégie, tactique, opérations) vit dans la section « Le fil » de `forge/CAPTURE.md`, sous les pièces. Quand elle manque, ou qu'elle n'a
+// aucune ligne F-n, une seule ligne le dit avec le geste : le premier travail qui modifie le produit l'y ajoute, avant sa première exigence ou sa première délégation.
+// SEULEMENT SOUS LE RÉFÉRENTIEL 3.2 : la garde est celle de `hook-lexique.mjs` (`referentielIsto`, importée, non copiée) — le référentiel hérité `forge/INTENTION.md` doit dire
+// la version 3.2 ou plus ; sous la 3.1.1, rien. Un produit sans `forge/CAPTURE.md` garde le comportement d'avant. AVERTIT, NE REFUSE JAMAIS : lecture seule, deux lectures
+// de fichier et un import (hook-lexique, chargé seulement quand les deux fichiers existent), toute erreur est avalée en une ligne ; l'ouverture reste sous les 60 s de VS Code.
+// Limite dite : une ligne F-n n'est pas jugée juste ; seul le test du lecteur, puis la mesure, disent qu'un fil sert (INTENTION.md, section 3).
+if (iPilot >= 0 && existsSync(join(process.cwd(), "forge", "CAPTURE.md")) && existsSync(join(process.cwd(), "forge", "INTENTION.md"))) {
+  try {
+    const { referentielIsto } = await import(pathToFileURL(join(ICI, "hook-lexique.mjs")).href);
+    if (referentielIsto(process.cwd()) === "forge\\INTENTION.md") {
+      const modele = enSlash(join(PILOT, "gabarits", "CAPTURE-PRODUIT.md"));
+      let capture = null;
+      try { capture = readFileSync(join(process.cwd(), "forge", "CAPTURE.md"), "utf8"); }
+      catch (e) { lignes.push("", `- **Capture sans fil ?** \`forge/CAPTURE.md\` NON lue (${String(e.message).slice(0, 120)}) : le fil (ISTO 3.2) n'a pas pu être vérifié.`); }
+      if (capture !== null) {
+        const section = (capture.split(/^##[ \t]+Le fil[ \t]*\r?$/m)[1] || "").split(/^##[ \t]/m)[0];
+        if (!/^\|[ \t]*F\d+[ \t]*\|/m.test(section))
+          lignes.push("", `- **Capture sans fil (ISTO 3.2)** : \`forge/CAPTURE.md\` n'a pas de section « Le fil » portant au moins une ligne F-n ; le premier travail qui modifie le produit l'y ajoute, avant sa première exigence ou sa première délégation (modèle : \`${modele}\`, section « Le fil »).`);
+      }
+    }
+  } catch (e) { lignes.push("", `- fil de la capture : NON vérifié (${String(e.message).slice(0, 160)}) — TF-3358`); }
+}
+
 // TF-1642 (14/10/2026) — LA FRAÎCHEUR NE SE JUGE PLUS SUR LES SEULS DÉPÔTS DE LA FACTORY. Le 12/10, un
 // rapport a recommandé un correctif livré 13 jours plus tôt : le clone lu avait 290 commits de retard,
 // et l'ouverture ne mesurait que le pilot et les forges. Chez un produit, son propre dépôt est mesuré
