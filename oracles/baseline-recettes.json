@@ -23,8 +23,8 @@
   "vu_le": "2026-12-23"
  },
  "gabarits/documents/cascade-produit/generateur/generer-vue-cascade.mjs": {
-  "cas": 12,
-  "vu_le": "2026-12-20"
+  "cas": 15,
+  "vu_le": "2026-12-24"
  },
  "gabarits/documents/construire-guide-socle.test.mjs": {
   "cas": 3,
@@ -103,8 +103,8 @@
   "vu_le": "2026-09-22"
  },
  "oracle-astuces.mjs": {
-  "cas": 28,
-  "vu_le": "2026-12-06"
+  "cas": 32,
+  "vu_le": "2026-12-24"
  },
  "oracle-astuces.mjs (parc réel)": {
   "non_lu": true,
@@ -133,8 +133,8 @@
   "vu_le": "2026-12-23"
  },
  "oracle-cascade-isto.mjs": {
-  "cas": 23,
-  "vu_le": "2026-12-20"
+  "cas": 25,
+  "vu_le": "2026-12-24"
  },
  "oracle-catalogues.mjs": {
   "cas": 44,
@@ -371,8 +371,8 @@
   "vu_le": "2026-08-27"
  },
  "oracle-sidecars-arbre-lie.mjs": {
-  "cas": 17,
-  "vu_le": "2026-11-16"
+  "cas": 18,
+  "vu_le": "2026-12-24"
  },
  "oracle-skills-formation.mjs": {
   "cas": 17,
@@ -404,12 +404,12 @@
   "vu_le": "2026-11-22"
  },
  "oracle-synthese.mjs": {
-  "cas": 519,
+  "cas": 533,
   "vu_le": "2026-12-24"
  },
  "oracle-tableau-de-bord-pilotage.mjs": {
-  "cas": 33,
-  "vu_le": "2026-12-20"
+  "cas": 35,
+  "vu_le": "2026-12-24"
  },
  "oracle-trace-mutation-mep.mjs": {
   "cas": 115,
@@ -476,8 +476,8 @@
   "vu_le": "2026-12-24"
  },
  "oracles/hook-flotte.test.mjs": {
-  "cas": 65,
-  "vu_le": "2026-12-23"
+  "cas": 95,
+  "vu_le": "2026-12-24"
  },
  "oracles/hook-gardes-commande.test.mjs": {
   "cas": 301,
@@ -504,15 +504,15 @@
   "vu_le": "2026-12-06"
  },
  "oracles/hook-lexique.test.mjs": {
-  "cas": 61,
-  "vu_le": "2026-12-23"
+  "cas": 66,
+  "vu_le": "2026-12-24"
  },
  "oracles/hook-mutation-en-cours.test.mjs": {
   "cas": 37,
   "vu_le": "2026-11-04"
  },
  "oracles/hook-ouverture.test.mjs": {
-  "cas": 181,
+  "cas": 194,
   "vu_le": "2026-12-24"
  },
  "oracles/hook-publication-hebergee.test.mjs": {
@@ -548,7 +548,7 @@
   "vu_le": "2026-10-15"
  },
  "oracles/hook-restitution.test.mjs": {
-  "cas": 93,
+  "cas": 94,
   "vu_le": "2026-12-24"
  },
  "oracles/hook-secrets-sortie.test.mjs": {
@@ -560,8 +560,8 @@
   "vu_le": "2026-12-06"
  },
  "oracles/hook-suivi-agents.test.mjs": {
-  "cas": 105,
-  "vu_le": "2026-12-20"
+  "cas": 108,
+  "vu_le": "2026-12-24"
  },
  "oracles/hook-taches-actives.test.mjs": {
   "cas": 9,
@@ -588,7 +588,7 @@
   "vu_le": "2026-12-14"
  },
  "oracles/lib-detail-echecs.test.mjs": {
-  "cas": 7,
+  "cas": 12,
   "vu_le": "2026-12-24"
  },
  "oracles/lib-enumeration-liste.test.mjs": {
@@ -602,6 +602,10 @@
  "oracles/lib-fiches-agents.test.mjs": {
   "cas": 31,
   "vu_le": "2026-11-15"
+ },
+ "oracles/lib-fil-capture.test.mjs": {
+  "cas": 24,
+  "vu_le": "2026-12-24"
  },
  "oracles/lib-filtre-cas.test.mjs": {
   "cas": 28,
@@ -784,8 +788,8 @@
   "vu_le": "2026-12-16"
  },
  "scripts/capture.test.mjs": {
-  "cas": 37,
-  "vu_le": "2026-12-23"
+  "cas": 53,
+  "vu_le": "2026-12-24"
  },
  "scripts/compiler-flotte.test.mjs": {
   "cas": 42,
@@ -800,8 +804,8 @@
   "vu_le": "2026-10-30"
  },
  "scripts/contrat-agent-campagne.test.mjs": {
-  "cas": 45,
-  "vu_le": "2026-12-20"
+  "cas": 50,
+  "vu_le": "2026-12-24"
  },
  "scripts/controle-comprehension.test.mjs": {
   "cas": 12,
@@ -852,8 +856,8 @@
   "vu_le": "2026-12-08"
  },
  "scripts/generer-page-etude.mjs": {
-  "cas": 28,
-  "vu_le": "2026-10-13"
+  "cas": 34,
+  "vu_le": "2026-12-24"
  },
  "scripts/generer-remplacements-historique.test.mjs": {
   "cas": 13,
@@ -894,6 +898,10 @@
  "scripts/lecteur-isole.test.mjs": {
   "cas": 16,
   "vu_le": "2026-11-22"
+ },
+ "scripts/lib-confidentiel.test.mjs": {
+  "cas": 9,
+  "vu_le": "2026-12-24"
  },
  "scripts/lib-config-installee.test.mjs": {
   "cas": 7,
@@ -984,12 +992,12 @@
   "vu_le": "2026-12-06"
  },
  "scripts/premier-coup-juste.test.mjs": {
-  "cas": 33,
-  "vu_le": "2026-12-23"
+  "cas": 65,
+  "vu_le": "2026-12-24"
  },
  "scripts/processus-par-pid.test.mjs": {
-  "cas": 24,
-  "vu_le": "2026-12-07"
+  "cas": 25,
+  "vu_le": "2026-12-24"
  },
  "scripts/produire-plan-ancres.test.mjs": {
   "cas": 19,
@@ -1032,16 +1040,17 @@
   "vu_le": "2026-12-07"
  },
  "scripts/rejouer-preuves-forges.test.mjs": {
-  "cas": 26,
-  "vu_le": "2026-12-23"
+  "cas": 27,
+  "vu_le": "2026-12-24"
  },
  "scripts/rejouer-verdicts-cites.test.mjs": {
   "cas": 9,
   "vu_le": "2026-10-12"
  },
  "scripts/relecture-intention.test.mjs": {
-  "cas": 124,
-  "vu_le": "2026-12-22"
+  "cas": 73,
+  "vu_le": "2026-12-24",
+  "baisse_acceptee_le": "2026-12-24"
  },
  "scripts/relever-appelants.test.mjs": {
   "cas": 23,
@@ -1088,8 +1097,8 @@
   "vu_le": "2026-12-06"
  },
  "scripts/retirer-arbres-campagne.test.mjs": {
-  "cas": 16,
-  "vu_le": "2026-12-16"
+  "cas": 17,
+  "vu_le": "2026-12-24"
  },
  "scripts/revue-de-soi.test.mjs": {
   "cas": 54,
@@ -1212,8 +1221,8 @@
   "vu_le": "2026-12-06"
  },
  "todo/accueillir-lot.mjs": {
-  "cas": 12,
-  "vu_le": "2026-12-14"
+  "cas": 14,
+  "vu_le": "2026-12-24"
  },
  "todo/adresses-ip.test.mjs": {
   "cas": 14,
@@ -1230,6 +1239,10 @@
  "todo/bancs-isoles.test.mjs": {
   "cas": 7,
   "vu_le": "2026-09-15"
+ },
+ "todo/depots-prives.test.mjs": {
+  "cas": 10,
+  "vu_le": "2026-12-24"
  },
  "todo/designation-projet.test.mjs": {
   "cas": 5,
