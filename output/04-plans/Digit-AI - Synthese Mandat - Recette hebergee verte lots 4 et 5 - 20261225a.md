@@ -6,21 +6,21 @@ destinataire: humain
 
 ## 0. Synthèse d'ouverture
 
-La recette hébergée du pilot est verte : 357 recettes sur 357 à 01:04. C'est sa première exécution verte depuis le 13/10/2026, après 520 échecs de suite. Votre action 7 est finie. Une autre session a fusionné sa campagne à 23:40. J'ai alors reporté le lot 4, qui attendait cette fusion. J'ai aussi corrigé une recette qu'elle faisait tomber sur la machine hébergée.
+La recette hébergée du pilot est verte : 357 recettes sur 357 à 01:04. C'est sa première exécution verte depuis le 13/10/2026, après 520 échecs de suite ; les 2 suivantes sont vertes aussi. Votre action 7 est finie. Une autre session a fusionné sa campagne à 23:40. J'ai alors reporté le lot 4, qui attendait cette fusion. J'ai aussi corrigé une recette qu'elle faisait tomber sur la machine hébergée.
 
-Rien d'autre ne change depuis ma restitution de 23:03. Sur le poste, 2 outils sur 5 tournent, et le générateur des pages d'étude est corrigé. 5 décisions vous attendent, dont 2 posées par d'autres sessions. La dernière porte sur la publication d'une version stable : elle donnerait aussi aux produits ce que ce tour a changé pour eux. Vous répondez par les sélecteurs de la dernière ligne.
+Les actions 5 et 6 n'ont pas bougé depuis ma restitution de 23:03. Sur le poste, 2 outils sur 5 tournent, et le générateur des pages d'étude est corrigé. 5 décisions vous attendent, dont 2 posées par d'autres sessions. La dernière porte sur la publication d'une version stable : elle donnerait aussi aux produits ce que ce tour a changé pour eux. Un fait neuf pèse sur la décision 333 : l'essai nocturne de cette nuit a échoué à 03:33, faute de réseau à la sortie de veille du poste. Vous répondez par les sélecteurs de la dernière ligne.
 
 ## 1. En-tête d'identification
 
-Restitution de la suite du tour mené au pilot `digit-ai-factory`, du 24/12/2026 à 23:41 au 25/12/2026 à 01:42, heure de Paris relevée par `date`. Session pilote Claude Fable 5.2 ; 1 agent relecteur, pour le test du lecteur.
+Restitution de la suite du tour mené au pilot `digit-ai-factory`, du 24/12/2026 à 23:41 au 25/12/2026 à 03:43, heure de Paris relevée par `date`. Session pilote Claude Fable 5.2 ; 1 agent relecteur, pour le test du lecteur.
 
-Demande, dans vos mots : « 327c, 328a, A5, A6, A7 », reçue le 24/12 à 17:24. Ce segment finit l'action 7. Il s'est ouvert à 23:41 sur le message d'une autre session, qui annonçait sa fusion.
+Demande, dans vos mots : « 327c, 328a, A5, A6, A7 », reçue le 24/12 à 17:24. Ce segment finit l'action 7. Il s'est ouvert à 23:41 sur le message d'une autre session, qui annonçait sa fusion. Le poste a été en veille au moins 68 minutes, jusqu'à 03:33.
 
 Usage (déduit) : vous savez si la recette hébergée est redevenue un contrôle qui signale, puis vous tranchez 5 décisions par leur lettre.
 
 ## 2. Verdict en une ligne
 
-Recette hébergée verte à 01:04 : 357 recettes sur 357, puis 64 PASS au self-test du registre. 520 exécutions en échec l'avaient précédée depuis le 13/10/2026.
+Recette hébergée verte à 01:04 : 357 recettes sur 357, puis 64 PASS au self-test du registre. 520 exécutions en échec l'avaient précédée depuis le 13/10/2026. Les 2 exécutions suivantes, finies à 02:34 et à 03:11, sont vertes aussi.
 
 ## 3. Décisions attendues de l'humain
 
@@ -28,11 +28,11 @@ Les 5 bloquants qui retiennent la suite :
 
 - Les 3 outils que le poste ne fait pas tourner, semgrep, ZAP et conftest, attendent votre réponse à la décision 331. Sans elle, 3 contrôles de forge restent dégradés ou muets sur ce poste.
 - Les 8 pages d'étude de septembre attendent votre réponse à la décision 332. Sans elle, elles restent telles quelles, en échec au contrôle des filtres.
-- Le réglage de l'essai nocturne attend votre réponse à la décision 333. Sans elle, le rattrapage à l'ouverture reste en place.
+- Le réglage de l'essai nocturne attend votre réponse à la décision 333. Sans elle, le rattrapage à l'ouverture reste en place. 2 essais ont joué depuis qu'elle est posée. Le premier est vert à 01:55, en 164 minutes. Le second échoue à 03:33 en 15 secondes, faute de réseau à la sortie de veille.
 - Le fonctionnement du Trio attend votre réponse à la décision 330, posée le 24/12 à 19:33 par une autre session. Sans elle, le fonctionnement actuel reste en place.
 - La version stable qui donnerait ISTO 3.2 aux produits attend votre réponse à la décision 334. ISTO est la méthode qui mène de l'intention d'une demande à ses opérations. Une autre session a posé cette décision le 24/12 à 23:41 ; sans réponse, rien n'est publié.
 
-Ce segment ne pose aucune décision nouvelle. Les décisions 331, 332 et 333 sont reposées mot pour mot depuis [ma restitution de 23:03](output/04-plans/Digit-AI%20-%20Synthese%20Mandat%20-%20Actions%205%206%20et%207%20executees%20-%2020261224n.md). La décision 330 l'est depuis [la synthèse de la session qui l'a posée](output/04-plans/Digit-AI%20-%20Synthese%20Mandat%20-%20Regle%20de%20tri%20du%20Trio%20mesuree%20et%20etude%20par%20phases%20-%2020261224m.md). La décision 334 l'est depuis la fiche que sa session a inscrite au registre, `todo/TODO.jsonl` : sa synthèse n'est pas encore déposée. Répondez par exemple « 331b, 332a, 333c, 330a, 334a ».
+Ce segment ne pose aucune décision nouvelle. Les décisions 331, 332 et 333 sont reposées mot pour mot depuis [ma restitution de 23:03](output/04-plans/Digit-AI%20-%20Synthese%20Mandat%20-%20Actions%205%206%20et%207%20executees%20-%2020261224n.md). La décision 330 l'est depuis [la synthèse de la session qui l'a posée](output/04-plans/Digit-AI%20-%20Synthese%20Mandat%20-%20Regle%20de%20tri%20du%20Trio%20mesuree%20et%20etude%20par%20phases%20-%2020261224m.md). La décision 334 l'est depuis [la synthèse de sa session](output/04-plans/Digit-AI%20-%20Synthese%20Mandat%20-%20ISTO%203.2%20vague%20B%20appliquee%20au%20pilot%20-%2020261225b.md), déposée à 02:15 ; dans ses options, « je » désigne la session qui exécutera votre réponse. Répondez par exemple « 331b, 332a, 333c, 330a, 334a ».
 
 Chaque tableau d'options se lit ligne par ligne : l'option, ce qui se passe si vous la retenez, son coût et son retour arrière. La ligne « Sans réponse » dit ce qui s'applique d'ici là.
 
@@ -97,23 +97,22 @@ Chaque tableau d'options se lit ligne par ligne : l'option, ce qui se passe si v
 > **Sans réponse** : le fonctionnement actuel reste en place.
 
 > **D-334 — Publiez-vous maintenant une version stable du pilot, qui donne ISTO 3.2 aux produits ?**
->
-> - **De quoi s'agit-il** : la version stable du pilot, l'état que les produits suivent : un produit hérite du texte `references/INTENTION.md` 3.2.0 et de ses contrôles à sa première ouverture après cette publication.
-> - **Le problème** : la version 3.2 n'a tourné que sur 2 rejeux, sur aucun tour réel ; sa passe de relecteur dépasse d'un quart le seuil que le projet lui fixe, et elle se jouerait à chaque livrable de chaque produit.
-> - **Pourquoi vous** : publication. Le projet que vous avez validé dit que cette version stable attend votre accord ; c'est une publication vers les 40 produits connus du registre.
-> - **Recommandation : (a)** — la vague A s'est éprouvée sur 5 tours réels avant la vague B, et le relevé dira ce que la version 3.2 relève et ce qu'elle pèse avant d'engager les produits. Source consultée : [la note des rejeux](output/03-etudes/Digit-AI%20-%20Note%20-%20Rejeux%20de%20la%20vague%20B%20d%20ISTO%203.2%20-%2020261224o.md), lue le 24/12/2026.
+> - **De quoi s'agit-il** : la version stable est l'état du pilot que les produits suivent. Un produit hérite du texte `references/INTENTION.md` et de ses contrôles à sa première ouverture après cette publication.
+> - **Le problème** : la version 3.2 n'a tourné que sur 2 rejeux et sur 2 restitutions de cette nuit. Sa passe de relecteur dépasse d'au moins un quart le seuil que le projet lui fixe. Publiée, elle se jouerait à chaque livrable de chaque produit.
+> - **Pourquoi vous** : le projet que vous avez validé dit que cette version stable attend votre accord. C'est une publication vers les 40 produits connus du registre.
+> - **Recommandation : (a)** — la vague A s'est éprouvée sur 5 tours réels avant la vague B, et le relevé vous dira ce que la version 3.2 relève et ce qu'elle pèse avant d'engager les produits. Source consultée : [Note sur les rejeux de la vague B](output/03-etudes/Digit-AI%20-%20Note%20-%20Rejeux%20de%20la%20vague%20B%20d%20ISTO%203.2%20-%2020261224o.md)
 
 | Option | Ce qui se passe | Coût | Retour arrière |
 |---|---|---|---|
-| (a) Éprouver d'abord la 3.2 sur 5 tours réels au pilot | La session applique la 3.2 au pilot sur 5 tours réels, relève les captures, les ruptures du fil et le poids des passes, puis repose cette décision avec ce relevé ; rien n'est publié d'ici là | Simple × quelques jours ; 1 relevé à lire | Sans objet : rien n'est publié |
-| (b) Publier maintenant | La session joue le contrôle complet d'avant publication, puis publie la version stable ; chaque produit hérite à sa première ouverture, et joue 1 passe de relecteur par livrable | Moyen × court : 70 à 100 minutes de contrôle, durée du dernier ; puis 1 passe de relecteur par livrable chez chaque produit | Possible : une version stable de retour, que le projet prévoit ; les passes déjà jouées ne se reprennent pas |
-| (c) Attendre la revue à 30 jours, le 23/01/2027 | Rien n'est publié avant la revue à 30 jours que le texte prévoit ; vous décidez alors avec le relevé du mois ; la 3.2 reste au pilot seul | Nul ; les produits attendent 1 mois | Sans objet : rien n'est publié |
+| (a) | J'applique la version 3.2 au pilot sur 5 tours réels. Je relève les captures, les ruptures du fil et le poids des passes, puis je vous repose cette décision avec ce relevé. | Les produits attendent quelques jours de plus ; 1 relevé à lire. | Sans objet : rien n'est publié. |
+| (b) | Je joue la porte de la version stable, puis je la publie. Chaque produit hérite à sa première ouverture. | 70 à 100 minutes de recette, durée de la dernière porte ; ensuite 1 passe de relecteur par livrable chez chaque produit. | Une version stable de retour, que le projet prévoit ; les passes déjà jouées ne se reprennent pas. |
+| (c) | Rien n'est publié avant la revue à 30 jours que le texte prévoit, le 23/01/2027. Vous décidez alors avec le relevé du mois. | Les produits attendent 1 mois. | Sans objet : rien n'est publié. |
 
-> **Sans réponse** : rien n'est publié, et la 3.2 reste au pilot seul.
+> **Sans réponse** : la troisième option s'applique. Rien n'est publié avant la revue du 23/01/2027, et la version 3.2 reste au pilot seul.
 
 ## 4. Traité — avec sa preuve
 
-Ce segment a reporté le lot 4, corrigé une recette que la fusion de l'autre session faisait tomber, et lu 3 exécutions hébergées. Chaque puce dit ce qui est fait ; sa sous-puce en donne la preuve.
+Ce segment a reporté le lot 4, corrigé une recette que la fusion de l'autre session faisait tomber, et lu 5 exécutions hébergées. Chaque puce dit ce qui est fait ; sa sous-puce en donne la preuve.
 
 - Lot 4 reporté sur la branche principale après la fusion de l'autre session, et envoyé à 23:54.
   - preuve : 1 conflit, dans la recette de la flotte, résolu en gardant les 2 blocs de cas. Rejoué après le report : hooks hérités 78 sur 78, flotte 99 PASS, tranche de l'ouverture 7 PASS avec un répertoire personnel vide. Recopie et relevé d'héritage : 30 et 58 PASS. Enregistrement `cc332dcd`.
@@ -125,14 +124,16 @@ Ce segment a reporté le lot 4, corrigé une recette que la fusion de l'autre se
   - preuve : exécution de `8840dae5`, finie à 01:04, conclusion « success ». Premier pas : 357 recettes jouées et vertes, 330 recettes sur 330 avec un cas rouge joué, 6 entrées nommées hors mesure. Second pas, le self-test du registre : 64 PASS et 0 FAIL.
 - Cette exécution est la première verte depuis le 13/10/2026.
   - preuve : `gh run list --created`, recompté à 01:20 : 520 exécutions en échec de suite depuis la dernière verte, créée le 13/10/2026 à 21:27. Dans chacune des 520, le premier pas échouait et le second était sauté, lu par l'API de GitHub.
+- Les 2 exécutions suivantes sont vertes aussi : ce sont les 2 premières des 10 que l'action A-17 compte.
+  - preuve : exécutions de `561b36f3`, finie à 02:34, et de `a57ef2ee`, finie à 03:11, conclusion « success ». Chacune rend 357 recettes sur 357, puis 64 PASS au second pas.
 - Le manifeste d'héritage dit aux produits ce que le lanceur du lot 4 change pour eux.
   - preuve : `gabarits/HERITAGE.json` 1.106.0, note d'évolution en tête ; hors de Windows, le lanceur attend son entrée au lieu de la lire vide.
-- Registre des travaux à jour : le sujet de la recette hébergée est clos, avec 1 classe neuve et 1 candidat, TF-3500. Le sujet du diagnostic du 23/12, TF-3344, garde la mesure de tenue du vert.
-  - preuve : `todo/journaliser.mjs`, contrôle du registre PASS avant et après chaque écriture ; enregistrements `61b3ce8e`, `51b65b94` et `38962b2b`.
+- Registre des travaux à jour : le sujet de la recette hébergée est clos, avec 1 classe neuve et 2 candidats, TF-3500 et TF-3503. Le sujet du diagnostic du 23/12, TF-3344, garde la mesure de tenue du vert. Le sujet de l'essai nocturne, TF-3337, porte les 2 essais de la nuit.
+  - preuve : `todo/journaliser.mjs`, contrôle du registre PASS avant et après chaque écriture ; enregistrements `61b3ce8e`, `51b65b94`, `38962b2b`, `235b13e7` et `3b130d40`.
 - Clôture : l'arbre du lot 4 est retiré, sa branche supprimée, l'arbre de simulation du lot 5 aussi.
   - preuve : relevé joué sans retrait d'abord, 1 arbre nommé et retirable. De mes arbres, `git worktree list` ne porte plus que celui de l'essai des 8 pages, gardé pour la décision 332.
 
-Test du lecteur : réussi après 3 corrections, par 1 agent relecteur en 3 envois et 130 secondes de relecture. Le suivi du fil a relevé 1 promesse sans ligne, 2 éléments sans ligne et 1 lien rompu, tous corrigés. Son rejeu les dit levés et relève 1 écart de compte, corrigé aussi.
+Test du lecteur : réussi après 3 corrections, par 1 agent relecteur en 3 envois et 130 secondes de relecture. Le suivi du fil a relevé 1 promesse sans ligne, 2 éléments sans ligne et 1 lien rompu, tous corrigés. Son rejeu les dit levés et relève 1 écart de compte, corrigé aussi. Les compléments écrits après 01:45 n'ont pas été relus.
 
 ## 5. Non traité — avec son motif
 
@@ -141,6 +142,8 @@ Test du lecteur : réussi après 3 corrections, par 1 agent relecteur en 3 envoi
 - Votre « 327c » — motif : dependance_bloc_3, la décision 327 porte « 327b », exécutée ; la décision 333 repose la question avec la mesure du premier rattrapage.
 - 2 autres fichiers lisent leur entrée comme le lanceur d'avant — motif : borne_atteinte, ce poste ne juge pas leur remède sous Linux ; candidat TF-3500.
 - Le contrôle du sens rouge prend une déclaration de cas non joués pour un cas rouge joué — motif : hors_mandat, candidat TF-3486, inscrit avant ce segment.
+- Le second pas du flux passe 8 min 20 s sur 2 contrôles de la page du registre — motif : hors_mandat ; candidat TF-3503.
+- Le lanceur de l'essai nocturne part avant le réseau à la sortie de veille — motif : hors_mandat, l'action A-18 en propose le remède ; sujet TF-3337.
 - Les actions A-11 et A-12 — motif : hors_mandat, votre message ne les reprenait pas ; elles restent à lancer.
 
 ## 6. Écarts à la lettre
@@ -154,9 +157,10 @@ Ma restitution de 23:03 laissait l'action A-15 « à lancer » → je l'ai joué
 
 - Sa seule dépendance est tombée à 23:40, avec la fusion de l'autre session.
 - Ajout de ma part : le lot 5, sur une recette de l'autre session. Sa fusion venait de la faire tomber sur la machine hébergée, et l'action 7 visait une recette verte. J'ai prévenu cette session.
-- Mes 2 envois ont emporté 2 enregistrements d'autres sessions, déjà sur la branche principale et pas encore envoyés.
-- Le fil de ce segment est enregistré à 23:42, en retard sur la première écriture du tour. La règle du fil est entrée au pilot à 23:40, avec la fusion. Je l'ai révisé 5 fois, de 00:32 à 01:38 : pour le lot 5, pour l'action A-17, puis après le test du lecteur.
-- Le sujet de la recette hébergée est clos sur cette première exécution verte. La tenue du vert sur les envois suivants n'est pas constatée : l'action A-17, ajoutée de ma part, la mesure.
+- Mes 2 envois ont emporté 2 enregistrements d'autres sessions, déjà sur la branche principale et pas encore envoyés. À l'inverse, le candidat TF-3503 est parti à 02:17 avec l'envoi d'une autre session.
+- Le fil de ce segment est enregistré à 23:42, en retard sur la première écriture du tour. La règle du fil est entrée au pilot à 23:40, avec la fusion. Je l'ai révisé 7 fois, de 00:32 à 03:40, à chaque élément ajouté et après le test du lecteur.
+- Cette synthèse est partie une première fois à 01:45. Je l'ai complétée ensuite : les 2 exécutions suivantes, le candidat TF-3503 et les essais de la nuit. La décision 334 y est reprise de la synthèse de sa session.
+- Ajouts de ma part : les actions A-17 et A-18. Le sujet de la recette hébergée est clos sur sa première exécution verte. La tenue du vert n'est constatée que sur 2 envois de plus ; A-17 la mesure sur 10.
 
 ## 7. Risques
 
@@ -169,12 +173,15 @@ Ma restitution de 23:03 laissait l'action A-15 « à lancer » → je l'ai joué
 - Le fil et le test du lecteur d'ISTO 3.2 se jouent depuis 23:40 à chaque tour du pilot.
   - signal : un tour qui s'allonge d'une passe de relecteur ; celle de ce segment est rendue au bloc 4 ;
   - parade : l'option (a) de la décision 334 mesure ce poids sur 5 tours avant d'engager les produits.
+- L'essai nocturne échoue quand il part à la sortie de veille, avant le réseau.
+  - signal : une ligne « erreur » de quelques secondes au journal du canal stable, comme celle de 03:33 ;
+  - parade : le rattrapage laisse une seconde tentative dans la nuit, au déverrouillage ; l'action A-18 pose le remède.
 
 ## 8. Prochaines actions
 
-Ordre : A-16 d'abord, parce qu'elle exécute vos réponses aux décisions. Elle part avec vos lettres, sans sélecteur à donner. A-12 solde 3 mesures dues ; A-11 peut partir, la fusion qu'elle attendait est faite. A-9, A-10, A-13 et A-14 partent à leur date, A-17 après 10 envois.
+Ordre : A-16 d'abord, parce qu'elle exécute vos réponses aux décisions. Elle part avec vos lettres, sans sélecteur à donner. A-18 protège les essais nocturnes que A-13 comptera. A-12 solde 3 mesures dues ; A-11 peut partir, la fusion qu'elle attendait est faite. A-9, A-10, A-13 et A-14 partent à leur date, A-17 après 10 envois.
 
-Le tableau garde les sélecteurs de la restitution de 23:03 : A-15 est rendue au bloc 4, A-17 est neuve. Il se lit ligne par ligne. Chaque ligne dit le sélecteur, ce que l'action change, son statut et son sujet au registre. Elle dit ensuite qui la porte, ce qui la retient, où elle se joue et ce que coûte de ne pas la faire.
+Le tableau garde les sélecteurs de la restitution de 23:03 : A-15 est rendue au bloc 4, A-17 et A-18 sont neuves. Il se lit ligne par ligne. Chaque ligne dit le sélecteur, ce que l'action change, son statut et son sujet au registre. Elle dit ensuite qui la porte, ce qui la retient, où elle se joue et ce que coûte de ne pas la faire.
 
 | Sélecteur | Action | Statut | Item | Acteur | Motif | Chemin ou commande | Coût de ne pas la faire |
 |---|---|---|---|---|---|---|---|
@@ -185,16 +192,18 @@ Le tableau garde les sélecteurs de la restitution de 23:03 : A-15 est rendue au
 | A-13 | Lire le 31/12/2026 les 7 essais nocturnes et la mesure sur 7 jours des refus de fin de tour | à lancer | TF-3337 et TF-3421 | auto_ia | borne_atteinte : 7 nuits et 7 jours sont nécessaires ; l'ouverture du pilot dira ces 2 revues dues à la session | `node scripts/installer-essai-nocturne.mjs --etat` ; `node scripts/mesurer-refus-fin-de-tour.mjs --depuis 2026-12-24` | si rien n'est fait : vos décisions 325 et 327 restent sans preuve de fin |
 | A-14 | Jouer les revues de soi d'essai 2 à 4, puis le tour de modèle à la main | à lancer | TF-3346 | auto_ia | borne_atteinte : une revue par semaine ; l'ouverture du pilot la dira due à la session, la prochaine le lundi 28/12/2026 | `node scripts/revue-de-soi.mjs` | si rien n'est fait : la série des 4 revues d'essai s'arrête à 1, et la décision du 22/02/2027 se prend sans mesure |
 | A-16 | Exécuter vos réponses aux décisions 331, 332 et 333 : les images des 3 outils, les 8 pages, le réglage de l'essai nocturne | à lancer | TF-3462, TF-3415 et TF-3337 | auto_ia | dependance_bloc_3 : chaque geste attend la lettre de sa décision | `docker pull` des 3 images ; branche `swot-a6` ; `scripts/installer-essai-nocturne.mjs` | si rien n'est fait : 3 outils restent absents, et l'essai nocturne garde un rattrapage coupé à sa première mesure |
-| A-17 | Lire les 10 exécutions hébergées qui suivront et dire si 9 au moins sont vertes | à lancer | TF-3344 | auto_ia | borne_atteinte : 10 envois sur la branche principale sont nécessaires ; d'ici là, l'ouverture du pilot dit le dernier verdict à chaque session | `gh run list --workflow recette-pilot.yml --limit 10` | si rien n'est fait : le gain visé par le diagnostic du 23/12, 9 exécutions vertes sur 10, reste non constaté |
+| A-17 | Lire les 10 exécutions hébergées qui suivent la première verte et dire si 9 au moins sont vertes | à lancer | TF-3344 | auto_ia | borne_atteinte : 10 envois sur la branche principale sont nécessaires, 2 sont lus et verts ; d'ici là, l'ouverture du pilot dit le dernier verdict à chaque session | `gh run list --workflow recette-pilot.yml --limit 10` | si rien n'est fait : le gain visé par le diagnostic du 23/12, 9 exécutions vertes sur 10, reste non constaté |
+| A-18 | Faire attendre le réseau au lanceur de l'essai nocturne, pendant une durée bornée, avant de lancer la porte | à lancer | TF-3337 | auto_ia | hors_mandat : votre message ne portait que la lettre du réglage ; votre sélecteur la lance | `scripts/lancer-essai-nocturne.mjs` et sa recette | si rien n'est fait : chaque nuit où le poste sort de veille sans réseau perd 1 de ses 2 tentatives |
 
 ## 9. Traces
 
 - Lot 4 : `gabarits/hooks-factory.mjs`, `oracles/hook-flotte.mjs`, `oracles/hook-ouverture.test.mjs`, leurs 2 recettes et `gabarits/HERITAGE.json` ; enregistrement `cc332dcd`.
 - Lot 5 : `oracles/hook-lexique.test.mjs` ; enregistrement `8840dae5`.
-- Exécutions hébergées lues : celles de `b2257263`, de `cc332dcd` et de `8840dae5`, par `gh run view` ; pas des 521 exécutions de la série, par `gh api`.
-- Registre : `todo/TODO.jsonl`, `todo/CLASSES.json` ; fil enregistré `F-a1fe9a04-1`, 5 lignes en vigueur.
+- Exécutions hébergées lues : celles de `b2257263`, de `cc332dcd`, de `8840dae5`, de `561b36f3` et de `a57ef2ee`, par `gh run view` ; pas des 521 exécutions de la série, par `gh api`.
+- Registre : `todo/TODO.jsonl`, `todo/CLASSES.json` ; fil enregistré `F-a1fe9a04-1`, 7 lignes en vigueur.
+- Essai nocturne : `C:\dev\_stable\journal.jsonl`, et le journal système du poste pour la veille.
 - Test du lecteur : `todo/relectures-intention.jsonl`.
 - Restitution précédente : `output/04-plans/Digit-AI - Synthese Mandat - Actions 5 6 et 7 executees - 20261224n.md`.
 - Synthèse : `output/04-plans/Digit-AI - Synthese Mandat - Recette hebergee verte lots 4 et 5 - 20261225a.md`.
 
-Réponse recommandée : 331b, 332a, 333c, 330a, 334a, A11, A12
+Réponse recommandée : 331b, 332a, 333c, 330a, 334a, A11, A12, A18
