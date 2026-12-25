@@ -247,6 +247,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Rangement des entrants dans input et output - 20261016d.md` | fichier | 5,9 Ko | Synthèse Mandat — rangement des entrants dans input et output (16/10/2026) |
 | `Digit-AI - Synthese Mandat - Rappel des lecons et frictions du tour - 20261105b.md` | fichier | 7,4 Ko | Synthèse Mandat — rappel des leçons au geste et relevé des frictions du tour, sur D-172 (a |
 | `Digit-AI - Synthese Mandat - Recette complete apres six travaux - 20261015m.md` | fichier | 6,1 Ko | Synthèse Mandat — recette complète du pilot jouée : 2 contrôles en défaut sur 221, aucun d |
+| `Digit-AI - Synthese Mandat - Recette hebergee verte lots 4 et 5 - 20261225a.md` | fichier | 25,5 Ko | Synthèse Mandat — Recette hébergée, lots 4 et 5 fusionnés (25/12/2026) |
 | `Digit-AI - Synthese Mandat - Recette Terraform et revues datees - 20261016j.md` | fichier | 5,9 Ko | Synthèse Mandat — recette Terraform réparée, revue du mode boucle câblée à sa date (16/10/ |
 | `Digit-AI - Synthese Mandat - Registre des mutants et index des dossiers corriges - 20261103o.md` | fichier | 8,8 Ko | Synthèse Mandat — les 3 restes de la campagne d'hier sont corrigés et publiés, le registre |
 | `Digit-AI - Synthese Mandat - Regle de tri du Trio mesuree et etude par phases - 20261224m.md` | fichier | 10,4 Ko | markdown |
@@ -329,4 +330,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` | fichier | 4,4 Ko | Synthèse Mandat — trois chantiers fusionnés sur quatre : écrits à un tiers rejoués au lieu |
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 
-_308 fichier(s), 4 sous-dossier(s)_
+_309 fichier(s), 4 sous-dossier(s)_
