@@ -1287,5 +1287,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Produit-94 - RETOURS - 20261224c.tf.jsonl` | fichier | 2,3 Ko | 2 ligne(s) JSONL |
 | `Produit-94 - RETOURS - 20261224d.md` | fichier | 2,2 Ko | Retours forges — Produit-94 — 20261224d |
 | `Produit-94 - RETOURS - 20261224d.tf.jsonl` | fichier | 1,3 Ko | 1 ligne(s) JSONL |
+| `Produit-94 - RETOURS - 20261225a.md` | fichier | 3,2 Ko | Retours forges — Produit-94 — 20261225a |
+| `Produit-94 - RETOURS - 20261225a.tf.jsonl` | fichier | 2,2 Ko | 2 ligne(s) JSONL |
 
-_1269 fichier(s), 2 sous-dossier(s)_
+_1271 fichier(s), 2 sous-dossier(s)_
