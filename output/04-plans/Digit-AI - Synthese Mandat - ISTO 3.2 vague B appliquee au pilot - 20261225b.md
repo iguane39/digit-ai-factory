@@ -31,7 +31,7 @@ ISTO 3.2 est appliqué au pilot et à la forge de conception. Une demande reçoi
 
 La condition de la recette entière est tenue sur la recette hébergée, pas à la lettre sur le poste. Hébergée, la recette de l'état publié est verte : 357 recettes sur 357, contre 3 en défaut avant la fusion. Une autre session y a d'abord corrigé 1 défaut de la vague B, que le poste ne voit pas. Sur le poste, il reste 1 défaut sur 357 : un budget de temps qui cède sous charge, avec le code du départ aussi.
 
-J'ai publié le 24/12 à 23:40, avant ces 2 verdicts, sur des recettes rejouées une à une.
+J'ai publié le 24/12 à 23:40, avant ces 2 verdicts, sur des recettes rejouées une à une. Mon dernier envoi de code, le 25/12 à 02:17, a sa recette hébergée verte : je l'ai lue à 03:35.
 
 1 décision vous revient, et 1 fait est à connaître. Le fait : une passe de relecteur coûte au moins un quart de plus que le seuil du projet. La décision : la version stable, qui donnera ce texte aux produits, attend votre accord. Je recommande d'éprouver d'abord la 3.2 sur 5 tours réels au pilot.
 
@@ -43,7 +43,7 @@ Livré : [Note sur les rejeux de la vague B](output/03-etudes/Digit-AI%20-%20Not
 
 ## 1. En-tête d'identification
 
-Mandat sur le pilot `digit-ai-factory` et la forge `digit-ai-forge-conception`, du 24/12/2026 à 15:44 au 25/12/2026 à 02:12, heure de Paris relevée par `date`. Session pilote Claude Fable 5.2 ; 12 agents de campagne, 7 `campagne` sur Sonnet 5.5 et 5 `constructeur` sur Opus 5.5 ; 1 explorateur ; 6 relecteurs.
+Mandat sur le pilot `digit-ai-factory` et la forge `digit-ai-forge-conception`, du 24/12/2026 à 15:44 au 25/12/2026 à 02:12, heure de Paris relevée par `date`. Restitution complétée le 25/12/2026 à 03:53, après une veille du poste. Session pilote Claude Fable 5.2 ; 12 agents de campagne, 7 `campagne` sur Sonnet 5.5 et 5 `constructeur` sur Opus 5.5 ; 1 explorateur ; 6 relecteurs.
 
 Demande, dans vos mots : « A1, A2, A3, A4, A5 », du 24/12/2026 à 12:47. Ce tour exécute l'action A-5 : « Lancer la vague B d'ISTO 3.2 après la fusion des lots des décisions 325 et 324 ». Cette fusion était sur la branche principale à 15:45, enregistrement `4c152239` ; la campagne en est partie.
 
@@ -103,11 +103,13 @@ La campagne a tourné en 3 temps : 5 lots, puis 6, puis 1 lot de relais, réunis
 - **Le contrat d'héritage dit ce qui change pour un produit, et ce qui ne change pas.** Ses 2 notes couvrent la vague B.
   - preuve : recettes de l'héritage, 30 et 58 cas, vertes ; contrat en 1.105.0.
 - **La recette entière du soir a trouvé 3 défauts sur 358 recettes, 1 de plus qu'au départ.** 2 venaient de mes barrières du matin : leur drapeau de banc, écrit en clair, les faisait jouer par le harnais comme des recettes. Ils étaient là au départ de la campagne ; une autre session les a levés pendant ma recette. Le troisième n'y était pas : un budget de temps, 300 ms pour le hook des fiches d'agents, où ma garde de version ajoutait 20 ms d'import. Elle vit maintenant dans une bibliothèque sans dépendance.
-  - preuve : recette entière du 24/12/2026, de 20:46 à 23:08, sur l'état gelé `defc7938` ; critère de découverte du harnais rejoué sur une copie du départ, 2 fichiers retenus, et sur l'état réuni, 0 ; import du hook de lancement à 31 ms contre 32 au départ, sur 15 lancements alternés ; 20 recettes ou tranches rejouées seules sur l'état réuni, vertes.
+  - preuve : recette entière du 24/12/2026, de 20:46 à 23:08, sur l'état gelé `defc7938`. Critère de découverte du harnais rejoué sur une copie du départ, 2 fichiers retenus, et sur l'état réuni, 0. Import du hook de lancement à 31 ms contre 32 au départ, sur 15 lancements alternés. 20 recettes ou tranches rejouées seules sur l'état réuni, vertes.
 - **Rejouée sur l'état fusionné, la recette entière du poste compte 1 défaut sur 357 recettes : le même budget de temps.** Il est rouge dans la recette entière, et vert à 299 ms rejoué seul 2 minutes plus tard. Au calme, il tient avec 75 ms de marge, sur le code du départ comme sur celui de la campagne. Sous la charge d'une recette entière, il est au bord pour les 2. Les 2 défauts venus de mes barrières du matin ont disparu.
   - preuve : recette entière du 24/12/2026 à 23:48 au 25/12/2026 à 01:54, sur l'état fusionné `b2257263` : 357 recettes, 1 en défaut. Budget mesuré le 25/12 à 01:55 en 10 tours alternés : médianes de 224,5 ms au départ, 221,5 ms à la fusion et 221,5 ms sur la branche principale. Sous charge, le 24/12, en 4 tours alternés : 294 ms au départ, 299 ms à la fusion. 5 hausses du cliquet enregistrées, `b1531018`.
 - **La recette hébergée a relevé 1 défaut de la vague B, que le poste ne voit pas.** Le rappel de réception cite le chemin du pilot. Sous le chemin de 68 caractères de la machine hébergée, il fait 729 caractères pour une borne de 700. Une autre session a corrigé la recette dans la nuit : sa borne suit le chemin au-delà de 36 caractères. Le texte du rappel n'a pas changé.
   - preuve : journaux de 3 exécutions hébergées, lus le 25/12/2026 à 00:35. Avant la fusion : 3 recettes en défaut sur 355. À la fusion : 4 sur 357. Après le lot suivant de l'autre session : 1 sur 357. Après son correctif `8840dae5`, exécution finie à 01:04 : 357 recettes sur 357, vertes, et le contrôle du registre des travaux vert.
+- **La recette hébergée de mon dernier envoi de code est verte.** Cet envoi portait les 5 hausses du cliquet, mesurées sur le poste. Avant de l'envoyer, j'ai comparé chaque compte à celui du dernier journal hébergé.
+  - preuve : exécution hébergée de l'enregistrement `a57ef2ee`, finie le 25/12/2026 à 03:11 et lue à 03:35 : 357 recettes sur 357, cliquet tenu, contrôle du registre des travaux vert.
 - **2 demandes réelles rejouées de la capture à la remise.** Les 4 défauts introduits exprès sont relevés, levés à la correction, et comptés au registre à part des passes réelles.
   - preuve : 6 passes consignées, le relevé du registre compte 6 lignes de rejeu, 2 tests du lecteur, 4 passes du fil et 44 ruptures ; la note livrée donne le détail et le coût de chaque passe.
 - **Les rejeux ont trouvé un manque réel dans un livrable du matin.** Le mode opératoire ne disait pas ce que la mesure d'une forme bornée ne voit pas. La phrase y est.
@@ -118,8 +120,8 @@ La campagne a tourné en 3 temps : 5 lots, puis 6, puis 1 lot de relais, réunis
   - preuve : 31 sujets entrés en candidat ; à chacun des 7 accueils, contrôle du registre PASS, boîte d'entrée PASS, 40 produits ; sas vide le 25/12/2026 à 02:12.
 - **Les 13 arbres de travail de la campagne sont retirés.** 12 étaient au pilot, 1 à la forge de conception. Chacun était propre, et son contenu publié.
   - preuve : relevé puis retrait par l'outil du pilot, le 25/12/2026 à 02:00 : 13 retirés, 0 échec, 0 gardé.
-- **Registre à jour.** Le sujet de la vague B est clos avec ses recettes et ses limites. 8 restes sont inscrits, dont la décision de publication.
-  - preuve : 10 événements écrits ; contrôle du registre PASS.
+- **Registre à jour.** Le sujet de la vague B est clos avec ses recettes et ses limites. 9 restes sont inscrits, dont la décision de publication.
+  - preuve : 12 événements écrits ; contrôle du registre PASS, rejoué le 25/12/2026 à 03:49.
 - **Capture enregistrée avant toute écriture, fil enregistré en retard puis révisé.** La commande du fil naît de ce tour : le fil date de 20:48. Il se rattache à la capture de votre message de 12:47, dont celle de ce tour est la suite ; l'outil mesure donc son retard sur l'écriture de 12:59. Sa révision de 23:55 dépasse la page de 78 signes, et l'outil le dit.
   - preuve : capture C-fef9d922-7 à 15:46, ordre « à l'heure » ; fil F-fef9d922-1, 5 lignes en vigueur, 1 révision.
 
@@ -156,6 +158,7 @@ Mesuré sur : les rapports des 12 lots, les journaux de recette de la branche d'
 - **Je n'ai pas lu la recette hébergée après mon envoi de 23:40.** Elle a fini le 25/12 à 00:19, avec 1 recette rouge de plus, venue de la vague B. Une autre session l'a lue, a corrigé la recette et me l'a signalé. J'ai relu les 3 journaux à 00:35.
 - **J'ai accepté une baisse au cliquet des recettes.** La recette du relecteur passe de 124 à 73 cas : ce sont les cas des 3 relectures retirées. C'est un geste écrit, dit ici.
 - **J'ai accueilli et ingéré 12 lots, hors de l'action A-5 :** c'est votre mandat permanent du 23/12 sur les lots du sas.
+- **Cette restitution s'affiche plusieurs fois, et je l'ai complétée après sa remise.** Un message d'une autre session, reçu après la remise de 03:38, rouvre le tour ; le juge de fin de tour exige alors la restitution entière. Cette version ajoute 4 faits relevés depuis : la recette hébergée de mon dernier envoi de code, ce défaut d'affichage, la tâche de nuit et 2 lignes de registre. Le défaut est inscrit au registre.
 - **10 gestes hors des règles de saisie, sans dommage.** 5 sont de la session, comptés dans sa transcription : 3 commandes `node -e` ou `node -p`, et 2 fichiers écrits par un bloc de texte collé dans une commande, vérifiés après coup. 5 agents en ont déclaré 1 chacun.
 - **Le projet estimait la campagne à une journée de session.** Mesuré aux fiches des 17 agents de la campagne : 730 minutes cumulées, 313 millions de jetons traités, relectures de cache comprises.
 
@@ -178,7 +181,10 @@ Mesuré sur : les rapports des 12 lots, les journaux de recette de la branche d'
   - parade : inscrit au registre ; le code d'avant la campagne le dépasse aussi sous charge.
 - **Le poste ne voit pas un défaut qui dépend du chemin ou du système.** La recette hébergée en a relevé 1 cette nuit. Elle est verte depuis le 25/12 à 01:04.
   - signal : une exécution hébergée rouge après un envoi.
-  - parade : lire son journal après chaque envoi, ce que je n'ai pas fait cette nuit.
+  - parade : lire son journal après chaque envoi de code ; fait pour l'envoi de 02:17, pas pour celui de 23:40.
+- **La tâche de nuit joue la porte de version stable sur l'état publié, qui porte maintenant la vague B.** Son dernier vert, le 25/12 à 01:55, jugeait un candidat parti à 23:11, avant la fusion. Il ne dit rien de la version 3.2 d'ISTO.
+  - signal : un appel « porte verte » de la tâche de nuit, sur un candidat construit après le 24/12 à 23:40.
+  - parade : cette tâche joue la porte en essai et ne publie rien ; publier ce candidat revient à l'option (b) de la décision du bloc 3.
 - **Un sigle de 4 lettres d'un produit privé figure dans 7 fichiers du pilot.** Il sert de préfixe à son hôte de test ; les tables de noms ne le connaissent pas.
   - signal : aucun à l'accueil ; je l'ai vu en lisant le lot du 24/12 à 21:19.
   - parade : inscrit au registre, avec le sujet du même défaut qui attend votre décision depuis le 17/10.
@@ -207,9 +213,11 @@ Ordre : A-1 d'abord, parce que les copies restent chargées ailleurs ; A-8 suit 
 - Pilot : fusion `b2257263` sur la branche principale, 53 enregistrements en avance rapide le 24/12/2026 à 23:38, départ `41e90cb9`, envoi vérifié à 23:40.
 - Recettes entières du poste : états `defc7938` et `b2257263` ; leurs comptes sont au registre des travaux, sujet TF-3358.
 - Recette hébergée : exécutions 51675512945, 51680003453 et 51681879420 du dépôt du pilot, avant la fusion, à la fusion et après ; exécution 51686323361, verte, sur le correctif `8840dae5` d'une autre session.
+- Recette hébergée de mon dernier envoi de code : exécution 51700394612, verte, sur l'enregistrement `a57ef2ee`.
+- Envois d'après la remise : `26ca6c55`, 2 lignes de registre, puis cette synthèse complétée ; ils ne portent ni code ni recette, et leurs exécutions hébergées ne sont pas lues.
 - Forge de conception : `oracles/oracle-tracabilite.mjs` 1.6.0, envoi `f7ce3a6..106b64d`.
 - Lots : 12 lots et leurs sidecars sous `input/00-retours/`, enregistrements `41e90cb9`, `59249fc2`, `55fb7b9a`, `f1006f41`, `b1c4f6fb`, `dcfac5a2` et `da457694`.
-- Registre des travaux : TF-3358 clos ; TF-3492 à TF-3499 inscrits ; 31 sujets entrés des lots.
+- Registre des travaux : TF-3358 clos ; TF-3492 à TF-3499 et TF-3504 inscrits ; 31 sujets entrés des lots.
 - Registre des tests du lecteur : `todo/relectures-intention.jsonl`, 8 lignes du 24/12/2026, de RI-20261224-02 à RI-20261224-09 ; 3 lignes du 25/12/2026 pour cette restitution, de RI-20261225-04 à RI-20261225-06.
 - Capture du tour : C-fef9d922-7 et son fil, dossier d'utilisateur du poste.
 - Note livrée : `output/03-etudes/Digit-AI - Note - Rejeux de la vague B d ISTO 3.2 - 20261224o.md`.

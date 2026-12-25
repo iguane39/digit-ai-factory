@@ -1,6 +1,6 @@
 {
   "cible": "output/04-plans/Digit-AI - Synthese Mandat - ISTO 3.2 vague B appliquee au pilot - 20261225b.md",
-  "date_iso": "2026-12-25T01:14:39.779Z",
+  "date_iso": "2026-12-25T02:54:00.417Z",
   "registre_version": "2.85.0",
   "profil": "digit-ai",
   "niveau": "diffuse",
@@ -52,7 +52,7 @@
       "domaine": "Traçabilité des affirmations chiffrées",
       "file": "output\\04-plans\\Digit-AI - Synthese Mandat - ISTO 3.2 vague B appliquee au pilot - 20261225b.md",
       "verdict": "PASS",
-      "detail": "20 constat(s) · 22 affirmation(s) chiffrée(s) contrôlée(s) — toutes sourcées/cohérentes (19 avertissement(s)) ; pourcentage « 203.2% » non sourcé"
+      "detail": "21 constat(s) · 23 affirmation(s) chiffrée(s) contrôlée(s) — toutes sourcées/cohérentes (20 avertissement(s)) ; pourcentage « 203.2% » non sourcé"
     },
     {
       "domaine": "Nommage / convention de livraison",
@@ -71,9 +71,9 @@
   "empreinte": {
     "format": "forge-ops/empreinte@1",
     "release": "output\\04-plans\\Digit-AI - Synthese Mandat - ISTO 3.2 vague B appliquee au pilot - 20261225b.md",
-    "ts": "2026-12-25T01:14:39.779Z",
+    "ts": "2026-12-25T02:54:00.417Z",
     "fichiers": {
-      "output\\04-plans\\Digit-AI - Synthese Mandat - ISTO 3.2 vague B appliquee au pilot - 20261225b.md": "6baa2060cc731c6a197a31d824541d4dd0782ff90af33123e973b97b98d975a0"
+      "output\\04-plans\\Digit-AI - Synthese Mandat - ISTO 3.2 vague B appliquee au pilot - 20261225b.md": "28646c22f371581acaafa089ddafe1b57542c0e620888a74f9c78e0793f287c6"
     }
   },
   "empreinte_motif": null,
