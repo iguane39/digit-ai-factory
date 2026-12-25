@@ -1,0 +1,81 @@
+{
+  "cible": "output/04-plans/Digit-AI - Synthese Mandat - ISTO 3.2 vague B appliquee au pilot - 20261225b.md",
+  "date_iso": "2026-12-25T01:14:39.779Z",
+  "registre_version": "2.85.0",
+  "profil": "digit-ai",
+  "niveau": "diffuse",
+  "verdict": "PASS",
+  "perimetre": "disque",
+  "perimetre_motif": null,
+  "resume": {
+    "pass": 6,
+    "fail": 0,
+    "skip": 1,
+    "cache": 0
+  },
+  "bilan_fichiers": {
+    "jugé": [
+      "output\\04-plans\\Digit-AI - Synthese Mandat - ISTO 3.2 vague B appliquee au pilot - 20261225b.md"
+    ],
+    "exempté": [],
+    "délégué": [],
+    "signalé": []
+  },
+  "bilan_complet": true,
+  "exemptions_actives": [],
+  "resultats": [
+    {
+      "domaine": "Lisibilité d'un document (Markdown)",
+      "file": "output\\04-plans\\Digit-AI - Synthese Mandat - ISTO 3.2 vague B appliquee au pilot - 20261225b.md",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "domaine": "Format / livraison / versioning",
+      "file": "output\\04-plans\\Digit-AI - Synthese Mandat - ISTO 3.2 vague B appliquee au pilot - 20261225b.md",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "domaine": "Sécurité / secrets",
+      "file": "output\\04-plans\\Digit-AI - Synthese Mandat - ISTO 3.2 vague B appliquee au pilot - 20261225b.md",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · aucun secret détecté"
+    },
+    {
+      "domaine": "Calculs / chiffres",
+      "file": "output\\04-plans\\Digit-AI - Synthese Mandat - ISTO 3.2 vague B appliquee au pilot - 20261225b.md",
+      "verdict": "SKIP",
+      "detail": "tables sans ligne de total de contrôle, aucun effectif annoncé ancré"
+    },
+    {
+      "domaine": "Traçabilité des affirmations chiffrées",
+      "file": "output\\04-plans\\Digit-AI - Synthese Mandat - ISTO 3.2 vague B appliquee au pilot - 20261225b.md",
+      "verdict": "PASS",
+      "detail": "20 constat(s) · 22 affirmation(s) chiffrée(s) contrôlée(s) — toutes sourcées/cohérentes (19 avertissement(s)) ; pourcentage « 203.2% » non sourcé"
+    },
+    {
+      "domaine": "Nommage / convention de livraison",
+      "file": "output\\04-plans\\Digit-AI - Synthese Mandat - ISTO 3.2 vague B appliquee au pilot - 20261225b.md",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · nom conforme à la convention du profil"
+    },
+    {
+      "domaine": "Cohérence inter-documents",
+      "file": "output\\04-plans\\Digit-AI - Synthese Mandat - ISTO 3.2 vague B appliquee au pilot - 20261225b.md",
+      "verdict": "PASS",
+      "detail": "1 constat(s) · fond : 6 ligne(s) classée(s) confrontée(s) à leur statut (CF1), 0 affirmation(s) absolue(s) tenue(s) (CF2), 0 compte(s) recalculé(s) juste(s) (CF3), 0 bloquant"
+    }
+  ],
+  "actions_couverture": [],
+  "empreinte": {
+    "format": "forge-ops/empreinte@1",
+    "release": "output\\04-plans\\Digit-AI - Synthese Mandat - ISTO 3.2 vague B appliquee au pilot - 20261225b.md",
+    "ts": "2026-12-25T01:14:39.779Z",
+    "fichiers": {
+      "output\\04-plans\\Digit-AI - Synthese Mandat - ISTO 3.2 vague B appliquee au pilot - 20261225b.md": "6baa2060cc731c6a197a31d824541d4dd0782ff90af33123e973b97b98d975a0"
+    }
+  },
+  "empreinte_motif": null,
+  "verdict_oracles": "PASS"
+}
