@@ -560,8 +560,8 @@
   "vu_le": "2026-12-06"
  },
  "oracles/hook-suivi-agents.test.mjs": {
-  "cas": 108,
-  "vu_le": "2026-12-24"
+  "cas": 113,
+  "vu_le": "2026-12-25"
  },
  "oracles/hook-taches-actives.test.mjs": {
   "cas": 9,
@@ -631,6 +631,10 @@
   "cas": 3,
   "vu_le": "2026-11-15"
  },
+ "oracles/lib-referentiel-isto.test.mjs": {
+  "cas": 8,
+  "vu_le": "2026-12-25"
+ },
  "oracles/lib-secrets-texte.test.mjs": {
   "cas": 59,
   "vu_le": "2026-12-16"
@@ -640,8 +644,8 @@
   "vu_le": "2026-12-01"
  },
  "oracles/lib-sens-rouge.test.mjs": {
-  "cas": 23,
-  "vu_le": "2026-10-13"
+  "cas": 31,
+  "vu_le": "2026-12-25"
  },
  "oracles/lib-skills-cites.test.mjs": {
   "cas": 27,
@@ -864,8 +868,8 @@
   "vu_le": "2026-12-07"
  },
  "scripts/generer-vues.test.mjs": {
-  "cas": 20,
-  "vu_le": "2026-12-07"
+  "cas": 29,
+  "vu_le": "2026-12-25"
  },
  "scripts/gitignore-captures.test.mjs": {
   "cas": 16,
@@ -1193,8 +1197,8 @@
   "vu_le": "2026-08-31"
  },
  "scripts/verifier-ouverture-cli.test.mjs": {
-  "cas": 3,
-  "vu_le": "2026-10-14"
+  "cas": 4,
+  "vu_le": "2026-12-25"
  },
  "scripts/verifier-parcours-tiers.test.mjs": {
   "cas": 17,
