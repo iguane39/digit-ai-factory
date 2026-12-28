@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 882 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
+**État** : 884 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -304,6 +304,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130j.md | 20261130j | 21.3 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130j.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214d.md | 20261214d | 14.5 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214d.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222h.md | 20261222h | 15.3 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222h.md` |
+| Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261228a.md | 20261228a | 14.9 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261228a.md` |
 | Digit-AI - Étude - Video Make it better cent fois - 20261102b.md | 20261102b | 15.5 Ko | `03-etudes/Digit-AI - Étude - Video Make it better cent fois - 20261102b.md` |
 | Digit-AI - Fiche - Actions A-2 et A-3 detaillees - 20261105b.md | 20261105b | 4.5 Ko | `03-etudes/Digit-AI - Fiche - Actions A-2 et A-3 detaillees - 20261105b.md` |
 | Digit-AI - Fiche - Oeil critique actions pour tenir les 8 demandes - 20261029c.md | 20261029c | 5.5 Ko | `03-etudes/Digit-AI - Fiche - Oeil critique actions pour tenir les 8 demandes - 20261029c.md` |
@@ -929,6 +930,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Tri des favoris TikTok du 09-11 - 20261109a.md | 20261109a | 9.7 Ko | `04-plans/Digit-AI - Synthese Mandat - Tri des favoris TikTok du 09-11 - 20261109a.md` |
 | Digit-AI - Synthese Mandat - Tri des favoris TikTok du 14-12 - 20261214b.md | 20261214b | 10.2 Ko | `04-plans/Digit-AI - Synthese Mandat - Tri des favoris TikTok du 14-12 - 20261214b.md` |
 | Digit-AI - Synthese Mandat - Tri des favoris TikTok du 22-12 - 20261222b.md | 20261222b | 10.7 Ko | `04-plans/Digit-AI - Synthese Mandat - Tri des favoris TikTok du 22-12 - 20261222b.md` |
+| Digit-AI - Synthese Mandat - Tri des favoris TikTok du 28-12 - 20261228b.md | 20261228b | 9.1 Ko | `04-plans/Digit-AI - Synthese Mandat - Tri des favoris TikTok du 28-12 - 20261228b.md` |
 | Digit-AI - Synthese Mandat - Tri des favoris TikTok du 30-11 - 20261130e.md | 20261130e | 8.7 Ko | `04-plans/Digit-AI - Synthese Mandat - Tri des favoris TikTok du 30-11 - 20261130e.md` |
 | Digit-AI - Synthese Mandat - Tri TikTok et skill de tri - 20261102i.md | 20261102i | 11.2 Ko | `04-plans/Digit-AI - Synthese Mandat - Tri TikTok et skill de tri - 20261102i.md` |
 | Digit-AI - Synthese Mandat - Trois barrieres d ingestion posees et six lots ingeres - 20261224g.md | 20261224g | 15 Ko | `04-plans/Digit-AI - Synthese Mandat - Trois barrieres d ingestion posees et six lots ingeres - 20261224g.md` |
