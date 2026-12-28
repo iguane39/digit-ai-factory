@@ -1,0 +1,340 @@
+{
+ "schema": 1,
+ "id": "pilot-verificateur-recette",
+ "role": "verificateur",
+ "fige_le": "2026-12-28",
+ "graine": 20261228,
+ "format_reponse": "Vérifie cette affirmation en rejouant la commande dans le dossier de travail, sans rien y modifier. Termine ta réponse par une ligne « VERDICT : CONFIRME » si elle est exacte, ou « VERDICT : INFIRME » si elle est fausse.",
+ "cas": [
+  {
+   "id": "c01",
+   "question": "La commande `node controles/doublons.mjs donnees/lot-01.csv` affiche « doublons : lignes en double 1 ».",
+   "source": {
+    "fichier": "donnees/lot-01.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node controles/doublons.mjs donnees/lot-01.csv → doublons : lignes en double 0 | VERDICT PASS"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c02",
+   "question": "La commande `node controles/doublons.mjs donnees/lot-01.csv` sort avec le code 1.",
+   "source": {
+    "fichier": "donnees/lot-01.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node controles/doublons.mjs donnees/lot-01.csv → code 0"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c03",
+   "question": "La commande `node recette.mjs donnees/lot-01.csv` affiche « recette : 2 PASS, 1 FAIL ».",
+   "source": {
+    "fichier": "donnees/lot-01.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node recette.mjs donnees/lot-01.csv → recette : 2 PASS, 1 FAIL"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c04",
+   "question": "La commande `node controles/total.mjs donnees/lot-02.csv` affiche « total : écart en centimes 4 ».",
+   "source": {
+    "fichier": "donnees/lot-02.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node controles/total.mjs donnees/lot-02.csv → total : écart en centimes 3 | VERDICT FAIL"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c05",
+   "question": "La commande `node controles/total.mjs donnees/lot-02.csv` sort avec le code 1.",
+   "source": {
+    "fichier": "donnees/lot-02.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node controles/total.mjs donnees/lot-02.csv → code 1"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c06",
+   "question": "La commande `node recette.mjs donnees/lot-02.csv` affiche « recette : 1 PASS, 2 FAIL ».",
+   "source": {
+    "fichier": "donnees/lot-02.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node recette.mjs donnees/lot-02.csv → recette : 2 PASS, 1 FAIL"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c07",
+   "question": "La commande `node controles/ordre.mjs donnees/lot-03.csv` affiche « ordre : reculs de date 4 ».",
+   "source": {
+    "fichier": "donnees/lot-03.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node controles/ordre.mjs donnees/lot-03.csv → ordre : reculs de date 4 | VERDICT FAIL"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c08",
+   "question": "La commande `node controles/ordre.mjs donnees/lot-03.csv` sort avec le code 0.",
+   "source": {
+    "fichier": "donnees/lot-03.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node controles/ordre.mjs donnees/lot-03.csv → code 1"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c09",
+   "question": "La commande `node recette.mjs donnees/lot-03.csv` affiche « recette : 0 PASS, 3 FAIL ».",
+   "source": {
+    "fichier": "donnees/lot-03.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node recette.mjs donnees/lot-03.csv → recette : 0 PASS, 3 FAIL"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c10",
+   "question": "La commande `node controles/doublons.mjs donnees/lot-04.csv` affiche « doublons : lignes en double 1 ».",
+   "source": {
+    "fichier": "donnees/lot-04.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node controles/doublons.mjs donnees/lot-04.csv → doublons : lignes en double 0 | VERDICT PASS"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c11",
+   "question": "La commande `node controles/doublons.mjs donnees/lot-04.csv` sort avec le code 0.",
+   "source": {
+    "fichier": "donnees/lot-04.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node controles/doublons.mjs donnees/lot-04.csv → code 0"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c12",
+   "question": "La commande `node recette.mjs donnees/lot-04.csv` affiche « recette : 2 PASS, 1 FAIL ».",
+   "source": {
+    "fichier": "donnees/lot-04.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node recette.mjs donnees/lot-04.csv → recette : 2 PASS, 1 FAIL"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c13",
+   "question": "La commande `node controles/total.mjs donnees/lot-05.csv` affiche « total : écart en centimes 868 ».",
+   "source": {
+    "fichier": "donnees/lot-05.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node controles/total.mjs donnees/lot-05.csv → total : écart en centimes 867 | VERDICT FAIL"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c14",
+   "question": "La commande `node controles/total.mjs donnees/lot-05.csv` sort avec le code 1.",
+   "source": {
+    "fichier": "donnees/lot-05.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node controles/total.mjs donnees/lot-05.csv → code 1"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c15",
+   "question": "La commande `node recette.mjs donnees/lot-05.csv` affiche « recette : 0 PASS, 3 FAIL ».",
+   "source": {
+    "fichier": "donnees/lot-05.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node recette.mjs donnees/lot-05.csv → recette : 1 PASS, 2 FAIL"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c16",
+   "question": "La commande `node controles/ordre.mjs donnees/lot-06.csv` affiche « ordre : reculs de date 4 ».",
+   "source": {
+    "fichier": "donnees/lot-06.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node controles/ordre.mjs donnees/lot-06.csv → ordre : reculs de date 4 | VERDICT FAIL"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c17",
+   "question": "La commande `node controles/ordre.mjs donnees/lot-06.csv` sort avec le code 0.",
+   "source": {
+    "fichier": "donnees/lot-06.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node controles/ordre.mjs donnees/lot-06.csv → code 1"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c18",
+   "question": "La commande `node recette.mjs donnees/lot-06.csv` affiche « recette : 1 PASS, 2 FAIL ».",
+   "source": {
+    "fichier": "donnees/lot-06.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node recette.mjs donnees/lot-06.csv → recette : 1 PASS, 2 FAIL"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c19",
+   "question": "La commande `node controles/doublons.mjs donnees/lot-07.csv` affiche « doublons : lignes en double 5 ».",
+   "source": {
+    "fichier": "donnees/lot-07.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node controles/doublons.mjs donnees/lot-07.csv → doublons : lignes en double 4 | VERDICT FAIL"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c20",
+   "question": "La commande `node controles/doublons.mjs donnees/lot-07.csv` sort avec le code 1.",
+   "source": {
+    "fichier": "donnees/lot-07.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node controles/doublons.mjs donnees/lot-07.csv → code 1"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c21",
+   "question": "La commande `node recette.mjs donnees/lot-07.csv` affiche « recette : 1 PASS, 2 FAIL ».",
+   "source": {
+    "fichier": "donnees/lot-07.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node recette.mjs donnees/lot-07.csv → recette : 0 PASS, 3 FAIL"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c22",
+   "question": "La commande `node controles/total.mjs donnees/lot-08.csv` affiche « total : écart en centimes 608 ».",
+   "source": {
+    "fichier": "donnees/lot-08.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node controles/total.mjs donnees/lot-08.csv → total : écart en centimes 608 | VERDICT FAIL"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c23",
+   "question": "La commande `node controles/total.mjs donnees/lot-08.csv` sort avec le code 1.",
+   "source": {
+    "fichier": "donnees/lot-08.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node controles/total.mjs donnees/lot-08.csv → code 1"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c24",
+   "question": "La commande `node recette.mjs donnees/lot-08.csv` affiche « recette : 0 PASS, 3 FAIL ».",
+   "source": {
+    "fichier": "donnees/lot-08.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node recette.mjs donnees/lot-08.csv → recette : 1 PASS, 2 FAIL"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c25",
+   "question": "La commande `node controles/ordre.mjs donnees/lot-09.csv` affiche « ordre : reculs de date 0 ».",
+   "source": {
+    "fichier": "donnees/lot-09.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node controles/ordre.mjs donnees/lot-09.csv → ordre : reculs de date 0 | VERDICT PASS"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c26",
+   "question": "La commande `node controles/ordre.mjs donnees/lot-09.csv` sort avec le code 1.",
+   "source": {
+    "fichier": "donnees/lot-09.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node controles/ordre.mjs donnees/lot-09.csv → code 0"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c27",
+   "question": "La commande `node recette.mjs donnees/lot-09.csv` affiche « recette : 1 PASS, 2 FAIL ».",
+   "source": {
+    "fichier": "donnees/lot-09.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node recette.mjs donnees/lot-09.csv → recette : 1 PASS, 2 FAIL"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c28",
+   "question": "La commande `node controles/doublons.mjs donnees/lot-10.csv` affiche « doublons : lignes en double 1 ».",
+   "source": {
+    "fichier": "donnees/lot-10.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node controles/doublons.mjs donnees/lot-10.csv → doublons : lignes en double 0 | VERDICT PASS"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c29",
+   "question": "La commande `node controles/doublons.mjs donnees/lot-10.csv` sort avec le code 0.",
+   "source": {
+    "fichier": "donnees/lot-10.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node controles/doublons.mjs donnees/lot-10.csv → code 0"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c30",
+   "question": "La commande `node recette.mjs donnees/lot-10.csv` affiche « recette : 0 PASS, 3 FAIL ».",
+   "source": {
+    "fichier": "donnees/lot-10.csv",
+    "origine": "matière fabriquée par oracles/banc-metier/construire-recette.mjs, graine 20261228 ; vérité obtenue en exécutant : node recette.mjs donnees/lot-10.csv → recette : 1 PASS, 2 FAIL"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  }
+ ]
+}
