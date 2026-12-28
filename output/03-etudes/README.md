@@ -83,6 +83,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Étude - Banc d évaluation métier - 20261228j.md` | fichier | 16,1 Ko | Étude d'opportunité — Banc d'évaluation métier — 20261228j |
 | `Digit-AI - Étude - Bases de donnees de dev et qualification - 20261029a.md` | fichier | 8,8 Ko | Étude — ce que les forges savent faire des bases de développement et de qualification |
 | `Digit-AI - Étude - Claude SEO pour la Factory - 20261214c.md` | fichier | 33,1 Ko | Étude d'opportunité — Claude SEO pour la Factory — 20261214c |
+| `Digit-AI - Étude - Cockpit des usages des produits - 20261228t.md` | fichier | 25,5 Ko | Étude d'opportunité — Cockpit des usages des produits — 20261228t |
 | `Digit-AI - Étude - Competences Cloudflare GitHub Supabase - 20261028a.md` | fichier | 12,6 Ko | Étude — compétences Cloudflare, GitHub et Supabase à construire dans les forges (28/10/202 |
 | `Digit-AI - Étude - Competences OpenAI et Gemini - 20261103l.md` | fichier | 199,3 Ko | Étude — Compétences OpenAI et Gemini dans la Factory |
 | `Digit-AI - Étude - Coordination des sessions multiples d'un projet - 20261114c.md` | fichier | 18,2 Ko | Étude d'opportunité — Coordination des sessions multiples d'un projet — 20261114c |
@@ -231,4 +232,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt Trio par phases passé au crible L99 - 20261224a.md.boucle.json` | fichier | 22,9 Ko | JSON |
 | `REVUE.md` | fichier | 21,1 Ko | Revue de lecture — Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html — 2 |
 
-_211 fichier(s), 3 sous-dossier(s)_
+_212 fichier(s), 3 sous-dossier(s)_

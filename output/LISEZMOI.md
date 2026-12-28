@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 907 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
+**État** : 910 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -263,6 +263,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Banc d évaluation métier - 20261228j.md | 20261228j | 16.1 Ko | `03-etudes/Digit-AI - Étude - Banc d évaluation métier - 20261228j.md` |
 | Digit-AI - Étude - Bases de donnees de dev et qualification - 20261029a.md | 20261029a | 8.8 Ko | `03-etudes/Digit-AI - Étude - Bases de donnees de dev et qualification - 20261029a.md` |
 | Digit-AI - Étude - Claude SEO pour la Factory - 20261214c.md | 20261214c | 33.1 Ko | `03-etudes/Digit-AI - Étude - Claude SEO pour la Factory - 20261214c.md` |
+| Digit-AI - Étude - Cockpit des usages des produits - 20261228t.md | 20261228t | 25.5 Ko | `03-etudes/Digit-AI - Étude - Cockpit des usages des produits - 20261228t.md` |
 | Digit-AI - Étude - Competences Cloudflare GitHub Supabase - 20261028a.md | 20261028a | 12.6 Ko | `03-etudes/Digit-AI - Étude - Competences Cloudflare GitHub Supabase - 20261028a.md` |
 | Digit-AI - Étude - Competences OpenAI et Gemini - 20261103l.md | 20261103l | 199.3 Ko | `03-etudes/Digit-AI - Étude - Competences OpenAI et Gemini - 20261103l.md` |
 | Digit-AI - Étude - Coordination des sessions multiples d'un projet - 20261114c.md | 20261114c | 18.2 Ko | `03-etudes/Digit-AI - Étude - Coordination des sessions multiples d'un projet - 20261114c.md` |
@@ -356,6 +357,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121q.md | 20261121q | 5.2 Ko | `03-etudes/Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121q.md` |
 | Digit-AI - Note - Relevé des tours réels d ISTO 3.2 au pilot - 20261228r.md | 20261228r | 12.5 Ko | `03-etudes/Digit-AI - Note - Relevé des tours réels d ISTO 3.2 au pilot - 20261228r.md` |
 | Digit-AI - Note - Second essai des skills Wondel.ai sur une page critiquee - 20261222i.md | 20261222i | 11.2 Ko | `03-etudes/Digit-AI - Note - Second essai des skills Wondel.ai sur une page critiquee - 20261222i.md` |
+| Digit-AI - Note - Second essai du banc d évaluation métier, le vérificateur avec un shell - 20261228s.md | 20261228s | 7.3 Ko | `03-etudes/Digit-AI - Note - Second essai du banc d évaluation métier, le vérificateur avec un shell - 20261228s.md` |
 | Digit-AI - Note - Second essai Harness2 sur digit-ai-page-html - 20261206a.md | 20261206a | 6.2 Ko | `03-etudes/Digit-AI - Note - Second essai Harness2 sur digit-ai-page-html - 20261206a.md` |
 | Digit-AI - Note - Second passage du banc du Trio - 20261224g.md | 20261224g | 16.3 Ko | `03-etudes/Digit-AI - Note - Second passage du banc du Trio - 20261224g.md` |
 | Digit-AI - Note - Second passage du banc du Trio - 20261224g.md.mesures.json | — | 36.5 Ko | `03-etudes/Digit-AI - Note - Second passage du banc du Trio - 20261224g.md.mesures.json` |
@@ -808,6 +810,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Essais de MarkItDown et du skill de logo - 20261103d.md | 20261103d | 8 Ko | `04-plans/Digit-AI - Synthese Mandat - Essais de MarkItDown et du skill de logo - 20261103d.md` |
 | Digit-AI - Synthese Mandat - Etude Claude SEO et tri TikTok du 14-12 - 20261214e.md | 20261214e | 7.4 Ko | `04-plans/Digit-AI - Synthese Mandat - Etude Claude SEO et tri TikTok du 14-12 - 20261214e.md` |
 | Digit-AI - Synthese Mandat - Etude d'une etape de revue de code - 20261103m.md | 20261103m | 7.4 Ko | `04-plans/Digit-AI - Synthese Mandat - Etude d'une etape de revue de code - 20261103m.md` |
+| Digit-AI - Synthese Mandat - Etude du cockpit des usages des produits - 20261228r.md | 20261228r | 8.7 Ko | `04-plans/Digit-AI - Synthese Mandat - Etude du cockpit des usages des produits - 20261228r.md` |
 | Digit-AI - Synthese Mandat - Etude du Trio par phases et ses 3 essais - 20261224k.md | 20261224k | 8.3 Ko | `04-plans/Digit-AI - Synthese Mandat - Etude du Trio par phases et ses 3 essais - 20261224k.md` |
 | Digit-AI - Synthese Mandat - Etude Hire Your McK et suites du tri TikTok du 22-12 - 20261222d.md | 20261222d | 11.1 Ko | `04-plans/Digit-AI - Synthese Mandat - Etude Hire Your McK et suites du tri TikTok du 22-12 - 20261222d.md` |
 | Digit-AI - Synthese Mandat - Etude opportunite pages HTML et indicateurs - 20261003a.md | 20261003a | 10.2 Ko | `04-plans/Digit-AI - Synthese Mandat - Etude opportunite pages HTML et indicateurs - 20261003a.md` |
