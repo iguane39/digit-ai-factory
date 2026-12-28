@@ -201,6 +201,8 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130c.md.boucle.json` | fichier | 42,3 Ko | JSON |
 | `Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130d.md` | fichier | 47,8 Ko | Digit-AI - Revue - Prompt boussole et astuces passé au crible L99 - 20261130d |
 | `Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130d.md.boucle.json` | fichier | 16,7 Ko | JSON |
+| `Digit-AI - Revue - Prompt cockpit des usages passé au crible L99 - 20261228k.md` | fichier | 21,0 Ko | Prompt « cockpit des usages » passé au crible L99 — 20261228k |
+| `Digit-AI - Revue - Prompt cockpit des usages passé au crible L99 - 20261228k.md.boucle.json` | fichier | 25,2 Ko | JSON |
 | `Digit-AI - Revue - Prompt competences OpenAI et Gemini passe au crible L99 - 20261103c.md` | fichier | 20,6 Ko | Revue L99 — prompt « compétences OpenAI et Gemini dans la Factory » |
 | `Digit-AI - Revue - Prompt competences OpenAI et Gemini passe au crible L99 - 20261103c.md.boucle.json` | fichier | 10,6 Ko | JSON |
 | `Digit-AI - Revue - Prompt pentest automatise de bout en bout passe au crible L99 - 20261102j.md` | fichier | 56,1 Ko | Digit-AI — Revue L99 — Prompt « pentest automatisé de bout en bout » (Claude + LLM local) |
@@ -227,4 +229,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt Trio par phases passé au crible L99 - 20261224a.md.boucle.json` | fichier | 22,9 Ko | JSON |
 | `REVUE.md` | fichier | 21,1 Ko | Revue de lecture — Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html — 2 |
 
-_207 fichier(s), 3 sous-dossier(s)_
+_209 fichier(s), 3 sous-dossier(s)_

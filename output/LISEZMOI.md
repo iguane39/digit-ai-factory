@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 900 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
+**État** : 904 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -381,6 +381,8 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130c.md.boucle.json | — | 42.3 Ko | `03-etudes/Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130c.md.boucle.json` |
 | Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130d.md | 20261130d | 47.8 Ko | `03-etudes/Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130d.md` |
 | Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130d.md.boucle.json | — | 16.7 Ko | `03-etudes/Digit-AI - Revue - Prompt boussole et astuces passe au crible L99 - 20261130d.md.boucle.json` |
+| Digit-AI - Revue - Prompt cockpit des usages passé au crible L99 - 20261228k.md | 20261228k | 21 Ko | `03-etudes/Digit-AI - Revue - Prompt cockpit des usages passé au crible L99 - 20261228k.md` |
+| Digit-AI - Revue - Prompt cockpit des usages passé au crible L99 - 20261228k.md.boucle.json | — | 25.2 Ko | `03-etudes/Digit-AI - Revue - Prompt cockpit des usages passé au crible L99 - 20261228k.md.boucle.json` |
 | Digit-AI - Revue - Prompt competences OpenAI et Gemini passe au crible L99 - 20261103c.md | 20261103c | 20.6 Ko | `03-etudes/Digit-AI - Revue - Prompt competences OpenAI et Gemini passe au crible L99 - 20261103c.md` |
 | Digit-AI - Revue - Prompt competences OpenAI et Gemini passe au crible L99 - 20261103c.md.boucle.json | — | 10.6 Ko | `03-etudes/Digit-AI - Revue - Prompt competences OpenAI et Gemini passe au crible L99 - 20261103c.md.boucle.json` |
 | Digit-AI - Revue - Prompt pentest automatise de bout en bout passe au crible L99 - 20261102j.md | 20261102j | 56.1 Ko | `03-etudes/Digit-AI - Revue - Prompt pentest automatise de bout en bout passe au crible L99 - 20261102j.md` |
@@ -641,6 +643,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Note - Oeil critique des process a travailler - 20261020l.md | 20261020l | 14.7 Ko | `04-plans/Digit-AI - Note - Oeil critique des process a travailler - 20261020l.md` |
 | Digit-AI - Prompt - Activation du releve des couts chez un produit - 20261105h.md | 20261105h | 2 Ko | `04-plans/Digit-AI - Prompt - Activation du releve des couts chez un produit - 20261105h.md` |
 | Digit-AI - Prompt - Bases de donnees de dev et qualification dans les forges - 20261029a.md | 20261029a | 8.3 Ko | `04-plans/Digit-AI - Prompt - Bases de donnees de dev et qualification dans les forges - 20261029a.md` |
+| Digit-AI - Prompt - Cockpit des usages des produits - 20261228o.md | 20261228o | 14.4 Ko | `04-plans/Digit-AI - Prompt - Cockpit des usages des produits - 20261228o.md` |
 | Digit-AI - Prompt - Competences Cloudflare GitHub Supabase dans les forges - 20261028a.md | 20261028a | 10.1 Ko | `04-plans/Digit-AI - Prompt - Competences Cloudflare GitHub Supabase dans les forges - 20261028a.md` |
 | Digit-AI - Prompt - Competences OpenAI et Gemini dans la Factory - 20261103i.md | 20261103i | 16.5 Ko | `04-plans/Digit-AI - Prompt - Competences OpenAI et Gemini dans la Factory - 20261103i.md` |
 | Digit-AI - Prompt - Competences Supabase dans les forges - 20261016b.md | 20261016b | 10 Ko | `04-plans/Digit-AI - Prompt - Competences Supabase dans les forges - 20261016b.md` |
@@ -689,6 +692,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Conseil - Prompt apprentissage des erreurs passe au crible L99 - 20261104f.md | 20261104f | 6.1 Ko | `04-plans/Digit-AI - Synthese Conseil - Prompt apprentissage des erreurs passe au crible L99 - 20261104f.md` |
 | Digit-AI - Synthese Conseil - Prompt bases de donnees passe au crible L99 - 20261029b.md | 20261029b | 10.3 Ko | `04-plans/Digit-AI - Synthese Conseil - Prompt bases de donnees passe au crible L99 - 20261029b.md` |
 | Digit-AI - Synthese Conseil - Prompt Cloudflare GitHub Supabase passe au crible L99 - 20261028a.md | 20261028a | 8.3 Ko | `04-plans/Digit-AI - Synthese Conseil - Prompt Cloudflare GitHub Supabase passe au crible L99 - 20261028a.md` |
+| Digit-AI - Synthese Conseil - Prompt cockpit des usages passe au crible L99 - 20261228p.md | 20261228p | 8.7 Ko | `04-plans/Digit-AI - Synthese Conseil - Prompt cockpit des usages passe au crible L99 - 20261228p.md` |
 | Digit-AI - Synthese Conseil - Prompt competences OpenAI et Gemini passe au crible L99 - 20261103j.md | 20261103j | 7.9 Ko | `04-plans/Digit-AI - Synthese Conseil - Prompt competences OpenAI et Gemini passe au crible L99 - 20261103j.md` |
 | Digit-AI - Synthese Conseil - Prompt make-it-better avec Word et PDF - 20261102h.md | 20261102h | 7.8 Ko | `04-plans/Digit-AI - Synthese Conseil - Prompt make-it-better avec Word et PDF - 20261102h.md` |
 | Digit-AI - Synthese Conseil - Prompt mise a jour competences passe au crible L99 - 20261121h.md | 20261121h | 8.6 Ko | `04-plans/Digit-AI - Synthese Conseil - Prompt mise a jour competences passe au crible L99 - 20261121h.md` |

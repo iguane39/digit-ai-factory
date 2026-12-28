@@ -1,0 +1,698 @@
+{
+ "schema": "l99-boucle@1",
+ "prompt": "Étude d opportunité d un cockpit de suivi des usages des produits (demande du porteur du 28/12/2026)",
+ "arbitre": {
+  "rubrique": "couches.md Ch1, 6 dimensions /100, plafond 40 pour tout bloquant",
+  "arret": "0 bloquant et 0 majeur",
+  "seuil_score": null,
+  "gain_min": 3,
+  "borne": 3,
+  "garde_longueur": 0.15,
+  "retenue": "union_recomptee",
+  "verification_cloture": true,
+  "rejet_regression": true,
+  "recompte_notes": true,
+  "reprise_unique": true,
+  "score_de_passe": "moyenne",
+  "bruit_tolere": "mesure",
+  "arret_atteignable": true,
+  "garde_cumulee": 0.3,
+  "jugement_apparie": true,
+  "fiche_premisses": "completee",
+  "garde_livrable": true,
+  "type_relecteur": "relecteur"
+ },
+ "arbitre_fige_le": "2026-12-28T14:05:00+01:00",
+ "livrables": [
+  {
+   "livrable": "output/03-etudes/Digit-AI - Étude - Cockpit des usages des produits - ",
+   "sujets": [
+    "cockpit",
+    "tableau de bord"
+   ]
+  }
+ ],
+ "fiche_premisses": [
+  {
+   "objet": "existence du livrable que le prompt écrit : output/03-etudes/Digit-AI - Étude - Cockpit des usages des produits - ",
+   "commande": "ls -1d -- \"output/03-etudes/Digit-AI - Étude - Cockpit des usages des produits - \"",
+   "dossier": "c:/dev/digit-ai-factory",
+   "sortie": "ls: cannot access 'output/03-etudes/Digit-AI - '$'\\303\\211''tude - Cockpit des usages des produits - ': No such file or directory",
+   "heure": "2026-12-28T14:28:28+01:00",
+   "passe": 1,
+   "livrable": "output/03-etudes/Digit-AI - Étude - Cockpit des usages des produits - ",
+   "garde": "existence",
+   "etat": "absent"
+  },
+  {
+   "objet": "livrables voisins par le nom : fichiers de output/03-etudes dont le nom porte l'objet « Cockpit des usages des produits »",
+   "commande": "find \"output/03-etudes\" -type f -not -path \"*/.git/*\" -not -path \"*/node_modules/*\" | grep -i -F -- \"Cockpit des usages des produits\"",
+   "dossier": "c:/dev/digit-ai-factory",
+   "sortie": "(sortie vide)",
+   "heure": "2026-12-28T14:28:29+01:00",
+   "passe": 1,
+   "livrable": "output/03-etudes/Digit-AI - Étude - Cockpit des usages des produits - ",
+   "garde": "voisins",
+   "etat": "absent"
+  },
+  {
+   "objet": "livrables voisins par le contenu : fichiers de output/03-etudes qui citent « cockpit »",
+   "commande": "grep -r -l -i -F --exclude-dir=.git --exclude-dir=node_modules -- \"cockpit\" \"output/03-etudes\"",
+   "dossier": "c:/dev/digit-ai-factory",
+   "sortie": "output/03-etudes/2026-08/20260817-etude-opportunite-renommage-factory.md\noutput/03-etudes/2026-08/20260817-etude-opportunite-tests-bout-en-bout.md\noutput/03-etudes/2026-08/20260817-etude-opportunite-todo-produit.md",
+   "heure": "2026-12-28T14:28:35+01:00",
+   "passe": 1,
+   "livrable": "output/03-etudes/Digit-AI - Étude - Cockpit des usages des produits - ",
+   "garde": "voisins",
+   "etat": "present"
+  },
+  {
+   "objet": "livrables voisins par le contenu : fichiers de output/03-etudes qui citent « tableau de bord »",
+   "commande": "grep -r -l -i -F --exclude-dir=.git --exclude-dir=node_modules -- \"tableau de bord\" \"output/03-etudes\"",
+   "dossier": "c:/dev/digit-ai-factory",
+   "sortie": "output/03-etudes/2026-08/20260815-etude-opportunite-restitution-lisible.md\noutput/03-etudes/2026-09/20260903-L99-amelioration-continue.md\noutput/03-etudes/2026-09/20260914-L99-conception-documentaire-amont.md\noutput/03-etudes/2026-09/20260914-L99-qualite-premiers-html-nouveaux-formats.md\noutput/03-etudes/2026-09/20260914-personas-mesure-passes.md\noutput/03-etudes/2026-09/20260917-etude-opportunite-revue-hebdomadaire-de-l-existant.html\noutput/03-etudes/2026-09/20260917-etude-opportunite-revue-hebdomadaire-de-l-existant.md\noutput/03-etudes/2026-09/20260921-etude-opportunite-reseaux-sociaux-complement.md\noutput/03-etudes/2026-09/20260922-revue-des-candidatures-par-famille.md\noutput/03-etudes/20261003-etude-opportunite-pages-html-indicateurs.md\noutput/03-etudes/20261018-etude-opportunite-relecteur-d-intention-v2.md\noutput/03-etudes/20261018-etude-opportunite-tableau-de-bord-pilotage.md\noutput/03-etudes/20261018-mesure-relecteur-d-intention.json\noutput/03-etudes/20261019-etude-opportunite-animation-finition-interfaces.md\noutput/03-etudes/20261021-L99-agent-nocturne-oeil-critique.md\noutput/03-etudes/20261021-L99-agent-nocturne-skill-vs-code.md\noutput/03-etudes/Digit-AI - Diagnostic Factory - Oeil critique - 20261021a.md\noutput/03-etudes/Digit-AI - Inventaire - Fonctionnalites Cloudflare GitHub Supabase - 20261028a.json\noutput/03-etudes/Digit-AI - Inventaire - Fonctionnalites Cloudflare GitHub Supabase - 20261028a.md\noutput/03-etudes/Digit-AI - Note - Harvey compare a digit-ai-prospection - 20261102q.md\noutput/03-etudes/Digit-AI - Revue - Prompt aide aux nouveaux utilisateurs passe au crible L99 - 20261121m.md\noutput/03-etudes/Digit-AI - Revue - Prompt suivi des temps et couts des produits passe au crible L99 - 20261104c.md\noutput/03-etudes/Digit-AI - Revue - Prompt tests du front passé au crible L99 - 20261202a.md.boucle.json\noutput/03-etudes/Digit-AI - Étude - Amelioration continue des agents par leurs lecons - 20261114d.md\noutput/03-etudes/Digit-AI - Étude - Securite par defaut de bout en bout - 20261106a.json\noutput/03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130j.md\noutput/03-etudes/Digit-AI - Étude - Video Make it better cent fois - 20261102b.md\noutput/03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261130e.md\noutput/03-etudes/README.md",
+   "heure": "2026-12-28T14:28:39+01:00",
+   "passe": 1,
+   "livrable": "output/03-etudes/Digit-AI - Étude - Cockpit des usages des produits - ",
+   "garde": "voisins",
+   "etat": "present"
+  },
+  {
+   "objet": "fichiers et outils que le prompt nomme",
+   "commande": "ls gabarits/ETUDE-OPPORTUNITE.md oracles/oracle-etude-opportunite.mjs oracles/hook-restitution.mjs scripts/allouer-indice.mjs scripts/relever-heritage.mjs todo/TODO.html todo/TODO.jsonl todo/anonymiser-suivis.mjs gabarits/RELEVE-USAGE.md gabarits/RESTITUTION.md references/ECRITURE.md bootstrap.mjs",
+   "sortie": "tous présents",
+   "heure": "2026-12-28T14:00:00+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "oracle de forme du Markdown",
+   "commande": "ls ~/.claude/skills/digit-ai-page-html/scripts/check_markdown.py",
+   "sortie": "présent",
+   "heure": "2026-12-28T14:00:00+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "titres du gabarit de l étude",
+   "commande": "grep -n \"^#\" gabarits/ETUDE-OPPORTUNITE.md",
+   "sortie": "13 titres, de « La réponse et sa recommandation » à « Interdits », version 2.0.0",
+   "heure": "2026-12-28T14:00:00+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "état du sujet voisin TF-3505",
+   "commande": "lecture de todo/TODO.jsonl par script",
+   "sortie": "statut en_cours, décision D-341 (a)",
+   "heure": "2026-12-28T14:00:00+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "format commun de relevé d usage",
+   "commande": "sed -n 7p gabarits/RELEVE-USAGE.md",
+   "sortie": "Un relevé ne porte que des comptes. Il ne contient ni le texte d une sortie, ni le nom d un utilisateur, ni une adresse.",
+   "heure": "2026-12-28T14:00:00+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "compte de l étude voisine",
+   "commande": "sed -n 22p de l étude 20261228b",
+   "sortie": "Sur 40 produits du poste, 1 seul tient un relevé d usage",
+   "heure": "2026-12-28T14:00:00+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "relevé des produits du poste",
+   "commande": "node scripts/relever-heritage.mjs",
+   "sortie": "une ligne par produit avec ses manques d héritage ; ne dit pas l état de service",
+   "heure": "2026-12-28T14:00:00+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "durée du contrôle des noms sur le dépôt",
+   "commande": "node todo/anonymiser-suivis.mjs --essai",
+   "sortie": "plus de 120 secondes",
+   "heure": "2026-12-28T14:00:00+01:00",
+   "passe": 1
+  },
+  {
+   "objet": "contrôle des noms borné à un fichier",
+   "commande": "node todo/anonymiser-suivis.mjs --essai --fichiers <fichier>",
+   "sortie": "exit 0 en 0,25 s, champ noms_rencontres, rien d écrit",
+   "heure": "2026-12-28T14:09:00+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "indice lu dans le dossier des études",
+   "commande": "node scripts/allouer-indice.mjs --dossier output/03-etudes --extension .md",
+   "sortie": "rend une lettre, exit 0 ; --reserver refusé hors d un dossier forge/",
+   "heure": "2026-12-28T14:09:00+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "préparation du test du lecteur",
+   "commande": "grep -n \"preparer lecteur\" scripts/relecture-intention.mjs",
+   "sortie": "ligne 13 : --preparer lecteur --demande --livrable [--sortie]",
+   "heure": "2026-12-28T14:10:00+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "effet de la mise à jour du poste",
+   "commande": "grep -n \"pull\" bootstrap.mjs",
+   "sortie": "ligne 14 : met à jour (git pull --ff-only) le pilot puis les forges présentes",
+   "heure": "2026-12-28T14:08:00+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "relevé des exécutions hébergées",
+   "commande": "sed -n 247p oracles/releve-workflows-heberges.mjs",
+   "sortie": "ne s exécute qu avec --executer, et écrit alors une trace",
+   "heure": "2026-12-28T14:13:00+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "preuves d état d un produit",
+   "commande": "git -C <produit> log -1 --format=%cs ; gh run list -R <dépôt> -L 1",
+   "sortie": "une date ; la dernière exécution hébergée",
+   "heure": "2026-12-28T14:14:00+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "visibilité du dépôt du pilot",
+   "commande": "gh repo view --json visibility -q .visibility",
+   "sortie": "PUBLIC",
+   "heure": "2026-12-28T14:08:00+01:00",
+   "passe": 2
+  },
+  {
+   "objet": "source des pseudonymes",
+   "commande": "grep -n \"^export\" scripts/lib-pseudonyme-produit.mjs",
+   "sortie": "pseudonymeProduit(cheminRelatif), MARQUEUR_PRODUIT_HORS_TABLE = « (produit hors table) »",
+   "heure": "2026-12-28T14:17:00+01:00",
+   "passe": 3
+  },
+  {
+   "objet": "disponibilité du Trio",
+   "commande": "node ~/.claude/skills/delegue-a-codex-et-gemini/scripts/agent-tiers.mjs etat",
+   "sortie": "verdict PRET",
+   "heure": "2026-12-28T14:17:00+01:00",
+   "passe": 3
+  }
+ ],
+ "passes": [
+  {
+   "n": 1,
+   "fichier": "prompt-p1.md",
+   "mots": 1276,
+   "relecteur": {
+    "agent": "relecteur-p1-a et relecteur-p1-b",
+    "type": "relecteur",
+    "aveugle": true,
+    "interdits": [
+     "analyse",
+     "passes précédentes",
+     "journal de boucle"
+    ],
+    "fiche_remise": "consigne",
+    "appels_outil": [
+     12,
+     14
+    ]
+   },
+   "scores_relecteurs": [
+    79,
+    76
+   ],
+   "score_mesure": 77.5,
+   "defauts": [
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-a",
+      "relecteur-p1-b"
+     ],
+     "citation": "Relève les produits du poste par `node scripts/relever-heritage.mjs`, et dis combien sont en service, en construction, à l'arrêt.",
+     "defaut": "le script ne dit pas l état d un produit : les 3 comptes n ont aucune source",
+     "recompte": {
+      "commande": "sed -n 20,28p scripts/relever-heritage.mjs",
+      "resultat": "l.25-26 : il lit des noms de fichiers et vérifie des existences"
+     },
+     "statut": "retenu"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-a",
+      "relecteur-p1-b"
+     ],
+     "citation": "Après `git add` de l'étude, `node todo/anonymiser-suivis.mjs --essai` ne signale aucun nom réel dans son fichier.",
+     "defaut": "la commande dure plus de 120 secondes et le git add contredit « n écrit que son fichier »",
+     "recompte": {
+      "commande": "node todo/anonymiser-suivis.mjs --essai ; sed -n 80p todo/anonymiser-suivis.mjs",
+      "resultat": "délai de 120 s dépassé ; l.80 : --fichiers <chemin> existe"
+     },
+     "statut": "retenu"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-a",
+      "relecteur-p1-b"
+     ],
+     "citation": "1. `node bootstrap.mjs --pull`, puis `git fetch` : le pilot est à jour.",
+     "defaut": "contredit « lecture seule dans les forges »",
+     "recompte": {
+      "commande": "grep -n \"pull\" bootstrap.mjs",
+      "resultat": "l.14 : met à jour le pilot puis les forges présentes"
+     },
+     "statut": "retenu"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-a",
+      "relecteur-p1-b"
+     ],
+     "citation": "Le porteur a demandé que le cockpit donne les éléments suivants.",
+     "defaut": "la capture du gabarit exige les mots du demandeur et son accord tracé ; le prompt ne donne ni l un ni l autre",
+     "recompte": {
+      "commande": "sed -n 45,51p gabarits/ETUDE-OPPORTUNITE.md",
+      "resultat": "l.47-50 : 4 pièces citées ou déduites, plan soumis, accord tracé"
+     },
+     "statut": "retenu"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-a",
+      "relecteur-p1-b"
+     ],
+     "citation": "Boucle : écrire, jouer les points 1 à 8, corriger.",
+     "defaut": "le test du lecteur du gabarit manque au contrat",
+     "recompte": {
+      "commande": "sed -n 126,132p gabarits/ETUDE-OPPORTUNITE.md",
+      "resultat": "test du lecteur joué avant la remise ; E15 avertissante"
+     },
+     "statut": "retenu"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-a",
+      "relecteur-p1-b"
+     ],
+     "citation": "Gabarit : `gabarits/ETUDE-OPPORTUNITE.md`, version en vigueur, toutes ses sections dans son ordre.",
+     "defaut": "l état de l art n est pas cadré : objet, web, « non instruit »",
+     "recompte": {
+      "commande": "sed -n 107,111p gabarits/ETUDE-OPPORTUNITE.md",
+      "resultat": "au moins 5 sources datées, ou « non instruit » motivé"
+     },
+     "statut": "retenu"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-b"
+     ],
+     "citation": "Les propositions P vont à la section « Les usages possibles », marquées.",
+     "defaut": "le gabarit y attend chaque capacité de l objet étudié, pas les seules propositions",
+     "recompte": {
+      "commande": "sed -n 63,68p gabarits/ETUDE-OPPORTUNITE.md",
+      "resultat": "l.65-66 : pour chaque capacité de l objet étudié"
+     },
+     "statut": "retenu"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p1-a"
+     ],
+     "citation": "L'indice se réserve par `node scripts/allouer-indice.mjs`.",
+     "defaut": "sans argument, dossier courant et extension .html ; aucune réservation possible au pilot",
+     "recompte": {
+      "commande": "sed -n 284,294p scripts/allouer-indice.mjs ; grep -n \"process.cwd()\" scripts/allouer-indice.mjs ; ls -d forge",
+      "resultat": "extension .html par défaut, l.361 dossier courant, --reserver refusé hors forge/, aucun dossier forge/ au pilot"
+     },
+     "statut": "retenu"
+    }
+   ],
+   "majeurs_clos": 0,
+   "rejetee": false,
+   "decision": "continuer"
+  },
+  {
+   "n": 2,
+   "fichier": "prompt-p2.md",
+   "mots": 1755,
+   "fiche_complement": 7,
+   "motif_depassement": "la correction ajoute le message du porteur mot pour mot et 4 prescriptions que le gabarit exige",
+   "relecteur": {
+    "agent": "relecteur-p2-a et relecteur-p2-b",
+    "type": "relecteur",
+    "aveugle": true,
+    "interdits": [
+     "analyse",
+     "passes précédentes",
+     "journal de boucle"
+    ],
+    "fiche_remise": "consigne",
+    "appels_outil": [
+     6,
+     10
+    ]
+   },
+   "verification_cloture": {
+    "agent": "verificateur-p2",
+    "note": false,
+    "clotures": 8,
+    "defauts_crees": 3,
+    "detail_defauts_crees": [
+     {
+      "gravite": "majeur",
+      "defaut": "releve-workflows-heberges.mjs ne fait rien sans --executer et écrit une trace avec",
+      "sort": "corrige"
+     },
+     {
+      "gravite": "majeur",
+      "defaut": "l étude 20261228b ne classe aucun produit en service, en construction, à l arrêt",
+      "sort": "corrige"
+     },
+     {
+      "gravite": "majeur",
+      "defaut": "« seule écriture admise » contredisait le test du lecteur et les traces des oracles",
+      "sort": "corrige"
+     }
+    ]
+   },
+   "notes_reprises": [
+    {
+     "note": "--fichiers borne le contrôle des noms à un fichier",
+     "recompte": {
+      "commande": "node todo/anonymiser-suivis.mjs --essai --fichiers prompt-p1.md",
+      "resultat": "exit 0 en 0,25 s, noms_rencontres vide, rien d écrit"
+     }
+    },
+    {
+     "note": "commande complète de l indice",
+     "recompte": {
+      "commande": "node scripts/allouer-indice.mjs --dossier output/03-etudes --extension .md",
+      "resultat": "rend une lettre, exit 0"
+     }
+    },
+    {
+     "note": "releve-workflows-heberges.mjs exige --executer",
+     "recompte": {
+      "commande": "sed -n 247p oracles/releve-workflows-heberges.mjs",
+      "resultat": "process.argv.includes(\"--executer\")"
+     }
+    },
+    {
+     "note": "l étude 20261228b ne classe pas les produits par état",
+     "recompte": {
+      "commande": "grep -c \"en construction\\|à l'arrêt\" de l étude 20261228b",
+      "resultat": "0"
+     }
+    }
+   ],
+   "jugement_apparie": {
+    "presentation": "sans_etiquette",
+    "relecteurs": [
+     {
+      "agent": "relecteur-p2-a",
+      "ordre": "gardee_en_premier",
+      "prefere": "corrigee",
+      "note_gardee": 50,
+      "note_corrigee": 77
+     },
+     {
+      "agent": "relecteur-p2-b",
+      "ordre": "corrigee_en_premier",
+      "prefere": "corrigee",
+      "note_gardee": 38,
+      "note_corrigee": 85
+     }
+    ],
+    "verdict": "corrigee"
+   },
+   "scores_relecteurs": [
+    77,
+    85
+   ],
+   "score_mesure": 81,
+   "defauts": [
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p2-a",
+      "relecteur-p2-b"
+     ],
+     "citation": "Classe chaque produit « en service », « en construction » ou « à l'arrêt » sur une preuve que tu nommes",
+     "defaut": "3 sources de date, aucune règle qui passe d une date à un état",
+     "recompte": {
+      "commande": "grep -n \"preuve que tu nommes\" prompt-p2.md ; grep -c \"preuve que tu nommes\" prompt-p1.md",
+      "resultat": "l.32 ; 0 dans la passe 1"
+     },
+     "statut": "retenu",
+     "origine": "correction"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p2-a"
+     ],
+     "citation": "Le second poste n'est pas lisible d'ici : ses produits sont hors périmètre, dis-le.",
+     "defaut": "resserre le périmètre que le porteur demande",
+     "recompte": {
+      "commande": "grep -n \"hors périmètre\" prompt-p2.md ; grep -c \"hors périmètre\" prompt-p1.md",
+      "resultat": "l.32 ; 0 dans la passe 1"
+     },
+     "statut": "retenu",
+     "origine": "correction"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p2-a"
+     ],
+     "citation": "Le test du lecteur du gabarit est joué avant la remise, par un agent `relecteur` qui n'a pas écrit l'étude",
+     "defaut": "le gabarit confie ce test au Trio sur une étude",
+     "recompte": {
+      "commande": "grep -n \"Trio\" gabarits/ETUDE-OPPORTUNITE.md ; grep -c \"test du lecteur\" prompt-p1.md",
+      "resultat": "l.129 : le Trio tient ce rôle ; 0 dans la passe 1"
+     },
+     "statut": "retenu",
+     "origine": "correction"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p2-a",
+      "relecteur-p2-b"
+     ],
+     "citation": "Boucle : écrire, jouer les points 1 à 8, corriger. 3 passes au plus ; au-delà, remettre l'étude avec la liste des points encore faux.",
+     "defaut": "le point 10 reste hors de la boucle bornée",
+     "recompte": {
+      "commande": "grep -n \"^10\\. \\|^Boucle\" prompt-p2.md",
+      "resultat": "l.81 point 10, l.83 boucle sur les points 1 à 8 ; le point 10 vient de la correction"
+     },
+     "statut": "retenu",
+     "origine": "correction"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p2-b"
+     ],
+     "citation": "Le dépôt du pilot est public : un produit se cite par son pseudonyme, aucun client ni aucune personne n'est nommé.",
+     "defaut": "aucune source des pseudonymes n est nommée",
+     "recompte": {
+      "commande": "grep -n \"pseudonyme\" prompt-p2.md prompt-p1.md",
+      "resultat": "même phrase dans les 2 passes, sans source"
+     },
+     "statut": "retenu",
+     "origine": "anterieur"
+    }
+   ],
+   "majeurs_clos": 8,
+   "rejetee": false,
+   "decision": "continuer"
+  },
+  {
+   "n": 3,
+   "fichier": "prompt-p3.md",
+   "mots": 1953,
+   "fiche_complement": 2,
+   "motif_depassement": "la correction ajoute la règle de classement des produits et la source des pseudonymes, que 2 relecteurs demandaient",
+   "relecteur": {
+    "agent": "relecteur-p3-a et relecteur-p3-b",
+    "type": "relecteur",
+    "aveugle": true,
+    "interdits": [
+     "analyse",
+     "passes précédentes",
+     "journal de boucle"
+    ],
+    "fiche_remise": "consigne",
+    "appels_outil": [
+     5,
+     7
+    ]
+   },
+   "verification_cloture": {
+    "agent": "verificateur-p3",
+    "note": false,
+    "clotures": 5,
+    "defauts_crees": 4,
+    "detail_defauts_crees": [
+     {
+      "gravite": "mineur",
+      "defaut": "un produit sans dépôt distant n a pas d exécution hébergée",
+      "sort": "corrige"
+     },
+     {
+      "gravite": "mineur",
+      "defaut": "« un échec se corrige avant la remise » contre « au-delà, remettre »",
+      "sort": "corrige"
+     },
+     {
+      "gravite": "mineur",
+      "defaut": "la clause « sauf données qu un tiers ne doit pas voir » n est pas reprise",
+      "sort": "laisse : les pseudonymes la rendent sans objet"
+     },
+     {
+      "gravite": "mineur",
+      "defaut": "etat rend codex et antigravity, le prompt écrit Gemini",
+      "sort": "laisse : nom d usage du skill"
+     }
+    ]
+   },
+   "notes_reprises": [
+    {
+     "note": "pseudonymeProduit rend Produit-NN ou « (produit hors table) »",
+     "recompte": {
+      "commande": "grep -n \"^export\" scripts/lib-pseudonyme-produit.mjs",
+      "resultat": "l.46 MARQUEUR_PRODUIT_HORS_TABLE, l.53 pseudonymeProduit"
+     }
+    },
+    {
+     "note": "le Trio est disponible sur le poste",
+     "recompte": {
+      "commande": "node ~/.claude/skills/delegue-a-codex-et-gemini/scripts/agent-tiers.mjs etat",
+      "resultat": "verdict PRET"
+     }
+    }
+   ],
+   "jugement_apparie": {
+    "presentation": "sans_etiquette",
+    "relecteurs": [
+     {
+      "agent": "relecteur-p3-a",
+      "ordre": "corrigee_en_premier",
+      "prefere": "corrigee",
+      "note_gardee": 74,
+      "note_corrigee": 86
+     },
+     {
+      "agent": "relecteur-p3-b",
+      "ordre": "gardee_en_premier",
+      "prefere": "corrigee",
+      "note_gardee": 76,
+      "note_corrigee": 87
+     }
+    ],
+    "verdict": "corrigee"
+   },
+   "scores_relecteurs": [
+    86,
+    87
+   ],
+   "score_mesure": 86.5,
+   "defauts": [
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p3-a",
+      "relecteur-p3-b"
+     ],
+     "citation": "« En service » : il porte un relevé d'usage, ou une exécution hébergée de moins de 60 jours",
+     "defaut": "une exécution d intégration ne prouve pas le service",
+     "recompte": {
+      "commande": "grep -n \"exécution hébergée de moins de 60\" prompt-p3.md ; grep -c \"60 jours\" prompt-p2.md",
+      "resultat": "l.32 ; 0 dans la passe 2"
+     },
+     "statut": "retenu",
+     "origine": "correction"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p3-a"
+     ],
+     "citation": "« Capture de la demande » : les 4 pièces citent le message du porteur",
+     "defaut": "force une citation là où le gabarit admet « déduite », et tient l accord pour acquis sur les bornes du prompt",
+     "recompte": {
+      "commande": "grep -n \"les 4 pièces citent\" prompt-p3.md prompt-p2.md",
+      "resultat": "même phrase dans les 2 passes"
+     },
+     "statut": "retenu",
+     "origine": "anterieur"
+    },
+    {
+     "severite": "majeur",
+     "vu_par": [
+      "relecteur-p3-b"
+     ],
+     "citation": "Rejoue chaque commande et écris sa sortie et son heure dans l'étude",
+     "defaut": "une sortie recopiée telle quelle porte des noms réels de produits dans un dépôt public",
+     "recompte": {
+      "commande": "grep -n \"sa sortie et son heure\" prompt-p3.md prompt-p1.md",
+      "resultat": "même phrase depuis la passe 1"
+     },
+     "statut": "retenu",
+     "origine": "anterieur"
+    }
+   ],
+   "majeurs_clos": 5,
+   "rejetee": false,
+   "decision": "arreter"
+  }
+ ],
+ "hors_boucle": {
+  "fichier": "prompt-livre.md",
+  "relu_a_l_aveugle": false,
+  "retouches": [
+   {
+    "retouche": "« en service » exige un relevé d usage ou une exécution de déploiement lue par le nom du workflow",
+    "source": "majeur des 2 relecteurs de la passe 3",
+    "recompte": {
+     "commande": "gh run list -R <dépôt> -L 2 --json workflowName,createdAt,conclusion",
+     "resultat": "rend workflowName, createdAt, conclusion"
+    }
+   },
+   {
+    "retouche": "une pièce de la capture se cite ou se marque « déduite » ; les bornes du prompt sont des hypothèses à valider",
+    "source": "majeur du relecteur-p3-a",
+    "recompte": {
+     "commande": "sed -n 47,51p gabarits/ETUDE-OPPORTUNITE.md",
+     "resultat": "chacune citée dans les mots du demandeur ou marquée « déduite »"
+    }
+   },
+   {
+    "retouche": "une sortie se recopie après remplacement des noms par leur pseudonyme, sans chemin absolu",
+    "source": "majeur du relecteur-p3-b",
+    "recompte": {
+     "commande": "node scripts/relever-heritage.mjs | head -3",
+     "resultat": "la sortie porte les chemins réels des produits"
+    }
+   }
+  ]
+ },
+ "arret": {
+  "passe": 3,
+  "raison": "borne",
+  "majeurs_restants": 3,
+  "liste_au_ch8": true
+ },
+ "score_affiche": {
+  "valeur": 86.5,
+  "nature": "mesure"
+ }
+}
