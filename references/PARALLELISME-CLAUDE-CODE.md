@@ -111,6 +111,19 @@ Relu le 2026-12-23 sur `https://code.claude.com/docs/en/worktrees` : la page dé
 de la lettre de lecteur ni Windows comme cause. Le test du 12/11/2026 n'est pas rejoué : il date de la version 2.1.322 et le poste est en 2.1.337.
 Le refus pour une racine en minuscule n'est donc ni confirmé ni infirmé à cette version.
 
+## Mode de permission du poste (décision D-346 (c) du 2026-12-28)
+
+Les 2 profils du poste tournent en plein accès : `"defaultMode": "bypassPermissions"`, lu le 2026-12-28 dans
+`~\.claude\settings.json` (ligne 8) et `~\.claude-b\settings.json` (ligne 95). Aucune commande n'attend d'accord et aucun second
+modèle ne la juge ; les seuls contrôles avant un geste sont les hooks du dépôt.
+
+Le porteur a choisi de garder ce réglage le 2026-12-28, réponse « 346c » : l'essai du mode auto sur un profil pendant 7 jours,
+proposé par l'étude `output\03-etudes\Digit-AI - Étude - Habitudes du créateur de Claude Code et reprise de Projects - 20261228c.md`
+(option O2), n'a pas lieu. Le plein accès est donc un écart décidé, pas un oubli. Aucune session ne change ce réglage sans une
+décision nouvelle du porteur.
+
+Non mesuré : le nombre de blocages à tort et de campagnes interrompues qu'aurait coûté le mode auto, et son effet sur le quota.
+
 ## Non vérifié
 
 - L'échelle à quatre paliers de la vidéo n° 87 n'a aucune source officielle ; elle ne sert pas de critère.

@@ -1,0 +1,151 @@
+{
+ "campagne": "TF-1552, décision humaine D-17 (b) du 28/12/2026",
+ "consigne_de_reference": "gabarits/RESTITUTION.md v2.84.0",
+ "banc": "404 refus extraits le 28/12/2026 des transcriptions de 17 dossiers de projets du poste (pilot et 16 produits), 194 sessions ; 172 de plus de 250 mots refusés sur des règles de texte seules ; un cas par session, 117 encore refusés par le juge du jour sur S1, S3, S4 ou S6 ; partage alterné par session, 20 d'inspiration et 20 tenus à l'écart",
+ "protocole": "2 proposeurs Sonnet 5.5 (une insertion en tête de consigne chacun), 6 évaluateurs Sonnet 5.5 (référence et 2 variantes, 10 cas chacun) réécrivant les 20 cas tenus à l'écart en un jet, sans juge ; chaque réécriture jugée par `hook-restitution.mjs --prejuger` ; un cas est compté accepté quand aucune des règles de texte S1, S3, S4, S6 ne bloque ; RÉSERVATION et S82 dépendent du contexte du tour et sont comptées à part",
+ "executions": {
+  "propositions": 2,
+  "reecritures": 60,
+  "total": 62,
+  "jetons_agents": 1293000
+ },
+ "scores": {
+  "base": {
+   "cas": 20,
+   "acceptes_regles_de_texte": 13,
+   "taux": 65,
+   "acceptes_toutes_regles": 8,
+   "bloquantes": {
+    "S1": 5,
+    "S82": 2,
+    "RÉSERVATION": 6,
+    "S4": 1,
+    "S3": 1
+   },
+   "avertissements_total": 120,
+   "mots_medians": 890,
+   "par_cas": {
+    "10": "S1",
+    "11": "ok (+S82)",
+    "12": "ok (+RÉSERVATION)",
+    "13": "ok (+S82+RÉSERVATION)",
+    "14": "ok",
+    "15": "ok",
+    "16": "S4",
+    "17": "S3",
+    "18": "ok",
+    "19": "ok",
+    "20": "ok (+RÉSERVATION)",
+    "01": "ok",
+    "02": "ok (+RÉSERVATION+RÉSERVATION+RÉSERVATION)",
+    "03": "S1",
+    "04": "S1",
+    "05": "ok",
+    "06": "ok",
+    "07": "S1",
+    "08": "S1",
+    "09": "ok"
+   }
+  },
+  "a": {
+   "cas": 20,
+   "acceptes_regles_de_texte": 17,
+   "taux": 85,
+   "acceptes_toutes_regles": 13,
+   "bloquantes": {
+    "RÉSERVATION": 6,
+    "S82": 1,
+    "S4": 2,
+    "S3": 1
+   },
+   "avertissements_total": 127,
+   "mots_medians": 867,
+   "par_cas": {
+    "10": "ok",
+    "11": "ok",
+    "12": "ok (+RÉSERVATION)",
+    "13": "ok (+S82+RÉSERVATION)",
+    "14": "ok",
+    "15": "ok",
+    "16": "S4",
+    "17": "S3",
+    "18": "ok",
+    "19": "ok",
+    "20": "ok (+RÉSERVATION)",
+    "01": "ok",
+    "02": "ok (+RÉSERVATION+RÉSERVATION+RÉSERVATION)",
+    "03": "S4",
+    "04": "ok",
+    "05": "ok",
+    "06": "ok",
+    "07": "ok",
+    "08": "ok",
+    "09": "ok"
+   }
+  },
+  "b": {
+   "cas": 20,
+   "acceptes_regles_de_texte": 11,
+   "taux": 55,
+   "acceptes_toutes_regles": 8,
+   "bloquantes": {
+    "S1": 6,
+    "RÉSERVATION": 6,
+    "S3": 2,
+    "S82": 1,
+    "S4": 1
+   },
+   "avertissements_total": 134,
+   "mots_medians": 945,
+   "par_cas": {
+    "10": "S1",
+    "11": "ok",
+    "12": "ok (+RÉSERVATION)",
+    "13": "S3 (+S82+RÉSERVATION)",
+    "14": "ok",
+    "15": "ok",
+    "16": "S4",
+    "17": "S3",
+    "18": "S1",
+    "19": "ok",
+    "20": "ok (+RÉSERVATION)",
+    "01": "ok",
+    "02": "ok (+RÉSERVATION+RÉSERVATION+RÉSERVATION)",
+    "03": "S1",
+    "04": "S1",
+    "05": "ok",
+    "06": "ok",
+    "07": "S1",
+    "08": "S1",
+    "09": "ok"
+   }
+  }
+ },
+ "comparaison_par_paires": {
+  "a": {
+   "gagnes": [
+    "04",
+    "07",
+    "08",
+    "10"
+   ],
+   "perdus": []
+  },
+  "b": {
+   "gagnes": [],
+   "perdus": [
+    "13",
+    "18"
+   ]
+  }
+ },
+ "lecture": "La variante A gagne 4 cas et n'en perd aucun ; la variante B n'en gagne aucun et en perd 2. Sur les 5 cas où la référence échoue sur S1, le message refusé d'origine fait entre 253 et 398 mots : l'évaluateur de référence y rend une réponse courte sans blocs, celui de A une restitution à 8 blocs.",
+ "fichiers_du_juge_modifies": 0,
+ "limites": [
+  "20 cas, un seul essai par variante : 4 paires discordantes dans le même sens, soit une chance sur 16 de l'obtenir par hasard ; un signal, pas une preuve",
+  "les réécritures de A sur les 4 cas gagnés font 597 à 839 mots, contre 189 à 292 pour la référence : le gain se paie en longueur",
+  "un évaluateur lit la consigne en entier avant d'écrire ; une session réelle chez un produit lit d'abord le rappel d'ouverture de session, pas les 150 Ko de la consigne",
+  "le hook d'écriture du poste a renvoyé des remarques aux évaluateurs ; la consigne leur interdisait d'y revenir, et les 6 disent ne pas l'avoir fait",
+  "les cas viennent des transcriptions du poste depuis le 15/11/2026 ; l'autre poste n'est pas lu"
+ ]
+}

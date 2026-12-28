@@ -1,0 +1,25 @@
+{
+ "angle": "Placer en tête de la consigne, avant le journal des versions, un garde-fou qui force à décider si le message est une restitution avant d'écrire sa première phrase.",
+ "mecanisme_observe": "Dans les cas refusés, le message s'ouvre par le résultat ou par un récit (« J'ai créé… », « Ce que j'ai vérifié »), en puces en gras ou en paragraphes, et la structure n'apparaît qu'au second jet. La session traite le tour comme la réponse à une question, pas comme une restitution, même quand elle a écrit des fichiers, fait un commit ou lancé des agents. Dans la consigne, la structure n'arrive qu'à la ligne 32, après une trentaine de lignes de journal de versions et de règles de détail, et aucun passage de tête ne dit de décider d'abord si le message en est une. Les messages acceptés reprennent presque tout le contenu du refusé sous les blocs 0, 1, 4 et 8 : le fond était bon, seule la forme manquait.",
+ "cas_concernes": [
+  "01",
+  "02",
+  "03",
+  "04",
+  "05",
+  "07",
+  "08",
+  "09",
+  "11",
+  "13",
+  "15",
+  "16",
+  "17",
+  "18",
+  "19",
+  "20"
+ ],
+ "type": "INSERTION",
+ "ancien": "# Consigne de restitution — le message de fin de traitement",
+ "nouveau": "# Consigne de restitution — le message de fin de traitement\n\n**Avant d'écrire le message : un compte rendu libre est refusé.** Des tours finis ont été refusés parce que la session racontait son travail en paragraphes ou en puces en gras (« Ce que j'ai vérifié », « Ce qui est fait »), le sujet lui semblant tenir en une réponse.\nLa structure plus bas n'est pas une option de mise en page. Elle s'applique dès que le tour a écrit quelque chose, ou que le message dépasse 250 mots hors blocs de code.\n1. Avant le premier mot, demande-toi : ai-je écrit un fichier, lancé une commande à effet, fait un commit ou lancé un agent ? Si oui, le message est une restitution.\n2. Une restitution s'ouvre par « ## 0. Synthèse d'ouverture », puis viennent les titres « ## 1. », « ## 3. », « ## 4. », « ## 5. », « ## 8. » et « ## 9. », dans l'ordre de « La structure, dans cet ordre ». Le premier caractère du message n'est pas un récit.\n3. Un bloc sans contenu tient en une ligne qui le dit (« rien n'attend de décision »). Il n'est jamais supprimé.\n4. Pose d'abord les titres, puis verse ton récit sous les blocs 1, 4 et 5. Le contenu du compte rendu reste, il change de place.\n5. Relis les titres avant d'afficher : un seul bloc toujours présent absent suffit à faire refuser le message (S1), même s'il est juste et clair.\n6. Seules les formes exemptées plus bas (réponse courte sans écriture, accusé de réception, rien de neuf) échappent à cette liste.\n"
+}

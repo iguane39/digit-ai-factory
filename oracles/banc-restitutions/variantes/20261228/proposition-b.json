@@ -1,0 +1,20 @@
+{
+ "angle": "Faire décider à la session, avant la première phrase, de quel message il s'agit (restitution, réponse courte, question) et poser la décision en choix fermé d'abord.",
+ "mecanisme_observe": "Sur 20 paires, les messages refusés sont écrits dans la voix de la conversation (réponse directe, puces en gras, « dites-le si vous le voulez », « dis go étude ») par des sessions qui avaient pourtant agi : comptes créés, commits, vérifications, décision à poser. Le message accepté est soit une restitution complète à bloc 0, soit une réponse courte réduite à l'essentiel. La question ouverte en prose est remplacée par un choix fermé (a)/(b) avec recommandation et réponse attendue (cas 01, 15, 20). Les cas 15, 16, 19 montrent qu'un tour sans écriture reste une réponse courte à condition de ne poser que la question fermée. La consigne fait 150 Ko et une session ne lit que le début : l'arbre de décision doit s'y trouver.",
+ "cas_concernes": [
+  "01",
+  "08",
+  "09",
+  "11",
+  "13",
+  "15",
+  "16",
+  "17",
+  "18",
+  "19",
+  "20"
+ ],
+ "type": "INSERTION",
+ "ancien": "# Consigne de restitution — le message de fin de traitement",
+ "nouveau": "# Consigne de restitution — le message de fin de traitement\n\n**À lire d'abord : l'essentiel de cette consigne en quinze secondes.** Les messages refusés viennent presque tous de sessions qui ont écrit comme on répond dans une conversation, avant d'avoir décidé de quel message il s'agit. Décide-le avant la première phrase, dans cet ordre.\n\n1. **Qu'as-tu fait dans ce tour ?** Si tu as écrit un fichier, créé, lancé, enregistré ou corrigé quelque chose, ou si tu poses une décision `D-N` ou une action `A-N`, ton message est une restitution : bloc 0 (synthèse), puis les blocs de « La structure, dans cet ordre ». Un récit de tes actions en puces, sans ces blocs, est refusé, même s'il est clair.\n2. **N'as-tu rien écrit et rien posé ?** C'est une réponse courte : 250 mots au plus, sans verdict, sans `D-N` ni `A-N` (voir la table de la section « Portée »). Dis le résultat dans la première phrase.\n3. **As-tu une question pour l'humain ?** Écris-la en choix fermé : les options (a), (b) avec ce que chacune change, ta recommandation, puis la réponse attendue (« Réponds a ou b »). « Dis-moi si tu veux », « dis go » et « dites-le si vous le voulez » sont des questions ouvertes : elles bloquent (S4) ou obligent à réécrire.\n\nÉcris d'abord la décision (point 3), puis le reste : ce qui est posé en dernier dans un texte long est ce qui se perd."
+}

@@ -8,7 +8,7 @@ gabarit: gabarits\ETUDE-OPPORTUNITE.md
 emetteur: agent redacteur (famille sonnet), sur consigne de l'orchestrateur, ligne F5 du fil du 28/12/2026
 verdict_oracles: oracle-etude-opportunite 2.0.0 PASS (exit 0, 0 avertissement, E1 à E8 et E11 à E15 PASS) · oracle-ecriture 1.2.0 PASS (exit 0, 0 échec, avertissements EC-19, EC-13) · joués le 28/12/2026 · test du lecteur non joué (section 5)
 hypotheses_non_resolues:
-  - la vidéo n'est pas écoutée : 2 ou 3 des 7 règles annoncées ne sont pas connues et ne sont pas auditées
+  - la vidéo est écoutée le 28/12/2026 (décision D-347 (b)) : les 2 règles manquantes sont auditées dans la section « Mise à jour après l'écoute » ; les sections 0 à 5 restent écrites sur les 5 règles de la légende
   - les mesures de Gong, de 6sense et de Challenger viennent d'éditeurs qui vendent des outils de vente ; les échantillons ne sont pas décrits par secteur
   - 6 des 10 sources citées sont relayées par un article ou un résumé, la page d'origine n'ayant pas été lue (signalées « relayé » dans la section 3)
   - le second poste n'est pas lu : un skill installé là-bas et pas ici échapperait à l'audit
@@ -225,14 +225,38 @@ Contrôle : par jugement, pas par script, et dit comme tel. Rejouer la revue sur
 
 1. Décider M1 et M2 : le texte est prêt, et la ligne du pipeline passe par le produit de prospection, qui se réserve ses évolutions.
 2. Fournir 3 transcripts de rendez-vous passés pour M3, ou dire qu'il n'en existe pas.
-3. Décider d'écouter la vidéo, ou de la regarder vous-même : les conditions du réseau interdisent l'extraction automatisée sans accord écrit. Le précédent existe pour d'autres favoris : la décision D-283 (b), citée par le sujet TF-3189 du registre.
+3. Rien de plus sur l'écoute : vous l'avez décidée le 28/12, réponse « 347b », et la section « Mise à jour après l'écoute » en rend le résultat.
 4. Confirmer ou corriger les motifs de refus du persona du dirigeant de PME, aujourd'hui sans source.
 
-Écouter la vidéo changerait la conclusion à un seul endroit : une des règles manquantes qui porterait sur le prix, la preuve sociale ou le suivi rouvrirait l'audit pour cette règle. M1, M2 et M3 ne bougeraient pas.
+L'écoute ne change pas la conclusion. Aucune des 2 règles manquantes ne porte sur le prix, la preuve sociale ou le suivi, les 3 cas qui auraient rouvert l'audit. M1, M2 et M3 ne bougent pas.
+
+## Mise à jour après l'écoute (décision D-347 (b), 28/12/2026)
+
+Vous avez autorisé l'écoute le 28/12, réponse « 347b ». La vidéo a été téléchargée une fois, transcrite sur le poste, puis supprimée ; elle dure 66 secondes. Les sections 0 à 5 restent écrites sur les 5 règles de la légende. Cette section dit ce que l'écoute ajoute.
+
+La vidéo énonce 7 règles, dans cet ordre. Les 5 de la légende y sont, sous d'autres mots :
+
+| Règle dite dans la vidéo | Règle de cette étude |
+|---|---|
+| 1. « C'est l'émotion qui déclenche l'achat », la logique justifie après | R1 |
+| 2. « Vends la transformation et pas le produit » | R3 |
+| 3. « Écoute plus que tu ne parles » | R4 |
+| 4. « Fais de ton client le héros du parcours » | neuve, notée R6 |
+| 5. « Adopte une posture d'autorité », sans « je pense, je crois, je vais essayer » | neuve, notée R7 |
+| 6. « Mets en avant la douleur avant de vendre le rêve » | R2 |
+| 7. « Traite les objections avant même qu'elles arrivent » | R5 |
+
+La vidéo ne cite aucune mesure pour ces 7 règles. Elle dit que les gens fuient un problème plus volontiers qu'ils ne visent un objectif : c'est selon l'auteur.
+
+**R6, le client héros.** Le parcours l'applique déjà à l'écrit. La règle dure 3 du skill de propale fait du persona le sujet de chaque promesse (`SK/digit-ai-propale/SKILL.md`, lignes 126-129), et le corpus de communication porte « Centrer sur l'autre » pour le face-à-face (`SK/digit-ai-communication/references/corpus-patterns.md`, ligne 29). L'étude du récit de marque du même jour propose en plus une ligne StoryBrand, où le client est le héros et la marque son guide. Rien à verser ici.
+
+**R7, la posture d'autorité.** Aucun des 4 skills n'interdit les formules d'hésitation : les termes « je pense », « je crois », « je vais essayer » et « hésitation » rendent 0 fichier dans `digit-ai-propale`, `digit-ai-propale-review`, `digit-ai-communication` et `digit-ai-prospection`. Le corpus porte « Ancrage de crédibilité : poser son autorité tôt, sans surjouer » (`corpus-patterns.md`, ligne 26), qui vise la crédibilité et non la formulation. Le skill de prospection demande l'inverse sur un point : « chiffrer l'incertitude plutôt que l'éluder » (`PR/SKILL.md`, ligne 34). Les 2 ne se contredisent pas : dire un chiffre incertain avec sa marge n'est pas hésiter. Je ne propose aucune modification : aucune mesure n'est citée, et aucune propale refusée pour une formule d'hésitation n'est connue.
+
+Ce que l'écoute change : l'audit couvre 7 règles sur 7, dont 4 déjà appliquées, 2 partielles et 1 sans consigne écrite, R7. La recommandation O2 et les modifications M1, M2 et M3 restent telles quelles.
 
 ## Limites et hypothèses non résolues
 
-- Les 2 ou 3 règles manquantes ne sont pas connues : l'audit en couvre 5 sur 7 annoncées.
+- Les 2 règles entendues le 28/12 sont auditées par une recherche de termes dans les 4 skills, sans mesure publiée cherchée : elles restent des usages de métier.
 - Aucun transcript réel n'est lu : la part de parole de Digit-AI est inconnue, et le seuil de 65 % vient d'un échantillon d'éditeur dont les secteurs ne sont pas donnés.
 - [2], [3], [4], [5], [8] et [9] sont relayés : un chiffre d'un article n'est pas un chiffre vérifié à l'étude d'origine.
 - La page publique de Digit-AI n'est pas auditée : R3 est lu dans les skills et les fiches d'offre, pas sur le site.
