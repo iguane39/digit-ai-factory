@@ -306,6 +306,34 @@ Deux cas :
 plateforme relevé sur ce lot. » Une section vide se lit comme un oubli, et l'omission ne vaut pas
 décision.
 
+## Usage en service
+
+<!-- SECTION OBLIGATOIRE depuis le 29/12/2026 (règle USAGE-LOT, D-341 (a) du 28/12/2026, TF-3505). Vérifiée par
+     `oracle-lot-retours` : elle avertit jusqu'au lot du 04/01/2027, et le lot est refusé à l'ingestion ensuite. -->
+
+Le produit rend-il l'effet promis à son utilisateur ? Le chiffre se remet ici, à chaque version, à partir des relevés du
+produit (`ETAPE-MEP.md` du pilot, section 5). Une ligne par relevé, le plus récent de la version au moins. Le format est
+celui de `gabarits\RELEVE-USAGE.md` du pilot : des comptes seuls, jamais le contenu d'une sortie ni le nom d'un utilisateur.
+
+*Pourquoi cette section existe.* Du 20/12 au 28/12/2026, 4 produits ont écrit 46 lots de retours ; aucun ne citait un
+relevé d'usage. Le seul produit qui en tenait, 18 en un mois, en a écrit 10 sans son chiffre.
+
+| Version | Période | Forme | Numérateur | Dénominateur | Départ | Part non attribuée | Règle de mesure | Provenance | Changements depuis le relevé précédent |
+|---|---|---|---|---|---|---|---|---|---|
+| <x.y.z> | <du JJ/MM/AAAA au JJ/MM/AAAA> | <sorties, acquisition, action_tiers, conseil ou recherche> | <compte> | <compte> | <n sur n au JJ/MM/AAAA> | <compte, ou pourquoi elle n'est pas mesurée> | <du JJ/MM/AAAA : ce qui compte comme utilisé> | <relevé par le produit, ou rapporté> | <versions ou changements, ou « aucun »> |
+
+**Parole de l'utilisateur.** Un jugement que l'utilisateur du produit a porté sur ses sorties se cite sous le tableau, dans
+ses mots et daté, sans le nommer.
+
+**Une baisse contre le départ** se remonte comme un retour de ce lot : elle se décide, elle ne bloque aucune mise en
+production.
+
+**Si le lot ne porte pas de relevé**, l'écrire avec son motif. Motifs recevables : le produit n'est pas en service ; ce lot
+ne clôt pas une version ; le produit est en service et ne mesure pas encore son usage. Une absence sans motif est refusée.
+La phrase :
+
+« Aucun relevé d'usage sur ce lot, parce que <motif>. »
+
 ## Confirmations positives
 
 <Ce qui a TENU en conditions réelles — aussi précieux que les défauts : permet de clore les

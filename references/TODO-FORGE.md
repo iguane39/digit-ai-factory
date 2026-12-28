@@ -231,7 +231,7 @@ ne voyage donc pas, et un clone frais n'a pas le dossier : la règle vit ici.
 - **Un lot refusé pour sa FORME se traite d'office, sans question (D-241 (a) du 23/11/2026, consigne
   permanente).** Mot pour mot : « Ne plus me poser la question, doit être la réponse standard à
   traiter ». Quand l'ingestion refuse un lot pour une section exigée absente (R-45, R-46, R-57,
-  GFP-LOT), une famille ou une clé de classe hors du référentiel, ou un identifiant déjà pris, la
+  GFP-LOT, USAGE-LOT depuis le 05/01/2027), une famille ou une clé de classe hors du référentiel, ou un identifiant déjà pris, la
   session ne pose plus de décision. Elle enchaîne 4 gestes. (1) Elle annote le lot à la réception
   (R-49) : la clé de classe existante la plus proche, un identifiant renuméroté, la ligne « Annoté à
   la réception ». (2) Elle l'ingère par `--derogation-fichier`, en citant D-241 (a). (3) Elle mesure

@@ -1466,6 +1466,13 @@ sortie réécrite sont les échecs que l'indicateur compte.
   sa provenance (relevé par le produit, ou rapporté). La première version relevée fixe la base ; les suivantes se lisent contre elle.
 - **Ce qu'une baisse déclenche.** Une candidature `candidat` au registre par le lot de retours, jamais un blocage de MEP : une
   baisse d'usage se décide, elle ne se refuse pas par une porte.
-- **Ce qui n'est pas mécanisé, et c'est dit.** Aucun oracle MEP ne juge l'usage : le relevé est celui du produit, et que le
-  produit en tienne un reste une prescription non jugée. Un produit sans relevé le dit dans son lot de retours, avec son
-  motif, au lieu de se taire. Le bilan d'effet d'ISTO est celui du 19/01/2027, puis chaque mois.
+- **Sous quelle forme, et qui le juge (D-341 (a) du 28/12/2026, TF-3505).** Le relevé suit le format commun de
+  `gabarits\RELEVE-USAGE.md` : des comptes seuls. Le lot de retours le porte dans sa section « Usage en service », ou y écrit
+  « Aucun relevé d'usage sur ce lot, parce que <motif> ». Le contrôle des lots (`gabarits\oracle-lot-retours.mjs`, règle
+  USAGE-LOT) juge cette section chez le produit et à la porte du pilot : il avertit pour un lot daté du 29/12/2026 au
+  04/01/2027, et refuse ensuite. `node forge\retours\oracle-lot.mjs --releve <fichier>` juge le fichier de relevés.
+  Mesure qui fonde la règle : 46 lots écrits du 20/12 au 28/12/2026 chez 4 produits, aucun ne citait un relevé.
+- **Ce qui n'est pas mécanisé, et c'est dit.** Aucun oracle MEP ne juge l'usage, et la règle USAGE-LOT ne juge ni la justesse
+  du chiffre, ni le fait qu'un produit soit en service : un produit en service qui déclare ne rien mesurer passe, son motif
+  est écrit et se lit. La mesure de l'effet d'un changement, avant et après, n'est pas fournie (seconde tranche de la
+  décision D-341). Le bilan d'effet d'ISTO est celui du 19/01/2027, puis chaque mois.

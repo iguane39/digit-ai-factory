@@ -96,9 +96,19 @@
  * Le registre bouge : la règle ne juge que AVANT la remise (ligne « Statut : a_remettre », lot pas encore au pilot) et se tait sur
  * un lot posé dans la boîte ou le sas du pilot, ou déjà ingéré. `--comptes` lève le seul silence de l'emplacement (audit).
  *
+ * USAGE-LOT (TF-3505, D-341 (a) du 28/12/2026) — LE RELEVÉ D'USAGE VOYAGE AVEC LE LOT, OU SON ABSENCE SE DIT. La règle du 20/12/2026
+ * (`ETAPE-MEP.md`, section 5) demande qu'un produit en service remette son relevé d'usage avec le lot de retours de chaque version.
+ * Mesuré le 28/12/2026 sur 40 produits : 46 lots écrits depuis la règle, aucun ne cite un relevé, et le seul produit qui en tient
+ * (18 relevés) n'en remet aucun dans ses 10 lots. La prescription n'avait pas de juge. La règle exige la section « Usage en service »
+ * et, sous elle, au moins une ligne de relevé au format commun (`gabarits\RELEVE-USAGE.md`), ou la déclaration « aucun relevé d'usage »
+ * AVEC son motif. Elle juge la FORME d'une ligne (10 cellules, forme d'indicateur connue, numérateur et dénominateur chiffrés, période
+ * et règle de mesure datées, provenance), jamais la justesse du chiffre ni le fait que le produit soit en service : rien dans un lot
+ * ne le dit. `--releve` juge le fichier de relevés lui-même, des comptes seuls. Règle neuve : elle avertit 7 jours, puis bloque (TF-1570).
+ *
  * Usage :
  *   node oracle-lot-retours.mjs <lot.md> [--json] [--comptes] [--remettre [<sas>]]   (TF-2314 : juge, puis copie au sas si le verdict n'est pas FAIL)
  *   node oracle-lot-retours.mjs --murs <racine-produit>   (liste les documents mûrs mesurés)
+ *   node oracle-lot-retours.mjs --releve <releves.jsonl|.json> [--json]   (juge des relevés d'usage au format commun, TF-3505)
  * Exit : 0 = forme tenue (ou lot antérieur aux règles) · 1 = forme en défaut · 2 = lot illisible.
  */
 import { readFileSync, existsSync, readdirSync, realpathSync, copyFileSync, chmodSync } from "node:fs";
@@ -106,7 +116,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 
-export const VERSION = "1.13.0"; // 1.13.0 (08/12/2026) : règle LOT-COMPTES, les comptes `grep -c` du tableau de rattachement sont recomptés sur le registre du pilot avant la remise, TF-3172 · 1.12.0 (05/12/2026) : LOT-NOM-PRIS refuse un nom de lot déjà porté au sas par un autre contenu, R-49 lit le nom et l'empreinte sous leur forme pseudonymisée, LOT-IDS lit le sas, un lot remis passe en lecture seule, une clé de famille portée comme classe est nommée, TF-2997, TF-2821, TF-2922, TF-2851 · 1.11.0 (22/11/2026) : LOT-SIDECAR passe de l'avertissement à l'ÉCHEC, un motif que la porte refuse rend FAIL et sortie 1, TF-2761 ; règle LOT-OCTETS, un caractère de contrôle dans le .md d'un lot est refusé, TF-2777 · 1.10.0 (16/11/2026) : `--remettre` ne copie pas un lot dont la porte REFUSERA le sidecar (LOT-SIDECAR), sortie 1, TF-2636 · 1.9.1 (16/11/2026) : un lot à double suffixe « za » à « zz » est jugé comme une lettre simple, TF-2681 · 1.9.0 (10/11/2026) : `--remettre [<sas>]` lie la copie au sas au verdict du juge, TF-2314 · 1.8.1 (15/10/2026) : le lancement direct se reconnaît par le chemin réel, un chemin à nom court Windows ne rend plus le module muet · 1.8.0 (15/10/2026) : LOT-IDS lit les copies reçues par le pilot (TF-1813), LOT-SIDECAR sans exemption de date et refus prédit dit au verdict (TF-1814), « gabarit non marqué » rattache en R-46 (TF-1752), règle LOT-RATTACHEMENT avertissante (TF-1757) · 1.7.0 (13/10/2026) : délai de grâce d'une règle neuve, TF-1570 · 1.6.0 (13/10/2026) : règle LOT-SIDECAR en avertissement, TF-1591 · 1.5.0 (02/10/2026) : règle GFP-LOT, TF-1526 · 1.4.1 (28/09/2026) : le remède nomme le gabarit canonique, TF-1430 · 1.4.0 (28/09/2026) : règles R-57 et LOT-MURS, TF-1413 · 1.3.0 (26/09/2026) : règle LOT-DATE, TF-1358
+export const VERSION = "1.14.0"; // 1.14.0 (28/12/2026) : règle USAGE-LOT, la section « Usage en service » porte un relevé d'usage ou le motif de son absence, et `--releve` juge un fichier de relevés au format commun, D-341 (a), TF-3505 · 1.13.0 (08/12/2026) : règle LOT-COMPTES, les comptes `grep -c` du tableau de rattachement sont recomptés sur le registre du pilot avant la remise, TF-3172 · 1.12.0 (05/12/2026) : LOT-NOM-PRIS refuse un nom de lot déjà porté au sas par un autre contenu, R-49 lit le nom et l'empreinte sous leur forme pseudonymisée, LOT-IDS lit le sas, un lot remis passe en lecture seule, une clé de famille portée comme classe est nommée, TF-2997, TF-2821, TF-2922, TF-2851 · 1.11.0 (22/11/2026) : LOT-SIDECAR passe de l'avertissement à l'ÉCHEC, un motif que la porte refuse rend FAIL et sortie 1, TF-2761 ; règle LOT-OCTETS, un caractère de contrôle dans le .md d'un lot est refusé, TF-2777 · 1.10.0 (16/11/2026) : `--remettre` ne copie pas un lot dont la porte REFUSERA le sidecar (LOT-SIDECAR), sortie 1, TF-2636 · 1.9.1 (16/11/2026) : un lot à double suffixe « za » à « zz » est jugé comme une lettre simple, TF-2681 · 1.9.0 (10/11/2026) : `--remettre [<sas>]` lie la copie au sas au verdict du juge, TF-2314 · 1.8.1 (15/10/2026) : le lancement direct se reconnaît par le chemin réel, un chemin à nom court Windows ne rend plus le module muet · 1.8.0 (15/10/2026) : LOT-IDS lit les copies reçues par le pilot (TF-1813), LOT-SIDECAR sans exemption de date et refus prédit dit au verdict (TF-1814), « gabarit non marqué » rattache en R-46 (TF-1752), règle LOT-RATTACHEMENT avertissante (TF-1757) · 1.7.0 (13/10/2026) : délai de grâce d'une règle neuve, TF-1570 · 1.6.0 (13/10/2026) : règle LOT-SIDECAR en avertissement, TF-1591 · 1.5.0 (02/10/2026) : règle GFP-LOT, TF-1526 · 1.4.1 (28/09/2026) : le remède nomme le gabarit canonique, TF-1430 · 1.4.0 (28/09/2026) : règles R-57 et LOT-MURS, TF-1413 · 1.3.0 (26/09/2026) : règle LOT-DATE, TF-1358
 
 /**
  * Le gabarit que le remède de R-45, R-46 et R-57 fait ouvrir, sous sa cible CANONIQUE chez le
@@ -346,6 +356,130 @@ export function boiteDuPilot(dossierLot) {
         ? [join(dirname(dirname(dirname(dossierLot))), "digit-ai-factory")] : [])];
   const p = candidats.find((c) => existsSync(join(c, "todo")) && existsSync(boiteDe(c)));
   return p ? boiteDe(p) : null;
+}
+
+// ---- USAGE-LOT · le relevé d'usage au format commun (TF-3505, D-341 (a) du 28/12/2026) -----------------------------------
+/** USAGE-LOT entre en vigueur le lendemain de son entrée au pilot (28/12/2026) ; antériorité déclarée, délai de grâce de TF-1570. */
+export const SEUIL_USAGE = "20261229";
+export const SCHEMA_RELEVE = "factory/releve-usage@1";
+/** Les 5 formes d'indicateur d'usage de `references\INTENTION.md`, section 6 : la clé, puis ce que comptent numérateur et dénominateur. */
+export const FORMES_USAGE = {
+  sorties: "sorties utilisées ÷ sorties produites",
+  acquisition: "demandes ou réservations attribuées ÷ visites",
+  action_tiers: "réponses reçues ÷ envois, relevées à J+14",
+  conseil: "recommandations engagées ÷ recommandations remises, à 30 jours",
+  recherche: "résultat ÷ seuil scellé avant la mesure",
+};
+export const PROVENANCES_USAGE = ["releve_par_le_produit", "rapporte"];
+const CHAMPS_RELEVE = ["schema", "produit", "version", "periode", "forme", "numerateur", "denominateur", "depart", "part_non_attribuee", "regle_mesure", "provenance", "changements", "propres"];
+const JOUR_ISO = /^\d{4}-\d{2}-\d{2}$/;
+const estCompte = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0;
+
+/** Les chemins de `propres` dont la valeur n'est pas un compte (nombre, booléen, null) : un relevé ne porte aucun texte libre de client. */
+function textesDansPropres(v, chemin, trouves = []) {
+  if (v === null || typeof v === "number" || typeof v === "boolean") return trouves;
+  if (Array.isArray(v)) { v.forEach((x, i) => textesDansPropres(x, `${chemin}[${i}]`, trouves)); return trouves; }
+  if (typeof v === "object") { for (const [k, x] of Object.entries(v)) textesDansPropres(x, `${chemin}.${k}`, trouves); return trouves; }
+  trouves.push(chemin);
+  return trouves;
+}
+
+/**
+ * Juge UN relevé d'usage au format commun (`gabarits\RELEVE-USAGE.md`). Rend la liste des motifs de refus, vide si le relevé tient.
+ * Jugé : la présence et le type des 12 champs, la forme d'indicateur, la cohérence des comptes, les dates, et que `propres` ne porte
+ * que des comptes. NON jugé : la justesse des chiffres, et le contenu des 3 champs en texte libre (`regle_mesure.enonce`,
+ * `changements`, un motif de `part_non_attribuee`), où une donnée de client écrite par erreur n'est pas vue.
+ */
+export function jugerReleve(r) {
+  const motifs = [];
+  if (r === null || typeof r !== "object" || Array.isArray(r)) return ["ce n'est pas un objet JSON"];
+  if (r.schema !== SCHEMA_RELEVE) motifs.push(`schema attendu « ${SCHEMA_RELEVE} », reçu ${JSON.stringify(r.schema)}`);
+  for (const champ of ["produit", "version"]) if (typeof r[champ] !== "string" || !r[champ].trim()) motifs.push(`champ « ${champ} » manquant ou vide`);
+  const jour = (v) => typeof v === "string" && JOUR_ISO.test(v);
+  if (!r.periode || !jour(r.periode.du) || !jour(r.periode.au)) motifs.push("champ « periode » : attendu { du, au } en AAAA-MM-JJ");
+  else if (r.periode.du > r.periode.au) motifs.push(`période à l'envers : du ${r.periode.du} au ${r.periode.au}`);
+  const formeConnue = Object.hasOwn(FORMES_USAGE, String(r.forme));
+  if (!formeConnue) motifs.push(`forme « ${r.forme} » inconnue — formes : ${Object.keys(FORMES_USAGE).join(", ")}`);
+  const comptes = (o, nom) => {
+    if (!o || !estCompte(o.numerateur) || !estCompte(o.denominateur)) { motifs.push(`${nom} : numerateur et denominateur attendus, nombres positifs ou nuls`); return; }
+    if (formeConnue && r.forme !== "recherche") {
+      if (!Number.isInteger(o.numerateur) || !Number.isInteger(o.denominateur)) motifs.push(`${nom} : la forme « ${r.forme} » compte des unités entières`);
+      if (o.numerateur > o.denominateur) motifs.push(`${nom} : numérateur ${o.numerateur} supérieur au dénominateur ${o.denominateur}`);
+    }
+  };
+  comptes(r, "relevé");
+  if (!r.depart || typeof r.depart !== "object") motifs.push("champ « depart » manquant : { numerateur, denominateur, au } — le premier relevé se donne lui-même pour départ");
+  else { comptes(r.depart, "depart"); if (!jour(r.depart.au)) motifs.push("depart.au : date AAAA-MM-JJ attendue"); }
+  const part = r.part_non_attribuee;
+  if (!(estCompte(part) || (typeof part === "string" && part.trim()))) motifs.push("champ « part_non_attribuee » : un compte, ou le motif qui dit pourquoi elle n'est pas mesurée");
+  if (!r.regle_mesure || !jour(r.regle_mesure.du) || typeof r.regle_mesure.enonce !== "string" || !r.regle_mesure.enonce.trim()) motifs.push("champ « regle_mesure » : attendu { du: AAAA-MM-JJ, enonce: ce qui compte comme utilisé }");
+  if (!PROVENANCES_USAGE.includes(r.provenance)) motifs.push(`provenance « ${r.provenance} » inconnue — ${PROVENANCES_USAGE.join(" ou ")}`);
+  if (!Array.isArray(r.changements) || r.changements.some((c) => typeof c !== "string" || !c.trim())) motifs.push("champ « changements » : la liste (vide si aucun) des changements entrés en service depuis le relevé précédent");
+  if (r.propres !== undefined) {
+    if (r.propres === null || typeof r.propres !== "object" || Array.isArray(r.propres)) motifs.push("champ « propres » : un objet");
+    else {
+      const textes = textesDansPropres(r.propres, "propres");
+      if (textes.length) motifs.push(`« propres » ne porte que des comptes (nombres, booléens) — texte trouvé en ${textes.slice(0, 4).join(", ")}${textes.length > 4 ? ` et ${textes.length - 4} autre(s)` : ""}`);
+    }
+  }
+  const inconnus = Object.keys(r).filter((k) => !CHAMPS_RELEVE.includes(k));
+  if (inconnus.length) motifs.push(`champ(s) hors du format : ${inconnus.join(", ")} — un champ propre au produit se range sous « propres »`);
+  return motifs;
+}
+
+/** Lit un fichier de relevés (`.jsonl` : un relevé par ligne ; `.json` : un relevé ou un tableau) et juge chacun. Rend { verdict, releves, constats[] }. */
+export function verifierReleves(chemin) {
+  if (!existsSync(chemin)) return { verdict: "SKIP", releves: 0, constats: [{ ligne: 0, motifs: [`fichier introuvable : ${chemin}`] }] };
+  const brut = readFileSync(chemin, "utf8").replace(/^\uFEFF/, "");
+  let entrees = [];
+  if (/\.jsonl$/i.test(chemin)) {
+    brut.split(/\r?\n/).forEach((l, i) => { if (l.trim()) { try { entrees.push({ ligne: i + 1, r: JSON.parse(l) }); } catch { entrees.push({ ligne: i + 1, r: undefined }); } } });
+  } else {
+    try { const v = JSON.parse(brut); entrees = (Array.isArray(v) ? v : [v]).map((r, i) => ({ ligne: i + 1, r })); }
+    catch { return { verdict: "FAIL", releves: 0, constats: [{ ligne: 1, motifs: ["JSON invalide"] }] }; }
+  }
+  if (!entrees.length) return { verdict: "FAIL", releves: 0, constats: [{ ligne: 0, motifs: ["aucun relevé dans le fichier"] }] };
+  const constats = entrees.map(({ ligne, r }) => ({ ligne, motifs: r === undefined ? ["JSON invalide"] : jugerReleve(r) })).filter((c) => c.motifs.length);
+  return { verdict: constats.length ? "FAIL" : "PASS", releves: entrees.length, constats };
+}
+
+const SECTION_USAGE = /^##\s+Usage\s+en\s+service\b[^\n]*$/im;
+const AUCUN_USAGE = /aucun\s+relev[ée]\s+d['’]usage/i;
+// Le motif suit la déclaration, dans la même phrase ou sur la ligne suivante d'un paragraphe replié.
+const AUCUN_USAGE_MOTIVE = /aucun\s+relev[ée]\s+d['’]usage[\s\S]{0,200}?(?:parce\s+qu(?:e\s+|['’]\s*)|\bcar\s+|motif\s*:\s*)[^\s<.]/i;
+const DATE_ECRITE = /\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4}/g;
+const COLONNES_USAGE = ["Version", "Période", "Forme", "Numérateur", "Dénominateur", "Départ", "Part non attribuée", "Règle de mesure", "Provenance", "Changements"];
+
+/**
+ * Les lignes de relevé de la section « Usage en service » d'un lot : chaque ligne de tableau qui n'est ni l'en-tête, ni le filet, ni
+ * la ligne du gabarit laissée à remplir (« <…> »). Rend [{ ligne, fautes[] }] ; une ligne sans faute est un relevé recevable.
+ */
+export function lignesUsage(corps) {
+  const lignes = [];
+  for (const brute of String(corps).split("\n")) {
+    const l = brute.trim();
+    if (!l.startsWith("|")) continue;
+    const cellules = l.replace(/^\|/, "").replace(/\|\s*$/, "").split("|").map((c) => c.trim().replace(/^`+|`+$/g, "").trim());
+    if (cellules.every((c) => /^:?-{2,}:?$/.test(c)) || /^version\b/i.test(cellules[0]) || cellules.some((c) => /^<[^>]*>$/.test(c))) continue;
+    const fautes = [];
+    if (cellules.length !== COLONNES_USAGE.length) { lignes.push({ ligne: l, fautes: [`${cellules.length} cellule(s), ${COLONNES_USAGE.length} attendues (${COLONNES_USAGE.join(" | ")})`] }); continue; }
+    const [version, periode, forme, num, den, depart, part, regle, provenance, changements] = cellules;
+    const nombre = (c) => (/^\d+(?:[.,]\d+)?$/.test(c) ? Number(c.replace(",", ".")) : null);
+    if (!version) fautes.push("version vide");
+    if ((periode.match(DATE_ECRITE) || []).length < 2) fautes.push("période sans ses 2 dates (du … au …)");
+    const cleForme = Object.keys(FORMES_USAGE).find((k) => forme.toLowerCase() === k);
+    if (!cleForme) fautes.push(`forme « ${forme} » inconnue (${Object.keys(FORMES_USAGE).join(", ")})`);
+    const n = nombre(num), d = nombre(den);
+    if (n === null || d === null) fautes.push("numérateur ou dénominateur non chiffré");
+    else if (cleForme && cleForme !== "recherche" && n > d) fautes.push(`numérateur ${num} supérieur au dénominateur ${den}`);
+    if (!/\d/.test(depart)) fautes.push("départ sans chiffre");
+    if (!part) fautes.push("part non attribuée vide (un compte, ou le motif de son absence)");
+    if (!(regle.match(DATE_ECRITE) || []).length) fautes.push("règle de mesure sans sa date");
+    if (!/relev[ée]\s+par\s+le\s+produit|releve_par_le_produit|rapport[ée]/i.test(provenance)) fautes.push("provenance attendue : « relevé par le produit » ou « rapporté »");
+    if (!changements) fautes.push("changements vides (écrire « aucun » s'il n'y en a pas)");
+    lignes.push({ ligne: l, fautes });
+  }
+  return lignes;
 }
 
 /** Le corps d'une section, jusqu'au prochain titre de niveau 2. */
@@ -725,6 +859,53 @@ export function verifier(cheminLot, texteFourni, { aujourdhui = jourLocal(), rej
       continue;
     }
     ajouter(regle, "PASS", `section « ${quoi} » présente et substantielle`, null);
+  }
+
+  // ---- USAGE-LOT · LE RELEVÉ D'USAGE VOYAGE AVEC LE LOT, OU SON ABSENCE SE DIT (TF-3505, D-341 (a) du 28/12/2026) ----------
+  //
+  // Le fait, mesuré le 28/12/2026 sur 40 produits du poste : la règle du 20/12/2026 (`ETAPE-MEP.md`, section 5) demande le relevé
+  // d'usage avec le lot de chaque version ; 46 lots ont été écrits depuis chez 4 produits, aucun ne cite un relevé, et le seul produit
+  // qui en tient (18 relevés en un mois) en a écrit 10 sans le chiffre. La prescription disait elle-même n'être jugée par aucun contrôle.
+  //
+  // CE QUI EST JUGÉ : la section « Usage en service », et sous elle AU MOINS une ligne de relevé recevable (les 10 colonnes du format
+  // commun, `gabarits\RELEVE-USAGE.md`), ou la déclaration « aucun relevé d'usage » suivie de son motif. Une ligne de relevé en défaut
+  // est nommée avec ses fautes. CE QUI NE L'EST PAS : la justesse du chiffre, et le fait que le produit soit en service ou que le lot
+  // soit un lot de version — rien dans un lot ne le dit, c'est pourquoi la déclaration d'absence motivée vaut réponse pour tous les lots.
+  // Jamais un blocage de MEP : une baisse d'usage se décide, elle ne se refuse pas par une porte.
+  if (date < SEUIL_USAGE) {
+    ajouter("USAGE-LOT", "SANS_OBJET", `lot du ${date}, antérieur à l'entrée en vigueur de USAGE-LOT (${SEUIL_USAGE}) — antériorité déclarée, jamais un défaut de produit`, null);
+  } else {
+    const finGrace = jourPlus(SEUIL_USAGE, GRACE_JOURS);
+    const enGrace = date < finGrace;
+    const echec = enGrace ? "AVERTISSEMENT" : "FAIL";
+    const grace = enGrace ? ` [délai de grâce : USAGE-LOT avertit jusqu'au lot du ${jourPlus(finGrace, -1)} et bloque ensuite]` : "";
+    const format = "format commun : gabarits\\RELEVE-USAGE.md du pilot";
+    if (!SECTION_USAGE.test(texte)) {
+      ajouter("USAGE-LOT", echec,
+        `section « Usage en service » absente — un produit en service remet son relevé d'usage avec le lot, et un produit sans relevé le dit avec son motif : sur 46 lots écrits du 20/12 au 28/12/2026, aucun ne portait le chiffre${grace}`,
+        `ajouter la section « ## Usage en service » au lot, avec une ligne de relevé (${format}). Aucun relevé ? L'écrire avec son motif : « Aucun relevé d'usage sur ce lot, parce que <le produit n'est pas en service | ce lot n'est pas un lot de version | …> ». Gabarit : ${GABARIT_LOT}`);
+    } else {
+      const corps = corpsDeSection(texte, SECTION_USAGE);
+      const lignes = lignesUsage(corps);
+      const fautives = lignes.filter((l) => l.fautes.length);
+      if (fautives.length) {
+        ajouter("USAGE-LOT", echec,
+          `${fautives.length} ligne(s) de relevé d'usage hors du format commun : ${fautives.slice(0, 3).map((l) => l.fautes.join(", ")).join(" ; ")}${fautives.length > 3 ? ` ; et ${fautives.length - 3} autre(s)` : ""}${grace}`,
+          `corriger la ligne : ${COLONNES_USAGE.join(" | ")} (${format})`);
+      } else if (lignes.length) {
+        ajouter("USAGE-LOT", "PASS", `section « Usage en service » : ${lignes.length} ligne(s) de relevé au format commun`, null);
+      } else if (AUCUN_USAGE_MOTIVE.test(corps)) {
+        ajouter("USAGE-LOT", "PASS", "section « Usage en service » : aucun relevé d'usage, et le motif est écrit", null);
+      } else if (AUCUN_USAGE.test(corps)) {
+        ajouter("USAGE-LOT", echec,
+          `la section « Usage en service » déclare « aucun relevé d'usage » sans son motif — une absence sans motif ne dit pas si le produit n'est pas en service ou s'il ne mesure rien${grace}`,
+          "écrire le motif dans la même phrase : « Aucun relevé d'usage sur ce lot, parce que <motif>. »");
+      } else {
+        ajouter("USAGE-LOT", echec,
+          `la section « Usage en service » ne porte ni ligne de relevé, ni la déclaration « aucun relevé d'usage » avec son motif — une section vide se lit comme un oubli${grace}`,
+          `porter une ligne de relevé (${COLONNES_USAGE.join(" | ")} ; ${format}), ou écrire « Aucun relevé d'usage sur ce lot, parce que <motif>. »`);
+      }
+    }
   }
 
   // ---- LOT-MURS · UN DOCUMENT MÛR MESURÉ NE SE TAIT PAS (R-57, 24/09/2026) --------------------
@@ -1128,6 +1309,19 @@ if (LANCE_DIRECTEMENT || import.meta.url === `file://${process.argv[1]?.split("\
     console.log(`documents mûrs mesurés sous ${racine}\\output\\ (${SEUIL_MUR} versions datées ou plus) : ${murs.length}`);
     for (const d of murs) console.log(`  ${String(d.versions).padStart(3)} versions · dernière ${d.derniere} · ${objetSansMarque(d.objet)}`);
     process.exit(0);
+  }
+  if (args.includes("--releve")) {
+    // TF-3505 : le fichier de relevés d'usage d'un produit, jugé au format commun. Des comptes seuls ; rien n'est écrit.
+    if (!cible) { console.error("usage : node oracle-lot-retours.mjs --releve <releves.jsonl|.json> [--json]"); process.exit(2); }
+    const v = verifierReleves(cible);
+    if (jsonSeul) process.stdout.write(JSON.stringify({ oracle: "oracle-lot-retours", version: VERSION, mode: "releve", cible, schema: SCHEMA_RELEVE, ...v }, null, 1) + "\n");
+    else {
+      console.log(`oracle-lot-retours ${VERSION} — relevés d'usage — ${cible}`);
+      console.log(`verdict : ${v.verdict} (${v.releves} relevé(s), format ${SCHEMA_RELEVE})`);
+      for (const c of v.constats) console.log(`  [FAIL] relevé ${c.ligne} — ${c.motifs.join(" ; ")}`);
+      console.log("non jugé : la justesse des chiffres ; le contenu de regle_mesure.enonce, de changements et d'un motif de part_non_attribuee (texte libre).");
+    }
+    process.exit(v.verdict === "PASS" ? 0 : v.verdict === "SKIP" ? 2 : 1);
   }
   if (!cible) {
     console.error("usage : node oracle-lot-retours.mjs <lot.md> [--json] [--comptes] [--remettre [<sas>]]");

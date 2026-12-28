@@ -1289,5 +1289,145 @@ check("rouge TF-1752 — une section R-46 sans rattachement ni absence déclaré
   try { rmSync(T, { recursive: true, force: true }); } catch { /* verrou toléré */ }
 }
 
+// ---- USAGE-LOT (TF-3505, D-341 (a) du 28/12/2026) : LE RELEVÉ D'USAGE VOYAGE AVEC LE LOT, OU SON ABSENCE SE DIT -----------
+// Le cas fondateur, mesuré le 28/12/2026 : 46 lots écrits depuis la règle du 20/12, aucun ne cite un relevé d'usage. Les données
+// sont fabriquées ici ; aucun relevé réel n'entre dans le dépôt.
+{
+  const { jugerReleve, verifierReleves, lignesUsage, SEUIL_USAGE, SCHEMA_RELEVE, FORMES_USAGE, jourPlus, GRACE_JOURS } = await import("./oracle-lot-retours.mjs");
+  const { spawnSync } = await import("node:child_process");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname } = await import("node:path");
+  const MODULE = join(dirname(fileURLToPath(import.meta.url)), "oracle-lot-retours.mjs");
+  const BLOQUE = jourPlus(SEUIL_USAGE, GRACE_JOURS);          // premier jour où la règle refuse
+  const USAGE = (corps) => "# lot\n\n" + R45 + "\n" + R46 + "\n## Usage en service\n\n" + corps + "\n\n## Confirmations positives\n\nRien.\n";
+  const EN_TETE = "| Version | Période | Forme | Numérateur | Dénominateur | Départ | Part non attribuée | Règle de mesure | Provenance | Changements depuis le relevé précédent |\n|---|---|---|---|---|---|---|---|---|---|\n";
+  const LIGNE = "| 0.11.2 | du 23/12/2026 au 28/12/2026 | sorties | 2 | 66 | 5 sur 55 au 27/11/2026 | 43 en attente | du 22/12/2026 : un brouillon envoyé est utilisé | relevé par le produit | 0.11.1, 0.11.2 |";
+  const juger = (jour, texte) => { const r = verifier(lot(`${jour}a`), texte, { aujourdhui: "20270201" }); return { c: constat(r, "USAGE-LOT"), verdict: r.verdict }; };
+
+  check("USAGE-LOT borne — un lot du 28/12, veille de l'entrée en vigueur, n'est pas accusé : antériorité déclarée", () => {
+    const { c } = juger("20261228", "# lot\n\n" + R45 + "\n" + R46);
+    if (!c || c.statut !== "SANS_OBJET" || !/antériorité/.test(c.message)) throw new Error(`statut ${c ? c.statut : "absent"}`);
+    if (SEUIL_USAGE !== "20261229") throw new Error("seuil USAGE-LOT dérivé");
+  });
+  check("USAGE-LOT grâce — section absente le jour du seuil : AVERTISSEMENT, le lot n'est pas refusé pour elle, et le message date la fin de la grâce", () => {
+    const { c } = juger(SEUIL_USAGE, "# lot\n\n" + R45 + "\n" + R46);
+    if (!c || c.statut !== "AVERTISSEMENT") throw new Error(`statut ${c ? c.statut : "absent"}`);
+    if (!c.message.includes(jourPlus(BLOQUE, -1))) throw new Error("la fin de la grâce n'est pas datée");
+    if (!/## Usage en service/.test(c.remede) || !/parce que/.test(c.remede)) throw new Error("le remède ne donne ni le titre exact ni la phrase d'absence");
+  });
+  check("USAGE-LOT rouge — section absente après la grâce : FAIL, et le verdict du lot est FAIL", () => {
+    const { c, verdict } = juger(BLOQUE, "# lot\n\n" + R45 + "\n" + R46);
+    if (!c || c.statut !== "FAIL" || verdict !== "FAIL") throw new Error(`statut ${c ? c.statut : "absent"}, verdict ${verdict}`);
+  });
+  check("USAGE-LOT rouge — section présente mais VIDE : l'omission ne vaut pas décision", () => {
+    const { c } = juger(BLOQUE, USAGE("(à voir)"));
+    if (!c || c.statut !== "FAIL" || !/ni ligne de relevé/.test(c.message)) throw new Error(`statut ${c ? c.statut : "absent"}`);
+  });
+  check("USAGE-LOT rouge — « aucun relevé d'usage » SANS motif : refusé, le remède demande le motif", () => {
+    const { c } = juger(BLOQUE, USAGE("Aucun relevé d'usage sur ce lot."));
+    if (!c || c.statut !== "FAIL" || !/sans son motif/.test(c.message)) throw new Error(`statut ${c ? c.statut : "absent"} — ${c && c.message}`);
+  });
+  check("USAGE-LOT rouge — la phrase du gabarit laissée telle quelle (« parce que <motif> ») ne vaut pas un motif", () => {
+    const { c } = juger(BLOQUE, USAGE("Aucun relevé d'usage sur ce lot, parce que <motif>."));
+    if (!c || c.statut !== "FAIL") throw new Error(`statut ${c ? c.statut : "absent"}`);
+  });
+  check("USAGE-LOT vert — l'absence MOTIVÉE vaut réponse, même repliée sur 2 lignes", () => {
+    for (const phrase of ["Aucun relevé d'usage sur ce lot, parce que le produit n'est pas en service.", "Aucun relevé d’usage sur ce lot,\nparce qu'il ne clôt aucune version.", "Aucun relevé d'usage. Motif : produit en recette."]) {
+      const { c } = juger(BLOQUE, USAGE(phrase));
+      if (!c || c.statut !== "PASS") throw new Error(`« ${phrase} » : ${c ? c.statut : "absent"}`);
+    }
+  });
+  check("USAGE-LOT vert — une ligne de relevé aux 10 colonnes du format commun : PASS", () => {
+    const { c } = juger(BLOQUE, USAGE(EN_TETE + LIGNE));
+    if (!c || c.statut !== "PASS" || !/1 ligne/.test(c.message)) throw new Error(`statut ${c ? c.statut : "absent"} — ${c && c.message}`);
+  });
+  check("USAGE-LOT rouge — la ligne du gabarit laissée à remplir (« <…> ») n'est pas un relevé", () => {
+    const { c } = juger(BLOQUE, USAGE(EN_TETE + "| <x.y.z> | <du JJ/MM/AAAA au JJ/MM/AAAA> | <forme> | <n> | <n> | <n sur n au JJ/MM/AAAA> | <n> | <du JJ/MM/AAAA : …> | <relevé par le produit> | <…> |"));
+    if (!c || c.statut !== "FAIL") throw new Error(`statut ${c ? c.statut : "absent"}`);
+  });
+  check("USAGE-LOT rouge — une ligne de relevé en défaut est NOMMÉE avec ses fautes, même à côté d'une déclaration d'absence", () => {
+    const fautive = LIGNE.replace("| sorties |", "| taux |").replace("| 2 | 66 |", "| 70 | 66 |").replace("relevé par le produit", "estimé");
+    const { c } = juger(BLOQUE, USAGE(EN_TETE + fautive + "\n\nAucun relevé d'usage, parce que rien."));
+    if (!c || c.statut !== "FAIL") throw new Error(`statut ${c ? c.statut : "absent"}`);
+    for (const attendu of [/forme « taux » inconnue/, /provenance attendue/]) if (!attendu.test(c.message)) throw new Error(`faute non nommée : ${attendu} — ${c.message}`);
+  });
+  check("USAGE-LOT rouge — numérateur supérieur au dénominateur, et ligne à 9 cellules", () => {
+    const a = lignesUsage(EN_TETE + LIGNE.replace("| 2 | 66 |", "| 70 | 66 |"));
+    if (a.length !== 1 || !a[0].fautes.some((f) => /supérieur/.test(f))) throw new Error(JSON.stringify(a));
+    const b = lignesUsage(EN_TETE + LIGNE.replace("| 43 en attente ", ""));
+    if (b.length !== 1 || !/9 cellule/.test(b[0].fautes[0])) throw new Error(JSON.stringify(b));
+  });
+  check("USAGE-LOT vert — la forme « recherche » admet un résultat au-dessus de son seuil", () => {
+    const a = lignesUsage(EN_TETE + LIGNE.replace("| sorties |", "| recherche |").replace("| 2 | 66 |", "| 0,82 | 0,75 |"));
+    if (a.length !== 1 || a[0].fautes.length) throw new Error(JSON.stringify(a));
+  });
+
+  // Le format commun, jugé par `--releve` : des comptes seuls.
+  const RELEVE = () => ({ schema: SCHEMA_RELEVE, produit: "ProduitJouet", version: "0.11.2", periode: { du: "2026-12-23", au: "2026-12-28" }, forme: "sorties",
+    numerateur: 2, denominateur: 66, depart: { numerateur: 5, denominateur: 55, au: "2026-11-27" }, part_non_attribuee: 43,
+    regle_mesure: { du: "2026-12-22", enonce: "un brouillon envoyé est utilisé" }, provenance: "releve_par_le_produit", changements: ["0.11.1", "0.11.2"],
+    propres: { messages: 111, sorts: { supprime: 39, retouche: 2 }, lecture_distante: true } });
+  check("relevé vert — les 12 champs du format, et des champs propres faits de comptes : aucun motif", () => {
+    const m = jugerReleve(RELEVE());
+    if (m.length) throw new Error(m.join(" ; "));
+    if (Object.keys(FORMES_USAGE).length !== 5) throw new Error("les formes ne sont plus les 5 de la section 6 d'INTENTION.md");
+  });
+  check("relevé rouge — chaque champ retiré est nommé", () => {
+    for (const champ of ["schema", "produit", "version", "periode", "forme", "numerateur", "depart", "part_non_attribuee", "regle_mesure", "provenance", "changements"]) {
+      const r = RELEVE(); delete r[champ];
+      if (!jugerReleve(r).length) throw new Error(`champ « ${champ} » retiré, aucun motif`);
+    }
+  });
+  check("relevé rouge — un TEXTE sous « propres » est refusé : un relevé ne porte que des comptes", () => {
+    const r = RELEVE(); r.propres.dernier_objet = "Relance du dossier de M. X";
+    const m = jugerReleve(r);
+    if (m.length !== 1 || !/propres\.dernier_objet/.test(m[0])) throw new Error(m.join(" ; "));
+  });
+  check("relevé rouge — champ hors format, numérateur supérieur, période à l'envers, provenance inconnue", () => {
+    const r = RELEVE(); r.taux = 0.03; r.numerateur = 70; r.periode = { du: "2026-12-28", au: "2026-12-23" }; r.provenance = "estime";
+    const m = jugerReleve(r).join(" ; ");
+    for (const attendu of [/hors du format : taux/, /supérieur au dénominateur/, /à l'envers/, /provenance « estime »/]) if (!attendu.test(m)) throw new Error(`motif absent : ${attendu} — ${m}`);
+  });
+  check("relevé vert — la part non attribuée peut être un MOTIF, et le premier relevé se donne lui-même pour départ", () => {
+    const r = RELEVE(); r.part_non_attribuee = "non mesurée : la source ne distingue pas les sorties en attente"; r.depart = { numerateur: 2, denominateur: 66, au: "2026-12-28" };
+    const m = jugerReleve(r);
+    if (m.length) throw new Error(m.join(" ; "));
+  });
+  {
+    const D = mkdtempSync(join(tmpdir(), "releve-usage-"));
+    const bon = join(D, "releves.jsonl"), mauvais = join(D, "mauvais.jsonl"), unSeul = join(D, "un.json");
+    const faux = RELEVE(); faux.forme = "taux";
+    writeFileSync(bon, [RELEVE(), RELEVE()].map((r) => JSON.stringify(r)).join("\n") + "\n");
+    writeFileSync(mauvais, JSON.stringify(RELEVE()) + "\n" + JSON.stringify(faux) + "\n{pas du json\n");
+    writeFileSync(unSeul, JSON.stringify(RELEVE(), null, 1));
+    check("--releve vert et rouge — exit 0 sur 2 relevés conformes, exit 1 et les 2 lignes fautives nommées, exit 2 sur un fichier absent", () => {
+      const cli = (...a) => spawnSync(process.execPath, [MODULE, "--releve", ...a], { encoding: "utf8" });
+      const v = cli(bon), r = cli(mauvais, "--json"), u = cli(unSeul), abs = cli(join(D, "absent.jsonl"));
+      if (v.status !== 0 || !/PASS \(2 relevé/.test(v.stdout)) throw new Error(`vert : exit ${v.status} ${v.stdout}${v.stderr}`);
+      const j = JSON.parse(r.stdout);
+      if (r.status !== 1 || j.verdict !== "FAIL" || j.constats.map((c) => c.ligne).join(",") !== "2,3") throw new Error(`rouge : exit ${r.status} ${r.stdout}`);
+      if (u.status !== 0) throw new Error(`un seul relevé en .json : exit ${u.status}`);
+      if (abs.status !== 2) throw new Error(`fichier absent : exit ${abs.status}`);
+      if (verifierReleves(bon).releves !== 2) throw new Error("compte des relevés");
+    });
+    try { rmSync(D, { recursive: true, force: true }); } catch { /* verrou toléré */ }
+  }
+  check("USAGE-LOT contrat — le gabarit des lots porte la section, sa phrase d'absence et les 10 colonnes ; tel quel, il n'est pas un lot recevable", () => {
+    const { readFileSync } = process.getBuiltinModule("node:fs");
+    const ICI_U = dirname(fileURLToPath(import.meta.url));
+    const g = readFileSync(join(ICI_U, "RETOURS-FORGES.md"), "utf8");
+    if (!/^## Usage en service\s*$/m.test(g)) throw new Error("section absente du gabarit");
+    if (!/Aucun relevé d'usage sur ce lot, parce que/.test(g)) throw new Error("phrase d'absence absente du gabarit");
+    const { c } = juger(BLOQUE, g);
+    if (!c || c.statut !== "FAIL") throw new Error(`le gabarit non rempli passe USAGE-LOT : ${c ? c.statut : "absent"}`);
+    const f = readFileSync(join(ICI_U, "RELEVE-USAGE.md"), "utf8");
+    for (const cle of Object.keys(FORMES_USAGE)) if (!f.includes("`" + cle + "`")) throw new Error(`forme « ${cle} » absente du gabarit du format`);
+    const exemple = /```json\n([\s\S]*?)\n```/.exec(f);
+    if (!exemple) throw new Error("exemple JSON absent du gabarit du format");
+    const m = jugerReleve(JSON.parse(exemple[1]));
+    if (m.length) throw new Error(`l'exemple du gabarit du format ne passe pas son juge : ${m.join(" ; ")}`);
+  });
+}
+
 console.log(`\noracle-lot-retours (TF-0597) : ${pass} PASS, ${echec} FAIL`);
 process.exit(echec ? 1 : 0);
