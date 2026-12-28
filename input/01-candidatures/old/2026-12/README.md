@@ -17,6 +17,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | Élément | Type | Taille | Titre / nature |
 |---|---|---|---|
 | `candidature-apprentissage-usage-produits-20261227a.tf.jsonl` | fichier | 5,0 Ko | 1 ligne(s) JSONL |
+| `candidature-banc-evaluation-metier-20261227a.tf.jsonl` | fichier | 5,1 Ko | 1 ligne(s) JSONL |
 | `Digit-AI - Note Factory - Produits auto-apprenants - 20261227b.md` | fichier | 11,2 Ko | Note de cadrage : rendre les produits de la Factory auto-apprenants |
 
-_2 fichier(s), 0 sous-dossier(s)_
+_3 fichier(s), 0 sous-dossier(s)_

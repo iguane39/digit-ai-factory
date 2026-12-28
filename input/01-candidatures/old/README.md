@@ -19,7 +19,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | [`2026-08\`](2026-08/README.md) | dossier (18 fichiers) | — | Candidatures ingérées ou traitées par un autre canal, du mois 2026-08 (date portée par le nom), classées par `node scripts\ranger-dossiers.mjs`. Archive figée. |
 | [`2026-09\`](2026-09/README.md) | dossier (70 fichiers) | — | Candidatures ingérées ou traitées par un autre canal, du mois 2026-09 (date portée par le nom), classées par `node scripts\ranger-dossiers.mjs`. Archive figée. |
 | [`2026-10\`](2026-10/README.md) | dossier (1 fichier) | — | Candidatures ingérées ou traitées par un autre canal, du mois 2026-10 (date portée par le nom), classées par `node scripts\ranger-dossiers.mjs`. Archive figée. |
-| [`2026-12\`](2026-12/README.md) | dossier (2 fichiers) | — | Candidatures ingérées ou traitées par un autre canal, du mois 2026-12 (date portée par le nom), classées par `node scripts\ranger-dossiers.mjs`. Archive figée. |
+| [`2026-12\`](2026-12/README.md) | dossier (3 fichiers) | — | Candidatures ingérées ou traitées par un autre canal, du mois 2026-12 (date portée par le nom), classées par `node scripts\ranger-dossiers.mjs`. Archive figée. |
 | [`sans-date\`](sans-date/README.md) | dossier (40 fichiers) | — | Candidatures ingérées dont le nom ne porte pas de date (les plus anciennes, antérieures à la convention datée), classées par `node scripts\ranger-dossiers.mjs`.… |
 | `Digit-AI - Brief Forge - Fraîcheur des verdicts qualité - 20260822a.md` | fichier | 10,3 Ko | Brief d'exécution — Fraîcheur des verdicts de `quality-oracles` |
 
