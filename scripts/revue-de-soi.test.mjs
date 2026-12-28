@@ -20,7 +20,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  BORNES, CAPTEURS, contexteDesCapteurs, jugerTable, jouerUnCapteur, lireTable, manquesDeLaCreation, releveLisible, revue, TABLE, calculerArret, calculerPause, lireRegistre,
+  BORNES, CAPTEURS, GARDIENNES, grandeursGardiennes, contexteDesCapteurs, jugerTable, jouerUnCapteur, lireTable, manquesDeLaCreation, releveLisible, revue, TABLE, calculerArret, calculerPause, lireRegistre,
 } from "./revue-de-soi.mjs";
 import { manques, construire } from "../todo/revue-hebdo.mjs";
 
@@ -39,7 +39,7 @@ const dossier = (prefixe) => { const d = join(BASE, `${prefixe}-${++n}`); mkdirS
 const jsonl = (xs) => xs.map((o) => JSON.stringify(o)).join("\n") + (xs.length ? "\n" : "");
 
 // ── Les sorties fabriquées, à la forme des sorties réelles du 24/12/2026 ; le nom réel est semé dans chaque texte libre ─────────────────────
-const sortiesDe = ({ preuves = [["digit-ai-forge-agents", "PASS", 1, 1]], absents = [], dues = [], goulots = [], parClasse = {}, franchis = [], etats = {} } = {}) => {
+const sortiesDe = ({ preuves = [["digit-ai-forge-agents", "PASS", 1, 1]], absents = [], dues = [], goulots = [], parClasse = {}, franchis = [], etats = {}, usages = [280, 956] } = {}) => {
   const md = ["# Récidives et descente — tableau de bord", "", "## 1. Récidives par classe", "", `Comment lire : … ${NOM}`, "",
     "| Classe | Famille | Items | Fondateurs | Récidives | Taux | Produits ayant récidivé | Dernière |", "|---|---|---|---|---|---|---|---|",
     ...Object.entries(parClasse).map(([k, v]) => `| \`${k}\` | regle-morte | ${v + 2} | 1 | ${v} | 50 % | ${NOM} ×${v} | 2026-12-20 |`),
@@ -61,6 +61,8 @@ const sortiesDe = ({ preuves = [["digit-ai-forge-agents", "PASS", 1, 1]], absent
     "refus-fin-de-tour": { stdout: JSON.stringify({ outil: "mesurer-refus-fin-de-tour", refus: 280, par_semaine: 65.3, reference_par_semaine: 78, fins_de_tour_jugees: 2100, taux_de_refus_pct: 11.2, par_projet: { [`c--dev-${NOM}`]: 3 }, lectures: { transcriptions_lues: 50, sautes: [] } }) },
     "premier-coup-juste": { stdout: JSON.stringify({ version: "1.1.0", mois: [{ mois: "2026-11", remis: 105, repris_intention: 6, premier_coup_juste: 0.943, reprises: [{ titre: NOM }] }, { mois: "2026-12", remis: 32, repris_intention: 6, premier_coup_juste: 0.813, reprises: [{ titre: NOM, demandeur: NOM }] }] }) },
   };
+  s["usages"] = { stdout: JSON.stringify({ outil: "relever-usages", version: "1.0.0", fenetre: { jours: 30 }, lectures: { transcriptions_lues: 680, sautes: [NOM] }, sessions: { ouvertes: 256 },
+    ensemble: { tours: usages[1], refus_fin_de_tour: { tours_refuses: usages[0], pct_tours: Math.round((1000 * usages[0]) / usages[1]) / 10 } }, usages: [{ usage: NOM, libelle: NOM, tours: 3 }], limites: [NOM] }) };
   for (const [id, e] of Object.entries(etats)) s[id] = e;
   return s;
 };
@@ -114,7 +116,7 @@ try {
   {
     const b = banc();
     const r0 = await releve(b, { sorties: sortiesDe() });
-    check("vert — sans signal : aucun candidat, aucun signal, 8 capteurs lus", () => vrai(r0.ligne.bilan.signaux === 0 && r0.ligne.bilan.candidats === 0 && r0.ligne.capteurs.every((c) => c.etat === "lu"), JSON.stringify(r0.ligne.bilan) + JSON.stringify(r0.ligne.capteurs.map((c) => [c.id, c.etat, c.motif]))));
+    check("vert — sans signal : aucun candidat, aucun signal, 9 capteurs lus", () => vrai(r0.ligne.bilan.signaux === 0 && r0.ligne.bilan.candidats === 0 && r0.ligne.capteurs.length === 9 && r0.ligne.capteurs.every((c) => c.etat === "lu"), JSON.stringify(r0.ligne.bilan) + JSON.stringify(r0.ligne.capteurs.map((c) => [c.id, c.etat, c.motif]))));
     const r1 = await releve(b, { sorties: sortiesDe({ preuves: [["digit-ai-forge-tests", "FAIL", 0.5, null], ["digit-ai-forge-ops", "PASS", 8, 8], ["digit-ai-forge-data", "PASS", 6.9, 6.9]] }) });
     check("règle preuve-forge — rouge : un dernier verdict FAIL et un PASS de 8 jours font leur candidat ; témoin : un PASS de 6,9 jours n'en fait pas", () => {
       const c = cles(r1);
@@ -356,6 +358,66 @@ try {
     });
     const autre = await revue({ racine: PILOT, registre: b.reg, dossierJournaux: b.dj, poste: "autre-poste", maintenant: new Date(Date.now() + 7 * J), essai: true, sorties: s });
     check("2 postes — vert : un autre poste n'a pas de relevé d'avant (le sien manque), mais la clé du registre le retient aussi : pas de doublon entre les postes", () => vrai(autre.precedent === null && autre.ligne.bilan.retenus === 3 && autre.ligne.rang === 2, JSON.stringify(autre.ligne.bilan)));
+  }
+
+  // ── 5 bis. Les grandeurs gardiennes (TF-3508, D-337 (a) du 28/12/2026) : lues, comparées, jamais jugées ────────────────────────────
+  {
+    const t = (j) => new Date(LUNDI.getTime() - j * J).toISOString();
+    const fp = { nature: undefined, classe: GARDIENNES.classe };
+    // 4 créations dans les 30 jours dont 1 récidive ; « oracle-faux-positif » : 2 dans les 90 jours, 1 à 100 jours ; 1 classe hors référentiel, plus fréquente.
+    const reg = [creation("TF-9601", t(2), { recidive_de: ["TF-0001"] }), creation("TF-9602", t(10), fp), creation("TF-9603", t(29), { recidive_de: [] }), creation("TF-9604", t(30)),
+      creation("TF-9605", t(60), fp), creation("TF-9606", t(100), { ...fp, recidive_de: ["TF-0002"] }),
+      ...[1, 2, 3].map((k) => creation(`TF-961${k}`, t(40 + k), { nature: undefined, classe: NOM.toLowerCase() }))];
+    const b = banc({ registre: reg });
+    const r = await releve(b, { sorties: sortiesDe() });
+    const g = r.ligne.gardiennes;
+    check("gardiennes — vert : les 3 grandeurs se lisent au journal (tours refusés 29,3 % de 280 sur 956, récidives 25 % de 1 sur 4, 2 faux positifs en 90 jours)", () =>
+      vrai(g.tours_refuses_pct === 29.3 && g.tours_refuses === 280 && g.tours === 956 && g.recidives_pct === 25 && g.recidives === 1 && g.creations_fenetre === 4 && g.faux_positifs_90j === 2, JSON.stringify(g)));
+    check("gardiennes — fenêtres : la création de 30 jours compte, celle de 100 jours ne compte ni aux récidives ni aux faux positifs ; témoin sur une fenêtre de 120 jours : 9 créations et 2 récidives", () => {
+      const large = grandeursGardiennes({ registre: b.reg, jour: "2026-12-28", bornes: { ...BORNES, fenetre_j: 120 } });
+      vrai(large.creations_fenetre === 9 && large.recidives === 2 && g.creations_fenetre === 4, JSON.stringify(large));
+    });
+    check("gardiennes — public : une classe hors du référentiel, même la plus fréquente, n'est pas nommée ; la classe nommée est au référentiel", () =>
+      vrai(g.classe_premiere_90j?.cle === GARDIENNES.classe && g.classe_premiere_90j.n === 2 && !JSON.stringify(r.ligne).toLowerCase().includes(NOM.toLowerCase()), JSON.stringify(g)));
+    const page = releveLisible(r);
+    check("gardiennes — relevé : la section dit « sans seuil », cite la décision, la base du 23/12/2026 et l'écart à la base (29,3 contre 30,1 : −0,8)", () =>
+      vrai(/## Grandeurs gardiennes : lues à chaque revue, sans seuil \(D-337 \(a\) du 28\/12\/2026\)/.test(page) && /\| Tours refusés[^\n]*\| 29,3 % \(280 sur 956\) \| — \| — \| 30,1 % \| −0,8 \|/.test(page) && /\| Récidives[^\n]*\| 25 % \(1 sur 4\) \| — \| — \| 26,5 % \| −1,5 \|/.test(page) && /« oracle-faux-positif », 90 jours \| 2 \| — \| — \| 192 \| −190 \|/.test(page), page.split("\n").filter((l) => /Grandeurs|Tours refus|Récidives parmi|oracle-faux/.test(l)).join(" // ")));
+    // Le relevé d'avant du poste porte ses gardiennes : l'écart se lit ; un relevé d'avant de la 1.0.0, sans gardiennes, rend un tiret.
+    const avecAvant = await releve(banc({ registre: reg, journal: [{ ...ligneAvant(7), gardiennes: { tours_refuses_pct: 31.3, recidives_pct: 20, faux_positifs_90j: 5 } }] }), { sorties: sortiesDe() });
+    const sansAvant = await releve(banc({ registre: reg, journal: [ligneAvant(7)] }), { sorties: sortiesDe() });
+    check("gardiennes — écart au relevé d'avant : −2 point sur les tours refusés, +5 sur les récidives, −3 sur les faux positifs ; témoin : un relevé d'avant sans gardiennes rend un tiret", () => {
+      const pa = releveLisible(avecAvant), ps = releveLisible(sansAvant);
+      vrai(/29,3 % \(280 sur 956\) \| 31,3 % \| −2 \|/.test(pa) && /25 % \(1 sur 4\) \| 20 % \| \+5 \|/.test(pa) && /90 jours \| 2 \| 5 \| −3 \|/.test(pa), pa.split("\n").filter((l) => /Tours refus|Récidives parmi|oracle-faux/.test(l)).join(" // "));
+      vrai(/29,3 % \(280 sur 956\) \| — \| — \|/.test(ps), "le relevé d'avant sans gardiennes n'a pas rendu de tiret");
+    });
+    // SANS SEUIL, à double sens : des grandeurs au pire ne font ni signal, ni candidat, ni pause, ni arrêt de plus que des grandeurs au mieux.
+    const pire = [...Array.from({ length: 12 }, (_, k) => creation(`TF-97${String(k).padStart(2, "0")}`, t(1 + k), { nature: undefined, classe: GARDIENNES.classe, recidive_de: ["TF-0001"] }))];
+    const rPire = await releve(banc({ registre: pire }), { sorties: sortiesDe({ usages: [955, 956] }) });
+    const rMieux = await releve(banc({ registre: [creation("TF-9790", t(3))] }), { sorties: sortiesDe({ usages: [0, 956] }) });
+    check("gardiennes — sans seuil : 99,9 % de tours refusés, 100 % de récidives et 12 faux positifs ne font aucun signal, aucun candidat, ni pause ni arrêt ; témoin : même bilan qu'au mieux (0 %, 0 %, 0)", () => {
+      vrai(rPire.ligne.gardiennes.tours_refuses_pct === 99.9 && rPire.ligne.gardiennes.recidives_pct === 100 && rPire.ligne.gardiennes.faux_positifs_90j === 12, JSON.stringify(rPire.ligne.gardiennes));
+      vrai(rMieux.ligne.gardiennes.tours_refuses_pct === 0 && rMieux.ligne.gardiennes.recidives_pct === 0 && rMieux.ligne.gardiennes.faux_positifs_90j === 0, JSON.stringify(rMieux.ligne.gardiennes));
+      vrai(rPire.code === 0 && JSON.stringify(rPire.ligne.bilan) === JSON.stringify(rMieux.ligne.bilan) && rPire.ligne.bilan.signaux === 0 && rPire.ligne.bilan.candidats === 0 && !rPire.ligne.gardes.pause.actif && !rPire.ligne.gardes.arret.actif, JSON.stringify(rPire.ligne.bilan));
+    });
+    // Le capteur des usages absent : la grandeur se dit non lue, les 2 autres se lisent, la revue continue.
+    const rSans = await releve(banc({ registre: reg }), { sorties: sortiesDe({ etats: { usages: { etat: "delai", motif: "délai de 180 s dépassé" } } }) });
+    check("gardiennes — rouge : le capteur des usages au délai dépassé, la grandeur se dit « non lue », les 2 autres se lisent et la revue rend 0", () => {
+      const ps = releveLisible(rSans);
+      vrai(rSans.code === 0 && rSans.ligne.gardiennes.tours_refuses_pct === null && rSans.ligne.gardiennes.recidives_pct === 25 && /\| Tours refusés[^\n]*\| non lue \| — \| — \| 30,1 % \| — \|/.test(ps) && /Tours refusés non lus : le capteur des usages n'a rien rendu/.test(ps), ps.split("\n").filter((l) => /Tours refus/.test(l)).join(" // "));
+    });
+    // Les 3 cas du test du lecteur du 28/12/2026 : un numéro au registre et à l'archive, une date de demande qui diffère de l'horodatage, une date dans le futur.
+    {
+      const double = creation("TF-9801", t(5), { recidive_de: ["TF-0001"] });
+      const bd = banc({ registre: [double, creation("TF-9802", t(2), { date_demande: t(45).slice(0, 10) }), creation("TF-9803", t(45), { date_demande: t(3).slice(0, 10) }), creation("TF-9804", t(1), { date_demande: new Date(LUNDI.getTime() + 3 * J).toISOString().slice(0, 10), recidive_de: ["TF-0001"] })], archive: [double] });
+      const gd = grandeursGardiennes({ registre: bd.reg, jour: "2026-12-28" });
+      check("gardiennes — comptes : un numéro au registre et à l'archive compte 1 fois ; la date de demande prime sur l'horodatage (45 jours : hors fenêtre ; 3 jours : dedans) ; une date dans le futur ne compte pas (2 créations, 1 récidive)", () =>
+        vrai(gd.creations_fenetre === 2 && gd.recidives === 1 && gd.recidives_pct === 50, JSON.stringify(gd)));
+      const vide = await releve(banc({ registre: [creation("TF-9805", t(200))], journal: [ligneAvant(7)] }), { sorties: sortiesDe() });
+      const pv = releveLisible(vide);
+      check("gardiennes — relevé : sans sujet créé dans la fenêtre, les récidives se disent « non calculable » et non « non lue » ; un relevé d'avant sans grandeurs est expliqué ; les 2 comptes de créations sont distingués", () =>
+        vrai(vide.ligne.gardiennes.recidives_pct === null && /\| Récidives[^\n]*\| non calculable, aucun sujet créé \|/.test(pv) && /Le relevé d'avant du poste ne portait pas ces grandeurs/.test(pv) && /par leur date de demande[^\n]*par leur horodatage/.test(pv) && !/ne portait pas ces grandeurs/.test(page), pv.split("\n").filter((l) => /Récidives parmi|relevé d'avant du poste|horodatage/.test(l)).join(" // ")));
+    }
+    check("gardiennes — aucune règle de la table ne lit le capteur des usages", () => vrai(!ref.regles.some((x) => x.capteur === "usages") && CAPTEURS.usages.argv(contexteDesCapteurs({ racine: PILOT, maintenant: LUNDI })).join(" ") === "--jours 30 --json", "une règle lit les usages"));
   }
 
   // ── 6. La ligne de commande ─────────────────────────────────────────────────────────────────────

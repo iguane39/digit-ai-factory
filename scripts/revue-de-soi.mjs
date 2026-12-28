@@ -25,7 +25,9 @@
  *      est retenu à 30 jours ; une clé déjà portée au registre par un sujet candidat, décidé, en cours ou écarté retient le candidat. Un sujet
  *      né d'ailleurs porte une clé par une mise à jour `revue_de_soi: { cles: [...] }` : il retient le candidat de même, sans compter pour la pause ni l'arrêt ;
  *   6. il inscrit les candidats par `todo/journaliser.mjs`, seul écrivain du registre, puis ajoute la ligne du relevé au journal du poste ;
- *   7. il rend le relevé lisible, une page, sur la sortie standard, et dans le fichier que `--sortie` nomme.
+ *   7. il rend le relevé lisible, une page, sur la sortie standard, et dans le fichier que `--sortie` nomme ;
+ *   8. depuis la 1.1.0 (TF-3508, D-337 (a) du 28/12/2026), le relevé et le journal portent 3 grandeurs gardiennes, lues sans seuil
+ *      (`GARDIENNES` plus bas) : aucune règle, aucune garde ni aucun candidat n'en dépend.
  *
  * LES DÉFINITIONS DE L'ÉTUDE (section « Les bornes retenues »). « Tranché » : un candidat sorti de `candidat` (statut `decide`, `en_cours`,
  * `corrige` ou `ecarte`). « Retenu » : `decide`, `en_cours` ou `corrige`. « À 30 jours » : le statut d'un candidat 30 jours après sa
@@ -37,8 +39,8 @@
  * tirés du registre.
  *
  * BORNES TENUES (déclarées ici, chacune prouvée par `scripts/revue-de-soi.test.mjs`) :
- *   · le script n'ouvre aucune transcription de session et n'appelle aucun modèle. Les 2 capteurs qui lisent des transcriptions
- *     (`indicateurs-agents.mjs`, `mesurer-refus-fin-de-tour.mjs`) se jouent tels quels sous leur délai ; un délai dépassé arrête le capteur
+ *   · le script n'ouvre aucune transcription de session et n'appelle aucun modèle. Les 3 capteurs qui lisent des transcriptions
+ *     (`indicateurs-agents.mjs`, `mesurer-refus-fin-de-tour.mjs`, `relever-usages.mjs`) se jouent tels quels sous leur délai ; un délai dépassé arrête le capteur
  *     et ses descendants par leur PID (`scripts/processus-par-pid.mjs`), le relevé le dit, et la revue continue ;
  *   · il n'applique rien : il ne modifie ni oracle, ni règle, ni seuil, ni produit. Il n'écrit que son journal et, par
  *     `todo/journaliser.mjs`, ses candidats. Les 2 capteurs qui écrivent une vue (`todo/generer-recidives.mjs`,
@@ -79,7 +81,7 @@ import { manques, MOTIFS_HUMAINS } from "../todo/revue-hebdo.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 export const PILOT_ICI = resolve(ICI, "..");
-export const VERSION = "1.0.0";
+export const VERSION = "1.1.0";
 export const SCHEMA_TABLE = "pilot/revue-de-soi@1";
 export const SCHEMA_LIGNE = "pilot/revue-de-soi-releve@1";
 export const TABLE = join(PILOT_ICI, "references", "REVUE-DE-SOI.json");
@@ -262,7 +264,62 @@ export const CAPTEURS = Object.freeze({
     },
     chiffres: (m) => { const d = m.mois.at(-1); return d ? { [`premier coup juste ${d.mois}`]: d.premier_coup_juste, [`remis ${d.mois}`]: d.remis } : {}; },
   },
+  "usages": {
+    // Mesuré le 28/12/2026 : 12,4 s sur 680 transcriptions. Aucune règle ne lit ce capteur : il sert la seule grandeur gardienne « tours refusés » (D-337 (a)).
+    libelle: "usages et tours refusés", script: "scripts/relever-usages.mjs", transcriptions: true, delaiS: 180, codes: [0],
+    argv: (c) => ["--jours", String(c.fenetreJ), "--json"],
+    lire: ({ stdout }) => {
+      const o = JSON.parse(stdout);
+      if (o?.outil !== "relever-usages" || !o.ensemble) throw new Error("sortie d'un autre outil, ou sans « ensemble »");
+      return { tours: num(o.ensemble.tours), tours_refuses: num(o.ensemble.refus_fin_de_tour?.tours_refuses), pct_tours_refuses: num(o.ensemble.refus_fin_de_tour?.pct_tours), transcriptions_lues: num(o.lectures?.transcriptions_lues) };
+    },
+    chiffres: (m) => ({ "tours refusés (%)": m.pct_tours_refuses, "tours": m.tours }),
+  },
 });
+
+/**
+ * LES GRANDEURS GARDIENNES (TF-3508, décision du porteur D-337 (a) du 28/12/2026, réponse « 337a ») : « Des grandeurs gardiennes, lues à
+ * chaque revue, sans seuil. Chaque relevé montre les 3 grandeurs, leur écart à la revue d'avant et à la base du 23/12. […] Aucun arrêt ni
+ * reconduite n'en dépend ». Elles se LISENT : aucune règle, aucune garde, aucun candidat ne naît d'elles, et la recette le prouve.
+ * La base est celle du diagnostic « SWOT Actions de la Factory » 20261223e (M-05, M-32, M-33), figée ici comme une borne : un fait daté,
+ * pas un réglage. Les définitions, figées elles aussi :
+ *   · tours refusés (M-05) : part des tours refusés au moins une fois en fin de tour, sur la fenêtre de la revue, lue au capteur « usages »
+ *     (`node scripts/relever-usages.mjs --jours 30 --json`, `ensemble.refus_fin_de_tour.pct_tours`). La base du 23/12 vient du script
+ *     jetable que ce capteur a repris : définitions proches, pas identiques ;
+ *   · récidives (M-32) : part des créations du registre et de son archive, datées dans la fenêtre de la revue (`date_demande`, sinon `ts`),
+ *     qui portent un `recidive_de` non vide ;
+ *   · faux positifs (M-33) : nombre de créations de classe « oracle-faux-positif » datées dans les 90 derniers jours.
+ * L'âge d'une création se compte en jours entiers entre sa date et le jour de la revue, comme le script du diagnostic ; une date dans le
+ * futur ne compte pas. Un numéro présent au registre et à l'archive compte 1 fois. Ce compte diffère de `registre.sujets_crees_fenetre`,
+ * qui date une création par son horodatage : le relevé le dit sous le tableau.
+ */
+export const GARDIENNES = Object.freeze({
+  decision: "D-337 (a) du 28/12/2026",
+  classe: "oracle-faux-positif",
+  fenetre_classe_j: 90,
+  base: Object.freeze({ date: "2026-12-23", tours_refuses_pct: 30.1, recidives_pct: 26.5, faux_positifs_90j: 192 }),
+});
+export function grandeursGardiennes({ registre, archive = join(dirname(registre), "TODO-ARCHIVE.jsonl"), jour, usages = null, classes = null, bornes = BORNES } = {}) {
+  const J0 = Date.parse(`${jour}T00:00:00Z`);
+  const age = (c) => Math.round((J0 - Date.parse(`${String(c.date_demande || c.ts).slice(0, 10)}T00:00:00Z`)) / JOUR_MS);
+  const creations = new Map();
+  for (const f of [archive, registre]) for (const e of lignesJson(f)) if (e?.ev === "creation" && e.id) creations.set(e.id, e);
+  let crees = 0, recidives = 0, fauxPositifs = 0;
+  const parClasse = {};
+  for (const c of creations.values()) {
+    const a = age(c);
+    if (!Number.isFinite(a) || a < 0) continue;   // une date dans le futur est une erreur de saisie : hors de toute fenêtre
+    if (a <= bornes.fenetre_j) { crees++; const v = c.recidive_de; if (v && (!Array.isArray(v) || v.length)) recidives++; }
+    if (a <= GARDIENNES.fenetre_classe_j && typeof c.classe === "string") { parClasse[c.classe] = (parClasse[c.classe] || 0) + 1; if (c.classe === GARDIENNES.classe) fauxPositifs++; }
+  }
+  // La classe la plus fréquente ne se nomme que si sa clé est au référentiel des classes : le vocabulaire est celui du pilot.
+  const premiere = Object.entries(parClasse).filter(([k]) => MOTIFS.classe.test(k) && (!classes || classes.has(k))).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0] || null;
+  return {
+    tours_refuses_pct: num(usages?.pct_tours_refuses), tours_refuses: num(usages?.tours_refuses), tours: num(usages?.tours),
+    recidives_pct: crees ? Math.round((1000 * recidives) / crees) / 10 : null, recidives, creations_fenetre: crees,
+    faux_positifs_90j: fauxPositifs, classe_premiere_90j: premiere ? { cle: premiere[0], n: premiere[1] } : null,
+  };
+}
 
 const jours = (x) => virgule(x, 1);
 /**
@@ -799,6 +856,8 @@ export async function revue({ racine = PILOT_ICI, table = TABLE, registre = join
     gardes: { plafond: bornes.plafond, pause, arret },
     registre: { sujets_crees_fenetre: reg.creations_fenetre, nes_de_la_revue_fenetre: reg.creations_fenetre_rds, candidats_de_la_revue: reg.candidats.length,
       candidats_de_la_revue_ouverts: reg.candidats.filter((c) => c.statut === "candidat").length, doublons_de_cle: reg.doublons },
+    // Lues, jamais jugées (D-337 (a)) : aucune règle ni aucune garde ci-dessus ne les lit.
+    gardiennes: grandeursGardiennes({ registre, archive, jour, usages: mesuresDe.get("usages") || null, classes: ctx.classes, bornes }),
     non_jugees: nonJugees,
     bilan: { signaux: signaux.length, a_confirmer: aConfirmer.length, candidats: sorts.length, inscrits: compte("inscrit"), a_inscrire: compte("a_inscrire"), reportes: compte("reporte"),
       suspendus: compte("suspendu"), retenus: compte("retenu"), refuses_fiche: compte("refuse_fiche"), non_inscrits: compte("non_inscrit") },
@@ -864,6 +923,21 @@ export function releveLisible(r) {
   L.push(`- arrêt : ${!a.calculable ? "non calculable, aucun candidat tranché à 30 jours (seuil : moins de 1 candidat tranché sur 2 retenu à 30 jours)" : a.actif ? `**actif**, ${a.retenus} retenu(s) sur ${a.tranches} tranché(s), ${pour100(a.part_retenus)}, sous 1 sur 2` : `non, ${a.retenus} retenu(s) sur ${a.tranches} tranché(s), ${pour100(a.part_retenus)}`} ; candidats de 30 jours ou plus : ${a.candidats_a_30_jours}.`);
   L.push(`- à part, candidats restés sans réponse à 30 jours : ${a.sans_reponse} sur ${a.candidats_a_30_jours}${a.candidats_a_30_jours ? `, ${pour100(a.part_sans_reponse)}` : ""} (le débit de décision, pas la revue).`);
   L.push(`- registre, fenêtre de ${l.fenetre.jours} jours : ${fmt(rg.sujets_crees_fenetre)} sujet(s) créé(s), dont ${fmt(rg.nes_de_la_revue_fenetre)} né(s) de la revue de soi ; ${rg.candidats_de_la_revue} candidat(s) de la revue au registre, ${rg.candidats_de_la_revue_ouverts} sans réponse ; doublons de clé : ${rg.doublons_de_cle}.`);
+  const g = l.gardiennes;
+  if (g) {
+    const ga = p?.gardiennes || null, gb = GARDIENNES.base;
+    const rangee = (nom, v, detail, cle, unite, absente = "non lue") => `| ${nom} | ${v === null || v === undefined ? absente : `${fmt(v)}${unite}${detail}`} | ${ga ? `${fmt(ga[cle])}${ga[cle] === null || ga[cle] === undefined ? "" : unite}` : "—"} | ${ga ? ecart(v, ga[cle]) : "—"} | ${fmt(gb[cle])}${unite} | ${ecart(v, gb[cle])} |`;
+    L.push("");
+    L.push(`## Grandeurs gardiennes : lues à chaque revue, sans seuil (${GARDIENNES.decision})`);
+    L.push("");
+    L.push(`| Grandeur | Ce relevé | Relevé d'avant | Écart | Base du ${gb.date.split("-").reverse().join("/")} | Écart à la base |`, "|---|---|---|---|---|---|");
+    L.push(rangee(`Tours refusés au moins une fois en fin de tour, ${l.fenetre.jours} jours`, g.tours_refuses_pct, ` (${fmt(g.tours_refuses)} sur ${fmt(g.tours)})`, "tours_refuses_pct", " %"));
+    L.push(rangee(`Récidives parmi les sujets créés, ${l.fenetre.jours} jours`, g.recidives_pct, ` (${g.recidives} sur ${g.creations_fenetre})`, "recidives_pct", " %", "non calculable, aucun sujet créé"));
+    L.push(rangee(`Sujets créés de classe « ${GARDIENNES.classe} », ${GARDIENNES.fenetre_classe_j} jours`, g.faux_positifs_90j, "", "faux_positifs_90j", ""));
+    L.push("");
+    if (p && !ga) L.push(`Le relevé d'avant du poste ne portait pas ces grandeurs, ajoutées à la version 1.1.0 : l'écart entre 2 relevés se lit à partir du suivant.`, "");
+    L.push(`Aucune règle, aucune garde ni aucun candidat ne dépend de ces grandeurs : elles bougent aussi pour des raisons que la revue ne commande pas. La base des tours refusés vient d'un script à définition proche, pas identique. Les sujets créés se comptent ici par leur date de demande, en jours entiers, comme la base ; la ligne « registre » plus haut les compte par leur horodatage, sans réunir registre et archive, et avant l'inscription des candidats de cette revue.${g.tours_refuses_pct === null ? " Tours refusés non lus : le capteur des usages n'a rien rendu." : ""}${g.classe_premiere_90j ? ` Classe la plus fréquente sur ${GARDIENNES.fenetre_classe_j} jours : \`${g.classe_premiere_90j.cle}\`, ${g.classe_premiere_90j.n} sujet(s).` : ""}`);
+  }
   if (l.non_jugees.length) { L.push(""); L.push(`Non jugé cette semaine : ${l.non_jugees.slice(0, 6).map((x) => `${x.regle} (${x.motif})`).join(" ; ")}${l.non_jugees.length > 6 ? ` ; … (${l.non_jugees.length - 6} de plus, au journal)` : ""}.`); }
   if (r.avertissements?.length) L.push(`Table de règles : ${r.avertissements.join(" ; ")}.`);
   L.push("");

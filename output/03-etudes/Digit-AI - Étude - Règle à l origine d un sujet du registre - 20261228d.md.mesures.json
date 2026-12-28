@@ -1,0 +1,1124 @@
+{
+ "role": "relevés bruts et scripts de mesure de l'étude « Règle à l'origine d'un sujet du registre » 20261228d : quelle donnée du registre désigne le contrôle qui a produit un sujet",
+ "releve_le": "2026-12-28",
+ "fenetre": {
+  "depuis": "2026-11-28",
+  "jusqu_au": "2026-12-28",
+  "jours": 30
+ },
+ "portee": "registre todo/TODO.jsonl et son archive, lus au 28/12/2026 ; les refus de fin de tour ne valent que pour le poste du relevé ; aucun nom de projet ni texte de message n'est gardé",
+ "rejouer": [
+  "node m-regle.mjs todo/TODO.jsonl todo/TODO-ARCHIVE.jsonl todo/CLASSES.json 2026-12-28 30",
+  "node m-regle.mjs todo/TODO.jsonl todo/TODO-ARCHIVE.jsonl todo/CLASSES.json 2026-12-28 90",
+  "node m-regle-echantillon.mjs todo/TODO.jsonl todo/TODO-ARCHIVE.jsonl 2026-12-28 30",
+  "node m-regle-echantillon.mjs todo/TODO.jsonl todo/TODO-ARCHIVE.jsonl 2026-12-28 90",
+  "node scripts/mesurer-refus-fin-de-tour.mjs --depuis 2026-11-28 --json",
+  "node m-regle-juge.mjs todo/TODO.jsonl todo/TODO-ARCHIVE.jsonl 2026-12-28"
+ ],
+ "releves": {
+  "regle_30j": {
+   "jour": "2026-12-28",
+   "fenetre_j": 30,
+   "creations": 575,
+   "champs": {
+    "ev": 575,
+    "ts": 575,
+    "id": 575,
+    "titre": 575,
+    "contenu": 575,
+    "demandeur": 575,
+    "source": 575,
+    "date_demande": 575,
+    "statut": 575,
+    "forges_cibles_initiales": 575,
+    "score": 575,
+    "classe": 516,
+    "preuve_du_cout": 457,
+    "forges_cibles_reelles": 374,
+    "decideur": 346,
+    "date_decision": 346,
+    "date_correction": 346,
+    "corrections_realisees": 346,
+    "gains_constates": 346,
+    "version_forge_corrigee": 346,
+    "produits_beneficiaires": 346,
+    "recidive_de": 344,
+    "classe_a_creer": 191,
+    "nature": 59,
+    "gravite": 44,
+    "fiche_decision": 14,
+    "piste_agents": 7,
+    "revue_de_soi": 7,
+    "destinataire_produit": 1,
+    "revue_le": 1,
+    "mecanisme": 1,
+    "serie_depuis": 1
+   },
+   "classes_referentiel": 391,
+   "champs_d_une_classe": [
+    "cle",
+    "famille",
+    "libelle",
+    "creee_le",
+    "fondee_par",
+    "regle",
+    "oracle",
+    "voisines",
+    "note"
+   ],
+   "avec_classe": 324,
+   "classes_avec_champ_oracle": 391,
+   "classes_dont_l_oracle_nomme_un_fichier": 239,
+   "top_classes": [
+    {
+     "cle": "oracle-faux-positif",
+     "n": 62,
+     "famille": "regle-morte",
+     "oracle_du_referentiel": "self-test de l'oracle en cause, sur une fixture conforme qui doit passer"
+    },
+    {
+     "cle": "controle-vrai-sur-le-mauvais-invariant",
+     "n": 21,
+     "famille": "regle-morte",
+     "oracle_du_referentiel": "pilot, oracles/oracle-invariant-mesure.mjs (IN1 aucun identifiant derive d'un COMPTE, IN2 toute echappatoire est expliqu"
+    },
+    {
+     "cle": "recette-verdict-non-prononcable",
+     "n": 12,
+     "famille": "regle-morte",
+     "oracle_du_referentiel": "recette forge-tests"
+    },
+    {
+     "cle": "competence-non-mise-a-jour-par-retours-ni-veille",
+     "n": 11,
+     "famille": "donnees-perissables-en-dur",
+     "oracle_du_referentiel": "à porter par la forge cible (digit-ai-factory) à la clôture du sujet fondateur — oracle-peremption-competences, à créer "
+    },
+    {
+     "cle": "anonymisation-portee-partielle",
+     "n": 9,
+     "famille": "anonymisation",
+     "oracle_du_referentiel": "oracle-nom-client-publie"
+    },
+    {
+     "cle": "recette-sans-parcours-reel-dans-le-navigateur",
+     "n": 8,
+     "famille": "regle-morte",
+     "oracle_du_referentiel": "pilot, oracles/oracle-synthese.mjs S75 et oracles/oracle-fiche-produit.mjs FP8 (avertissantes)"
+    },
+    {
+     "cle": "regle-neuve-sans-mesure-de-bruit",
+     "n": 8,
+     "famille": "page-html-socle",
+     "oracle_du_referentiel": "a creer : releve des depots consommateurs et rejeu avant/apres a la propagation ; candidature du 08/09"
+    },
+    {
+     "cle": "controle-ecrit-non-cable-a-son-etape",
+     "n": 7,
+     "famille": "skill-ou-oracle-non-invoque",
+     "oracle_du_referentiel": "a creer : releve des oracles du registre quality-oracles et du pilot sans appelant"
+    }
+   ],
+   "titre_seul": {
+    "sujets": 575,
+    "nomment_un_controle": 86,
+    "n_en_nomment_qu_un": 73,
+    "top_fichiers": [
+     [
+      "oracle-document-imprime",
+      7
+     ],
+     [
+      "oracle-synthese",
+      5
+     ],
+     [
+      "oracle-ecriture",
+      5
+     ],
+     [
+      "run-oracles-design",
+      4
+     ],
+     [
+      "oracle-dast",
+      3
+     ],
+     [
+      "oracle-secrets",
+      3
+     ],
+     [
+      "oracle-caracteres-controle",
+      3
+     ],
+     [
+      "oracle-demande-tierce",
+      2
+     ]
+    ],
+    "top_regles_s": [
+     [
+      "S175",
+      2
+     ],
+     [
+      "S5",
+      2
+     ],
+     [
+      "S3",
+      1
+     ],
+     [
+      "S94",
+      1
+     ],
+     [
+      "S13",
+      1
+     ],
+     [
+      "S8",
+      1
+     ]
+    ],
+    "top_regles_r": [
+     [
+      "R-32",
+      2
+     ],
+     [
+      "R-47",
+      1
+     ],
+     [
+      "R-65",
+      1
+     ],
+     [
+      "R-7",
+      1
+     ],
+     [
+      "R-33",
+      1
+     ],
+     [
+      "R-4",
+      1
+     ]
+    ]
+   },
+   "titre_et_contenu": {
+    "sujets": 575,
+    "nomment_un_controle": 209,
+    "n_en_nomment_qu_un": 151,
+    "top_fichiers": [
+     [
+      "run-oracles-design",
+      17
+     ],
+     [
+      "oracle-synthese",
+      14
+     ],
+     [
+      "hook-ouverture",
+      12
+     ],
+     [
+      "hook-restitution",
+      10
+     ],
+     [
+      "hook-flotte",
+      9
+     ],
+     [
+      "oracle-ecriture",
+      8
+     ],
+     [
+      "oracle-document-imprime",
+      7
+     ],
+     [
+      "oracle-sast",
+      6
+     ]
+    ],
+    "top_regles_s": [
+     [
+      "S1",
+      5
+     ],
+     [
+      "S4",
+      4
+     ],
+     [
+      "S175",
+      3
+     ],
+     [
+      "S5",
+      3
+     ],
+     [
+      "S93",
+      2
+     ],
+     [
+      "S176",
+      2
+     ]
+    ],
+    "top_regles_r": [
+     [
+      "R-32",
+      7
+     ],
+     [
+      "R-4",
+      3
+     ],
+     [
+      "R-44",
+      1
+     ],
+     [
+      "R-11",
+      1
+     ],
+     [
+      "R-20",
+      1
+     ],
+     [
+      "R-13",
+      1
+     ]
+    ]
+   },
+   "faux_positifs_titre_seul": {
+    "sujets": 62,
+    "nomment_un_controle": 28,
+    "n_en_nomment_qu_un": 24,
+    "top_fichiers": [
+     [
+      "oracle-document-imprime",
+      6
+     ],
+     [
+      "oracle-secrets",
+      2
+     ],
+     [
+      "oracle-bascule",
+      2
+     ],
+     [
+      "oracle-exploitabilite",
+      1
+     ],
+     [
+      "oracle-tokens",
+      1
+     ],
+     [
+      "run-oracles",
+      1
+     ],
+     [
+      "oracle-filtres-tableau",
+      1
+     ],
+     [
+      "oracle-lecture-tiers",
+      1
+     ]
+    ],
+    "top_regles_s": [
+     [
+      "S8",
+      1
+     ],
+     [
+      "S5",
+      1
+     ]
+    ],
+    "top_regles_r": [
+     [
+      "R-65",
+      1
+     ],
+     [
+      "R-32",
+      1
+     ],
+     [
+      "R-68",
+      1
+     ]
+    ]
+   },
+   "faux_positifs_titre_et_contenu": {
+    "sujets": 62,
+    "nomment_un_controle": 45,
+    "n_en_nomment_qu_un": 32,
+    "top_fichiers": [
+     [
+      "oracle-document-imprime",
+      6
+     ],
+     [
+      "hook-restitution",
+      5
+     ],
+     [
+      "oracle-secrets",
+      4
+     ],
+     [
+      "run-oracles",
+      3
+     ],
+     [
+      "oracle-charte-pptx-semantique",
+      3
+     ],
+     [
+      "oracle-bascule",
+      3
+     ],
+     [
+      "hook-sessions",
+      2
+     ],
+     [
+      "hook-page-html",
+      1
+     ]
+    ],
+    "top_regles_s": [
+     [
+      "S1",
+      2
+     ],
+     [
+      "S5",
+      2
+     ],
+     [
+      "S8",
+      1
+     ],
+     [
+      "S35",
+      1
+     ],
+     [
+      "S4",
+      1
+     ]
+    ],
+    "top_regles_r": [
+     [
+      "R-44",
+      1
+     ],
+     [
+      "R-65",
+      1
+     ],
+     [
+      "R-32",
+      1
+     ],
+     [
+      "R-4",
+      1
+     ],
+     [
+      "R-68",
+      1
+     ]
+    ]
+   },
+   "par_famille": {
+    "regle-morte": 118,
+    "hook-ou-gate": 46,
+    "contrat-interface-forge": 40,
+    "page-html-socle": 31,
+    "skill-ou-oracle-non-invoque": 23,
+    "donnees-perissables-en-dur": 17,
+    "restitution-forme": 12,
+    "versionnement-livrable": 11,
+    "anonymisation": 11,
+    "heritage-produit": 6,
+    "emplacement-livrable": 2,
+    "lot-forme": 2,
+    "tracabilite-ledger": 2,
+    "secret-hors-perimetre": 1,
+    "affordance-ui": 1,
+    "gabarit-document": 1
+   },
+   "faux_positifs_par_cible": {
+    "digit-ai-factory": 23,
+    "digit-ai-forge-agents": 18,
+    "digit-ai-forge-design": 11,
+    "pilot": 4,
+    "quality-oracles": 2,
+    "digit-ai-page-html": 1
+   }
+  },
+  "regle_90j": {
+   "jour": "2026-12-28",
+   "fenetre_j": 90,
+   "creations": 1946,
+   "champs": {
+    "ev": 1946,
+    "ts": 1946,
+    "id": 1946,
+    "titre": 1946,
+    "contenu": 1946,
+    "demandeur": 1946,
+    "source": 1946,
+    "date_demande": 1946,
+    "statut": 1946,
+    "forges_cibles_initiales": 1946,
+    "score": 1946,
+    "classe": 1808,
+    "preuve_du_cout": 1398,
+    "forges_cibles_reelles": 1325,
+    "decideur": 1295,
+    "date_decision": 1295,
+    "date_correction": 1295,
+    "corrections_realisees": 1295,
+    "gains_constates": 1295,
+    "version_forge_corrigee": 1294,
+    "produits_beneficiaires": 1294,
+    "recidive_de": 1175,
+    "classe_a_creer": 666,
+    "nature": 138,
+    "cout_paye_en_run_reel": 85,
+    "gravite": 81,
+    "destinataire_produit": 31,
+    "pourquoi_produit": 27,
+    "demande_produit": 26,
+    "verification": 26,
+    "consequence": 26,
+    "fiche_decision": 25,
+    "effort": 25,
+    "classe_suspecte": 11,
+    "piste_agents": 7,
+    "revue_de_soi": 7,
+    "renumerote_depuis": 1,
+    "lie_a": 1,
+    "ts_premiere_consignation": 1,
+    "note_synchro": 1,
+    "revue_le": 1,
+    "mecanisme": 1,
+    "serie_depuis": 1
+   },
+   "classes_referentiel": 391,
+   "champs_d_une_classe": [
+    "cle",
+    "famille",
+    "libelle",
+    "creee_le",
+    "fondee_par",
+    "regle",
+    "oracle",
+    "voisines",
+    "note"
+   ],
+   "avec_classe": 1140,
+   "classes_avec_champ_oracle": 391,
+   "classes_dont_l_oracle_nomme_un_fichier": 239,
+   "top_classes": [
+    {
+     "cle": "oracle-faux-positif",
+     "n": 183,
+     "famille": "regle-morte",
+     "oracle_du_referentiel": "self-test de l'oracle en cause, sur une fixture conforme qui doit passer"
+    },
+    {
+     "cle": "controle-vrai-sur-le-mauvais-invariant",
+     "n": 72,
+     "famille": "regle-morte",
+     "oracle_du_referentiel": "pilot, oracles/oracle-invariant-mesure.mjs (IN1 aucun identifiant derive d'un COMPTE, IN2 toute echappatoire est expliqu"
+    },
+    {
+     "cle": "recette-verdict-non-prononcable",
+     "n": 43,
+     "famille": "regle-morte",
+     "oracle_du_referentiel": "recette forge-tests"
+    },
+    {
+     "cle": "regle-ecrite-sans-oracle-qui-la-joue",
+     "n": 40,
+     "famille": "skill-ou-oracle-non-invoque",
+     "oracle_du_referentiel": "pilot, oracles/oracle-regle-sans-juge.mjs (RJ1 toute regle declaree est nommee par un executable, RJ2 toute regle nommee"
+    },
+    {
+     "cle": "garde-fou-plateforme-decouvert-au-deploiement",
+     "n": 31,
+     "famille": "heritage-produit",
+     "oracle_du_referentiel": "pilot, scripts/verifier-garde-fous.mjs --registre (GR-1 à GR-3) et section GFP-LOT de gabarits/oracle-lot-retours.mjs"
+    },
+    {
+     "cle": "compte-cite-en-dur-perime",
+     "n": 29,
+     "famille": "donnees-perissables-en-dur",
+     "oracle_du_referentiel": "pilot, oracles/oracle-fraicheur-doc.mjs : chaque claim de oracles/fraicheur-claims.json confronte le compte cité à sa so"
+    },
+    {
+     "cle": "controle-ecrit-non-cable-a-son-etape",
+     "n": 27,
+     "famille": "skill-ou-oracle-non-invoque",
+     "oracle_du_referentiel": "a creer : releve des oracles du registre quality-oracles et du pilot sans appelant"
+    },
+    {
+     "cle": "documentation-d-outil-differente-de-sa-sortie",
+     "n": 27,
+     "famille": "contrat-interface-forge",
+     "oracle_du_referentiel": "à porter par la forge cible (digit-ai-forge-agents) à la clôture de TF-2355 — porteur à outiller"
+    }
+   ],
+   "titre_seul": {
+    "sujets": 1946,
+    "nomment_un_controle": 372,
+    "n_en_nomment_qu_un": 304,
+    "top_fichiers": [
+     [
+      "hook-restitution",
+      19
+     ],
+     [
+      "oracle-synthese",
+      18
+     ],
+     [
+      "oracle-ecriture",
+      16
+     ],
+     [
+      "run-oracles-design",
+      16
+     ],
+     [
+      "hook-ouverture",
+      14
+     ],
+     [
+      "oracle-dast",
+      12
+     ],
+     [
+      "oracle-filtres-tableau",
+      11
+     ],
+     [
+      "oracle-conformite-projet",
+      10
+     ]
+    ],
+    "top_regles_s": [
+     [
+      "S48",
+      6
+     ],
+     [
+      "S1",
+      5
+     ],
+     [
+      "S5",
+      4
+     ],
+     [
+      "S3",
+      4
+     ],
+     [
+      "S53",
+      3
+     ],
+     [
+      "S4",
+      3
+     ]
+    ],
+    "top_regles_r": [
+     [
+      "R-4",
+      10
+     ],
+     [
+      "R-42",
+      6
+     ],
+     [
+      "R-25",
+      5
+     ],
+     [
+      "R-32",
+      5
+     ],
+     [
+      "R-33",
+      3
+     ],
+     [
+      "R-7",
+      2
+     ]
+    ]
+   },
+   "titre_et_contenu": {
+    "sujets": 1946,
+    "nomment_un_controle": 759,
+    "n_en_nomment_qu_un": 504,
+    "top_fichiers": [
+     [
+      "run-oracles-design",
+      53
+     ],
+     [
+      "oracle-synthese",
+      52
+     ],
+     [
+      "hook-restitution",
+      36
+     ],
+     [
+      "hook-ouverture",
+      35
+     ],
+     [
+      "oracle-conformite-projet",
+      34
+     ],
+     [
+      "oracle-ecriture",
+      31
+     ],
+     [
+      "oracle-lot",
+      25
+     ],
+     [
+      "run-oracles",
+      18
+     ]
+    ],
+    "top_regles_s": [
+     [
+      "S1",
+      34
+     ],
+     [
+      "S4",
+      22
+     ],
+     [
+      "S3",
+      13
+     ],
+     [
+      "S5",
+      11
+     ],
+     [
+      "S48",
+      10
+     ],
+     [
+      "S6",
+      8
+     ]
+    ],
+    "top_regles_r": [
+     [
+      "R-4",
+      22
+     ],
+     [
+      "R-32",
+      12
+     ],
+     [
+      "R-57",
+      10
+     ],
+     [
+      "R-25",
+      10
+     ],
+     [
+      "R-20",
+      7
+     ],
+     [
+      "R-46",
+      7
+     ]
+    ]
+   },
+   "faux_positifs_titre_seul": {
+    "sujets": 183,
+    "nomment_un_controle": 79,
+    "n_en_nomment_qu_un": 66,
+    "top_fichiers": [
+     [
+      "oracle-document-imprime",
+      7
+     ],
+     [
+      "hook-restitution",
+      5
+     ],
+     [
+      "oracle-textes-application",
+      4
+     ],
+     [
+      "oracle-ecriture",
+      4
+     ],
+     [
+      "oracle-bascule",
+      3
+     ],
+     [
+      "oracle-synthese",
+      2
+     ],
+     [
+      "oracle-skills",
+      2
+     ],
+     [
+      "oracle-slop",
+      2
+     ]
+    ],
+    "top_regles_s": [
+     [
+      "S5",
+      2
+     ],
+     [
+      "S3",
+      2
+     ],
+     [
+      "S36",
+      2
+     ],
+     [
+      "S7",
+      1
+     ],
+     [
+      "S1",
+      1
+     ],
+     [
+      "S26",
+      1
+     ]
+    ],
+    "top_regles_r": [
+     [
+      "R-25",
+      2
+     ],
+     [
+      "R-7",
+      1
+     ],
+     [
+      "R-24",
+      1
+     ],
+     [
+      "R-13",
+      1
+     ],
+     [
+      "R-65",
+      1
+     ],
+     [
+      "R-32",
+      1
+     ]
+    ]
+   },
+   "faux_positifs_titre_et_contenu": {
+    "sujets": 183,
+    "nomment_un_controle": 110,
+    "n_en_nomment_qu_un": 77,
+    "top_fichiers": [
+     [
+      "hook-restitution",
+      11
+     ],
+     [
+      "oracle-document-imprime",
+      7
+     ],
+     [
+      "run-oracles",
+      6
+     ],
+     [
+      "oracle-ecriture",
+      6
+     ],
+     [
+      "oracle-conformite-projet",
+      5
+     ],
+     [
+      "oracle-secrets",
+      5
+     ],
+     [
+      "oracle-textes-application",
+      4
+     ],
+     [
+      "run-oracles-design",
+      4
+     ]
+    ],
+    "top_regles_s": [
+     [
+      "S1",
+      6
+     ],
+     [
+      "S5",
+      4
+     ],
+     [
+      "S4",
+      4
+     ],
+     [
+      "S3",
+      2
+     ],
+     [
+      "S36",
+      2
+     ],
+     [
+      "S7",
+      2
+     ]
+    ],
+    "top_regles_r": [
+     [
+      "R-25",
+      2
+     ],
+     [
+      "R-4",
+      2
+     ],
+     [
+      "R-7",
+      1
+     ],
+     [
+      "R-24",
+      1
+     ],
+     [
+      "R-13",
+      1
+     ],
+     [
+      "R-23",
+      1
+     ]
+    ]
+   },
+   "par_famille": {
+    "regle-morte": 368,
+    "contrat-interface-forge": 144,
+    "hook-ou-gate": 128,
+    "skill-ou-oracle-non-invoque": 106,
+    "page-html-socle": 99,
+    "heritage-produit": 68,
+    "donnees-perissables-en-dur": 54,
+    "restitution-forme": 35,
+    "anonymisation": 32,
+    "tracabilite-ledger": 24,
+    "versionnement-livrable": 24,
+    "gabarit-document": 19,
+    "lot-forme": 19,
+    "emplacement-livrable": 11,
+    "affordance-ui": 5,
+    "horodatage-invente": 2,
+    "readme-role": 1,
+    "secret-hors-perimetre": 1
+   },
+   "faux_positifs_par_cible": {
+    "digit-ai-factory": 61,
+    "digit-ai-forge-agents": 58,
+    "digit-ai-forge-design": 30,
+    "digit-ai-forge-tests": 12,
+    "digit-ai-forge-audit": 6,
+    "pilot": 5
+   }
+  },
+  "faux_positifs_30j": {
+   "jour": "2026-12-28",
+   "fenetre_j": 30,
+   "sujets": 62,
+   "titres_lus_par_le_motif": 28,
+   "dont_un_seul_controle": 24,
+   "controles_distincts": 25,
+   "premier": [
+    "oracle-document-imprime",
+    6
+   ],
+   "statuts_des_sujets_du_premier": {
+    "corrige": 6
+   },
+   "sujets_du_premier": [
+    "TF-2978",
+    "TF-2979",
+    "TF-2980",
+    "TF-2982",
+    "TF-3052",
+    "TF-3188"
+   ],
+   "suivants": [
+    [
+     "oracle-bascule",
+     2
+    ],
+    [
+     "oracle-secrets",
+     2
+    ]
+   ],
+   "a_un_sujet": 22,
+   "statuts": {
+    "corrige": 50,
+    "ecarte": 1,
+    "en_cours": 2,
+    "candidat": 9
+   },
+   "titres_non_lus_echantillon": [
+    "TF-2927",
+    "TF-2959",
+    "TF-2960",
+    "TF-2981",
+    "TF-2986",
+    "TF-2987",
+    "TF-2992",
+    "TF-2994",
+    "TF-3046",
+    "TF-3083"
+   ]
+  },
+  "faux_positifs_90j": {
+   "jour": "2026-12-28",
+   "fenetre_j": 90,
+   "sujets": 183,
+   "titres_lus_par_le_motif": 79,
+   "dont_un_seul_controle": 66,
+   "controles_distincts": 55,
+   "premier": [
+    "oracle-document-imprime",
+    7
+   ],
+   "statuts_des_sujets_du_premier": {
+    "corrige": 7
+   },
+   "sujets_du_premier": [
+    "TF-2892",
+    "TF-2978",
+    "TF-2979",
+    "TF-2980",
+    "TF-2982",
+    "TF-3052",
+    "TF-3188"
+   ],
+   "suivants": [
+    [
+     "hook-restitution",
+     5
+    ],
+    [
+     "oracle-ecriture",
+     4
+    ]
+   ],
+   "a_un_sujet": 31,
+   "statuts": {
+    "corrige": 168,
+    "ecarte": 2,
+    "en_cours": 3,
+    "decide": 1,
+    "candidat": 9
+   },
+   "titres_non_lus_echantillon": [
+    "TF-1539",
+    "TF-1541",
+    "TF-1573",
+    "TF-1574",
+    "TF-1590",
+    "TF-1597",
+    "TF-1598",
+    "TF-1600",
+    "TF-1616",
+    "TF-1618"
+   ]
+  },
+  "refus_fin_de_tour": {
+   "releve_a": "2026-12-28, 09:2x",
+   "refus": 302,
+   "fins_de_tour_jugees": 2385,
+   "par_regle": {
+    "S1": 289,
+    "S4": 244,
+    "S82": 5,
+    "S3": 1
+   }
+  },
+  "juge_des_restitutions": {
+   "jour": "2026-12-28",
+   "fenetre_30j": {
+    "creations": 575,
+    "juge_au_titre": 7,
+    "juge_au_titre_pct": 1.2,
+    "juge_titre_et_contenu": 22,
+    "juge_titre_et_contenu_pct": 3.8
+   },
+   "fenetre_90j": {
+    "creations": 1946,
+    "juge_au_titre": 35,
+    "juge_au_titre_pct": 1.8,
+    "juge_titre_et_contenu": 79,
+    "juge_titre_et_contenu_pct": 4.1
+   }
+  }
+ },
+ "scripts": {
+  "m-regle.mjs": "// Mesure en lecture seule : quelle donnée du registre désigne « la règle qui a produit un sujet » ?\n// Usage : node m-regle.mjs <TODO.jsonl> <TODO-ARCHIVE.jsonl> <CLASSES.json> <AAAA-MM-JJ> [jours]\nimport { readFileSync, existsSync } from \"node:fs\";\nconst [, , fReg, fArch, fClasses, jour, joursArg] = process.argv;\nconst FEN = Number(joursArg || 30);\nconst J0 = Date.parse(`${jour}T00:00:00Z`);\nconst lire = (f) => (existsSync(f) ? readFileSync(f, \"utf8\").split(/\\r?\\n/).filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } }) : []);\nconst creations = new Map();\nfor (const f of [fArch, fReg]) for (const e of lire(f)) if (e.ev === \"creation\" && e.id) creations.set(e.id, e);\nconst age = (c) => Math.round((J0 - Date.parse(`${String(c.date_demande || c.ts).slice(0, 10)}T00:00:00Z`)) / 864e5);\nconst dans = [...creations.values()].filter((c) => { const a = age(c); return Number.isFinite(a) && a <= FEN && a >= 0; });\nconst R = { jour, fenetre_j: FEN, creations: dans.length };\n\n// 1. Les champs portés par les créations de la fenêtre.\nconst champs = {};\nfor (const c of dans) for (const k of Object.keys(c)) champs[k] = (champs[k] || 0) + 1;\nR.champs = Object.fromEntries(Object.entries(champs).sort((a, b) => b[1] - a[1]));\n\n// 2. La classe : combien de créations en portent une, et ce que le référentiel dit de chaque classe.\nconst ref = JSON.parse(readFileSync(fClasses, \"utf8\"));\nconst defClasse = new Map((ref.classes || []).map((c) => [c.cle, c]));\nR.classes_referentiel = defClasse.size;\nR.champs_d_une_classe = [...new Set((ref.classes || []).flatMap((c) => Object.keys(c)))];\nconst parClasse = {};\nfor (const c of dans) if (c.classe) parClasse[c.classe] = (parClasse[c.classe] || 0) + 1;\nR.avec_classe = dans.filter((c) => c.classe).length;\n// Le champ `oracle` d'une classe nomme le contrôle qui doit ATTRAPER le défaut de la classe (sa barrière), pas celui qui a produit le sujet.\nconst NOMME_UN_FICHIER = /(?:oracle|hook|lib|run)-[a-z0-9-]+|[a-z0-9_-]+\\.(?:mjs|py)/;\nR.classes_avec_champ_oracle = (ref.classes || []).filter((c) => c.oracle).length;\nR.classes_dont_l_oracle_nomme_un_fichier = (ref.classes || []).filter((c) => NOMME_UN_FICHIER.test(String(c.oracle || \"\"))).length;\nR.top_classes = Object.entries(parClasse).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => ({ cle: k, n, famille: defClasse.get(k)?.famille ?? null, oracle_du_referentiel: String(defClasse.get(k)?.oracle ?? \"\").slice(0, 120) || null }));\n\n// 3. Les contrôles nommés dans le texte du sujet : un fichier d'oracle ou de hook, ou une règle numérotée.\nconst MOTIFS = {\n  fichier: /\\b((?:oracle|hook|lib|run)-[a-z0-9]+(?:-[a-z0-9]+)*)(?:\\.(?:mjs|py|test\\.mjs))?\\b/g,\n  regle_s: /\\bS(\\d{1,3})\\b/g,\n  regle_r: /\\bR-(\\d{1,3})\\b/g,\n};\nconst compter = (liste, texteDe) => {\n  const parObjet = { fichier: {}, regle_s: {}, regle_r: {} };\n  let avec = 0, avecUnSeul = 0;\n  for (const c of liste) {\n    const t = texteDe(c);\n    const vus = new Set();\n    for (const [type, re] of Object.entries(MOTIFS)) for (const m of t.matchAll(re)) vus.add(`${type}:${type === \"fichier\" ? m[1] : (type === \"regle_s\" ? \"S\" : \"R-\") + m[1]}`);\n    if (vus.size) avec++;\n    if (vus.size === 1) avecUnSeul++;\n    for (const v of vus) { const [type, nom] = [v.slice(0, v.indexOf(\":\")), v.slice(v.indexOf(\":\") + 1)]; parObjet[type][nom] = (parObjet[type][nom] || 0) + 1; }\n  }\n  const top = (o, n = 8) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n);\n  return { sujets: liste.length, nomment_un_controle: avec, n_en_nomment_qu_un: avecUnSeul, top_fichiers: top(parObjet.fichier), top_regles_s: top(parObjet.regle_s, 6), top_regles_r: top(parObjet.regle_r, 6) };\n};\nR.titre_seul = compter(dans, (c) => String(c.titre || \"\"));\nR.titre_et_contenu = compter(dans, (c) => `${c.titre || \"\"} ${c.contenu || \"\"}`);\nconst fp = dans.filter((c) => c.classe === \"oracle-faux-positif\");\nR.faux_positifs_titre_seul = compter(fp, (c) => String(c.titre || \"\"));\nR.faux_positifs_titre_et_contenu = compter(fp, (c) => `${c.titre || \"\"} ${c.contenu || \"\"}`);\n\n// 4. Les familles de classe : part des créations classées dont la famille dit un contrôle en cause.\nconst parFamille = {};\nfor (const c of dans) if (c.classe) { const f = defClasse.get(c.classe)?.famille ?? \"?\"; parFamille[f] = (parFamille[f] || 0) + 1; }\nR.par_famille = Object.fromEntries(Object.entries(parFamille).sort((a, b) => b[1] - a[1]));\n\n// 5. Le champ forges_cibles : qui porte le contrôle.\nconst parCible = {};\nfor (const c of fp) for (const f of c.forges_cibles_initiales || []) parCible[f] = (parCible[f] || 0) + 1;\nR.faux_positifs_par_cible = Object.fromEntries(Object.entries(parCible).sort((a, b) => b[1] - a[1]).slice(0, 6));\nconsole.log(JSON.stringify(R, null, 1));\n",
+  "m-regle-echantillon.mjs": "// Mesure en lecture seule des sujets « oracle-faux-positif » d'une fenêtre : le contrôle lu au titre, le compte par contrôle, l'état des sujets.\n// Usage : node m-regle-echantillon.mjs <TODO.jsonl> <TODO-ARCHIVE.jsonl> <AAAA-MM-JJ> [jours]\nimport { readFileSync, existsSync } from \"node:fs\";\nconst [, , fReg, fArch, jour, joursArg] = process.argv;\nconst FEN = Number(joursArg || 30);\nconst J0 = Date.parse(`${jour}T00:00:00Z`);\nconst lire = (f) => (existsSync(f) ? readFileSync(f, \"utf8\").split(/\\r?\\n/).filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } }) : []);\n// L'état d'un sujet : sa création, puis chaque mise à jour qui porte un statut, dans l'ordre du fichier.\nconst creations = new Map(), statut = new Map();\nfor (const f of [fArch, fReg]) for (const e of lire(f)) {\n  if (!e.id) continue;\n  if (e.ev === \"creation\") { creations.set(e.id, e); statut.set(e.id, e.statut || \"?\"); }\n  else if (e.statut) statut.set(e.id, e.statut);\n}\nconst age = (c) => Math.round((J0 - Date.parse(`${String(c.date_demande || c.ts).slice(0, 10)}T00:00:00Z`)) / 864e5);\nconst fp = [...creations.values()].filter((c) => { const a = age(c); return c.classe === \"oracle-faux-positif\" && Number.isFinite(a) && a >= 0 && a <= FEN; });\nconst MOTIFS = [/\\b((?:oracle|hook|lib|run)-[a-z0-9]+(?:-[a-z0-9]+)*)/g, /\\b(S\\d{1,3})\\b/g, /\\b(R-\\d{1,3})\\b/g];\nconst lus = (c) => { const v = new Set(); for (const re of MOTIFS) for (const m of String(c.titre || \"\").matchAll(re)) v.add(m[1]); return [...v]; };\nconst par = {}, statuts = {};\nlet avec = 0, unSeul = 0;\nfor (const c of fp) {\n  const v = lus(c);\n  if (v.length) avec++;\n  if (v.length === 1) unSeul++;\n  for (const x of v) par[x] = (par[x] || 0) + 1;\n  const s = statut.get(c.id) || \"?\";\n  statuts[s] = (statuts[s] || 0) + 1;\n}\nconst classement = Object.entries(par).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));\nconst premier = classement[0] || null;\n// L'état des sujets du premier contrôle, et 10 titres que le motif ne lit pas (les 10 premiers du fichier), sans leur texte : leurs numéros seuls.\nconst duPremier = premier ? fp.filter((c) => lus(c).includes(premier[0])) : [];\nconst etatDuPremier = {};\nfor (const c of duPremier) { const s = statut.get(c.id) || \"?\"; etatDuPremier[s] = (etatDuPremier[s] || 0) + 1; }\nconsole.log(JSON.stringify({\n  jour, fenetre_j: FEN, sujets: fp.length, titres_lus_par_le_motif: avec, dont_un_seul_controle: unSeul, controles_distincts: classement.length,\n  premier, statuts_des_sujets_du_premier: etatDuPremier, sujets_du_premier: duPremier.map((c) => c.id),\n  suivants: classement.slice(1, 3), a_un_sujet: classement.filter(([, n]) => n === 1).length, statuts,\n  titres_non_lus_echantillon: fp.filter((c) => !lus(c).length).slice(0, 10).map((c) => c.id),\n}, null, 1));\n",
+  "m-regle-juge.mjs": "// Mesure en lecture seule : les sujets qui nomment le juge des restitutions, compté comme UN contrôle sur ses 2 fichiers (hook-restitution, oracle-synthese).\n// Usage : node m-regle-juge.mjs <TODO.jsonl> <TODO-ARCHIVE.jsonl> <AAAA-MM-JJ>\nimport { readFileSync, existsSync } from \"node:fs\";\nconst [, , fReg, fArch, jour] = process.argv;\nconst J0 = Date.parse(`${jour}T00:00:00Z`);\nconst lire = (f) => (existsSync(f) ? readFileSync(f, \"utf8\").split(/\\r?\\n/).filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } }) : []);\nconst creations = new Map();\nfor (const f of [fArch, fReg]) for (const e of lire(f)) if (e.ev === \"creation\" && e.id) creations.set(e.id, e);\nconst age = (c) => Math.round((J0 - Date.parse(`${String(c.date_demande || c.ts).slice(0, 10)}T00:00:00Z`)) / 864e5);\nconst JUGE = /\\b(?:hook-restitution|oracle-synthese)\\b/;\nconst R = { jour };\nfor (const fen of [30, 90]) {\n  const dans = [...creations.values()].filter((c) => { const a = age(c); return Number.isFinite(a) && a >= 0 && a <= fen; });\n  const titre = dans.filter((c) => JUGE.test(String(c.titre || \"\"))).length;\n  const tout = dans.filter((c) => JUGE.test(`${c.titre || \"\"} ${c.contenu || \"\"}`)).length;\n  const pct = (n) => Math.round((1000 * n) / dans.length) / 10;\n  R[`fenetre_${fen}j`] = { creations: dans.length, juge_au_titre: titre, juge_au_titre_pct: pct(titre), juge_titre_et_contenu: tout, juge_titre_et_contenu_pct: pct(tout) };\n}\nconsole.log(JSON.stringify(R, null, 1));\n"
+ }
+}
