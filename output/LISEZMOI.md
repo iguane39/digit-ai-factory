@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 888 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
+**État** : 889 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -260,6 +260,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Apprentissage des erreurs par les produits et la Factory - 20261104b.md | 20261104b | 22.5 Ko | `03-etudes/Digit-AI - Étude - Apprentissage des erreurs par les produits et la Factory - 20261104b.md` |
 | Digit-AI - Étude - ArtCraft pour la Factory - 20261102s.md | 20261102s | 14.1 Ko | `03-etudes/Digit-AI - Étude - ArtCraft pour la Factory - 20261102s.md` |
 | Digit-AI - Étude - Audit de securite par agents de Cloudflare - 20261102f.md | 20261102f | 35.8 Ko | `03-etudes/Digit-AI - Étude - Audit de securite par agents de Cloudflare - 20261102f.md` |
+| Digit-AI - Étude - Banc d évaluation métier - 20261228j.md | 20261228j | 16.1 Ko | `03-etudes/Digit-AI - Étude - Banc d évaluation métier - 20261228j.md` |
 | Digit-AI - Étude - Bases de donnees de dev et qualification - 20261029a.md | 20261029a | 8.8 Ko | `03-etudes/Digit-AI - Étude - Bases de donnees de dev et qualification - 20261029a.md` |
 | Digit-AI - Étude - Claude SEO pour la Factory - 20261214c.md | 20261214c | 33.1 Ko | `03-etudes/Digit-AI - Étude - Claude SEO pour la Factory - 20261214c.md` |
 | Digit-AI - Étude - Competences Cloudflare GitHub Supabase - 20261028a.md | 20261028a | 12.6 Ko | `03-etudes/Digit-AI - Étude - Competences Cloudflare GitHub Supabase - 20261028a.md` |

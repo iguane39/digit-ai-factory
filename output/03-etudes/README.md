@@ -80,6 +80,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Étude - Apprentissage des erreurs par les produits et la Factory - 20261104b.md` | fichier | 22,5 Ko | Étude d'opportunité — Apprentissage des erreurs par les produits et la Factory — 20261104b |
 | `Digit-AI - Étude - ArtCraft pour la Factory - 20261102s.md` | fichier | 14,1 Ko | Étude d'opportunité — ArtCraft pour la forge de design — 20261102s |
 | `Digit-AI - Étude - Audit de securite par agents de Cloudflare - 20261102f.md` | fichier | 35,8 Ko | Étude d'opportunité — Audit de sécurité par agents de Cloudflare — 20261102f |
+| `Digit-AI - Étude - Banc d évaluation métier - 20261228j.md` | fichier | 16,1 Ko | Étude d'opportunité — Banc d'évaluation métier — 20261228j |
 | `Digit-AI - Étude - Bases de donnees de dev et qualification - 20261029a.md` | fichier | 8,8 Ko | Étude — ce que les forges savent faire des bases de développement et de qualification |
 | `Digit-AI - Étude - Claude SEO pour la Factory - 20261214c.md` | fichier | 33,1 Ko | Étude d'opportunité — Claude SEO pour la Factory — 20261214c |
 | `Digit-AI - Étude - Competences Cloudflare GitHub Supabase - 20261028a.md` | fichier | 12,6 Ko | Étude — compétences Cloudflare, GitHub et Supabase à construire dans les forges (28/10/202 |
@@ -219,4 +220,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt Trio par phases passé au crible L99 - 20261224a.md.boucle.json` | fichier | 22,9 Ko | JSON |
 | `REVUE.md` | fichier | 18,6 Ko | Revue de lecture — Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html — 2 |
 
-_199 fichier(s), 3 sous-dossier(s)_
+_200 fichier(s), 3 sous-dossier(s)_
