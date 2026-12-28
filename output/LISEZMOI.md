@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 885 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
+**État** : 886 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -287,6 +287,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Plan multi-agents Claude Codex Antigravity - 20261121r.md | 20261121r | 10.8 Ko | `03-etudes/Digit-AI - Étude - Plan multi-agents Claude Codex Antigravity - 20261121r.md` |
 | Digit-AI - Étude - Plan multi-agents Claude Codex Antigravity - 20261121r.md.banc.json | — | 6.4 Ko | `03-etudes/Digit-AI - Étude - Plan multi-agents Claude Codex Antigravity - 20261121r.md.banc.json` |
 | Digit-AI - Étude - Preuve de chaque affirmation ajoutée par une correction - 20261115a.md | 20261115a | 11.7 Ko | `03-etudes/Digit-AI - Étude - Preuve de chaque affirmation ajoutée par une correction - 20261115a.md` |
+| Digit-AI - Étude - Produits qui apprennent de leur usage en service - 20261228b.md | 20261228b | 22.6 Ko | `03-etudes/Digit-AI - Étude - Produits qui apprennent de leur usage en service - 20261228b.md` |
 | Digit-AI - Étude - Relecteurs a angle distinct - 20261122b.md | 20261122b | 31.7 Ko | `03-etudes/Digit-AI - Étude - Relecteurs a angle distinct - 20261122b.md` |
 | Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html | 20261223d | 154.6 Ko | `03-etudes/Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html` |
 | Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.md | 20261223d | 30.9 Ko | `03-etudes/Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.md` |

@@ -107,6 +107,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Étude - Plan multi-agents Claude Codex Antigravity - 20261121r.md` | fichier | 10,8 Ko | Étude — Plan de répartition du travail entre Claude, Codex et Antigravity |
 | `Digit-AI - Étude - Plan multi-agents Claude Codex Antigravity - 20261121r.md.banc.json` | fichier | 6,4 Ko | JSON |
 | `Digit-AI - Étude - Preuve de chaque affirmation ajoutée par une correction - 20261115a.md` | fichier | 11,7 Ko | Étude d'opportunité — Preuve de chaque affirmation ajoutée par une correction — 20261115a |
+| `Digit-AI - Étude - Produits qui apprennent de leur usage en service - 20261228b.md` | fichier | 22,6 Ko | Étude d'opportunité — Produits qui apprennent de leur usage en service — 20261228b |
 | `Digit-AI - Étude - Relecteurs a angle distinct - 20261122b.md` | fichier | 31,7 Ko | Étude d'opportunité — Relecteurs à angle distinct — 20261122b |
 | `Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.html` | fichier | 154,6 Ko | Digit-AI — Étude d'opportunité — Revue de soi hebdomadaire de la Factory — 20261223d — 202 |
 | `Digit-AI - Étude - Revue de soi hebdomadaire de la Factory - 20261223d.md` | fichier | 30,9 Ko | Étude d'opportunité — Revue de soi hebdomadaire de la Factory — 20261223d |
@@ -216,4 +217,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt Trio par phases passé au crible L99 - 20261224a.md.boucle.json` | fichier | 22,9 Ko | JSON |
 | `REVUE.md` | fichier | 18,6 Ko | Revue de lecture — Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html — 2 |
 
-_196 fichier(s), 3 sous-dossier(s)_
+_197 fichier(s), 3 sous-dossier(s)_
