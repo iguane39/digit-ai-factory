@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 897 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
+**État** : 898 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -946,6 +946,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Tri des favoris TikTok du 28-12 - 20261228b.md | 20261228b | 9.1 Ko | `04-plans/Digit-AI - Synthese Mandat - Tri des favoris TikTok du 28-12 - 20261228b.md` |
 | Digit-AI - Synthese Mandat - Tri des favoris TikTok du 30-11 - 20261130e.md | 20261130e | 8.7 Ko | `04-plans/Digit-AI - Synthese Mandat - Tri des favoris TikTok du 30-11 - 20261130e.md` |
 | Digit-AI - Synthese Mandat - Tri TikTok et skill de tri - 20261102i.md | 20261102i | 11.2 Ko | `04-plans/Digit-AI - Synthese Mandat - Tri TikTok et skill de tri - 20261102i.md` |
+| Digit-AI - Synthese Mandat - Trio par phases et outils par conteneur - 20261228m.md | 20261228m | 35.9 Ko | `04-plans/Digit-AI - Synthese Mandat - Trio par phases et outils par conteneur - 20261228m.md` |
 | Digit-AI - Synthese Mandat - Trois barrieres d ingestion posees et six lots ingeres - 20261224g.md | 20261224g | 15 Ko | `04-plans/Digit-AI - Synthese Mandat - Trois barrieres d ingestion posees et six lots ingeres - 20261224g.md` |
 | Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md | 20261026o | 4.4 Ko | `04-plans/Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` |
 | Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md | 20261115b | 7.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` |
