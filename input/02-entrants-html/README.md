@@ -16,6 +16,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 
 | Élément | Type | Taille | Titre / nature |
 |---|---|---|---|
+| `Digit-AI - Schema Factory - Personnage observateur joueur - 20261227a.html` | fichier | 24,3 Ko | Factory — personnage, observateur, joueur · Digit-AI |
 | `NOTE-DE-PROVENANCE.md` | fichier | 1,2 Ko | Entrants HTML — note de provenance |
 
-_1 fichier(s), 0 sous-dossier(s)_
+_2 fichier(s), 0 sous-dossier(s)_
