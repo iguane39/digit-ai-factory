@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 899 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
+**État** : 900 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -770,6 +770,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - D-74 executee conventions client - 20261026g.md | 20261026g | 3.9 Ko | `04-plans/Digit-AI - Synthese Mandat - D-74 executee conventions client - 20261026g.md` |
 | Digit-AI - Synthese Mandat - D-79 c enregistree - 20261026n.md | 20261026n | 2.8 Ko | `04-plans/Digit-AI - Synthese Mandat - D-79 c enregistree - 20261026n.md` |
 | Digit-AI - Synthese Mandat - D-79 detaillee - 20261026m.md | 20261026m | 5.7 Ko | `04-plans/Digit-AI - Synthese Mandat - D-79 detaillee - 20261026m.md` |
+| Digit-AI - Synthese Mandat - Decision 344 executee et controle le plus nomme - 20261228n.md | 20261228n | 9.2 Ko | `04-plans/Digit-AI - Synthese Mandat - Decision 344 executee et controle le plus nomme - 20261228n.md` |
 | Digit-AI - Synthese Mandat - Decisions 125a et 126a du tri TikTok - 20261102j.md | 20261102j | 9.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Decisions 125a et 126a du tri TikTok - 20261102j.md` |
 | Digit-AI - Synthese Mandat - Decisions 191 a 193 appliquees - 20261110e.md | 20261110e | 5.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Decisions 191 a 193 appliquees - 20261110e.md` |
 | Digit-AI - Synthese Mandat - Decisions 324 325 et 327 executees - 20261224i.md | 20261224i | 19.7 Ko | `04-plans/Digit-AI - Synthese Mandat - Decisions 324 325 et 327 executees - 20261224i.md` |
