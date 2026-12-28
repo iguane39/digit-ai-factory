@@ -42,7 +42,9 @@ Un banc d'évaluation métier rejoue le même jeu de questions sur plusieurs con
 | Comparer un modèle ouvert ou spécialisé au modèle en place | Le jeu figé, et l'accès à ce modèle fourni par le client | Un client arbitre entre généraliste, ouvert et spécialisé | Il décide sur ses cas, pas sur un classement général |
 | Mesurer l'effet d'un skill | Des cas joués avec et sans le skill | La Factory mesure ses 40 skills (sujet TF-3353) | Le relevé « 0 skill sur 40 à effet mesuré » commence à bouger |
 
-Le quatrième usage est celui que la candidature met en avant. Il est le seul que la première version ne sert pas. Elle en garde la voie : le jeu de cas, le rejeu et le juge sont les mêmes pour un modèle hors Claude. Seul manque le connecteur vers ce modèle, que l'option O4 ajoute sans rien réécrire.
+Le quatrième usage est celui que la candidature met en avant. Il est le seul que la première version ne sert pas.
+
+Elle en garde la voie : le jeu de cas, le rejeu et le juge sont les mêmes pour un modèle hors Claude. Seul manque le connecteur vers ce modèle, que l'option O4 ajoute sans rien réécrire.
 
 ## Les bornes retenues
 
@@ -154,9 +156,9 @@ Le tableau qui suit ne sert donc que l'option O4, où chaque appel se paie. Il s
 
 Compris : les prix de liste, lus le 28/12/2026 par recherche web. Pages visées : `https://platform.claude.com/docs/en/about-claude/pricing` et `https://docs.mistral.ai/models/pricing`.
 
-Non compris : la relecture de ces prix à la page officielle, que je n'ai pas faite ; le prix de Haiku, 10 fois plus bas que celui de la version d'avant, est le premier à relire. L'hébergement d'un modèle ouvert sur une machine du client.
+Non compris : la relecture de ces prix à la page officielle, que je n'ai pas faite. Le prix de Haiku, 10 fois plus bas que celui de la version d'avant, est le premier à relire. L'hébergement d'un modèle ouvert sur une machine du client n'est pas chiffré.
 
-Conséquence : à ce volume, l'écart de prix entre modèles se compte en dizaines de dollars au plus. Il ne plaide ni pour ni contre O4 : ce qui sépare O1 de O4 est la règle du pilot et le travail du connecteur, pas le prix d'un essai.
+Conséquence : à ce volume, l'écart de prix entre modèles se compte en dizaines de dollars au plus. Il ne plaide ni pour ni contre O4. La règle du pilot et le travail du connecteur séparent O1 de O4, pas le prix d'un essai.
 
 ## 5. Verdict
 
@@ -166,11 +168,13 @@ Conséquence : à ce volume, l'écart de prix entre modèles se compte en dizain
 - **Plan de revue** : 2027-01-25, ou à la fin du premier essai s'il vient avant. Le verdict tient si l'essai sépare une configuration privée de contexte de la configuration complète, et si 2 rejeux ne rendent pas 2 verdicts opposés.
 - **Test du lecteur** : joué le 28/12/2026 par un agent relecteur qui n'a reçu que la demande et l'étude ; résultat consigné ci-dessous.
 
-Résultat du test du lecteur : réussi après 4 corrections. Le relecteur a accompli l'usage avec l'étude seule : il lancerait O1 et laisserait fermés les modèles hors Claude. Il a vérifié 5 citations, toutes conformes. Ses 4 remarques sont reprises :
+Résultat du test du lecteur : réussi après 4 corrections.
+
+Le relecteur a accompli l'usage avec l'étude seule : il lancerait O1 et laisserait fermés les modèles hors Claude. Il a vérifié 5 citations, toutes conformes. Ses 4 remarques sont reprises :
 
 - la taille du jeu s'appuyait sur une tenue dans le quota que rien ne mesure : la borne le dit maintenant ;
 - la cadence exigée par la règle 31 manquait : elle est dans les bornes et dans les contraintes ;
-- le tableau des prix chiffrait 3 000 appels, un volume étranger à l'essai, et semblait plaider pour O4 : il porte 360 et 720 appels, et dit qu'il ne sert que O4 ;
+- le tableau des prix chiffrait 3 000 appels, un volume étranger à l'essai : il porte maintenant 360 et 720 appels, pour O4 seule ;
 - rien ne disait pourquoi O1 garde la voie vers l'usage du client : la section des usages le dit.
 
 Reste ouvert après ce test : le quota consommé par l'essai, non mesuré.
