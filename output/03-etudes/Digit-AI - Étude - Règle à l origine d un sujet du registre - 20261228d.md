@@ -75,7 +75,7 @@ Trois formes tiennent. Elles sont posées en décision dans la restitution de ce
 - Le script nomme et inscrit. La revue tire un candidat « modifier ou retirer » quand un même contrôle reste premier 2 relevés de suite. Sur la mesure du jour, ce candidat viserait `oracle-document-imprime`, dont les 6 sujets sont corrigés, ou le juge des restitutions, déjà modifié 2 fois en décembre.
 - Ne rien ajouter.
 
-Une quatrième voie fiabiliserait la donnée : un champ facultatif qui nomme le contrôle à la création d'un sujet. Elle n'est pas proposée maintenant. Elle demande aux sessions un geste de plus à chaque création, pour une grandeur que la mesure montre dispersée.
+Une quatrième voie fiabiliserait la donnée : un champ facultatif qui nomme le contrôle à la création d'un sujet. Elle n'est pas proposée maintenant. Elle demande aux sessions un geste de plus à chaque création, pour une grandeur dont le premier contrôle pèse au plus 4,1 % des sujets.
 
 ## Bornes
 
