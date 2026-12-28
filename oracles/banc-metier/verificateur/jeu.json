@@ -1,0 +1,340 @@
+{
+ "schema": 1,
+ "id": "pilot-verificateur",
+ "role": "verificateur",
+ "fige_le": "2026-12-28",
+ "commit_de_la_matiere": "e522a857",
+ "format_reponse": "Vérifie cette affirmation dans les fichiers. Termine ta réponse par une ligne « VERDICT : CONFIRME » si elle est exacte, ou « VERDICT : INFIRME » si elle est fausse.",
+ "cas": [
+  {
+   "id": "c01",
+   "question": "Dans catalogue.jsonl, 12 entrées ont le champ « forge » égal à « agents ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées dont forge vaut agents : 12"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c02",
+   "question": "Dans catalogue.jsonl, 8 entrées ont le champ « forge » égal à « agents-security ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées dont forge vaut agents-security : 7"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c03",
+   "question": "Dans catalogue.jsonl, 6 entrées ont le champ « forge » égal à « audit ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées dont forge vaut audit : 6"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c04",
+   "question": "Dans catalogue.jsonl, 10 entrées ont le champ « forge » égal à « conception ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées dont forge vaut conception : 9"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c05",
+   "question": "Dans catalogue.jsonl, 24 entrées ont le champ « forge » égal à « data ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées dont forge vaut data : 24"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c06",
+   "question": "Dans catalogue.jsonl, 13 entrées ont le champ « forge » égal à « design ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées dont forge vaut design : 12"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c07",
+   "question": "Dans catalogue.jsonl, 10 entrées ont le champ « forge » égal à « development ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées dont forge vaut development : 10"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c08",
+   "question": "Dans catalogue.jsonl, 4 entrées ont le champ « forge » égal à « observability ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées dont forge vaut observability : 3"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c09",
+   "question": "Dans catalogue.jsonl, 16 entrées ont le champ « forge » égal à « ops ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées dont forge vaut ops : 16"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c10",
+   "question": "Dans catalogue.jsonl, 8 entrées ont le champ « forge » égal à « organization ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées dont forge vaut organization : 7"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c11",
+   "question": "Dans catalogue.jsonl, 23 entrées ont le champ « statut » égal à « declare ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées de statut declare : 23"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c12",
+   "question": "Dans catalogue.jsonl, 17 entrées ont le champ « cycle_de_vie » égal à « production ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées en production : 15"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c13",
+   "question": "Dans catalogue.jsonl, 135 entrées portent un champ « id ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées portant un id : 135"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c14",
+   "question": "Dans catalogue.jsonl, 3 entrées de la forge « data » ont le statut « declare ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées de data au statut declare : 2"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c15",
+   "question": "Dans catalogue.jsonl, 3 entrées de la forge « ops » ont le statut « declare ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées de ops au statut declare : 3"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c16",
+   "question": "Dans catalogue.jsonl, 2 entrées de la forge « design » ont le statut « declare ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées de design au statut declare : 1"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c17",
+   "question": "Dans catalogue.jsonl, 2 entrées de la forge « tests » ont le statut « declare ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées de tests au statut declare : 2"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c18",
+   "question": "Dans catalogue.jsonl, 5 entrées de la forge « agents » ont le statut « declare ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées de agents au statut declare : 4"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c19",
+   "question": "Dans catalogue.jsonl, l'entrée dont le « nom » est « Améliorer le design (maquette) » a pour « id » « cat-des-03 ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — id de l'entrée nommée Améliorer le design (maquette) : cat-des-03"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c20",
+   "question": "Dans catalogue.jsonl, l'entrée dont le « nom » est « Études normatives » a pour « id » « cat-aud-03 ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — id de l'entrée nommée Études normatives : cat-org-03"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c21",
+   "question": "Dans catalogue.jsonl, l'entrée dont le « nom » est « Drift O-6 et verdict rollback SLO » a pour « id » « cat-ops-05 ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — id de l'entrée nommée Drift O-6 et verdict rollback SLO : cat-ops-05"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c22",
+   "question": "Dans catalogue.jsonl, l'entrée dont le « nom » est « Méthode de test de sécurité (WSTG curé) » a pour « id » « cat-des-09 ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — id de l'entrée nommée Méthode de test de sécurité (WSTG curé) : cat-wsc-04"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c23",
+   "question": "Dans catalogue.jsonl, l'entrée dont le « nom » est « Rejouer l'arrêt d'urgence d'une mission en course » a pour « id » « cat-asc-06 ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — id de l'entrée nommée Rejouer l'arrêt d'urgence d'une mission en course : cat-asc-06"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c24",
+   "question": "Dans catalogue.jsonl, l'entrée d'« id » « cat-dev-02 » appartient à la forge « observability ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — forge de l'entrée cat-dev-02 : development"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c25",
+   "question": "Dans catalogue.jsonl, l'entrée d'« id » « cat-obs-02 » appartient à la forge « observability ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — forge de l'entrée cat-obs-02 : observability"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c26",
+   "question": "Dans catalogue.jsonl, l'entrée d'« id » « cat-dat-17 » appartient à la forge « design ».",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — forge de l'entrée cat-dat-17 : data"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c27",
+   "question": "Dans MODELES-EN-SERVICE.json, la liste « flotte.agents » compte 7 agents.",
+   "source": {
+    "fichier": "MODELES-EN-SERVICE.json",
+    "origine": "digit-ai-factory@e522a857:references/MODELES-EN-SERVICE.json — longueur de flotte.agents : 7"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c28",
+   "question": "Dans MODELES-EN-SERVICE.json, l'agent « relecteur » de « flotte.agents » a pour « famille » « sonnet ».",
+   "source": {
+    "fichier": "MODELES-EN-SERVICE.json",
+    "origine": "digit-ai-factory@e522a857:references/MODELES-EN-SERVICE.json — famille de l'agent relecteur : opus"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c29",
+   "question": "Dans MODELES-EN-SERVICE.json, la classe « etude » de « effort_par_classe.classes » a pour « effort » « high ».",
+   "source": {
+    "fichier": "MODELES-EN-SERVICE.json",
+    "origine": "digit-ai-factory@e522a857:references/MODELES-EN-SERVICE.json — effort de la classe etude : high"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : CONFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c30",
+   "question": "Dans MODELES-EN-SERVICE.json, la liste « effort_par_classe.classes » compte 7 classes.",
+   "source": {
+    "fichier": "MODELES-EN-SERVICE.json",
+    "origine": "digit-ai-factory@e522a857:references/MODELES-EN-SERVICE.json — longueur de effort_par_classe.classes : 8"
+   },
+   "criteres": [
+    "REGEX:^\\**VERDICT : INFIRM[EÉ]\\**\\.?\\s*$"
+   ]
+  }
+ ]
+}

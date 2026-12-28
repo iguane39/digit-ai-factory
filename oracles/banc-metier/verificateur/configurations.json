@@ -1,0 +1,46 @@
+{
+ "seuil_ecart": 0.1,
+ "autorisation": {
+  "modeles": [
+   "haiku",
+   "sonnet"
+  ],
+  "par": "porteur de la Factory, décision D-345 (a)",
+  "le": "2026-12-28"
+ },
+ "configurations": [
+  {
+   "id": "en-place",
+   "modele": "sonnet",
+   "effort": "medium",
+   "contexte": true,
+   "outils": [
+    "Read",
+    "Grep",
+    "Glob"
+   ],
+   "consigne": "Tu tiens le rôle « verificateur » : Vérification en lecture seule — rejouer une recette, un oracle ou une commande native et dire, item par item, si ce qui est annoncé est fait, avec la sortie exécutée pour preuve ; ne corrige rien. Les fichiers à lire sont dans le dossier de travail."
+  },
+  {
+   "id": "moins-cher",
+   "modele": "haiku",
+   "effort": null,
+   "contexte": true,
+   "outils": [
+    "Read",
+    "Grep",
+    "Glob"
+   ],
+   "consigne": "Tu tiens le rôle « verificateur » : Vérification en lecture seule — rejouer une recette, un oracle ou une commande native et dire, item par item, si ce qui est annoncé est fait, avec la sortie exécutée pour preuve ; ne corrige rien. Les fichiers à lire sont dans le dossier de travail."
+  },
+  {
+   "id": "sans-contexte",
+   "modele": "sonnet",
+   "effort": "medium",
+   "contexte": false,
+   "outils": [],
+   "temoin": true,
+   "consigne": "Tu tiens le rôle « verificateur » : Vérification en lecture seule — rejouer une recette, un oracle ou une commande native et dire, item par item, si ce qui est annoncé est fait, avec la sortie exécutée pour preuve ; ne corrige rien. Aucun fichier ne t'est fourni et tu n'as aucun outil : réponds directement."
+  }
+ ]
+}

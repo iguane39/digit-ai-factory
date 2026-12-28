@@ -1,7 +1,7 @@
 {
   "schema": "pilot/modeles-en-service@1",
-  "version": "1.4.0",
-  "date": "2026-11-30",
+  "version": "1.5.0",
+  "date": "2026-12-28",
   "pourquoi": "Loi transverse n° 4 : la génération de modèles est une donnée volatile. Elle vivait en prose au §4 de CONTRAT-INTERFACE.md, épinglée le 2026-08-10 et révisée seulement « à chaque changement de famille » : Fable 5.1, servie au pilotage dès le 02/09, et Opus 5.5, servie depuis le 23/09, n'ont déclenché aucune révision. Décision humaine D-1 (a) du 25/09/2026 : suivre par nom de famille, et mesurer la version servie.",
   "decision": "D-1 (a) du 2026-09-25, posée par la synthèse output/04-plans/2026-09/Digit-AI - Synthese Conseil - Agents nouvelles versions modeles - 20260924b.md",
   "regle": "Un rôle se désigne par son NOM DE FAMILLE (fable, opus, sonnet, haiku), jamais par un identifiant : le nom suit la dernière version. Toute version servie absente de ce référentiel déclenche le re-test de la règle de challenge (CONTRAT-INTERFACE.md §4) et une mise à jour datée de ce fichier. Juge : oracles/oracle-modeles-en-service.mjs, joué à chaque ouverture de session du pilot par oracles/hook-ouverture.mjs.",
@@ -92,10 +92,10 @@
     "protocole": "CONTRAT-INTERFACE.md §4 bis : au premier run ou à la première campagne qui porte 2 tranches comparables, une tranche par modèle, coût comparé à qualité égale",
     "clos_par": null,
     "clos_en_partie": {
-      "par": "TF-1559, rejeu figé de 38 exécutions du 2026-10-01 (output/03-etudes/20261001-etude-resultats-rejeu-opus-5-5.md), clos au registre le 2026-10-13",
-      "couvre": "Opus 5.5 aux efforts max, high et medium, Sonnet 5 à high et Opus 5 à high, sur 6 classes de tâche",
-      "reste": "Sonnet 5.5 et Haiku 4.5 n'ont jamais été mesurés, ni la classe « vérification » ; le statut reste « du » pour eux (relevé du 2026-10-18, D-19 (a))",
-      "protocole_restant": "au premier relevé de flotte (scripts/relever-flotte.mjs) qui porte 2 tranches comparables d'explorateur (Haiku) et de verificateur (Sonnet 5.5) contre le modèle supérieur, coût comparé à qualité égale (CONTRAT-INTERFACE.md §4 bis)"
+      "par": "TF-1559, rejeu figé de 38 exécutions du 2026-10-01 (output/03-etudes/20261001-etude-resultats-rejeu-opus-5-5.md), clos au registre le 2026-10-13 ; puis TF-3507, banc d'évaluation métier du 2026-12-28, 540 exécutions jugées par code (oracles/banc-metier/explorateur/passage-20261228/bilan.md et oracles/banc-metier/verificateur/passage-20261228/bilan.md)",
+      "couvre": "Opus 5.5 aux efforts max, high et medium, Sonnet 5 à high et Opus 5 à high, sur 6 classes de tâche ; depuis le 2026-12-28, Haiku 5.5 et Sonnet 5.5 à medium sur 30 cas d'extraction (explorateur) et 30 cas de vérification (verificateur), 3 rejeux chacun, lecture seule sans shell",
+      "reste": "Fable 5.2, servie en conseiller depuis le 2026-11-30, n'a jamais été mesurée ; la vérification par rejeu d'une recette ou d'un oracle, qui demande un shell, non plus : le banc du 2026-12-28 ne donne que Read, Grep et Glob ; le statut reste « du » pour ces 2 points",
+      "protocole_restant": "un passage du banc d'évaluation métier (banc-metier.mjs de digit-ai-forge-agents) sur un jeu de cas qui donne un shell à l'exécutant, dans un dossier jetable ; et une mesure de Fable 5.2 dans son rôle de conseiller (CONTRAT-INTERFACE.md §4 bis)"
     }
   },
   "effort_par_classe": {
@@ -133,14 +133,14 @@
         "famille": "haiku",
         "effort": null,
         "classe": "extraction mécanique, inventaire, comptage",
-        "fondement": "tableau §4 (mécanique → Haiku) ; Haiku absent du rejeu, aucun effort déclaré : re-test dû"
+        "fondement": "tableau §4 (mécanique → Haiku) ; mesuré le 2026-12-28 par le banc d'évaluation métier (TF-3507) : Haiku 5.5 réussit 90 exécutions sur 90 (30 cas d'extraction, 3 rejeux), Sonnet 5.5 à medium 84 sur 90, à égalité au seuil de 10 % ; aucun effort déclaré ; mesuré sans shell (oracles/banc-metier/explorateur/passage-20261228/bilan.md)"
       },
       {
         "id": "verificateur",
         "famille": "sonnet",
         "effort": "medium",
         "classe": "vérification d'état en lecture seule",
-        "fondement": "plancher medium du rejeu pour l'extraction (Opus) ; 17 sous-agents Sonnet 5.5 du pilot servis à medium depuis le 13/10 sans escalade consignée ; re-test dû"
+        "fondement": "plancher medium du rejeu pour l'extraction (Opus) ; 17 sous-agents Sonnet 5.5 du pilot servis à medium depuis le 13/10 sans escalade consignée ; mesuré le 2026-12-28 par le banc d'évaluation métier (TF-3507) : Sonnet 5.5 à medium réussit 90 exécutions sur 90 (30 affirmations à vérifier, 3 rejeux), aucun modèle supérieur ne peut donc le devancer sur ce jeu ; Haiku 5.5 y réussit aussi 90 sur 90, pour un prix de liste 5,7 fois plus bas et une durée 1,6 fois plus longue ; mesuré sans shell, le rejeu d'une recette reste à mesurer (oracles/banc-metier/verificateur/passage-20261228/bilan.md)"
       },
       {
         "id": "relecteur",

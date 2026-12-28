@@ -1,0 +1,125 @@
+{
+ "outil": "banc-metier",
+ "verdict": "PASS",
+ "message": "le témoin privé de contexte perd contre chaque configuration complète : les écarts se lisent",
+ "simulation": false,
+ "jeu": "pilot-verificateur",
+ "role": "verificateur",
+ "empreinte_jeu": "c0479c18f9bea3fb03af258bb96586e4a71d91436808a565849476d640147373",
+ "ouvert_le": "2026-12-28T13:18:39.142Z",
+ "rejeux": 3,
+ "sortie_max_jetons": 8000,
+ "cas": 30,
+ "seuil_ecart": 0.1,
+ "appels": 270,
+ "plafond": 300,
+ "configurations": [
+  {
+   "id": "en-place",
+   "modele": "sonnet",
+   "effort": "medium",
+   "contexte": true,
+   "temoin": false,
+   "versions": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+   ],
+   "taux_par_rejeu": [
+    1,
+    1,
+    1
+   ],
+   "moyenne": 1,
+   "etendue": 0,
+   "executions": 90,
+   "manquants": 0,
+   "cas_instables": [],
+   "cout": {
+    "duree_s": 2138,
+    "jetons_lus": 2325731,
+    "jetons_ecrits": 91952,
+    "prix_de_liste_usd": 2.7893
+   }
+  },
+  {
+   "id": "moins-cher",
+   "modele": "haiku",
+   "effort": null,
+   "contexte": true,
+   "temoin": false,
+   "versions": [
+    "claude-haiku-5-5"
+   ],
+   "taux_par_rejeu": [
+    1,
+    1,
+    1
+   ],
+   "moyenne": 1,
+   "etendue": 0,
+   "executions": 90,
+   "manquants": 0,
+   "cas_instables": [],
+   "cout": {
+    "duree_s": 3362,
+    "jetons_lus": 7027411,
+    "jetons_ecrits": 201357,
+    "prix_de_liste_usd": 0.4894
+   }
+  },
+  {
+   "id": "sans-contexte",
+   "modele": "sonnet",
+   "effort": "medium",
+   "contexte": false,
+   "temoin": true,
+   "versions": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+   ],
+   "taux_par_rejeu": [
+    0.13333333333333333,
+    0.06666666666666667,
+    0.03333333333333333
+   ],
+   "moyenne": 0.07777777777777778,
+   "etendue": 0.1,
+   "executions": 90,
+   "manquants": 0,
+   "cas_instables": [
+    "c02",
+    "c04",
+    "c22",
+    "c24",
+    "c26"
+   ],
+   "cout": {
+    "duree_s": 757,
+    "jetons_lus": 244524,
+    "jetons_ecrits": 61082,
+    "prix_de_liste_usd": 0.9301
+   }
+  }
+ ],
+ "comparaisons": [
+  {
+   "a": "en-place",
+   "b": "moins-cher",
+   "ecart_moyen": 0,
+   "verdict": "pareil"
+  },
+  {
+   "a": "en-place",
+   "b": "sans-contexte",
+   "ecart_moyen": 0.9222222222222223,
+   "verdict": "devant"
+  },
+  {
+   "a": "moins-cher",
+   "b": "sans-contexte",
+   "ecart_moyen": 0.9222222222222223,
+   "verdict": "devant"
+  }
+ ],
+ "portee": "Écart mesuré sur ce jeu de cas, pour ce rôle, à cette date. Ce n'est pas un classement général de modèles."
+}

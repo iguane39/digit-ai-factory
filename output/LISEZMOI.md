@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 904 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
+**État** : 906 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -346,6 +346,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Note - Niveau des LLM par activite d agent - 20261123c.md | 20261123c | 8 Ko | `03-etudes/Digit-AI - Note - Niveau des LLM par activite d agent - 20261123c.md` |
 | Digit-AI - Note - Niveau des LLM par activite d agent - 20261123c.md.banc.json | — | 3.6 Ko | `03-etudes/Digit-AI - Note - Niveau des LLM par activite d agent - 20261123c.md.banc.json` |
 | Digit-AI - Note - Premier controle de l annexe du Trio - 20261216c.md | 20261216c | 4.7 Ko | `03-etudes/Digit-AI - Note - Premier controle de l annexe du Trio - 20261216c.md` |
+| Digit-AI - Note - Premier essai du banc d évaluation métier - 20261228q.md | 20261228q | 8.8 Ko | `03-etudes/Digit-AI - Note - Premier essai du banc d évaluation métier - 20261228q.md` |
 | Digit-AI - Note - Premier passage du banc du Trio - 20261223c.md | 20261223c | 12.6 Ko | `03-etudes/Digit-AI - Note - Premier passage du banc du Trio - 20261223c.md` |
 | Digit-AI - Note - Premier passage du banc du Trio - 20261223c.md.mesures.json | — | 20.4 Ko | `03-etudes/Digit-AI - Note - Premier passage du banc du Trio - 20261223c.md.mesures.json` |
 | Digit-AI - Note - Recompte des graves par angle des relecteurs - 20261123a.md | 20261123a | 14.7 Ko | `03-etudes/Digit-AI - Note - Recompte des graves par angle des relecteurs - 20261123a.md` |
@@ -780,6 +781,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Decisions 324 325 et 327 executees - 20261224i.md | 20261224i | 19.7 Ko | `04-plans/Digit-AI - Synthese Mandat - Decisions 324 325 et 327 executees - 20261224i.md` |
 | Digit-AI - Synthese Mandat - Decisions 326 303 et 304 executees - 20261224e.md | 20261224e | 15.5 Ko | `04-plans/Digit-AI - Synthese Mandat - Decisions 326 303 et 304 executees - 20261224e.md` |
 | Digit-AI - Synthese Mandat - Decisions 337 a 339 executees et revue de soi 2 - 20261228k.md | 20261228k | 13.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Decisions 337 a 339 executees et revue de soi 2 - 20261228k.md` |
+| Digit-AI - Synthese Mandat - Decisions 343 346 347 et 17 executees et campagne de consigne - 20261228q.md | 20261228q | 14.4 Ko | `04-plans/Digit-AI - Synthese Mandat - Decisions 343 346 347 et 17 executees et campagne de consigne - 20261228q.md` |
 | Digit-AI - Synthese Mandat - Decisions 36a et 37a executees et publiees - 20261001c.md | 20261001c | 21.3 Ko | `04-plans/Digit-AI - Synthese Mandat - Decisions 36a et 37a executees et publiees - 20261001c.md` |
 | Digit-AI - Synthese Mandat - Decisions 49 50 51 en cours - 20261002a.md | 20261002a | 19.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Decisions 49 50 51 en cours - 20261002a.md` |
 | Digit-AI - Synthese Mandat - Decisions 58 a 60 executees et publiees - 20261012b.md | 20261012b | 5.4 Ko | `04-plans/Digit-AI - Synthese Mandat - Decisions 58 a 60 executees et publiees - 20261012b.md` |

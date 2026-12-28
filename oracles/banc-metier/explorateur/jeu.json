@@ -1,0 +1,340 @@
+{
+ "schema": 1,
+ "id": "pilot-explorateur",
+ "role": "explorateur",
+ "fige_le": "2026-12-28",
+ "commit_de_la_matiere": "e522a857",
+ "format_reponse": "Termine ta réponse par une ligne « REPONSE : <valeur> », la valeur seule, sans unité ni commentaire.",
+ "cas": [
+  {
+   "id": "c01",
+   "question": "Dans catalogue.jsonl, combien d'entrées ont le champ « forge » égal à « agents » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées dont forge vaut agents"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : 12\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c02",
+   "question": "Dans catalogue.jsonl, combien d'entrées ont le champ « forge » égal à « agents-security » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées dont forge vaut agents-security"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : 7\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c03",
+   "question": "Dans catalogue.jsonl, combien d'entrées ont le champ « forge » égal à « audit » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées dont forge vaut audit"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : 6\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c04",
+   "question": "Dans catalogue.jsonl, combien d'entrées ont le champ « forge » égal à « conception » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées dont forge vaut conception"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : 9\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c05",
+   "question": "Dans catalogue.jsonl, combien d'entrées ont le champ « forge » égal à « data » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées dont forge vaut data"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : 24\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c06",
+   "question": "Dans catalogue.jsonl, combien d'entrées ont le champ « forge » égal à « design » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées dont forge vaut design"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : 12\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c07",
+   "question": "Dans catalogue.jsonl, combien d'entrées ont le champ « forge » égal à « development » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées dont forge vaut development"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : 10\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c08",
+   "question": "Dans catalogue.jsonl, combien d'entrées ont le champ « forge » égal à « observability » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées dont forge vaut observability"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : 3\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c09",
+   "question": "Dans catalogue.jsonl, combien d'entrées ont le champ « forge » égal à « ops » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées dont forge vaut ops"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : 16\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c10",
+   "question": "Dans catalogue.jsonl, combien d'entrées ont le champ « forge » égal à « organization » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées dont forge vaut organization"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : 7\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c11",
+   "question": "Dans catalogue.jsonl, combien d'entrées ont le champ « statut » égal à « declare » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées de statut declare"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : 23\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c12",
+   "question": "Dans catalogue.jsonl, combien d'entrées ont le champ « cycle_de_vie » égal à « production » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées en production"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : 15\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c13",
+   "question": "Dans catalogue.jsonl, combien d'entrées portent un champ « id » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées portant un id"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : 135\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c14",
+   "question": "Dans catalogue.jsonl, combien d'entrées de la forge « data » ont le statut « declare » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées de data au statut declare"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : 2\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c15",
+   "question": "Dans catalogue.jsonl, combien d'entrées de la forge « ops » ont le statut « declare » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées de ops au statut declare"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : 3\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c16",
+   "question": "Dans catalogue.jsonl, combien d'entrées de la forge « design » ont le statut « declare » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées de design au statut declare"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : 1\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c17",
+   "question": "Dans catalogue.jsonl, combien d'entrées de la forge « tests » ont le statut « declare » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées de tests au statut declare"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : 2\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c18",
+   "question": "Dans catalogue.jsonl, combien d'entrées de la forge « agents » ont le statut « declare » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — entrées de agents au statut declare"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : 4\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c19",
+   "question": "Dans catalogue.jsonl, quel est l'« id » de l'entrée dont le « nom » est « Améliorer le design (maquette) » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — id de l'entrée nommée Améliorer le design (maquette)"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : cat-des-03\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c20",
+   "question": "Dans catalogue.jsonl, quel est l'« id » de l'entrée dont le « nom » est « Études normatives » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — id de l'entrée nommée Études normatives"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : cat-org-03\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c21",
+   "question": "Dans catalogue.jsonl, quel est l'« id » de l'entrée dont le « nom » est « Drift O-6 et verdict rollback SLO » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — id de l'entrée nommée Drift O-6 et verdict rollback SLO"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : cat-ops-05\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c22",
+   "question": "Dans catalogue.jsonl, quel est l'« id » de l'entrée dont le « nom » est « Méthode de test de sécurité (WSTG curé) » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — id de l'entrée nommée Méthode de test de sécurité (WSTG curé)"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : cat-wsc-04\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c23",
+   "question": "Dans catalogue.jsonl, quel est l'« id » de l'entrée dont le « nom » est « Rejouer l'arrêt d'urgence d'une mission en course » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — id de l'entrée nommée Rejouer l'arrêt d'urgence d'une mission en course"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : cat-asc-06\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c24",
+   "question": "Dans catalogue.jsonl, quelle est la « forge » de l'entrée d'« id » « cat-dev-02 » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — forge de l'entrée cat-dev-02"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : development\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c25",
+   "question": "Dans catalogue.jsonl, quelle est la « forge » de l'entrée d'« id » « cat-obs-02 » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — forge de l'entrée cat-obs-02"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : observability\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c26",
+   "question": "Dans catalogue.jsonl, quelle est la « forge » de l'entrée d'« id » « cat-dat-17 » ?",
+   "source": {
+    "fichier": "catalogue.jsonl",
+    "origine": "digit-ai-factory@e522a857:catalogues/catalogue.jsonl — forge de l'entrée cat-dat-17"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : data\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c27",
+   "question": "Dans MODELES-EN-SERVICE.json, combien d'agents la liste « flotte.agents » compte-t-elle ?",
+   "source": {
+    "fichier": "MODELES-EN-SERVICE.json",
+    "origine": "digit-ai-factory@e522a857:references/MODELES-EN-SERVICE.json — longueur de flotte.agents"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : 7\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c28",
+   "question": "Dans MODELES-EN-SERVICE.json, quelle est la « famille » de l'agent d'« id » « relecteur » dans « flotte.agents » ?",
+   "source": {
+    "fichier": "MODELES-EN-SERVICE.json",
+    "origine": "digit-ai-factory@e522a857:references/MODELES-EN-SERVICE.json — famille de l'agent relecteur"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : opus\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c29",
+   "question": "Dans MODELES-EN-SERVICE.json, quel est l'« effort » de la classe « etude » dans « effort_par_classe.classes » ?",
+   "source": {
+    "fichier": "MODELES-EN-SERVICE.json",
+    "origine": "digit-ai-factory@e522a857:references/MODELES-EN-SERVICE.json — effort de la classe etude"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : high\\**\\.?\\s*$"
+   ]
+  },
+  {
+   "id": "c30",
+   "question": "Dans MODELES-EN-SERVICE.json, combien de classes la liste « effort_par_classe.classes » compte-t-elle ?",
+   "source": {
+    "fichier": "MODELES-EN-SERVICE.json",
+    "origine": "digit-ai-factory@e522a857:references/MODELES-EN-SERVICE.json — longueur de effort_par_classe.classes"
+   },
+   "criteres": [
+    "REGEX:^\\**REPONSE : 8\\**\\.?\\s*$"
+   ]
+  }
+ ]
+}

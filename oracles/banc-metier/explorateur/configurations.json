@@ -1,0 +1,46 @@
+{
+ "seuil_ecart": 0.1,
+ "autorisation": {
+  "modeles": [
+   "haiku",
+   "sonnet"
+  ],
+  "par": "porteur de la Factory, décision D-345 (a)",
+  "le": "2026-12-28"
+ },
+ "configurations": [
+  {
+   "id": "en-place",
+   "modele": "haiku",
+   "effort": null,
+   "contexte": true,
+   "outils": [
+    "Read",
+    "Grep",
+    "Glob"
+   ],
+   "consigne": "Tu tiens le rôle « explorateur » : Lecture seule mécanique — localiser des fichiers, extraire ou compter dans un registre, un journal ou un dépôt, inventorier — et rendre un relevé chiffré avec son périmètre et sa provenance ; n'écrit rien et n'arbitre rien. Les fichiers à lire sont dans le dossier de travail."
+  },
+  {
+   "id": "superieur",
+   "modele": "sonnet",
+   "effort": "medium",
+   "contexte": true,
+   "outils": [
+    "Read",
+    "Grep",
+    "Glob"
+   ],
+   "consigne": "Tu tiens le rôle « explorateur » : Lecture seule mécanique — localiser des fichiers, extraire ou compter dans un registre, un journal ou un dépôt, inventorier — et rendre un relevé chiffré avec son périmètre et sa provenance ; n'écrit rien et n'arbitre rien. Les fichiers à lire sont dans le dossier de travail."
+  },
+  {
+   "id": "sans-contexte",
+   "modele": "haiku",
+   "effort": null,
+   "contexte": false,
+   "outils": [],
+   "temoin": true,
+   "consigne": "Tu tiens le rôle « explorateur » : Lecture seule mécanique — localiser des fichiers, extraire ou compter dans un registre, un journal ou un dépôt, inventorier — et rendre un relevé chiffré avec son périmètre et sa provenance ; n'écrit rien et n'arbitre rien. Aucun fichier ne t'est fourni et tu n'as aucun outil : réponds directement."
+  }
+ ]
+}

@@ -1,7 +1,7 @@
 # Catalogues de services des forges — vue générée
 
-> **Vue générée** par `catalogues/generer-vues.mjs` depuis `catalogue.jsonl` (source unique, v1.11.0, 2026-11-22) — ne jamais éditer ce fichier.
-> 135 services · 112 prouvés · 23 déclarés. Un service **prouvé** a une preuve exécutée (oracle, CLI, run réel) ; un service **déclaré** n'a que sa méthode documentée — il est affiché comme tel, jamais promis.
+> **Vue générée** par `catalogues/generer-vues.mjs` depuis `catalogue.jsonl` (source unique, v1.12.0, 2026-12-28) — ne jamais éditer ce fichier.
+> 136 services · 113 prouvés · 23 déclarés. Un service **prouvé** a une preuve exécutée (oracle, CLI, run réel) ; un service **déclaré** n'a que sa méthode documentée — il est affiché comme tel, jamais promis.
 
 ## forge-conception (pipeline) — 9 services
 
@@ -66,7 +66,7 @@
 | cat-tst-11 | **Prouver la 404 personnalisée par langue (M-9)** | joindre au dossier de MEP la preuve que chaque adresse inconnue rend une 404 du même gabarit, par langue | `uv run python recette/quatre_cent_quatre.py <url-préprod> --prefixes fr,en` | tests/test_tf_0803_404_par_langue.py rejoué le 22/11/2026 sur un clone du dépôt (commit 56537c4) : 29 cas verts ; la recette entière de forge-tests n'est pas jouée par le pilot dans ce lot | prouve | experimental |
 | cat-tst-12 | **Une suite jouée par la chaîne, ou déclarée hors portée (TF-1043)** | savoir si un fichier de suite présent au dépôt est réellement collecté par la chaîne, ou s'il s'est tu en silence | `uv run python -m forge_tests.chaine <racine>` | tests/test_tf_1043_chaine.py rejoué le 22/11/2026 sur un clone du dépôt (commit 56537c4) : 14 cas verts ; la recette entière de forge-tests n'est pas jouée par le pilot dans ce lot | prouve | experimental |
 
-## forge-agents (transverse) — 12 services
+## forge-agents (transverse) — 13 services
 
 | id | Service | Intention (« je veux… ») | Point d'entrée | Preuve | Statut | Cycle |
 |---|---|---|---|---|---|---|
@@ -82,6 +82,7 @@
 | cat-agt-10 | **Fiches expert du domaine** | mobiliser ou rédiger une fiche d'expertise versionnée (experts-forge / write-an-expert) | `skills experts-forge et write-an-expert` | déclaré au catalogue le 14/08 (RV-7) — fiches\ du pilot en sont les consommatrices | declare | experimental |
 | cat-agt-11 | **Fixer la barre d'un livrable** | trouver, prouver (test d'existence exécuté) et décomposer la référence externe qui fixe le niveau d'un livrable — pré-vol d'un prompt ou en ligne d'une boucle | `skill la-barre — invocation : « barre… » en tête de message ; registre : .claude\skills\la-barre\references\registre-barres.md` | usages réels : pré-vol TF-0083 (11/08, 3 barres data), campagne catalogues (12/08), TF-0153 (13/08, barre Allure), run Produit-10 (13/08 : protocole tenu intégralement, arrêt au pas 5, garde anti-gameable exercé) | prouve | production |
 | cat-agt-13 | **Construire un plan d'amélioration post-audit** | recevoir un plan d'amélioration multi-domaines joint aux actions de remédiation d'un audit, jugé contre son contrat et rendu en page | `skill plan-d-amelioration — node .claude\skills\plan-d-amelioration\scripts\joindre.mjs plan.json --actions <yaml> --controles <json>, puis oracle-plan-d-amelioration.mjs et rendre.mjs` | TF-1234 (12/10/2026) : recette du skill 36/36, paire rouge/verte au manifeste de quality-oracles (434 contrôles PASS) ; gabarit de page jugé par forge-design (TF-1236, verdict « Livrer »). Aucune mission réelle encore : statut declare | declare | experimental |
+| cat-agt-14 | **Banc d'évaluation métier** | dire par une mesure si une configuration (modèle, effort, consigne, outils, contexte métier) fait mieux, pareil ou moins bien qu'une autre sur les cas d'un métier, et à quel coût | `node .claude\skills\forge-agents\scripts\banc-metier.mjs verifier \| jouer \| bilan — contrat : references\banc-metier.md` | TF-3507, D-345 (a) du 28/12/2026 : self-test de la forge 185 PASS, dont 10 cas du banc à double sens ; essai réel du 28/12/2026 sur 2 rôles du pilot, 540 exécutions jugées, 2 bilans PASS (oracles\banc-metier\ du pilot) | prouve | experimental |
 
 ## forge-ops (transverse) — 16 services
 

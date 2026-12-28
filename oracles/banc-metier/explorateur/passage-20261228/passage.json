@@ -1,0 +1,90 @@
+{
+ "schema": 1,
+ "jeu": "pilot-explorateur",
+ "role": "explorateur",
+ "empreinte_jeu": "cec733fc9c24ad2d2cc726a844b40b8d0a5592809613b40a7d155b5f4f476fe6",
+ "empreinte_configurations": "a38a60ca9e4d0eb597b72a06398e7b8b612f420d2597866caf9eec113d2836b3",
+ "rejeux": 3,
+ "plafond": 300,
+ "sortie_max_jetons": 8000,
+ "ouvert_le": "2026-12-28T13:18:31.071Z",
+ "simulation": false,
+ "appels": 270,
+ "seuil_ecart": 0.1,
+ "autorisation": {
+  "modeles": [
+   "haiku",
+   "sonnet"
+  ],
+  "par": "porteur de la Factory, décision D-345 (a)",
+  "le": "2026-12-28"
+ },
+ "configurations": [
+  {
+   "id": "en-place",
+   "modele": "haiku",
+   "effort": null,
+   "contexte": true,
+   "outils": [
+    "Read",
+    "Grep",
+    "Glob"
+   ],
+   "consigne": "Tu tiens le rôle « explorateur » : Lecture seule mécanique — localiser des fichiers, extraire ou compter dans un registre, un journal ou un dépôt, inventorier — et rendre un relevé chiffré avec son périmètre et sa provenance ; n'écrit rien et n'arbitre rien. Les fichiers à lire sont dans le dossier de travail."
+  },
+  {
+   "id": "superieur",
+   "modele": "sonnet",
+   "effort": "medium",
+   "contexte": true,
+   "outils": [
+    "Read",
+    "Grep",
+    "Glob"
+   ],
+   "consigne": "Tu tiens le rôle « explorateur » : Lecture seule mécanique — localiser des fichiers, extraire ou compter dans un registre, un journal ou un dépôt, inventorier — et rendre un relevé chiffré avec son périmètre et sa provenance ; n'écrit rien et n'arbitre rien. Les fichiers à lire sont dans le dossier de travail."
+  },
+  {
+   "id": "sans-contexte",
+   "modele": "haiku",
+   "effort": null,
+   "contexte": false,
+   "outils": [],
+   "temoin": true,
+   "consigne": "Tu tiens le rôle « explorateur » : Lecture seule mécanique — localiser des fichiers, extraire ou compter dans un registre, un journal ou un dépôt, inventorier — et rendre un relevé chiffré avec son périmètre et sa provenance ; n'écrit rien et n'arbitre rien. Aucun fichier ne t'est fourni et tu n'as aucun outil : réponds directement."
+  }
+ ],
+ "cas": [
+  "c01",
+  "c02",
+  "c03",
+  "c04",
+  "c05",
+  "c06",
+  "c07",
+  "c08",
+  "c09",
+  "c10",
+  "c11",
+  "c12",
+  "c13",
+  "c14",
+  "c15",
+  "c16",
+  "c17",
+  "c18",
+  "c19",
+  "c20",
+  "c21",
+  "c22",
+  "c23",
+  "c24",
+  "c25",
+  "c26",
+  "c27",
+  "c28",
+  "c29",
+  "c30"
+ ],
+ "dernier_jeu_le": "2026-12-28T13:49:14.930Z"
+}
