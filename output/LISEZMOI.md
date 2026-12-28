@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 890 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
+**État** : 897 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -272,6 +272,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Familles de tests du front - 20261202b.md | 20261202b | 8 Ko | `03-etudes/Digit-AI - Étude - Familles de tests du front - 20261202b.md` |
 | Digit-AI - Étude - Fiche d entreprise dans ChatGPT pour la Factory - 20261130i.md | 20261130i | 23.3 Ko | `03-etudes/Digit-AI - Étude - Fiche d entreprise dans ChatGPT pour la Factory - 20261130i.md` |
 | Digit-AI - Étude - Fonctionnement du Trio par phases - 20261224j.md | 20261224j | 19.4 Ko | `03-etudes/Digit-AI - Étude - Fonctionnement du Trio par phases - 20261224j.md` |
+| Digit-AI - Étude - Habitudes du créateur de Claude Code et reprise de Projects - 20261228c.md | 20261228c | 31.5 Ko | `03-etudes/Digit-AI - Étude - Habitudes du créateur de Claude Code et reprise de Projects - 20261228c.md` |
 | Digit-AI - Étude - Hire Your McK pour la Factory - 20261222f.md | 20261222f | 25 Ko | `03-etudes/Digit-AI - Étude - Hire Your McK pour la Factory - 20261222f.md` |
 | Digit-AI - Étude - Huit outils de motion design pour la Factory - 20261102t.md | 20261102t | 25.3 Ko | `03-etudes/Digit-AI - Étude - Huit outils de motion design pour la Factory - 20261102t.md` |
 | Digit-AI - Étude - Intégration des compétences de clip vidéo dans la Factory - 20261110c.md | 20261110c | 12.7 Ko | `03-etudes/Digit-AI - Étude - Intégration des compétences de clip vidéo dans la Factory - 20261110c.md` |
@@ -284,11 +285,13 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121g.md | 20261121g | 15.6 Ko | `03-etudes/Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121g.md` |
 | Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121h.md | 20261121h | 12.7 Ko | `03-etudes/Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121h.md` |
 | Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121k.md | 20261121k | 17.4 Ko | `03-etudes/Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121k.md` |
+| Digit-AI - Étude - Parcours de vente de Digit-AI contre les règles d'un tunnel - 20261228h.md | 20261228h | 35.4 Ko | `03-etudes/Digit-AI - Étude - Parcours de vente de Digit-AI contre les règles d'un tunnel - 20261228h.md` |
 | Digit-AI - Étude - Plan Mode pour organiser les chantiers - 20261121b.md | 20261121b | 13.9 Ko | `03-etudes/Digit-AI - Étude - Plan Mode pour organiser les chantiers - 20261121b.md` |
 | Digit-AI - Étude - Plan multi-agents Claude Codex Antigravity - 20261121r.md | 20261121r | 10.8 Ko | `03-etudes/Digit-AI - Étude - Plan multi-agents Claude Codex Antigravity - 20261121r.md` |
 | Digit-AI - Étude - Plan multi-agents Claude Codex Antigravity - 20261121r.md.banc.json | — | 6.4 Ko | `03-etudes/Digit-AI - Étude - Plan multi-agents Claude Codex Antigravity - 20261121r.md.banc.json` |
 | Digit-AI - Étude - Preuve de chaque affirmation ajoutée par une correction - 20261115a.md | 20261115a | 11.7 Ko | `03-etudes/Digit-AI - Étude - Preuve de chaque affirmation ajoutée par une correction - 20261115a.md` |
 | Digit-AI - Étude - Produits qui apprennent de leur usage en service - 20261228b.md | 20261228b | 22.6 Ko | `03-etudes/Digit-AI - Étude - Produits qui apprennent de leur usage en service - 20261228b.md` |
+| Digit-AI - Étude - Récit de marque pour la communication de Digit-AI - 20261228g.md | 20261228g | 35.4 Ko | `03-etudes/Digit-AI - Étude - Récit de marque pour la communication de Digit-AI - 20261228g.md` |
 | Digit-AI - Étude - Règle à l origine d un sujet du registre - 20261228d.md | 20261228d | 7.9 Ko | `03-etudes/Digit-AI - Étude - Règle à l origine d un sujet du registre - 20261228d.md` |
 | Digit-AI - Étude - Règle à l origine d un sujet du registre - 20261228d.md.mesures.json | — | 27.9 Ko | `03-etudes/Digit-AI - Étude - Règle à l origine d un sujet du registre - 20261228d.md.mesures.json` |
 | Digit-AI - Étude - Relecteurs a angle distinct - 20261122b.md | 20261122b | 31.7 Ko | `03-etudes/Digit-AI - Étude - Relecteurs a angle distinct - 20261122b.md` |
@@ -309,6 +312,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214d.md | 20261214d | 14.5 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214d.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222h.md | 20261222h | 15.3 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222h.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261228a.md | 20261228a | 14.9 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261228a.md` |
+| Digit-AI - Étude - Tri des sujets de marketing, de vente et de communication des favoris TikTok - 20261228f.md | 20261228f | 11.6 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets de marketing, de vente et de communication des favoris TikTok - 20261228f.md` |
 | Digit-AI - Étude - Video Make it better cent fois - 20261102b.md | 20261102b | 15.5 Ko | `03-etudes/Digit-AI - Étude - Video Make it better cent fois - 20261102b.md` |
 | Digit-AI - Fiche - Actions A-2 et A-3 detaillees - 20261105b.md | 20261105b | 4.5 Ko | `03-etudes/Digit-AI - Fiche - Actions A-2 et A-3 detaillees - 20261105b.md` |
 | Digit-AI - Fiche - Oeil critique actions pour tenir les 8 demandes - 20261029c.md | 20261029c | 5.5 Ko | `03-etudes/Digit-AI - Fiche - Oeil critique actions pour tenir les 8 demandes - 20261029c.md` |
@@ -320,8 +324,10 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Note - Codex et Gemini en ligne de commande installes et configures - 20261121d.md | 20261121d | 11 Ko | `03-etudes/Digit-AI - Note - Codex et Gemini en ligne de commande installes et configures - 20261121d.md` |
 | Digit-AI - Note - Conseiller Fable 5.2, plan imposé et rejeu de Sonnet 5.5 - 20261201a.md | 20261201a | 6.5 Ko | `03-etudes/Digit-AI - Note - Conseiller Fable 5.2, plan imposé et rejeu de Sonnet 5.5 - 20261201a.md` |
 | Digit-AI - Note - Essai d agent-desktop sur PowerPoint - 20261222e.md | 20261222e | 3.7 Ko | `03-etudes/Digit-AI - Note - Essai d agent-desktop sur PowerPoint - 20261222e.md` |
+| Digit-AI - Note - Essai d'Archify sur le pilot - 20261228e.md | 20261228e | 5.4 Ko | `03-etudes/Digit-AI - Note - Essai d'Archify sur le pilot - 20261228e.md` |
 | Digit-AI - Note - Essai de Fable 5.2 en conseiller de Sonnet 5.5 - 20261130l.md | 20261130l | 4.8 Ko | `03-etudes/Digit-AI - Note - Essai de Fable 5.2 en conseiller de Sonnet 5.5 - 20261130l.md` |
 | Digit-AI - Note - Essai de MarkItDown sur 3 entrants bureautiques - 20261103a.md | 20261103a | 6 Ko | `03-etudes/Digit-AI - Note - Essai de MarkItDown sur 3 entrants bureautiques - 20261103a.md` |
+| Digit-AI - Note - Essai de T3 Code sur le poste - 20261228i.md | 20261228i | 5.4 Ko | `03-etudes/Digit-AI - Note - Essai de T3 Code sur le poste - 20261228i.md` |
 | Digit-AI - Note - Essai des regles i-have-adhd contre nos regles d ecriture - 20261102g.md | 20261102g | 3.9 Ko | `03-etudes/Digit-AI - Note - Essai des regles i-have-adhd contre nos regles d ecriture - 20261102g.md` |
 | Digit-AI - Note - Essai des skills Wondel.ai sur une page critiquee - 20261222g.md | 20261222g | 11.7 Ko | `03-etudes/Digit-AI - Note - Essai des skills Wondel.ai sur une page critiquee - 20261222g.md` |
 | Digit-AI - Note - Essai du prompt ambitieux sur un script du pilot - 20261222j.md | 20261222j | 5.1 Ko | `03-etudes/Digit-AI - Note - Essai du prompt ambitieux sur un script du pilot - 20261222j.md` |
@@ -799,6 +805,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Etude Opus 5.5 jouee enregistrement local - 20261001g.md | 20261001g | 17.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Etude Opus 5.5 jouee enregistrement local - 20261001g.md` |
 | Digit-AI - Synthese Mandat - Etude RSI et SSL dans la Factory - 20261001d.md | 20261001d | 10.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Etude RSI et SSL dans la Factory - 20261001d.md` |
 | Digit-AI - Synthese Mandat - Etudes des favoris TikTok - 20261019d.md | 20261019d | 8.9 Ko | `04-plans/Digit-AI - Synthese Mandat - Etudes des favoris TikTok - 20261019d.md` |
+| Digit-AI - Synthese Mandat - Etudes des favoris TikTok et boucle d amelioration - 20261228l.md | 20261228l | 23.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Etudes des favoris TikTok et boucle d amelioration - 20261228l.md` |
 | Digit-AI - Synthese Mandat - Etudes et essais du tri TikTok du 30-11 - 20261130f.md | 20261130f | 12.3 Ko | `04-plans/Digit-AI - Synthese Mandat - Etudes et essais du tri TikTok du 30-11 - 20261130f.md` |
 | Digit-AI - Synthese Mandat - Extrait de production anonymise admis et outille - 20261029f.md | 20261029f | 6.9 Ko | `04-plans/Digit-AI - Synthese Mandat - Extrait de production anonymise admis et outille - 20261029f.md` |
 | Digit-AI - Synthese Mandat - Favicon du produit de pentest en thème sombre - 20261103g.md | 20261103g | 3.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Favicon du produit de pentest en thème sombre - 20261103g.md` |
