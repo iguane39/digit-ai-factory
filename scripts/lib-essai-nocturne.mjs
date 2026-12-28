@@ -11,6 +11,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { connect } from "node:net";
 import { spawnSync } from "node:child_process";
 import { dossierCanal, JOURNAL, MOTIF_VERSION } from "./lib-canal-stable.mjs";
 import { PILOT } from "./lib-parc.mjs";
@@ -124,7 +125,79 @@ export function essaiEnCours(racine, maintenant = Date.now()) {
   return v;
 }
 
-// ---- schtasks -------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+// ---- le réseau, attendu avant la porte (TF-3337, action A-18 du 28/12/2026) -----------------------------------------------------------------------------------------------------------
+// LE FAIT, mesuré le 25/12/2026 aux journaux du poste : sortie de veille moderne à 03:33:02, lanceur parti à 03:33:08, fetch refusé (« Could not resolve host: github.com ») et verdict « erreur » à 03:33:23,
+// après 15 s ; le Wi-Fi ne s'est ré-authentifié qu'à 03:34:24, soit 82 s après la sortie de veille. La tâche donne 2 essais par nuit : celui-là en a perdu un. Le lanceur sonde donc l'hôte du dépôt distant
+// avant son premier geste de réseau, et attend qu'il réponde, dans une borne.
+/** La borne de l'attente, en minutes : 300 s, soit 3,7 fois les 82 s mesurés (une seule mesure : un Wi-Fi plus lent que cela rend l'erreur d'avant, avec son motif). */
+export const ATTENTE_RESEAU_MAX_MIN = 5;
+/** L'intervalle entre 2 sondes, en secondes : au plus 10 s perdues après le retour du réseau, soit 0,1 % de la porte de 8 726 s jouée le 28/12/2026. */
+export const SONDE_INTERVALLE_S = 10;
+/** Le délai d'une sonde, en millisecondes : une sonde sans réponse à 5 s est une sonde ratée. */
+export const SONDE_DELAI_MS = 5000;
+const PORTS = { "https:": 443, "http:": 80, "ssh:": 22, "git:": 9418 };
+
+/** Le serveur d'une adresse de dépôt distant : { hote, port } pour https, http, ssh, git ou la forme `utilisateur@hote:chemin` ; null pour un chemin local ou une adresse illisible. */
+export function hoteDeLUrl(url) {
+  const u = String(url ?? "").trim();
+  const m = /^([a-z][a-z0-9+.-]*:)\/\/(?:[^@/]*@)?(\[[^\]]+\]|[^:/]+)(?::(\d+))?(?:\/|$)/i.exec(u);
+  if (m) {
+    const protocole = m[1].toLowerCase();
+    if (!(protocole in PORTS)) return null;
+    return { hote: m[2].replace(/^\[|\]$/g, ""), port: m[3] ? Number(m[3]) : PORTS[protocole] };
+  }
+  const scp = /^(?:[^@/\\:]+@)?([^@/\\:]+):(?!\/\/)/.exec(u);
+  if (scp && !/^[a-z]:$/i.test(`${scp[1]}:`)) return { hote: scp[1], port: PORTS["ssh:"] };
+  return null;
+}
+
+/** Le serveur du dépôt distant du pilot du poste, lu dans sa configuration git (`remote.origin.url`), jamais écrit en dur ; null quand le pilot ou son remote manque. */
+export function hoteDuDepot(racine) {
+  const rep = join(racine, PILOT);
+  if (!existsSync(join(rep, ".git"))) return null;
+  const r = spawnSync("git", ["-C", rep, "config", "--get", "remote.origin.url"], { encoding: "utf8", windowsHide: true, timeout: 20000 });
+  return r.status === 0 ? hoteDeLUrl(r.stdout) : null;
+}
+
+/** Une sonde réelle : une connexion TCP à l'hôte (la résolution du nom comprise), vraie quand elle aboutit avant `delaiMs`. */
+export function sonderHote({ hote, port }, delaiMs = SONDE_DELAI_MS) {
+  return new Promise((resolu) => {
+    let fini = false;
+    const socket = connect({ host: hote, port });
+    const fin = (ok) => { if (fini) return; fini = true; clearTimeout(minuteur); socket.destroy(); resolu(ok); };
+    const minuteur = setTimeout(() => fin(false), delaiMs);
+    socket.once("connect", () => fin(true));
+    socket.once("error", () => fin(false));
+  });
+}
+
+/**
+ * La sonde du lanceur. `FORGE_ESSAI_SONDE_SCRIPT` désigne un faux sondeur (un script node, appelé avec l'hôte et le port, exit 0 quand le réseau « répond ») : seule la recette l'emploie,
+ * comme `FORGE_SCHTASKS_SCRIPT` pour le planificateur. Sans lui, la sonde est réelle.
+ */
+export function creerSonde(cible, env = process.env) {
+  const faux = env.FORGE_ESSAI_SONDE_SCRIPT;
+  if (faux) return async () => spawnSync(process.execPath, [faux, cible.hote, String(cible.port)], { encoding: "utf8", windowsHide: true, timeout: 30000 }).status === 0;
+  return () => sonderHote(cible);
+}
+
+/**
+ * Attend que `sonde()` réponde vrai, la rejoue toutes les `intervalleMs`, et rend la main à `borneMs` au plus (plus le délai d'une dernière sonde). Rend { present, attente_ms, sondes_ratees } :
+ * `sondes_ratees` compte les sondes sans réponse, 0 quand le réseau répond d'emblée ; l'attente se mesure de la première sonde à la dernière.
+ */
+export async function attendreReseau({ sonde, borneMs, intervalleMs, maintenant = () => Date.now(), dormir = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
+  const t0 = maintenant();
+  let ratees = 0;
+  for (;;) {
+    if (await sonde()) return { present: true, attente_ms: maintenant() - t0, sondes_ratees: ratees };
+    ratees++;
+    const reste = borneMs - (maintenant() - t0);
+    if (reste <= 0) return { present: false, attente_ms: maintenant() - t0, sondes_ratees: ratees };
+    await dormir(Math.min(intervalleMs, reste));
+  }
+}
+
+// ---- schtasks-------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 /** Appelle `schtasks` (ou le faux désigné par FORGE_SCHTASKS_SCRIPT). Rend { status, out, err, introuvable }. */
 export function schtasks(argv, env = process.env) {
   const faux = env.FORGE_SCHTASKS_SCRIPT;

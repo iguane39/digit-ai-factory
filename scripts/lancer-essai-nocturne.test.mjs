@@ -9,6 +9,8 @@
  *   · rouge — une porte rouge, exit 1 : verdict rouge, 4 échecs, la sortie gardée ; une commande qui plante sans dire « porte ROUGE » est « erreur », jamais « rouge » ;
  *   · trop longue — coupée passé `--duree-max-min` avec ses descendants : verdict coupe, aucun processus de la commande ne reste ;
  *   · déjà en cours — un verrou tenu par un PID vivant : exit 3, ligne `essai_nocturne_refuse`, aucun essai joué, verrou intact ; le verrou d'un lanceur mort et celui d'un lanceur trop vieux sont repris ;
+ *   · réseau (A-18 du 28/12/2026) — sonde simulée (`FORGE_ESSAI_SONDE_SCRIPT`), aucune attente réelle : absent au départ et présent à la 3e sonde (rouge sur le code d'avant : la porte factice échoue sans attente),
+ *     absent jusqu'à la borne (témoin : erreur avec motif, porte non lancée, borne tenue), présent d'emblée (neutre : 0 sonde sans réponse, 0 s), borne de la porte comptée après l'attente ;
  *   · usage — durée invalide et `--` sans commande : exit 2 ; le lanceur ne contient jamais `--publier` : la nuit ne publie rien.
  * Joué par `oracles\self-tests.mjs` (I2).
  */
@@ -17,12 +19,13 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { debutDeNuit } from "./lib-essai-nocturne.mjs";
+import { attendreReseau, debutDeNuit, hoteDeLUrl } from "./lib-essai-nocturne.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const LANCEUR = join(ICI, "lancer-essai-nocturne.mjs");
 let pass = 0, fail = 0;
 const check = (nom, fn) => { try { fn(); console.log(`  [PASS] ${nom}`); pass++; } catch (e) { console.error(`  [FAIL] ${nom} — ${e.message}`); fail++; } };
+const checkA = async (nom, fn) => { try { await fn(); console.log(`  [PASS] ${nom}`); pass++; } catch (e) { console.error(`  [FAIL] ${nom} — ${e.message}`); fail++; } };
 const att = (c, m) => { if (!c) throw new Error(m); };
 
 const base = mkdtempSync(join(tmpdir(), "essai-nocturne-"));
@@ -218,6 +221,117 @@ try {
     att(lancer("--heure", "03:00", "--", process.execPath, VERT).code === 2, "--heure sans --rattrapage non refusée");
   });
 
+  // ---- le réseau attendu avant la porte (TF-3337, A-18 du 28/12/2026) ----
+  // Le fait : le 25/12/2026, le lanceur est parti 6 s après la sortie de veille ; la porte a rendu « erreur » en 15 s (« Could not resolve host »), le réseau n'est revenu que 82 s après la sortie de veille.
+  // Le réseau est SIMULÉ : `FORGE_ESSAI_SONDE_SCRIPT` désigne un faux sondeur qui compte ses appels, et la porte factice échoue (« fetch refusé ») tant que ce compte n'a pas atteint
+  // `SIM_PRESENT_A`. Aucune sonde réelle, aucune attente réelle de 5 minutes : la borne et l'intervalle se posent par `--reseau-attente-max-min` et `--reseau-intervalle-s`.
+  // Sur le code d'avant, personne ne sonde : le compte reste à 0 et la porte factice échoue, donc le cas « présent à la 3e sonde » est ROUGE sans l'attente.
+  const SONDE = ecrire("sonde-simulee.mjs", [
+    'import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";',
+    "const f = process.env.SIM_COMPTEUR;",
+    "const n = (existsSync(f) ? Number(readFileSync(f, \"utf8\")) : 0) + 1;",
+    "writeFileSync(f, String(n));",
+    "appendFileSync(process.env.SIM_APPELS, `${process.argv[2]}:${process.argv[3]}\\n`);",
+    "process.exit(n >= Number(process.env.SIM_PRESENT_A) ? 0 : 1);",
+  ]);
+  const PORTE_RESEAU = ecrire("porte-reseau.mjs", [
+    'import { existsSync, readFileSync, writeFileSync } from "node:fs";',
+    "writeFileSync(process.env.SIM_MARQUEUR, \"lancee\");",
+    "const n = existsSync(process.env.SIM_COMPTEUR) ? Number(readFileSync(process.env.SIM_COMPTEUR, \"utf8\")) : 0;",
+    'if (n < Number(process.env.SIM_PRESENT_A)) { console.error("[FAIL] digit-ai-factory : fetch refusé (fatal: unable to access : Could not resolve host: github.com)"); process.exit(1); }',
+    "const t = Date.now() + Number(process.env.SIM_PORTE_S || 0) * 1000;",
+    "while (Date.now() < t) { /* la porte dure */ }",
+    'console.log("[0 s] candidat stable-20261224a : 14 dépôts à leur origin/main ; version stable précédente : stable-20261223a");',
+    'console.log("[40 s] P1 installabilité : verte (7/7 contrôles verts)");',
+    'console.log("[4200 s] P2 recette du pilot : 3 échec(s) pour 3 à la version précédente → verte");',
+    'console.log("[ok] porte verte pour stable-20261224a (essai) : rien n\'est publié");',
+  ]);
+  const URL_SIMULEE = "https://reseau-simule.invalid/factory.git";
+  const posteReseau = (nom, url = URL_SIMULEE) => {
+    const p = join(base, nom), rep = join(p, "digit-ai-factory");
+    mkdirSync(join(p, "_stable"), { recursive: true }); mkdirSync(rep, { recursive: true });
+    for (const a of [["init", "-q"], ["config", "remote.origin.url", url]]) { const g = spawnSync("git", ["-C", rep, ...a], { encoding: "utf8", windowsHide: true }); att(g.status === 0, `git ${a[0]} : ${g.stderr}`); }
+    return p;
+  };
+  // Un cas de réseau : un poste neuf, un compteur de sondes neuf, la porte factice et ses variables. Rend le lancement, sa durée en ms, les appels du sondeur et la ligne du journal.
+  const cas = (nom, presentA, args, { porteS = 0 } = {}) => {
+    const p = posteReseau(nom), f = (s) => join(base, `${nom}-${s}`);
+    const e = { ...env, FORGE_ESSAI_SONDE_SCRIPT: SONDE, SIM_COMPTEUR: f("compteur"), SIM_APPELS: f("appels"), SIM_MARQUEUR: f("marqueur"), SIM_PRESENT_A: String(presentA), SIM_PORTE_S: String(porteS) };
+    const t0 = Date.now();
+    const r = spawnSync(process.execPath, [LANCEUR, "--racine", p, ...args, "--", process.execPath, PORTE_RESEAU], { encoding: "utf8", windowsHide: true, env: e, timeout: 120000 });
+    const ms = Date.now() - t0;
+    const appels = existsSync(f("appels")) ? readFileSync(f("appels"), "utf8").split(/\r?\n/).filter(Boolean) : [];
+    return { code: r.status, out: r.stdout || "", err: r.stderr || "", ms, appels, lancee: existsSync(f("marqueur")), ligne: essaisDe(p).pop(), poste: p, nbLignes: essaisDe(p).length };
+  };
+
+  check("réseau — ROUGE sur le code d'avant : absent au départ, présent à la 3e sonde → le lanceur attend, puis lance la porte : exit 0, verdict vert, 2 sondes sans réponse et une attente d'au moins 2 s au journal, l'hôte sondé est celui de la configuration du dépôt", () => {
+    const r = cas("reseau-3e-sonde", 3, ["--reseau-intervalle-s", "1", "--reseau-attente-max-min", "0.5"]);
+    att(r.code === 0 && r.nbLignes === 1, `exit ${r.code}, ${r.nbLignes} ligne(s) : ${r.out}${r.err}`);
+    const x = r.ligne;
+    att(x.verdict === "vert" && x.candidat === "stable-20261224a" && x.reseau === "present_apres_attente", `ligne : ${JSON.stringify(x)}`);
+    att(x.sondes_reseau === 2 && x.attente_reseau_s >= 2 && x.attente_reseau_s <= 20 && x.hote_reseau === "reseau-simule.invalid", `attente au journal : ${JSON.stringify({ s: x.sondes_reseau, d: x.attente_reseau_s, h: x.hote_reseau })}`);
+    att(r.appels.length === 3 && r.appels.every((a) => a === "reseau-simule.invalid:443"), `sondes : ${JSON.stringify(r.appels)} (l'hôte se lit dans la configuration du dépôt, port 443 pour https)`);
+    att(!existsSync(join(r.poste, "_stable", "essai-nocturne.verrou")), "le verrou est resté posé");
+  });
+  check("réseau — TÉMOIN : réseau absent jusqu'à la borne (3 s) → exit 1, verdict erreur, motif qui dit l'hôte, l'attente et le nombre de sondes ; la porte n'est PAS lancée, l'attente tient sa borne, le motif est dans le fichier de sortie, le verrou est retiré", () => {
+    const r = cas("reseau-absent", 999, ["--reseau-intervalle-s", "1", "--reseau-attente-max-min", "0.05"]);
+    att(r.code === 1 && r.nbLignes === 1, `exit ${r.code}, ${r.nbLignes} ligne(s) : ${r.out}${r.err}`);
+    const x = r.ligne;
+    att(x.verdict === "erreur" && x.code_sortie === null && x.candidat === null && x.echecs === null && x.reseau === "absent", `ligne : ${JSON.stringify(x)}`);
+    att(/réseau absent : reseau-simule\.invalid ne répond pas après \d+ s d'attente \(\d+ sondes sans réponse, borne 0\.05 min\)/.test(x.motif) && /la porte n'est pas lancée/.test(x.motif), `motif : ${x.motif}`);
+    att(x.attente_reseau_s >= 3 && x.attente_reseau_s <= 12 && x.sondes_reseau >= 2 && x.sondes_reseau === r.appels.length, `attente : ${JSON.stringify({ d: x.attente_reseau_s, s: x.sondes_reseau, appels: r.appels.length })}`);
+    att(!r.lancee, "la porte a été lancée alors que le réseau était absent");
+    att(r.ms < 60000, `${r.ms} ms : l'attente n'a pas tenu sa borne de 3 s`);
+    att(readFileSync(x.sortie, "utf8").includes("réseau absent") && !existsSync(join(r.poste, "_stable", "essai-nocturne.verrou")), "motif absent de la sortie, ou verrou resté posé");
+  });
+  check("réseau — NEUTRE : réseau présent d'emblée → aucune attente ajoutée (0 sonde sans réponse, 0 s au journal), une seule sonde, la porte part et rend vert", () => {
+    const r = cas("reseau-present", 0, ["--reseau-intervalle-s", "1", "--reseau-attente-max-min", "0.5"]);
+    att(r.code === 0 && r.nbLignes === 1 && r.lancee, `exit ${r.code}, lancée ${r.lancee} : ${r.out}${r.err}`);
+    const x = r.ligne;
+    att(x.verdict === "vert" && x.reseau === "present" && x.sondes_reseau === 0 && x.attente_reseau_s === 0 && r.appels.length === 1, `ligne : ${JSON.stringify(x)}, sondes : ${r.appels.length}`);
+  });
+  check("réseau — la borne de la porte COMMENCE APRÈS l'attente : 7 s d'attente + une porte de 3 s sous une borne de 9 s → vert, jamais coupé (compté depuis le départ, la coupe tombait à 9 s, avant la fin de la porte)", () => {
+    const r = cas("reseau-borne", 8, ["--reseau-intervalle-s", "1", "--reseau-attente-max-min", "0.5", "--duree-max-min", "0.15"], { porteS: 3 });
+    att(r.code === 0 && r.nbLignes === 1, `exit ${r.code} : ${r.out}${r.err}`);
+    const x = r.ligne;
+    att(x.verdict === "vert" && !x.arret && x.sondes_reseau === 7 && x.attente_reseau_s >= 7, `ligne : ${JSON.stringify(x)}`);
+    att(x.duree_s >= 10, `durée ${x.duree_s} s : la porte n'a pas duré après l'attente`);
+  });
+  check("réseau — un remote qui n'est pas un serveur (chemin local) : rien à sonder, aucune sonde, aucune attente, la porte part ; le journal le dit (`reseau: non_sonde`, hôte nul, 0 s, 0 sonde)", () => {
+    const p = join(base, "reseau-local"); mkdirSync(join(p, "_stable"), { recursive: true });
+    const g = join(p, "digit-ai-factory"); mkdirSync(g, { recursive: true });
+    att(spawnSync("git", ["-C", g, "init", "-q"], { windowsHide: true }).status === 0 && spawnSync("git", ["-C", g, "config", "remote.origin.url", join(base, "autre-depot")], { windowsHide: true }).status === 0, "dépôt local de recette");
+    const e = { ...env, FORGE_ESSAI_SONDE_SCRIPT: SONDE, SIM_COMPTEUR: join(base, "local-compteur"), SIM_APPELS: join(base, "local-appels"), SIM_MARQUEUR: join(base, "local-marqueur"), SIM_PRESENT_A: "0", SIM_PORTE_S: "0" };
+    const r = spawnSync(process.execPath, [LANCEUR, "--racine", p, "--", process.execPath, PORTE_RESEAU], { encoding: "utf8", windowsHide: true, env: e, timeout: 120000 });
+    const x = essaisDe(p).pop();
+    att(r.status === 0 && x.reseau === "non_sonde" && x.hote_reseau === null && x.attente_reseau_s === 0 && x.sondes_reseau === 0 && !existsSync(join(base, "local-appels")), `remote local : exit ${r.status}, ${JSON.stringify(x)}`);
+  });
+  await checkA("réseau — l'analyse des adresses de dépôt : https → 443, `utilisateur@hote:chemin` et `ssh://` → 22, port explicite lu, chemin local et chemin Windows → null ; l'attente rejoue la sonde à l'intervalle dit et ne dépasse pas la borne (horloge simulée, sans attente réelle)", async () => {
+    const attendu = [
+      ["https://github.com/org/depot.git", { hote: "github.com", port: 443 }],
+      ["git@github.com:org/depot.git", { hote: "github.com", port: 22 }],
+      ["ssh://git@exemple.invalid:2222/org/depot.git", { hote: "exemple.invalid", port: 2222 }],
+      ["http://exemple.invalid/depot.git", { hote: "exemple.invalid", port: 80 }],
+      ["C:\\dev\\depot", null], ["/srv/depot.git", null], ["file:///srv/depot.git", null], ["", null], [undefined, null],
+    ];
+    for (const [url, voulu] of attendu) att(JSON.stringify(hoteDeLUrl(url)) === JSON.stringify(voulu), `${url} → ${JSON.stringify(hoteDeLUrl(url))}, attendu ${JSON.stringify(voulu)}`);
+    let t = 0, appels = 0; const pauses = [];
+    const horloge = { maintenant: () => t, dormir: async (ms) => { pauses.push(ms); t += ms; } };
+    const present = await attendreReseau({ sonde: async () => ++appels >= 3, borneMs: 300000, intervalleMs: 10000, ...horloge });
+    att(present.present && present.sondes_ratees === 2 && present.attente_ms === 20000 && pauses.join() === "10000,10000", `présent à la 3e : ${JSON.stringify(present)} pauses ${pauses}`);
+    t = 0; pauses.length = 0; appels = 0;
+    const absent = await attendreReseau({ sonde: async () => { appels++; return false; }, borneMs: 25000, intervalleMs: 10000, ...horloge });
+    att(!absent.present && absent.attente_ms === 25000 && pauses.join() === "10000,10000,5000" && appels === 4 && absent.sondes_ratees === 4, `absent à la borne : ${JSON.stringify(absent)} pauses ${pauses}`);
+    t = 0; appels = 0;
+    const emblee = await attendreReseau({ sonde: async () => { appels++; return true; }, borneMs: 300000, intervalleMs: 10000, ...horloge });
+    att(emblee.present && emblee.sondes_ratees === 0 && emblee.attente_ms === 0 && appels === 1, `d'emblée : ${JSON.stringify(emblee)}`);
+  });
+  check("réseau — usage : `--reseau-attente-max-min` ou `--reseau-intervalle-s` nul, négatif ou illisible : exit 2, rien au journal", () => {
+    const avant = journal().length;
+    for (const [o, v] of [["--reseau-attente-max-min", "0"], ["--reseau-attente-max-min", "abc"], ["--reseau-intervalle-s", "0"], ["--reseau-intervalle-s", "-3"]]) att(lancer(o, v, "--", process.execPath, VERT).code === 2, `${o} ${v} non refusé`);
+    att(journal().length === avant, "une ligne a été écrite au journal sur un refus d'usage");
+  });
+
   // ---- usage ----
   check("usage — durée invalide ou `--` sans commande : exit 2, rien au journal ; le lanceur ne contient jamais `--publier` : la nuit ne publie rien", () => {
     const avant = journal().length;
@@ -233,5 +347,5 @@ try {
   rmSync(base, { recursive: true, force: true });
 }
 
-console.log(`\nRecette lancer-essai-nocturne (essai nocturne de la porte de version stable, TF-3337) : ${pass} PASS, ${fail} FAIL`);
+console.log(`\nRecette lancer-essai-nocturne (essai nocturne de la porte de version stable, TF-3337) : ${pass} PASS, ${fail} FAIL — double sens (cas rouge, témoin, cas neutre pour l'attente du réseau)`);
 process.exit(fail ? 1 : 0);

@@ -6,7 +6,10 @@
  * `scripts/publier-version-stable.mjs --essai` (le candidat construit depuis l'état publié des 14 dépôts, la porte jouée, rien de publié) ; une tâche planifiée du poste
  * le lance chaque nuit (`installer-essai-nocturne.mjs`), et l'ouverture du pilot n'appelle le porteur que sur une porte verte.
  *
- * Usage : node scripts\lancer-essai-nocturne.mjs [--racine <dossier>] [--duree-max-min <n>] [--rattrapage [--heure HH:MM]] [-- <commande factice> [arguments…]]
+ * Usage : node scripts\lancer-essai-nocturne.mjs [--racine <dossier>] [--duree-max-min <n>] [--reseau-attente-max-min <n>] [--reseau-intervalle-s <n>] [--rattrapage [--heure HH:MM]] [-- <commande factice> [arguments…]]
+ *   · LE RÉSEAU S'ATTEND AVANT LA PORTE (TF-3337, A-18 du 28/12/2026) : le lanceur sonde l'hôte du dépôt distant du pilot (lu dans sa configuration git, jamais en dur) toutes les 10 s (`--reseau-intervalle-s`),
+ *     5 minutes au plus (`--reseau-attente-max-min`), puis lance la porte ; réseau absent à la borne, il rend « erreur » sans lancer la porte, le motif dit l'attente ; la durée de l'attente et le nombre de sondes
+ *     sans réponse (0 quand le réseau répond d'emblée) entrent au journal (`attente_reseau_s`, `sondes_reseau`), et la borne de `--duree-max-min` ne commence qu'après l'attente ;
  *   · la commande jouée est l'essai de la porte ; après `--`, une commande factice la remplace (recette seulement) ;
  *   · `--rattrapage` (D-327 (b) du 24/12/2026) : la tâche se déclenche à l'heure dite ET à chaque déverrouillage de la session ; le lanceur ne joue alors qu'UN essai par nuit. Une nuit va de
  *     l'heure dite (`--heure`, 03:00 par défaut) à la suivante. Un essai vert ou rouge de la nuit, ou 2 essais coupés ou non joués, ou un essai qui tourne : exit 0, rien n'est joué, rien n'est
@@ -23,12 +26,12 @@
  * BORNE du rattrapage, déclarée : un essai rattrapé se joue pendant les sessions du porteur, sous leur charge ; le poste refermé pendant l'essai le suspend, et il finit coupé si la durée maximale
  * est passée à la réouverture. Un essai coupé se retente une fois dans la même nuit.
  */
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync, writeSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { dossierCanal, journaliser, racineDuPoste } from "./lib-canal-stable.mjs";
-import { analyserSortie, DUREE_MAX_MIN, essaiDeLaNuit, essaiEnCours, FICHIER_VERROU, GESTE_ESSAI, GESTE_REFUS, HEURE_PAR_DEFAUT, MOTIF_HEURE, pidVivant, RETARD_RATTRAPAGE_MIN } from "./lib-essai-nocturne.mjs";
+import { analyserSortie, ATTENTE_RESEAU_MAX_MIN, attendreReseau, creerSonde, DUREE_MAX_MIN, essaiDeLaNuit, essaiEnCours, FICHIER_VERROU, GESTE_ESSAI, GESTE_REFUS, HEURE_PAR_DEFAUT, hoteDuDepot, MOTIF_HEURE, pidVivant, RETARD_RATTRAPAGE_MIN, SONDE_INTERVALLE_S } from "./lib-essai-nocturne.mjs";
 import { arreter } from "./processus-par-pid.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -37,11 +40,17 @@ const sep = argv.indexOf("--");
 const options = sep < 0 ? argv : argv.slice(0, sep);
 const factice = sep < 0 ? null : argv.slice(sep + 1);
 const opt = (n) => { const i = options.indexOf(n); return i >= 0 ? options[i + 1] : undefined; };
-const usage = (m) => { console.error(`lancer-essai-nocturne : ${m}\nusage : node scripts/lancer-essai-nocturne.mjs [--racine <dossier>] [--duree-max-min <n>] [--rattrapage [--heure HH:MM]] [-- <commande factice> [arguments…]]`); process.exit(2); };
+const usage = (m) => { console.error(`lancer-essai-nocturne : ${m}\nusage : node scripts/lancer-essai-nocturne.mjs [--racine <dossier>] [--duree-max-min <n>] [--reseau-attente-max-min <n>] [--reseau-intervalle-s <n>] [--rattrapage [--heure HH:MM]] [-- <commande factice> [arguments…]]`); process.exit(2); };
 if (factice && !factice.length) usage("« -- » sans commande");
 const dm = opt("--duree-max-min");
 if (dm !== undefined && !(/^\d+(\.\d+)?$/.test(dm) && Number(dm) > 0)) usage("--duree-max-min attend un nombre de minutes positif (0.5 = 30 s)");
 const dureeMaxMin = dm !== undefined ? Number(dm) : DUREE_MAX_MIN;
+const nombrePositif = (v) => /^\d+(\.\d+)?$/.test(v) && Number(v) > 0;
+const ra = opt("--reseau-attente-max-min"), ri = opt("--reseau-intervalle-s");
+if (ra !== undefined && !nombrePositif(ra)) usage("--reseau-attente-max-min attend un nombre de minutes positif (0.05 = 3 s)");
+if (ri !== undefined && !nombrePositif(ri)) usage("--reseau-intervalle-s attend un nombre de secondes positif");
+const attenteMaxMin = ra !== undefined ? Number(ra) : ATTENTE_RESEAU_MAX_MIN;
+const intervalleS = ri !== undefined ? Number(ri) : SONDE_INTERVALLE_S;
 const rattrapage = options.includes("--rattrapage");
 const heure = opt("--heure") ?? HEURE_PAR_DEFAUT;
 if (!MOTIF_HEURE.test(heure)) usage(`--heure « ${heure} » : attendu HH:MM sur 24 heures (03:00)`);
@@ -74,7 +83,7 @@ const prendreVerrou = () => {
   for (let tentative = 0; tentative < 2; tentative++) {
     try {
       const fd = openSync(verrou, "wx");
-      writeSync(fd, JSON.stringify({ pid: process.pid, debut: new Date().toISOString(), duree_max_min: dureeMaxMin }));
+      writeSync(fd, JSON.stringify({ pid: process.pid, debut: new Date().toISOString(), duree_max_min: dureeMaxMin + attenteMaxMin }));   // le verrou couvre l'attente du réseau ET la porte
       closeSync(fd);
       return true;
     } catch (e) {
@@ -98,11 +107,24 @@ const fichierPid = join(canal, `${base}.pid.json`);
 const commande = factice || [process.execPath, join(ICI, "publier-version-stable.mjs"), "--essai", "--racine", racine];
 const nomCommande = factice ? "commande factice" : "publier-version-stable.mjs --essai";
 
-let verdict = "erreur", detail = {};
+let verdict = "erreur", detail = {}, reseau = { etat: "non_sonde", hote: null, attente_s: 0, sondes: 0 };
 try {
-  const l = spawnSync(process.execPath, [join(ICI, "processus-par-pid.mjs"), "lancer", "--fichier-pid", fichierPid, "--sortie", sortie, "--duree-max-min", String(dureeMaxMin), "--cwd", resolve(ICI, ".."), "--", ...commande], { encoding: "utf8", windowsHide: true, timeout: 120000 });
+  // le réseau d'abord : la porte n'est lancée qu'une fois l'hôte du dépôt distant joint, ou la borne de l'attente passée ; la borne de la porte (`dureeMaxMin`) ne court qu'à son lancement
+  const cible = hoteDuDepot(racine);
+  if (cible) {
+    const w = await attendreReseau({ sonde: creerSonde(cible), borneMs: attenteMaxMin * 60000, intervalleMs: intervalleS * 1000 });
+    reseau = { etat: !w.present ? "absent" : w.sondes_ratees ? "present_apres_attente" : "present", hote: cible.hote, attente_s: w.sondes_ratees ? Math.round(w.attente_ms / 1000) : 0, sondes: w.sondes_ratees };
+  }
+  const reseauAbsent = reseau.etat === "absent";
+  if (reseauAbsent) {
+    const motif = `réseau absent : ${reseau.hote} ne répond pas après ${reseau.attente_s} s d'attente (${reseau.sondes} sondes sans réponse, borne ${attenteMaxMin} min), la porte n'est pas lancée`;
+    writeFileSync(sortie, `${motif}\n`, "utf8");
+    detail = { code_sortie: null, motif };
+  }
+  const l = reseauAbsent ? { status: -1 } : spawnSync(process.execPath, [join(ICI, "processus-par-pid.mjs"), "lancer", "--fichier-pid", fichierPid, "--sortie", sortie, "--duree-max-min", String(dureeMaxMin), "--cwd", resolve(ICI, ".."), "--", ...commande], { encoding: "utf8", windowsHide: true, timeout: 120000 });
   if (l.status === 3) { rmSync(verrou, { force: true }); refuser(`le plafond de tâches du poste est atteint (${(l.stderr || "").split(/\r?\n/)[0].slice(0, 160)})`); }
-  if (l.status !== 0) detail = { code_sortie: null, motif: `lancement impossible (exit ${l.status}) : ${(l.stderr || l.stdout || "").trim().slice(0, 200)}` };
+  if (reseauAbsent) { /* le motif de l'attente est déjà dit plus haut */ }
+  else if (l.status !== 0) detail = { code_sortie: null, motif: `lancement impossible (exit ${l.status}) : ${(l.stderr || l.stdout || "").trim().slice(0, 200)}` };
   else {
     const pidRelais = Number((l.stdout || "").trim());
     const limite = Date.now() + (dureeMaxMin + 5) * 60000;
@@ -131,6 +153,7 @@ else verdict = "erreur";
 const duree_s = Math.round((Date.now() - debut.getTime()) / 1000);
 journaliser(racine, {
   geste: GESTE_ESSAI, nocturne: true, verdict, duree_s, candidat: a.candidat, echecs: a.echecs, p1: a.p1, p2: a.p2,
+  reseau: reseau.etat, hote_reseau: reseau.hote, attente_reseau_s: reseau.attente_s, sondes_reseau: reseau.sondes,
   code_sortie: detail.code_sortie, ...(detail.arret ? { arret: detail.arret, duree_max_min: dureeMaxMin } : {}), ...(detail.motif ? { motif: String(detail.motif).slice(0, 200) } : {}),
   ...(nuit ? { declenche: nuit.retard_min > RETARD_RATTRAPAGE_MIN ? "rattrapage" : "heure_dite", retard_min: nuit.retard_min } : {}),
   commande: nomCommande, sortie,
