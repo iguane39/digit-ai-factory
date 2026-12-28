@@ -19,7 +19,7 @@ Livré : [Parcours de vente de Digit-AI contre les règles d'un tunnel, mis à j
 
 ## 1. En-tête d'identification
 
-Mandat sur le pilot `digit-ai-factory`, le 28/12/2026, de 13:50 à 15:16, heure de Paris relevée par `date`. Session pilote Claude Fable 5.2. 8 agents génériques réglés sur Sonnet 5.5 : 2 proposeurs et 6 évaluateurs de la campagne.
+Mandat sur le pilot `digit-ai-factory`, le 28/12/2026, de 13:50 à 16:00, heure de Paris relevée par `date`. Session pilote Claude Fable 5.2. 8 agents génériques réglés sur Sonnet 5.5 : 2 proposeurs et 6 évaluateurs de la campagne.
 
 Usage : vous tranchez 4 décisions, « 343b, 346c, 347b, 17b », et chacune a son effet mesuré.
 
@@ -123,3 +123,4 @@ Réponse recommandée : 350a, A10
 - Oracles : `oracle-tri-de-sujets` PASS, `oracle-etude-opportunite` PASS, `oracle-ecriture` PASS sur le tri et sur l'étude.
 - Registre : TF-2613, TF-3520, TF-1552 et TF-3519 mis à jour, TF-3528 créé ; D-350 réservée, D-349 retirée.
 - Capture et fil : C-3bc32d27-3, fil révisé 1 fois, par `scripts/capture.mjs`.
+- Enregistrement `cdb0e703` sur `main`, présent sur `origin/main` : vérifié par `git branch -r --contains`. La recette hébergée n'est pas lue.
