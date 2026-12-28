@@ -27,7 +27,9 @@
  *   6. il inscrit les candidats par `todo/journaliser.mjs`, seul écrivain du registre, puis ajoute la ligne du relevé au journal du poste ;
  *   7. il rend le relevé lisible, une page, sur la sortie standard, et dans le fichier que `--sortie` nomme ;
  *   8. depuis la 1.1.0 (TF-3508, D-337 (a) du 28/12/2026), le relevé et le journal portent 3 grandeurs gardiennes, lues sans seuil
- *      (`GARDIENNES` plus bas) : aucune règle, aucune garde ni aucun candidat n'en dépend.
+ *      (`GARDIENNES` plus bas) : aucune règle, aucune garde ni aucun candidat n'en dépend ;
+ *   9. depuis la 1.2.0 (TF-3509, D-344 (a) du 28/12/2026), le relevé et le journal nomment 2 contrôles, lus au titre des sujets
+ *      (`CONTROLES` plus bas) : aucun candidat n'en naît, le tour de modèle joué après la 4e revue d'essai fait la proposition.
  *
  * LES DÉFINITIONS DE L'ÉTUDE (section « Les bornes retenues »). « Tranché » : un candidat sorti de `candidat` (statut `decide`, `en_cours`,
  * `corrige` ou `ecarte`). « Retenu » : `decide`, `en_cours` ou `corrige`. « À 30 jours » : le statut d'un candidat 30 jours après sa
@@ -81,7 +83,7 @@ import { manques, MOTIFS_HUMAINS } from "../todo/revue-hebdo.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 export const PILOT_ICI = resolve(ICI, "..");
-export const VERSION = "1.1.0";
+export const VERSION = "1.2.0";
 export const SCHEMA_TABLE = "pilot/revue-de-soi@1";
 export const SCHEMA_LIGNE = "pilot/revue-de-soi-releve@1";
 export const TABLE = join(PILOT_ICI, "references", "REVUE-DE-SOI.json");
@@ -318,6 +320,56 @@ export function grandeursGardiennes({ registre, archive = join(dirname(registre)
     tours_refuses_pct: num(usages?.pct_tours_refuses), tours_refuses: num(usages?.tours_refuses), tours: num(usages?.tours),
     recidives_pct: crees ? Math.round((1000 * recidives) / crees) / 10 : null, recidives, creations_fenetre: crees,
     faux_positifs_90j: fauxPositifs, classe_premiere_90j: premiere ? { cle: premiere[0], n: premiere[1] } : null,
+  };
+}
+
+/**
+ * LES CONTRÔLES NOMMÉS (TF-3509, décision du porteur D-344 (a) du 28/12/2026, réponse « 344a ») : « Le script nomme, le tour de modèle
+ * propose. Chaque relevé nomme le contrôle le plus cité au titre des faux positifs sur 30 jours, et le plus cité au titre toutes classes
+ * sur 90 jours, avec la part des titres lus. Aucun candidat n'en naît. » La lecture est FIGÉE, celle de l'étude
+ * `output/03-etudes/Digit-AI - Étude - Règle à l origine d un sujet du registre - 20261228d.md` :
+ *   · le motif lit, dans le TITRE d'une création, un nom de fichier commençant par « oracle- », « hook- », « run- » ou « lib- », ou une
+ *     règle numérotée S ou R ; un titre que le motif ne lit pas n'est pas compté, et la part des titres lus le dit ;
+ *   · un contrôle se compte au fichier, sauf le juge des restitutions, compté 1 fois sur ses 2 fichiers ;
+ *   · un titre compte 1 fois pour chaque contrôle qu'il nomme ; l'âge et le dédoublonnage sont ceux des grandeurs gardiennes.
+ * Un titre qui nomme un contrôle ne prouve pas que son verdict a produit le sujet : hors de la classe des faux positifs, le sujet peut
+ * demander de l'étendre. Le script COMPTE ; il ne juge aucun contrôle, et aucune règle de la table ne lit ces comptes.
+ */
+export const CONTROLES = Object.freeze({
+  decision: "D-344 (a) du 28/12/2026",
+  motifs: Object.freeze([/\b((?:oracle|hook|lib|run)-[a-z0-9]+(?:-[a-z0-9]+)*)/g, /\b(S\d{1,3})\b/g, /\b(R-\d{1,3})\b/g]),
+  reunis: Object.freeze({ nom: "juge des restitutions", fichiers: Object.freeze(["hook-restitution", "oracle-synthese"]) }),
+  fenetre_faux_positifs_j: 30,
+  fenetre_toutes_classes_j: 90,
+});
+export function controlesNommes({ registre, archive = join(dirname(registre), "TODO-ARCHIVE.jsonl"), jour } = {}) {
+  const J0 = Date.parse(`${jour}T00:00:00Z`);
+  const age = (c) => Math.round((J0 - Date.parse(`${String(c.date_demande || c.ts).slice(0, 10)}T00:00:00Z`)) / JOUR_MS);
+  const creations = new Map();
+  for (const f of [archive, registre]) for (const e of lignesJson(f)) if (e?.ev === "creation" && e.id) creations.set(e.id, e);
+  const lus = (c) => {
+    const v = new Set();
+    for (const re of CONTROLES.motifs) for (const m of String(c.titre || "").matchAll(re)) v.add(CONTROLES.reunis.fichiers.includes(m[1]) ? CONTROLES.reunis.nom : m[1]);
+    return v;
+  };
+  const lecture = (fenetre, garder) => {
+    const par = {};
+    let sujets = 0, titresLus = 0;
+    for (const c of creations.values()) {
+      const a = age(c);
+      if (!Number.isFinite(a) || a < 0 || a > fenetre || !garder(c)) continue;
+      sujets++;
+      const v = lus(c);
+      if (v.size) titresLus++;
+      for (const x of v) par[x] = (par[x] || 0) + 1;
+    }
+    const rangs = Object.entries(par).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    return { fenetre_j: fenetre, sujets, titres_lus: titresLus, controles_distincts: rangs.length,
+      premier: rangs[0] ? { nom: rangs[0][0], n: rangs[0][1] } : null, a_egalite: rangs[0] ? rangs.filter(([, n]) => n === rangs[0][1]).length - 1 : 0 };
+  };
+  return {
+    faux_positifs: lecture(CONTROLES.fenetre_faux_positifs_j, (c) => c.classe === GARDIENNES.classe),
+    toutes_classes: lecture(CONTROLES.fenetre_toutes_classes_j, () => true),
   };
 }
 
@@ -858,6 +910,8 @@ export async function revue({ racine = PILOT_ICI, table = TABLE, registre = join
       candidats_de_la_revue_ouverts: reg.candidats.filter((c) => c.statut === "candidat").length, doublons_de_cle: reg.doublons },
     // Lues, jamais jugées (D-337 (a)) : aucune règle ni aucune garde ci-dessus ne les lit.
     gardiennes: grandeursGardiennes({ registre, archive, jour, usages: mesuresDe.get("usages") || null, classes: ctx.classes, bornes }),
+    // Nommés, jamais jugés (D-344 (a)) : aucun candidat n'en naît, le tour de modèle d'après la 4e revue d'essai fait la proposition.
+    controles: controlesNommes({ registre, archive, jour }),
     non_jugees: nonJugees,
     bilan: { signaux: signaux.length, a_confirmer: aConfirmer.length, candidats: sorts.length, inscrits: compte("inscrit"), a_inscrire: compte("a_inscrire"), reportes: compte("reporte"),
       suspendus: compte("suspendu"), retenus: compte("retenu"), refuses_fiche: compte("refuse_fiche"), non_inscrits: compte("non_inscrit") },
@@ -938,10 +992,20 @@ export function releveLisible(r) {
     if (p && !ga) L.push(`Le relevé d'avant du poste ne portait pas ces grandeurs, ajoutées à la version 1.1.0 : l'écart entre 2 relevés se lit à partir du suivant.`, "");
     L.push(`Aucune règle, aucune garde ni aucun candidat ne dépend de ces grandeurs : elles bougent aussi pour des raisons que la revue ne commande pas. La base des tours refusés vient d'un script à définition proche, pas identique. Les sujets créés se comptent ici par leur date de demande, en jours entiers, comme la base ; la ligne « registre » plus haut les compte par leur horodatage, sans réunir registre et archive, et avant l'inscription des candidats de cette revue.${g.tours_refuses_pct === null ? " Tours refusés non lus : le capteur des usages n'a rien rendu." : ""}${g.classe_premiere_90j ? ` Classe la plus fréquente sur ${GARDIENNES.fenetre_classe_j} jours : \`${g.classe_premiere_90j.cle}\`, ${g.classe_premiere_90j.n} sujet(s).` : ""}`);
   }
+  const k = l.controles;
+  if (k) {
+    const nommer = (x) => (x.nom === CONTROLES.reunis.nom ? `le ${x.nom} (${CONTROLES.reunis.fichiers.map((f) => `\`${f}\``).join(" et ")}, comptés pour 1)` : `\`${x.nom}\``);
+    const dire = (quoi, v) => `- ${quoi}, ${v.fenetre_j} jours : ${v.premier ? `${nommer(v.premier)}, ${v.premier.n} sujet(s)${v.a_egalite ? `, à égalité avec ${v.a_egalite} autre(s) contrôle(s)` : ""}` : "aucun contrôle lu"} ; le motif lit un contrôle dans ${v.titres_lus} titre(s) sur ${v.sujets}.`;
+    L.push("");
+    L.push(`## Contrôle le plus nommé au titre des sujets : lu, sans candidat (${CONTROLES.decision})`);
+    L.push("");
+    L.push(dire(`Sujets créés de classe « ${GARDIENNES.classe} »`, k.faux_positifs));
+    L.push(dire("Sujets créés de toutes classes", k.toutes_classes));
+  }
   if (l.non_jugees.length) { L.push(""); L.push(`Non jugé cette semaine : ${l.non_jugees.slice(0, 6).map((x) => `${x.regle} (${x.motif})`).join(" ; ")}${l.non_jugees.length > 6 ? ` ; … (${l.non_jugees.length - 6} de plus, au journal)` : ""}.`); }
   if (r.avertissements?.length) L.push(`Table de règles : ${r.avertissements.join(" ; ")}.`);
   L.push("");
-  L.push(`Hors de cette revue : elle compare des mesures par règles écrites et ne cherche aucune fonctionnalité nouvelle ; le tour de modèle joué à la main après la revue d'essai ${l.essai_sur} le fera.`);
+  L.push(`Hors de cette revue : elle compare des mesures par règles écrites et ne cherche aucune fonctionnalité nouvelle ; le tour de modèle joué à la main après la revue d'essai ${l.essai_sur} le fera.${k ? ` Aucun candidat ne naît des 2 lignes du contrôle le plus nommé : ce tour de modèle propose de le modifier ou de le retirer. Un titre nomme un contrôle sans prouver que son verdict a produit le sujet ; les titres que le motif ne lit pas ne sont pas comptés.` : ""}`);
   L.push("");
   if (r.essai) {
     L.push(`Essai : ni le registre ni le journal n'ont été écrits. Ce qui serait écrit : ${r.evenements.length} création(s) au registre par todo/journaliser.mjs${r.journaliser ? ` (essai rendu ${r.journaliser.code === 0 ? "accepté" : `REFUSÉ : ${r.journaliser.message.slice(0, 160)}`})` : ""}, et 1 ligne au journal ${enSlash(r.journal)}.`);

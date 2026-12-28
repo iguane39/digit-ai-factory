@@ -20,7 +20,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  BORNES, CAPTEURS, GARDIENNES, grandeursGardiennes, contexteDesCapteurs, jugerTable, jouerUnCapteur, lireTable, manquesDeLaCreation, releveLisible, revue, TABLE, calculerArret, calculerPause, lireRegistre,
+  BORNES, CAPTEURS, CONTROLES, controlesNommes, GARDIENNES, grandeursGardiennes,contexteDesCapteurs, jugerTable, jouerUnCapteur, lireTable, manquesDeLaCreation, releveLisible, revue, TABLE, calculerArret, calculerPause, lireRegistre,
 } from "./revue-de-soi.mjs";
 import { manques, construire } from "../todo/revue-hebdo.mjs";
 
@@ -418,6 +418,69 @@ try {
         vrai(vide.ligne.gardiennes.recidives_pct === null && /\| Récidives[^\n]*\| non calculable, aucun sujet créé \|/.test(pv) && /Le relevé d'avant du poste ne portait pas ces grandeurs/.test(pv) && /par leur date de demande[^\n]*par leur horodatage/.test(pv) && !/ne portait pas ces grandeurs/.test(page), pv.split("\n").filter((l) => /Récidives parmi|relevé d'avant du poste|horodatage/.test(l)).join(" // ")));
     }
     check("gardiennes — aucune règle de la table ne lit le capteur des usages", () => vrai(!ref.regles.some((x) => x.capteur === "usages") && CAPTEURS.usages.argv(contexteDesCapteurs({ racine: PILOT, maintenant: LUNDI })).join(" ") === "--jours 30 --json", "une règle lit les usages"));
+  }
+
+  // ── 5 ter. Les contrôles nommés (TF-3509, D-344 (a) du 28/12/2026) : comptés au titre, jamais jugés, aucun candidat ─────────────────
+  {
+    const t = (j) => new Date(LUNDI.getTime() - j * J).toISOString();
+    const fp = (titre, extra = {}) => ({ nature: undefined, classe: GARDIENNES.classe, titre, ...extra });
+    // Faux positifs de 30 jours : 5 sujets, 3 titres lus ; « oracle-alpha » 2 fois, le juge 1 fois (ses 2 fichiers dans un même titre).
+    // Toutes classes, 90 jours : 9 sujets, 7 titres lus ; le juge 4 fois (2 + 1 + 1), « oracle-alpha » 2 fois.
+    const reg = [
+      creation("TF-9901", t(2), fp("forge : oracle-alpha refuse une page conforme")),
+      creation("TF-9902", t(5), fp("forge : oracle-alpha et la règle S8 refusent un texte conforme")),
+      creation("TF-9903", t(9), fp("pilot : hook-restitution et oracle-synthese refusent la même restitution")),
+      creation("TF-9904", t(12), fp("pilot : le contrôle des pages refuse une page conforme")),
+      creation("TF-9905", t(30), fp("pilot : un refus sans nom de fichier")),
+      creation("TF-9906", t(40), fp("pilot : oracle-synthese refuse un tableau conforme")),
+      creation("TF-9907", t(60), { titre: "pilot : étendre hook-restitution aux points d'étape" }),
+      creation("TF-9908", t(80), { titre: "pilot : la règle R-44 dite en une ligne dans oracle-synthese" }),
+      creation("TF-9909", t(100), fp("forge : oracle-alpha refuse encore une page conforme")),
+      creation("TF-9910", t(3), { titre: "forge : run-beta trop lent" }),
+    ];
+    const b = banc({ registre: reg });
+    const r = await releve(b, { sorties: sortiesDe() });
+    const k = r.ligne.controles;
+    check("contrôles — vert : faux positifs de 30 jours, « oracle-alpha » premier à 2 sujets, 3 titres lus sur 5, 3 contrôles distincts ; 2 fichiers du juge dans un même titre comptent 1 fois", () =>
+      vrai(k.faux_positifs.premier?.nom === "oracle-alpha" && k.faux_positifs.premier.n === 2 && k.faux_positifs.titres_lus === 3 && k.faux_positifs.sujets === 5 && k.faux_positifs.controles_distincts === 3 && k.faux_positifs.a_egalite === 0, JSON.stringify(k.faux_positifs)));
+    check("contrôles — vert : toutes classes sur 90 jours, le juge des restitutions premier à 4 sujets sur ses 2 fichiers, 7 titres lus sur 9 ; témoin : compté au fichier, aucun des 2 ne dépasserait 3", () => {
+      vrai(k.toutes_classes.premier?.nom === CONTROLES.reunis.nom && k.toutes_classes.premier.n === 4 && k.toutes_classes.titres_lus === 7 && k.toutes_classes.sujets === 9, JSON.stringify(k.toutes_classes));
+      const auFichier = (f) => reg.filter((c) => new RegExp(`\\b${f}\\b`).test(c.titre) && Date.parse(c.ts) >= LUNDI.getTime() - 90 * J).length;
+      vrai(auFichier("hook-restitution") === 2 && auFichier("oracle-synthese") === 3, `${auFichier("hook-restitution")} et ${auFichier("oracle-synthese")}`);
+    });
+    check("contrôles — fenêtres : le sujet de 100 jours ne compte dans aucune lecture, celui de 40 jours ne compte pas aux faux positifs de 30 jours ; une classe autre ne compte pas aux faux positifs", () => {
+      const large = controlesNommes({ registre: b.reg, jour: "2026-12-28" });
+      vrai(large.toutes_classes.sujets === 9 && large.faux_positifs.sujets === 5 && JSON.stringify(large) === JSON.stringify(k), JSON.stringify(large));
+    });
+    const page = releveLisible(r);
+    check("contrôles — relevé : la section cite la décision, dit « sans candidat », et ses 2 lignes nomment le contrôle, son compte et la part des titres lus", () =>
+      vrai(/## Contrôle le plus nommé au titre des sujets : lu, sans candidat \(D-344 \(a\) du 28\/12\/2026\)/.test(page) && /- Sujets créés de classe « oracle-faux-positif », 30 jours : `oracle-alpha`, 2 sujet\(s\) ; le motif lit un contrôle dans 3 titre\(s\) sur 5\./.test(page)
+        && /- Sujets créés de toutes classes, 90 jours : le juge des restitutions \(`hook-restitution` et `oracle-synthese`, comptés pour 1\), 4 sujet\(s\) ; le motif lit un contrôle dans 7 titre\(s\) sur 9\./.test(page) && /Aucun candidat ne naît des 2 lignes du contrôle le plus nommé : ce tour de modèle propose de le modifier ou de le retirer/.test(page),
+      page.split("\n").filter((l) => /Contrôle le plus|Sujets créés de|Aucun candidat ne naît/.test(l)).join(" // ")));
+    // SANS CANDIDAT, à double sens : 12 titres qui nomment le même contrôle ne font ni signal, ni candidat, ni pause, ni arrêt de plus qu'aucun titre lu.
+    const charge = Array.from({ length: 12 }, (_, i) => creation(`TF-98${String(10 + i)}`, t(1 + i), fp("forge : oracle-alpha refuse une page conforme")));
+    const muet = Array.from({ length: 12 }, (_, i) => creation(`TF-98${String(10 + i)}`, t(1 + i), fp("forge : un contrôle refuse une page conforme")));
+    const rCharge = await releve(banc({ registre: charge }), { sorties: sortiesDe() });
+    const rMuet = await releve(banc({ registre: muet }), { sorties: sortiesDe() });
+    check("contrôles — sans candidat : 12 sujets sur 12 qui nomment le même contrôle ne font aucun signal ni candidat ; témoin : même bilan, mêmes gardes et mêmes signaux qu'avec 0 titre lu", () => {
+      vrai(rCharge.ligne.controles.faux_positifs.premier?.n === 12 && rMuet.ligne.controles.faux_positifs.premier === null && rMuet.ligne.controles.faux_positifs.titres_lus === 0, JSON.stringify([rCharge.ligne.controles, rMuet.ligne.controles]));
+      vrai(rCharge.code === 0 && JSON.stringify(rCharge.ligne.bilan) === JSON.stringify(rMuet.ligne.bilan) && JSON.stringify(rCharge.ligne.gardes) === JSON.stringify(rMuet.ligne.gardes) && JSON.stringify(rCharge.ligne.signaux) === JSON.stringify(rMuet.ligne.signaux)
+        && rCharge.ligne.bilan.candidats === 0 && !rCharge.evenements.length, JSON.stringify(rCharge.ligne.bilan));
+    });
+    check("contrôles — relevé : sans titre lu, la ligne dit « aucun contrôle lu » et garde la part des titres (0 sur 12)", () =>
+      vrai(/30 jours : aucun contrôle lu ; le motif lit un contrôle dans 0 titre\(s\) sur 12\./.test(releveLisible(rMuet)), releveLisible(rMuet).split("\n").filter((l) => /Sujets créés de/.test(l)).join(" // ")));
+    {
+      const egal = controlesNommes({ registre: banc({ registre: [creation("TF-9931", t(1), fp("oracle-beta refuse")), creation("TF-9932", t(2), fp("oracle-alpha refuse")), creation("TF-9933", t(3), fp("hook-gamma refuse"))] }).reg, jour: "2026-12-28" });
+      check("contrôles — égalité : 3 contrôles à 1 sujet, le premier nommé est le premier par ordre alphabétique, et l'égalité avec 2 autres est dite", () =>
+        vrai(egal.faux_positifs.premier?.nom === "hook-gamma" && egal.faux_positifs.a_egalite === 2, JSON.stringify(egal.faux_positifs)));
+      const double = creation("TF-9941", t(4), fp("oracle-alpha refuse"));
+      const bd = banc({ registre: [double, creation("TF-9942", t(1), fp("oracle-alpha refuse", { date_demande: new Date(LUNDI.getTime() + 2 * J).toISOString().slice(0, 10) }))], archive: [double] });
+      const gd = controlesNommes({ registre: bd.reg, jour: "2026-12-28" });
+      check("contrôles — comptes : un numéro au registre et à l'archive compte 1 fois, une date de demande dans le futur ne compte pas (1 sujet, 1 titre lu)", () =>
+        vrai(gd.faux_positifs.sujets === 1 && gd.faux_positifs.premier?.n === 1, JSON.stringify(gd.faux_positifs)));
+    }
+    check("contrôles — aucune règle de la table ne lit ces comptes, et la table garde ses 6 règles", () =>
+      vrai(ref.regles.length === 6 && !JSON.stringify(ref).includes("controles"), `${ref.regles.length} règle(s)`));
   }
 
   // ── 6. La ligne de commande ─────────────────────────────────────────────────────────────────────
