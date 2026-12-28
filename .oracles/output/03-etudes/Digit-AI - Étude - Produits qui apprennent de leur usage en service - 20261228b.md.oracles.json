@@ -1,6 +1,6 @@
 {
   "cible": "output/03-etudes/Digit-AI - Étude - Produits qui apprennent de leur usage en service - 20261228b.md",
-  "date_iso": "2026-12-28T08:52:24.208Z",
+  "date_iso": "2026-12-28T13:07:50.792Z",
   "registre_version": "2.85.0",
   "profil": "digit-ai",
   "niveau": "diffuse",
@@ -8,9 +8,9 @@
   "perimetre": "disque",
   "perimetre_motif": null,
   "resume": {
-    "pass": 6,
+    "pass": 7,
     "fail": 0,
-    "skip": 1,
+    "skip": 0,
     "cache": 0
   },
   "bilan_fichiers": {
@@ -45,14 +45,14 @@
     {
       "domaine": "Calculs / chiffres",
       "file": "output\\03-etudes\\Digit-AI - Étude - Produits qui apprennent de leur usage en service - 20261228b.md",
-      "verdict": "SKIP",
-      "detail": "tables sans ligne de total de contrôle, aucun effectif annoncé ancré"
+      "verdict": "PASS",
+      "detail": "1 constat(s) · 0 total(aux) de colonne vérifié(s) par re-somme + 0 effectif(s) annoncé(s) rapproché(s) de leur cardinal réel + 1/1 mesure(s) publiée(s) portant leur dénominateur et leurs unités + 0 indicateur(s) à valeur unique, 0 écart"
     },
     {
       "domaine": "Traçabilité des affirmations chiffrées",
       "file": "output\\03-etudes\\Digit-AI - Étude - Produits qui apprennent de leur usage en service - 20261228b.md",
       "verdict": "PASS",
-      "detail": "2 constat(s) · 7 affirmation(s) chiffrée(s) contrôlée(s) — toutes sourcées/cohérentes (1 avertissement(s)) ; nombre « 2 555 » non sourcé"
+      "detail": "2 constat(s) · 2 affirmation(s) chiffrée(s) contrôlée(s) — toutes sourcées/cohérentes (1 avertissement(s)) ; nombre « 2 555 » non sourcé"
     },
     {
       "domaine": "Nommage / convention de livraison",
@@ -71,9 +71,9 @@
   "empreinte": {
     "format": "forge-ops/empreinte@1",
     "release": "output\\03-etudes\\Digit-AI - Étude - Produits qui apprennent de leur usage en service - 20261228b.md",
-    "ts": "2026-12-28T08:52:24.206Z",
+    "ts": "2026-12-28T13:07:50.791Z",
     "fichiers": {
-      "output\\03-etudes\\Digit-AI - Étude - Produits qui apprennent de leur usage en service - 20261228b.md": "325dd25d473a1847ab0e05bd99f44d499fcb218280c0a30899ff4c60c9440cae"
+      "output\\03-etudes\\Digit-AI - Étude - Produits qui apprennent de leur usage en service - 20261228b.md": "a59bf3ebc1fa507b0b2016365aa38005e128da09f139c0b37b7baf15c20fb2dc"
     }
   },
   "empreinte_motif": null,

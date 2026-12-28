@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 898 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
+**État** : 899 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -285,12 +285,13 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121g.md | 20261121g | 15.6 Ko | `03-etudes/Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121g.md` |
 | Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121h.md | 20261121h | 12.7 Ko | `03-etudes/Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121h.md` |
 | Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121k.md | 20261121k | 17.4 Ko | `03-etudes/Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121k.md` |
-| Digit-AI - Étude - Parcours de vente de Digit-AI contre les règles d'un tunnel - 20261228h.md | 20261228h | 35.4 Ko | `03-etudes/Digit-AI - Étude - Parcours de vente de Digit-AI contre les règles d'un tunnel - 20261228h.md` |
+| Digit-AI - Étude - Parcours de vente de Digit-AI contre les règles d'un tunnel - 20261228h.md | 20261228h | 38.1 Ko | `03-etudes/Digit-AI - Étude - Parcours de vente de Digit-AI contre les règles d'un tunnel - 20261228h.md` |
 | Digit-AI - Étude - Plan Mode pour organiser les chantiers - 20261121b.md | 20261121b | 13.9 Ko | `03-etudes/Digit-AI - Étude - Plan Mode pour organiser les chantiers - 20261121b.md` |
 | Digit-AI - Étude - Plan multi-agents Claude Codex Antigravity - 20261121r.md | 20261121r | 10.8 Ko | `03-etudes/Digit-AI - Étude - Plan multi-agents Claude Codex Antigravity - 20261121r.md` |
 | Digit-AI - Étude - Plan multi-agents Claude Codex Antigravity - 20261121r.md.banc.json | — | 6.4 Ko | `03-etudes/Digit-AI - Étude - Plan multi-agents Claude Codex Antigravity - 20261121r.md.banc.json` |
 | Digit-AI - Étude - Preuve de chaque affirmation ajoutée par une correction - 20261115a.md | 20261115a | 11.7 Ko | `03-etudes/Digit-AI - Étude - Preuve de chaque affirmation ajoutée par une correction - 20261115a.md` |
-| Digit-AI - Étude - Produits qui apprennent de leur usage en service - 20261228b.md | 20261228b | 22.6 Ko | `03-etudes/Digit-AI - Étude - Produits qui apprennent de leur usage en service - 20261228b.md` |
+| Digit-AI - Étude - Produits qui apprennent de leur usage en service - 20261228b.html | 20261228b | 150.3 Ko | `03-etudes/Digit-AI - Étude - Produits qui apprennent de leur usage en service - 20261228b.html` |
+| Digit-AI - Étude - Produits qui apprennent de leur usage en service - 20261228b.md | 20261228b | 25 Ko | `03-etudes/Digit-AI - Étude - Produits qui apprennent de leur usage en service - 20261228b.md` |
 | Digit-AI - Étude - Récit de marque pour la communication de Digit-AI - 20261228g.md | 20261228g | 35.4 Ko | `03-etudes/Digit-AI - Étude - Récit de marque pour la communication de Digit-AI - 20261228g.md` |
 | Digit-AI - Étude - Règle à l origine d un sujet du registre - 20261228d.md | 20261228d | 7.9 Ko | `03-etudes/Digit-AI - Étude - Règle à l origine d un sujet du registre - 20261228d.md` |
 | Digit-AI - Étude - Règle à l origine d un sujet du registre - 20261228d.md.mesures.json | — | 27.9 Ko | `03-etudes/Digit-AI - Étude - Règle à l origine d un sujet du registre - 20261228d.md.mesures.json` |
@@ -312,7 +313,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214d.md | 20261214d | 14.5 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214d.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222h.md | 20261222h | 15.3 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222h.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261228a.md | 20261228a | 14.9 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261228a.md` |
-| Digit-AI - Étude - Tri des sujets de marketing, de vente et de communication des favoris TikTok - 20261228f.md | 20261228f | 11.6 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets de marketing, de vente et de communication des favoris TikTok - 20261228f.md` |
+| Digit-AI - Étude - Tri des sujets de marketing, de vente et de communication des favoris TikTok - 20261228f.md | 20261228f | 13.6 Ko | `03-etudes/Digit-AI - Étude - Tri des sujets de marketing, de vente et de communication des favoris TikTok - 20261228f.md` |
 | Digit-AI - Étude - Video Make it better cent fois - 20261102b.md | 20261102b | 15.5 Ko | `03-etudes/Digit-AI - Étude - Video Make it better cent fois - 20261102b.md` |
 | Digit-AI - Fiche - Actions A-2 et A-3 detaillees - 20261105b.md | 20261105b | 4.5 Ko | `03-etudes/Digit-AI - Fiche - Actions A-2 et A-3 detaillees - 20261105b.md` |
 | Digit-AI - Fiche - Oeil critique actions pour tenir les 8 demandes - 20261029c.md | 20261029c | 5.5 Ko | `03-etudes/Digit-AI - Fiche - Oeil critique actions pour tenir les 8 demandes - 20261029c.md` |
@@ -414,7 +415,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md *(archivé)* | 20261214a | 12.9 Ko | `03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214a.md` |
 | Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222d.md *(archivé)* | 20261222d | 12.6 Ko | `03-etudes/old/Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222d.md` |
 | Digit-AI - Proposition - ISTO 3.2 projet de referentiel - 20261223a.md *(archivé)* | 20261223a | 24.2 Ko | `03-etudes/old/Digit-AI - Proposition - ISTO 3.2 projet de referentiel - 20261223a.md` |
-| REVUE.md | — | 18.6 Ko | `03-etudes/REVUE.md` |
+| REVUE.md | — | 21.1 Ko | `03-etudes/REVUE.md` |
 
 ### 04-plans
 

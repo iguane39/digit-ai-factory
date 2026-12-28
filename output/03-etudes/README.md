@@ -105,12 +105,13 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121g.md` | fichier | 15,6 Ko | Étude — Parcours d'accueil des nouveaux utilisateurs de la Factory, version complétée, 21/ |
 | `Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121h.md` | fichier | 12,7 Ko | Étude — Parcours d'accueil des nouveaux utilisateurs de la Factory, version intégrée, 21/1 |
 | `Digit-AI - Étude - Parcours d accueil des nouveaux utilisateurs - 20261121k.md` | fichier | 17,4 Ko | Étude — Parcours d'accueil des nouveaux utilisateurs de la Factory, 21/11/2026 |
-| `Digit-AI - Étude - Parcours de vente de Digit-AI contre les règles d'un tunnel - 20261228h.md` | fichier | 35,4 Ko | Étude d'opportunité — Parcours de vente de Digit-AI contre les règles d'un tunnel — 202612 |
+| `Digit-AI - Étude - Parcours de vente de Digit-AI contre les règles d'un tunnel - 20261228h.md` | fichier | 38,1 Ko | Étude d'opportunité — Parcours de vente de Digit-AI contre les règles d'un tunnel — 202612 |
 | `Digit-AI - Étude - Plan Mode pour organiser les chantiers - 20261121b.md` | fichier | 13,9 Ko | Étude d'opportunité — Plan Mode pour organiser les chantiers — 20261121b |
 | `Digit-AI - Étude - Plan multi-agents Claude Codex Antigravity - 20261121r.md` | fichier | 10,8 Ko | Étude — Plan de répartition du travail entre Claude, Codex et Antigravity |
 | `Digit-AI - Étude - Plan multi-agents Claude Codex Antigravity - 20261121r.md.banc.json` | fichier | 6,4 Ko | JSON |
 | `Digit-AI - Étude - Preuve de chaque affirmation ajoutée par une correction - 20261115a.md` | fichier | 11,7 Ko | Étude d'opportunité — Preuve de chaque affirmation ajoutée par une correction — 20261115a |
-| `Digit-AI - Étude - Produits qui apprennent de leur usage en service - 20261228b.md` | fichier | 22,6 Ko | Étude d'opportunité — Produits qui apprennent de leur usage en service — 20261228b |
+| `Digit-AI - Étude - Produits qui apprennent de leur usage en service - 20261228b.html` | fichier | 150,3 Ko | Digit-AI — Étude d'opportunité — Produits qui apprennent de leur usage en service — 202612 |
+| `Digit-AI - Étude - Produits qui apprennent de leur usage en service - 20261228b.md` | fichier | 25,0 Ko | Étude d'opportunité — Produits qui apprennent de leur usage en service — 20261228b |
 | `Digit-AI - Étude - Récit de marque pour la communication de Digit-AI - 20261228g.md` | fichier | 35,4 Ko | Étude d'opportunité — Récit de marque pour la communication de Digit-AI — 20261228g |
 | `Digit-AI - Étude - Règle à l origine d un sujet du registre - 20261228d.md` | fichier | 7,9 Ko | La règle à l'origine d'un sujet du registre — 20261228d |
 | `Digit-AI - Étude - Règle à l origine d un sujet du registre - 20261228d.md.mesures.json` | fichier | 27,9 Ko | JSON |
@@ -132,7 +133,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261214d.md` | fichier | 14,5 Ko | Tri des sujets Claude et IA des favoris TikTok — 20261214d |
 | `Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261222h.md` | fichier | 15,3 Ko | Tri des sujets Claude et IA des favoris TikTok — 20261222h |
 | `Digit-AI - Étude - Tri des sujets Claude et IA des favoris TikTok - 20261228a.md` | fichier | 14,9 Ko | Tri des sujets Claude et IA des favoris TikTok — 20261228a |
-| `Digit-AI - Étude - Tri des sujets de marketing, de vente et de communication des favoris TikTok - 20261228f.md` | fichier | 11,6 Ko | Tri des sujets de marketing, de vente et de communication des favoris TikTok — 20261228f |
+| `Digit-AI - Étude - Tri des sujets de marketing, de vente et de communication des favoris TikTok - 20261228f.md` | fichier | 13,6 Ko | Tri des sujets de marketing, de vente et de communication des favoris TikTok — 20261228f |
 | `Digit-AI - Étude - Video Make it better cent fois - 20261102b.md` | fichier | 15,5 Ko | Étude — une vidéo où Claude reçoit 100 fois la consigne « fais mieux » |
 | `Digit-AI - Fiche - Actions A-2 et A-3 detaillees - 20261105b.md` | fichier | 4,5 Ko | Actions A-2 et A-3 de la synthèse du 05/11 : constat et préconisations |
 | `Digit-AI - Fiche - Oeil critique actions pour tenir les 8 demandes - 20261029c.md` | fichier | 5,5 Ko | Œil critique : 4 actions pour tenir les 8 demandes (29/10/2026) |
@@ -224,6 +225,6 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Revue - Prompt tri des sujets TikTok et skill passe au crible L99 - 20261102a.md.boucle.json` | fichier | 9,2 Ko | JSON |
 | `Digit-AI - Revue - Prompt Trio par phases passé au crible L99 - 20261224a.md` | fichier | 24,8 Ko | Prompt « Trio par phases » passé au crible L99 — 20261224a |
 | `Digit-AI - Revue - Prompt Trio par phases passé au crible L99 - 20261224a.md.boucle.json` | fichier | 22,9 Ko | JSON |
-| `REVUE.md` | fichier | 18,6 Ko | Revue de lecture — Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html — 2 |
+| `REVUE.md` | fichier | 21,1 Ko | Revue de lecture — Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.html — 2 |
 
-_206 fichier(s), 3 sous-dossier(s)_
+_207 fichier(s), 3 sous-dossier(s)_

@@ -204,3 +204,42 @@ Les 8 pages ont été régénérées dans un arbre de travail à part, puis jug�
 | `20260919-…-plan-d-amelioration-post-audit` | FAIL → PASS | PASS → FAIL, L40 sur 6 sections | FAIL |
 
 La règle L40 du socle, un budget de 250 mots par section, date du 06/12/2026. Ces études ont été écrites avant elle : leur page régénérée la porte, et la corriger demanderait de changer leur texte. L'essai reste sur la branche `swot-a6` (enregistrement `795cec6d`), prêt à fusionner si le porteur le retient.
+
+## Page de l'étude « Produits qui apprennent de leur usage en service » — indice b, 28/12/2026
+
+Cette page sort du générateur du pilot, `scripts/generer-page-etude.mjs`, à partir de l'étude à l'indice b. Elle sert le porteur de la Factory, qui relit l'étude après sa décision 341.
+
+La page a été écrite pour la dernière fois le 28/12/2026 à 14:03. Chaque contrôle a été joué après cette écriture. Les heures sont relevées par `date`.
+
+| Contrôle | Verdict | Heure |
+|---|---|---|
+| `check_html.py` | PASS, exit 0, 19 avertissements | 14:03 |
+| `check_completude.py` contre la source | PASS, couverture de 107,7 % | 14:04 |
+| `render_page.py` aux 6 largeurs, thème clair | PASS | 14:04 |
+| `render_page.py` aux 6 largeurs, thème sombre | PASS | 14:05 |
+| `run-oracles-design.mjs` | PASS, 11 oracles applicables | 14:05 |
+| `run-oracles.mjs` | CONFORME, 13 PASS, 1 SKIP, 0 échec | 14:07 |
+
+La première génération échouait sur 21 règles bloquantes. La source a reçu 5 retouches de forme, sans changement de fond.
+
+| Constat de la première génération | Suite |
+|---|---|
+| 14 chapitres sans chapeau | Un chapeau écrit par chapitre, dans la source. |
+| La page débordait à 390 px, sur les adresses des 8 sources | Sources mises en tableau, adresses portées par des liens courts. |
+| 4 chapitres au-delà de 250 mots de prose | Sources, options, série de Produit-12 et notes du score mises en tableaux. |
+| Tableau de 15 lignes sans exemple de lecture | Exemple écrit sous le chapeau du chapitre 2. |
+| Un terme technique non expliqué au chapitre 0 | Terme remplacé par « fichier ». |
+| Pas de section « Historique du document » | Section ajoutée, première ligne à l'indice b. |
+
+Captures lues après la dernière écriture, en thème sombre : 3 tuiles.
+
+- à 1280 px : l'ouverture de la page et le chapitre 4 ;
+- à 390 px : le tableau des sources, replié en cartes.
+
+| Largeur | Section | Constat | Suite |
+|---|---|---|---|
+| 1280 | ouverture | La phrase d'intention porte une virgule de trop : « sert à décider, de la suite ». | Laissé tel quel : le générateur compose cette phrase, pas la source. |
+| 1280 | 4. Options | Le tableau se lit ligne par ligne, 6 colonnes sans coupure de mot. | Aucune. |
+| 390 | 3. État de l'art | Chaque source se lit en carte, le lien tient sur 2 lignes. | Aucune. |
+
+Les largeurs 3840, 2560, 1920 et 768 px n'ont pas été lues à l'œil : seul le contrôle de rendu les a jugées. Il y signale un rythme d'espacement inégal au chapitre 2 bis, en avertissement.
