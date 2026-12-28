@@ -1,6 +1,6 @@
 {
   "schema": "pilot/outils-attendus@1",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "date": "2026-12-28",
   "verifie_le": "2026-12-28",
   "revue_prevue": "2027-03-23",
@@ -34,7 +34,7 @@
       ],
       "consequence": "les 4 gates de file refusent l'appel par prudence (exit 2) : G0 pour un ticket à budget plafonné, G1, G2 et G3 pour un ticket parallel",
       "repli": null,
-      "installation": "winget install --id jqlang.jq -e (paquet portable, sans élévation). Mesuré le 24/12/2026 sur un poste sous Smart App Control : jq 1.8.2 se lance, de PowerShell comme de Git Bash."
+      "installation": "winget install --id jqlang.jq -e (paquet portable, sans élévation). Mesuré le 24/12/2026 sur un poste sous Smart App Control : jq 1.8.2 se lance, de PowerShell comme de Git Bash. Relancé le 28/12/2026 : il se lance encore."
     },
     {
       "nom": "semgrep",
@@ -94,7 +94,7 @@
       ],
       "consequence": "l'audit de dépendances multi-écosystème n'existe pas : oracle-sca ne l'enveloppe pas en v0, faute de poste équipé pour le prouver par fixture",
       "repli": null,
-      "installation": "winget install --id Google.OSVScanner -e (paquet portable, sans élévation). Mesuré le 24/12/2026 sur un poste sous Smart App Control : osv-scanner 2.8.1 se lance."
+      "installation": "winget install --id Google.OSVScanner -e (paquet portable, sans élévation). Mesuré le 24/12/2026 sur un poste sous Smart App Control : osv-scanner 2.8.1 se lance. Relancé le 28/12/2026 : le contrôle d'application refuse le même exécutable, non signé, à chaque lancement (10 refus à son journal, le premier à 10:02) ; le paquet est désinstallé. Sur un tel poste, un exécutable non signé accepté un jour peut être refusé le suivant."
     },
     {
       "nom": "conftest",
