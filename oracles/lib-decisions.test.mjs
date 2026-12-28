@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { decisionsSansReponse, decisionsRetirees, DECISION_RETIREE, decisionsPiloteSansReponse, consignerReponse, lettresDeReponse, reponsesDuRegistre, lireRegistrePilot, numerosDuLedger, numerosDeLOrigine,
   controlerReversible, lireDelai, reversibleDe, jugerApplication, appliquerAuPilot, decisionsDuRegistrePilot, APPLICATION_PAR_DELAI, numerosRepondus, PILOT, retirerAuPilot,
-  dossierGitCommun } from "./lib-decisions.mjs";
+  dossierGitCommun, BORNE_GIT_COMMUN_MS } from "./lib-decisions.mjs";
 
 const casse = [];
 let n = 0;
@@ -290,9 +290,19 @@ veut(lettresDeReponse("oui, fais-le", 48).length === 0 && lettresDeReponse("il y
 {
   const vert = dossierGitCommun(PILOT);
   veut(vert.ok === true && !vert.hors_borne, `J1 vert : sur le pilot, la borne par défaut laisse git répondre : ${JSON.stringify(vert).slice(0, 160)}`);
-  const rouge = dossierGitCommun(PILOT, { borneMs: 1 });
+  // J2 ne joue plus le vrai git sous 1 ms : le 28/12/2026, sur la machine hébergée, git a répondu dans la milliseconde et le cas
+  // rouge est sorti vert (« ok: true »), recette entière en défaut. Le dépassement est simulé, la lecture du dépassement est jugée.
+  const horsDelai = () => ({ error: Object.assign(new Error("spawnSync git ETIMEDOUT"), { code: "ETIMEDOUT" }), status: null, stdout: "", stderr: "" });
+  const rouge = dossierGitCommun(PILOT, { borneMs: 1, lancer: horsDelai });
   veut(rouge.ok === false && rouge.hors_borne === true && /HORS BORNE/.test(rouge.raison) && /borne de 0,0 s/.test(rouge.raison),
-    `J2 rouge : une borne de 1 ms coupe git et le dit (hors_borne, durée, borne) : ${JSON.stringify(rouge).slice(0, 200)}`);
+    `J2 rouge : un git qui dépasse sa borne est coupé et le dit (hors_borne, durée, borne) : ${JSON.stringify(rouge).slice(0, 200)}`);
+  let recu = null;
+  const temoin = dossierGitCommun(PILOT, { lancer: (cmd, args, options) => { recu = { cmd, args, borne: options.timeout }; return spawnSync(cmd, args, options); } });
+  veut(temoin.ok === true && recu && recu.cmd === "git" && recu.args.join(" ") === "rev-parse --git-common-dir" && recu.borne === BORNE_GIT_COMMUN_MS,
+    `J3 vert : l'appel réel reçoit la borne par défaut de ${BORNE_GIT_COMMUN_MS} ms : ${JSON.stringify(recu)}`);
+  const introuvable = dossierGitCommun(PILOT, { lancer: () => ({ error: Object.assign(new Error("spawnSync git ENOENT"), { code: "ENOENT" }) }) });
+  veut(introuvable.ok === false && !introuvable.hors_borne && /git introuvable/.test(introuvable.raison),
+    `J4 rouge : un git absent ne se dit pas hors borne : ${JSON.stringify(introuvable).slice(0, 160)}`);
 }
 
 rmSync(T, { recursive: true, force: true });

@@ -597,10 +597,12 @@ export const VERROU_COMMUN = { essais: 800, pauseMs: 50, perimeMs: 30_000 };
 // TF-3162 (08/12/2026) : l'appel git était sans délai, hors de l'étape « origine » que TF-3151 a bornée ; c'était l'une des
 // pistes du blocage de reserver-decision du 07/12. Il est borné comme les appels de l'étape « origine », et un dépassement se dit.
 export const BORNE_GIT_COMMUN_MS = 20000;
-export function dossierGitCommun(dossier, { borneMs = BORNE_GIT_COMMUN_MS } = {}) {
+// `lancer` remplace l'appel réel dans la recette (28/12/2026) : le cas rouge jouait le vrai git sous une borne de 1 ms, et sur la
+// machine hébergée git a répondu dans la milliseconde (exécution 52259688634, « ok: true ») : la recette entière est sortie rouge sur un cas de vitesse.
+export function dossierGitCommun(dossier, { borneMs = BORNE_GIT_COMMUN_MS, lancer = spawnSync } = {}) {
   const env = { ...process.env }; for (const k of ["GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"]) delete env[k];
   const debut = Date.now();
-  const r = spawnSync("git", ["rev-parse", "--git-common-dir"], { encoding: "utf8", cwd: dossier, env, timeout: borneMs, windowsHide: true });
+  const r = lancer("git", ["rev-parse", "--git-common-dir"], { encoding: "utf8", cwd: dossier, env, timeout: borneMs, windowsHide: true });
   if (r.error && r.error.code === "ETIMEDOUT")
     return { ok: false, hors_borne: true, raison: `git rev-parse --git-common-dir HORS BORNE : ${((Date.now() - debut) / 1000).toFixed(1).replace(".", ",")} s pour une borne de ${(borneMs / 1000).toFixed(1).replace(".", ",")} s — registre commun non lu` };
   if (r.error) return { ok: false, raison: `git introuvable ou illisible (${r.error.code || r.error.message})` };
