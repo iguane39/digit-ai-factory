@@ -340,5 +340,6 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Trois barrieres d ingestion posees et six lots ingeres - 20261224g.md` | fichier | 15,0 Ko | markdown |
 | `Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` | fichier | 4,4 Ko | Synthèse Mandat — trois chantiers fusionnés sur quatre : écrits à un tiers rejoués au lieu |
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
+| `Digit-AI - Synthese Mandat - Variante A en service dans la consigne et outil du banc corrige - 20261228s.md` | fichier | 8,1 Ko | Synthèse Mandat — variante A en service dans la consigne, outil du banc corrigé (28/12/202 |
 
-_320 fichier(s), 4 sous-dossier(s)_
+_321 fichier(s), 4 sous-dossier(s)_

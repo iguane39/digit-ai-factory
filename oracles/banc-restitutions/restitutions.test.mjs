@@ -7,12 +7,12 @@
  * mesurée le 12/10/2026 : un message utilisateur « Stop hook feedback: » suivi de sa pièce jointe `hook_blocking_error`
  * qui le double, puis la réécriture. Le juge d'aujourd'hui est une fabrique, pour que chaque taux soit connu d'avance.
  */
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { extraire, lireMotif, rejouer, extraireDossiers } from "./restitutions.mjs";
+import { extraire, lireMotif, rejouer, extraireDossiers, dossiersParDefaut } from "./restitutions.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 let pass = 0, fail = 0;
@@ -119,6 +119,22 @@ try {
       att(spawnSync(process.execPath, [join(ICI, "restitutions.mjs"), "--rejouer", "--corpus", join(d, "vide")], { encoding: "utf8" }).status === 2, "un corpus absent sort en 2");
       att(spawnSync(process.execPath, [join(ICI, "restitutions.mjs")], { encoding: "utf8" }).status === 2, "sans verbe, sortie 2");
     } finally { rmSync(d, { recursive: true, force: true }); }
+  });
+  check("dossiers par défaut — tous les dossiers de projets de tous les profils, pas le seul pilot (TF-3528)", () => {
+    const maison = mkdtempSync(join(tmpdir(), "banc-restit-maison-"));
+    try {
+      const pilot = join(maison, ".claude", "projects", "c--dev-digit-ai-factory");
+      const produit = join(maison, ".claude-b", "projects", "c--dev-produit-fictif");
+      mkdirSync(pilot, { recursive: true }); mkdirSync(produit, { recursive: true });
+      mkdirSync(join(maison, "autre", "projects", "ignore"), { recursive: true });
+      writeFileSync(join(pilot, "s1.jsonl"), jsonl(humain("go"), assistant("JET pilot"), retour(RAISON(["S1"])), assistant("RENDU"), humain("ok")));
+      writeFileSync(join(produit, "s2.jsonl"), jsonl(humain("go"), assistant("JET produit"), retour(RAISON(["S1", "S4"])), assistant("RENDU"), humain("ok")));
+      const d = dossiersParDefaut({}, maison);
+      att(d.length === 2 && d.includes(pilot) && d.includes(produit), `dossiers : ${JSON.stringify(d)}`);
+      att(extraireDossiers(d).length === 2, "un refus du pilot et un refus du produit");
+      // ROUGE : le seul dossier du pilot, lecture de la 1.0.0, ne rend que le refus du pilot.
+      att(extraireDossiers([pilot]).length === 1, "le pilot seul rend 1 refus");
+    } finally { rmSync(maison, { recursive: true, force: true }); }
   });
 } catch (e) { fail++; console.error(`  [FAIL] harnais — ${e.message}`); }
 

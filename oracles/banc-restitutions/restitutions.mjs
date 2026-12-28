@@ -9,7 +9,8 @@
  * identifiants de règle, jamais le texte — c'est la transcription qui complète ses paires.
  *
  * DEUX VERBES.
- *   --extraire  lit les transcriptions (`*.jsonl`) et écrit, HORS DU DÉPÔT, un corpus : un enregistrement par refus
+ *   --extraire  lit les transcriptions (`*.jsonl`) des dossiers donnés ou, sans dossier, de tous les dossiers de projets de tous les
+ *               profils du poste (TF-3528), et écrit, HORS DU DÉPÔT, un corpus : un enregistrement par refus
  *               (texte refusé, règles bloquantes nommées, règles signalées au passage, version du gabarit citée) et,
  *               quand la chaîne de refus s'est close par un texte rendu, ce texte ACCEPTÉ. Un texte de restitution
  *               peut porter un nom de client : le corpus vit dans le canal confidentiel
@@ -31,8 +32,9 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { dossiersParDefaut as tousLesDossiersDeProjets } from "../../scripts/relever-contexte-sessions.mjs";
 
-export const VERSION = "1.0.0";
+export const VERSION = "1.1.0";
 const ICI = dirname(fileURLToPath(import.meta.url));
 const PILOT = resolve(join(ICI, "..", ".."));
 
@@ -103,17 +105,14 @@ export function extraire(jsonl, session = "session") {
   return refus;
 }
 
-/** Les dossiers de transcriptions par défaut : `projects\<pilot>` sous chaque profil Claude Code du poste. */
+/**
+ * Les dossiers de transcriptions par défaut : `projects\*` de chaque profil `~\.claude*` du poste, pilot et produits (TF-3528, 28/12/2026).
+ * Jusqu'à la 1.0.0, seul le dossier du pilot était lu : le 28/12/2026 il rendait 80 refus, dont 2 restitutions, quand les 17 dossiers où le
+ * hook de restitution avait refusé en rendaient 404. Un dossier sans refus ne coûte que sa lecture : `extraire` n'en garde rien.
+ * L'énumération est celle des relevés du pilot (`scripts\relever-contexte-sessions.mjs`), pour qu'il n'y en ait qu'une.
+ */
 export function dossiersParDefaut(env = process.env, home = process.env.USERPROFILE || process.env.HOME || "") {
-  const racines = new Set([env.CLAUDE_CONFIG_DIR, join(home, ".claude"), join(home, ".claude-b")].filter(Boolean));
-  const slug = resolve(PILOT).replace(/[^A-Za-z0-9]/g, "-").replace(/^-+/, "");
-  const trouves = [];
-  for (const r of racines) {
-    const p = join(r, "projects");
-    if (!existsSync(p)) continue;
-    for (const d of readdirSync(p)) if (d.toLowerCase() === slug.toLowerCase() || d.toLowerCase() === "c--dev-digit-ai-factory") trouves.push(join(p, d));
-  }
-  return [...new Set(trouves)];
+  return [...new Set(tousLesDossiersDeProjets(env, home))];
 }
 
 export function extraireDossiers(dossiers) {
