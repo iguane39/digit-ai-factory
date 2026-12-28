@@ -9,7 +9,10 @@
  *   4. le référentiel : le vrai est exploitable, chaque défaut de forme est nommé, absent et illisible se disent ;
  *   5. la revue prévue : passée, la revue est périmée ; à venir, elle ne l'est pas ;
  *   6. la phrase d'un outil absent : nom, forge, conséquence ; « pas encore appelé » pour une attente à envelopper ;
- *   7. la relecture des sources : ligne conforme vérifiée, ligne qui a bougé en écart, dépôt absent non jugé.
+ *   7. la relecture des sources : ligne conforme vérifiée, ligne qui a bougé en écart, dépôt absent non jugé ;
+ *   8. la voie conteneur (D-331 (b) du 28/12/2026) : l'image déclarée, la sortie de `docker image inspect` lue sans
+ *      confondre un moteur arrêté avec une image absente, un seul appel pour toutes les images, et le relevé qui
+ *      range un outil servi par conteneur hors des absents. Aucun appel réel à Docker : la sonde est injectée.
  *
  * Joué par oracles/self-tests.mjs (invariant I2 : tout *.test.mjs du dépôt est joué).
  */
@@ -19,6 +22,7 @@ import { tmpdir } from "node:os";
 import {
   candidats, dossiersDuChemin, trouverAuChemin, releverOutils, lireReferentiel, defautsReferentiel,
   revuePerimee, phraseOutilAbsent, verifierSources, CHEMIN_REFERENTIEL, SCHEMA,
+  lireSortieDocker, sonderImagesDocker, phraseOutilParConteneur,
 } from "./lib-outils-attendus.mjs";
 
 const echecs = [];
@@ -134,6 +138,75 @@ try {
   verifie("sources rouges : une ligne qui a bougé est un écart nommé", rougeSrc.ecarts.length === 1 && /gate\.sh:3 ne contient plus/.test(rougeSrc.ecarts[0]));
   verifie("sources rouges : une ligne hors du fichier est un écart", verifierSources(mini(99, "x"), parc).ecarts.length === 1);
   verifie("sources non jugées : un dépôt absent se dit, ne fait pas d'écart", (() => { const r = verifierSources(mini(2, "x", "forge-absente"), parc); return r.ecarts.length === 0 && r.nonJuges.length === 1; })());
+
+  // 8. la voie conteneur (D-331 (b) du 28/12/2026) -----------------------------------------------------------------------
+  // Le référentiel du dépôt déclare l'image des 3 outils que le contrôle d'application du poste refuse.
+  const imagesDeclarees = lu.referentiel.outils.filter((o) => o.conteneur).map((o) => `${o.nom}=${o.conteneur.image}`);
+  verifie("le référentiel déclare la voie conteneur de semgrep, de zap et de conftest, et d'eux seuls",
+    lu.referentiel.outils.filter((o) => o.conteneur).map((o) => o.nom).join() === "semgrep,zap,conftest", imagesDeclarees.join(" | "));
+  verifie("l'image de zap est épinglée par son empreinte, celle de semgrep par sa version",
+    /@sha256:[0-9a-f]{64}$/.test(lu.referentiel.outils.find((o) => o.nom === "zap").conteneur.image) && /:\d+\.\d+\.\d+$/.test(sem.conteneur.image));
+  for (const [mutation, motif] of [
+    [(r) => { r.outils.find((o) => o.nom === "semgrep").conteneur = "semgrep/semgrep"; }, "conteneur"],
+    [(r) => { r.outils.find((o) => o.nom === "semgrep").conteneur = { image: "" }; }, "conteneur"],
+    [(r) => { r.outils.find((o) => o.nom === "semgrep").conteneur = { image: "a b" }; }, "conteneur"],
+  ]) {
+    const r = bon(); mutation(r);
+    const d = defautsReferentiel(r);
+    verifie(`référentiel rouge, « ${motif} » mal formé : un défaut qui le nomme`, d.some((x) => x.includes(motif)), d.join(" | ") || "aucun défaut rendu");
+    defautsNommes += 1;
+  }
+
+  // la lecture de la sortie de `docker image inspect`, sur des sorties relevées le 28/12/2026 (Docker 29.4.2)
+  const IMG = ["semgrep/semgrep:1.140.0", "image-absente:0.0.1", "openpolicyagent/conftest"];
+  const tout = lireSortieDocker({ status: 0, stdout: "sha256:aaa\nsha256:bbb\nsha256:ccc\n", stderr: "" }, IMG);
+  verifie("docker, exit 0 : les 3 images sont présentes", IMG.every((i) => tout.get(i) === "presente"));
+  const une = lireSortieDocker({ status: 1, stdout: "sha256:aaa\nsha256:ccc\n", stderr: "Error response from daemon: No such image: image-absente:0.0.1\n" }, IMG);
+  verifie("docker, une image absente : elle seule est dite absente", une.get(IMG[1]) === "image_absente" && une.get(IMG[0]) === "presente" && une.get(IMG[2]) === "presente", JSON.stringify([...une]));
+  const sansEtiquette = lireSortieDocker({ status: 1, stdout: "sha256:aaa\n", stderr: "Error response from daemon: No such image: openpolicyagent/conftest:latest\nError response from daemon: No such image: depot.local:5000/outil:latest\n" }, ["semgrep/semgrep:1.140.0", "openpolicyagent/conftest", "depot.local:5000/outil"]);
+  verifie("docker, image sans étiquette absente : Docker la nomme avec « :latest », elle est dite absente",
+    sansEtiquette.get("openpolicyagent/conftest") === "image_absente" && sansEtiquette.get("depot.local:5000/outil") === "image_absente" && sansEtiquette.get("semgrep/semgrep:1.140.0") === "presente", JSON.stringify([...sansEtiquette]));
+  const arrete = lireSortieDocker({ status: 1, stdout: "", stderr: 'error during connect: Get "http://%2F%2F.%2Fpipe%2FdockerDesktopLinuxEngine/v1.51/images/x/json": open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.\n' }, IMG);
+  verifie("docker, moteur arrêté sous Windows : aucune image n'est dite absente", IMG.every((i) => arrete.get(i) === "moteur_arrete"), JSON.stringify([...arrete]));
+  const arretePosix = lireSortieDocker({ status: 1, stdout: "", stderr: "Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?\n" }, IMG);
+  verifie("docker, moteur arrêté sous Linux : même lecture", IMG.every((i) => arretePosix.get(i) === "moteur_arrete"));
+  const sansDocker = lireSortieDocker({ error: Object.assign(new Error("spawnSync docker ENOENT"), { code: "ENOENT" }), status: null, stdout: "", stderr: "" }, IMG);
+  verifie("docker absent du chemin : « docker_absent »", IMG.every((i) => sansDocker.get(i) === "docker_absent"));
+  const muet = lireSortieDocker({ error: Object.assign(new Error("spawnSync docker ETIMEDOUT"), { code: "ETIMEDOUT" }), status: null, stdout: "", stderr: "" }, IMG);
+  verifie("docker qui ne répond pas dans le délai : « non_lue », jamais « absente »", IMG.every((i) => muet.get(i) === "non_lue"));
+  const inconnu = lireSortieDocker({ status: 1, stdout: "", stderr: "panne que ce relevé ne connaît pas\n" }, IMG);
+  verifie("docker, échec non reconnu : « non_lue », jamais « absente »", IMG.every((i) => inconnu.get(i) === "non_lue"));
+  // la sonde : UN appel pour toutes les images, les arguments de `docker image inspect`
+  const appels = [];
+  const sonde = sonderImagesDocker(IMG, { lancer: (cmd, args) => { appels.push([cmd, ...args]); return { status: 1, stdout: "sha256:aaa\nsha256:ccc\n", stderr: "Error response from daemon: No such image: image-absente:0.0.1\n" }; } });
+  verifie("sonde : un seul appel à docker pour les 3 images", appels.length === 1 && appels[0][0] === "docker" && appels[0].slice(1, 3).join(" ") === "image inspect" && IMG.every((i) => appels[0].includes(i)), JSON.stringify(appels));
+  verifie("sonde : rend l'état de chaque image", sonde.get(IMG[1]) === "image_absente" && sonde.get(IMG[0]) === "presente");
+  verifie("sonde : aucune image à lire, aucun appel", (() => { const a = []; sonderImagesDocker([], { lancer: (...x) => { a.push(x); return { status: 0, stdout: "", stderr: "" }; } }); return a.length === 0; })());
+
+  // le relevé : un outil absent du chemin dont l'image est sur le poste est servi par conteneur
+  const imgSem = sem.conteneur.image, imgZap = lu.referentiel.outils.find((o) => o.nom === "zap").conteneur.image, imgConf = lu.referentiel.outils.find((o) => o.nom === "conftest").conteneur.image;
+  const cheminJq = { chemin: "/a", plateforme: "linux", existe: (f) => f === "/a/jq" || f === "/a/osv-scanner" };
+  const vues = [];
+  const sondeDe = (etats) => (images) => { vues.push(images.slice()); return new Map(images.map((i) => [i, etats[i] || "image_absente"])); };
+  const rTout = releverOutils(lu.referentiel, { ...cheminJq, sondeConteneurs: sondeDe({ [imgSem]: "presente", [imgZap]: "presente", [imgConf]: "presente" }) });
+  verifie("relevé, 3 images présentes : semgrep, zap et conftest sont servis par conteneur, plus aucun absent",
+    rTout.presents.map((o) => o.nom).join() === "jq,osv-scanner" && rTout.parConteneur.map((o) => o.nom).join() === "semgrep,zap,conftest" && rTout.absents.length === 0,
+    `${rTout.presents.map((o) => o.nom)} / ${rTout.parConteneur.map((o) => o.nom)} / ${rTout.absents.map((o) => o.nom)}`);
+  verifie("relevé : la sonde ne reçoit que les images des outils absents du chemin, en un appel", vues.length === 1 && vues[0].join() === [imgSem, imgZap, imgConf].join(), JSON.stringify(vues));
+  vues.length = 0;
+  const rSemAuChemin = releverOutils(lu.referentiel, { chemin: "/a", plateforme: "linux", existe: (f) => f === "/a/semgrep", sondeConteneurs: sondeDe({ [imgZap]: "presente" }) });
+  verifie("relevé : un outil présent au chemin n'interroge pas son image", rSemAuChemin.presents.map((o) => o.nom).join() === "semgrep" && !vues[0].includes(imgSem) && rSemAuChemin.parConteneur.map((o) => o.nom).join() === "zap");
+  const rArrete = releverOutils(lu.referentiel, { ...cheminJq, sondeConteneurs: sondeDe({ [imgSem]: "moteur_arrete", [imgZap]: "moteur_arrete", [imgConf]: "moteur_arrete" }) });
+  verifie("relevé, moteur arrêté : les 3 outils restent absents, et le disent", rArrete.parConteneur.length === 0 && rArrete.absents.map((o) => `${o.nom}:${o.voie_conteneur}`).join() === "semgrep:moteur_arrete,zap:moteur_arrete,conftest:moteur_arrete");
+  const pArrete = phraseOutilAbsent(rArrete.absents[0]);
+  verifie("phrase, moteur arrêté : elle dit que le moteur Docker est arrêté, et pas que l'image manque", /moteur Docker est arrêté/.test(pArrete) && !/image absente/.test(pArrete) && !/[\r\n]/.test(pArrete), pArrete);
+  const rAbsente = releverOutils(lu.referentiel, { ...cheminJq, sondeConteneurs: sondeDe({ [imgZap]: "presente", [imgConf]: "presente" }) });
+  verifie("relevé, une image absente : cet outil seul reste absent", rAbsente.absents.map((o) => `${o.nom}:${o.voie_conteneur}`).join() === "semgrep:image_absente" && rAbsente.parConteneur.map((o) => o.nom).join() === "zap,conftest");
+  verifie("phrase, image absente : elle nomme l'image à tirer", phraseOutilAbsent(rAbsente.absents[0]).includes(`image absente du poste : ${imgSem}`));
+  const rSansSonde = releverOutils(lu.referentiel, cheminJq);
+  verifie("relevé sans sonde : aucun outil n'est dit servi par conteneur, les 3 restent absents sans état de voie",
+    rSansSonde.parConteneur.length === 0 && rSansSonde.absents.map((o) => o.nom).join() === "semgrep,zap,conftest" && rSansSonde.absents.every((o) => o.voie_conteneur === undefined));
+  verifie("phrase d'un outil servi par conteneur : nom, image, et le moteur qui doit tourner", (() => { const p = phraseOutilParConteneur(rTout.parConteneur[0]); return p.includes("semgrep") && p.includes(imgSem) && /moteur Docker/.test(p) && !/[\r\n]/.test(p); })());
 } catch (err) {
   echecs.push(`harnais : ${String(err).slice(0, 400)}`);
 } finally {
@@ -142,4 +215,4 @@ try {
 
 for (const n of nonJuge) console.log(`  NON JUGÉ — ${n}`);
 if (echecs.length) { console.error("lib-outils-attendus : FAIL\n  - " + echecs.join("\n  - ")); process.exit(1); }
-console.log(`lib-outils-attendus : ${joues}/${joues}${nonJuge.length ? ` (+${nonJuge.length} non jugé(s), déclaré(s) plus haut)` : ""} — noms candidats (PATHEXT), recherche au chemin à double sens, lecture réelle d'un dossier, référentiel (vert, ${defautsNommes} défauts nommés, absent, illisible, invalide), revue prévue, phrase d'un outil absent, relecture des sources`);
+console.log(`lib-outils-attendus : ${joues}/${joues}${nonJuge.length ? ` (+${nonJuge.length} non jugé(s), déclaré(s) plus haut)` : ""} — noms candidats (PATHEXT), recherche au chemin à double sens, lecture réelle d'un dossier, référentiel (vert, ${defautsNommes} défauts nommés, absent, illisible, invalide), revue prévue, phrase d'un outil absent, relecture des sources, voie conteneur (moteur arrêté, image absente, image présente)`);

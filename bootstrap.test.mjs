@@ -16,7 +16,9 @@
  *      (f) dépôt de l'écosystème hors liste, avec son propre origin, jamais vérifié ;
  *   4. preuve de point d'entrée absente → DÉFAUT, exit 1 ; restaurée → exit 0 ;
  *   5. outils attendus par les forges (ACT-07, TF-3338), sur un chemin fabriqué : outil présent, aucune ligne ;
- *      outil absent, une ligne [avert] sans toucher au verdict ; référentiel absent, illisible ou invalide, une ligne le dit.
+ *      outil absent, une ligne [avert] sans toucher au verdict ; référentiel absent, illisible ou invalide, une ligne le dit ;
+ *      voie conteneur (D-331 (b) du 28/12/2026), sur un Docker simulé, jamais le moteur du poste : image présente, l'outil
+ *      sort des absents ; moteur arrêté, il reste absent et la ligne dit « arrêté » ; une image absente, elle seule est nommée.
  * Le pilot courant et les skills du poste ne sont JAMAIS touchés (--sans-pilot --sans-skills).
  *
  * Joué par oracles/self-tests.mjs (invariant I2 : tout *.test.mjs du dépôt est joué).
@@ -447,8 +449,23 @@ try {
     const outil = (nom) => ({ nom, executables: [nom], attente: "appelee", forges: [forge(nom)], consequence: `un contrôle de ${nom} se tait`, repli: null, installation: null });
     const referentiel = (noms, revue = "2099-01-01") => JSON.stringify({ schema: "pilot/outils-attendus@1", version: "1.0.0", date: "2026-12-23", verifie_le: "2026-12-23", revue_prevue: revue, outils: noms.map(outil) });
     const posé = (nom, contenu) => { const f = join(base, nom); writeFileSync(f, contenu); return f; };
+    // D-331 (b) du 28/12/2026 : le relevé interroge Docker sur l'image des outils absents du chemin. La recette ne lit
+    // JAMAIS le vrai moteur du poste (son verdict dépendrait des images qui s'y trouvent) : `BOOTSTRAP_OUTILS_DOCKER`
+    // désigne un Docker simulé, et par défaut une commande injouable, qui vaut « docker absent du chemin ».
+    const dockerInjouable = join(base, "docker-absent-du-banc");
+    const dockerSimule = join(base, "docker-simule.mjs");
+    writeFileSync(dockerSimule, [
+      "// Docker simulé de la recette de l'ouverture : rejoue les sorties de `docker image inspect` relevées le 28/12/2026.",
+      "const images = process.argv.slice(2).filter((a) => !a.startsWith(\"-\") && ![\"image\", \"inspect\", \"{{.Id}}\"].includes(a));",
+      "const mode = process.env.DOCKER_SIMULE_MODE || \"presentes\";",
+      "if (mode === \"arrete\") { process.stderr.write('error during connect: Get \"http://%2F%2F.%2Fpipe%2FdockerDesktopLinuxEngine/v1.51/images/x/json\": open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.\\n'); process.exit(1); }",
+      "const absentes = (process.env.DOCKER_SIMULE_ABSENTES || \"\").split(\"|\").filter(Boolean);",
+      "for (const i of images) { if (absentes.includes(i)) process.stderr.write(`Error response from daemon: No such image: ${i}\\n`); else process.stdout.write(\"sha256:\" + \"a\".repeat(64) + \"\\n\"); }",
+      "process.exit(absentes.some((a) => images.includes(a)) ? 1 : 0);",
+      "",
+    ].join("\n"));
     const lancerOutils = (env) => spawnSync(process.execPath, [BOOTSTRAP, "--racine", racine, "--sans-pilot", "--sans-skills"],
-      { encoding: "utf8", env: { ...process.env, BOOTSTRAP_SOURCE: bare, BOOTSTRAP_RELANCE: "1", ...env } });
+      { encoding: "utf8", env: { ...process.env, BOOTSTRAP_SOURCE: bare, BOOTSTRAP_RELANCE: "1", BOOTSTRAP_OUTILS_DOCKER: dockerInjouable, ...env } });
     const lignesAvert = (r) => (r.stdout || "").split(/\r?\n/).filter((l) => /^\[avert\]/.test(l));
     const verifie = (nom, condition, detail = "") => { joues += 1; if (!condition) echecs.push(`ACT-07 ${nom}${detail ? ` — ${detail}` : ""}`); };
     const compteJuste = (nom, r) => {
@@ -501,6 +518,26 @@ try {
     }
     const equipe = lancerOutils({ BOOTSTRAP_OUTILS_CHEMIN: fakeBin });
     verifie("vert : les 5 outils posés au chemin, aucun n'est nommé absent", !lignesAvert(equipe).some((l) => /outil absent du chemin/.test(l)), lignesAvert(equipe).filter((l) => /outil absent/.test(l)).map((l) => l.slice(0, 60)).join(" | "));
+    verifie("vert : les 5 outils au chemin, la ligne [ok] dit 5/5 présents et aucune voie conteneur", /\[ok\] outils attendus par les forges — 5\/5 présents au chemin/.test(equipe.stdout || "") && !/par conteneur/.test(equipe.stdout || ""));
+
+    // LA VOIE CONTENEUR (D-331 (b)) : le vrai référentiel, un chemin vide, et un Docker simulé dans 3 états
+    verifie("témoin : sans Docker au chemin, les 3 outils à image restent absents et le disent", lignesAvert(reel).filter((l) => /voie conteneur fermée : docker est absent du chemin/.test(l)).length === 3);
+    const servis = lancerOutils({ BOOTSTRAP_OUTILS_CHEMIN: videOutils, BOOTSTRAP_OUTILS_DOCKER: dockerSimule, DOCKER_SIMULE_MODE: "presentes" });
+    attendre("D-331 images présentes : poste prêt", servis, 0, /Poste prêt/);
+    verifie("vert : les 3 outils dont l'image est sur le poste ne sont plus nommés absents", !lignesAvert(servis).some((l) => /outil absent du chemin : (semgrep|zap|conftest) /.test(l)), lignesAvert(servis).map((l) => l.slice(0, 50)).join(" | "));
+    verifie("vert : jq et osv-scanner, sans image déclarée, restent nommés absents", ["jq", "osv-scanner"].every((n) => lignesAvert(servis).filter((l) => l.startsWith(`[avert] outil absent du chemin : ${n} — `)).length === 1));
+    verifie("vert : une ligne [ok] nomme les 3 outils servis par conteneur", /\[ok\] outils servis par conteneur — semgrep, zap, conftest/.test(servis.stdout || ""));
+    compteJuste("images présentes", servis);
+    const arrete = lancerOutils({ BOOTSTRAP_OUTILS_CHEMIN: videOutils, BOOTSTRAP_OUTILS_DOCKER: dockerSimule, DOCKER_SIMULE_MODE: "arrete" });
+    attendre("D-331 moteur arrêté : poste prêt", arrete, 0, /Poste prêt/);
+    verifie("rouge : moteur arrêté, les 3 outils sont nommés absents avec « le moteur Docker est arrêté »", lignesAvert(arrete).filter((l) => /outil absent du chemin : (semgrep|zap|conftest) .*le moteur Docker est arrêté/.test(l)).length === 3, lignesAvert(arrete).map((l) => l.slice(0, 70)).join(" | "));
+    verifie("rouge : moteur arrêté, aucune ligne ne dit l'image absente", !(arrete.stdout || "").includes("image absente du poste"));
+    const uneAbsente = lancerOutils({ BOOTSTRAP_OUTILS_CHEMIN: videOutils, BOOTSTRAP_OUTILS_DOCKER: dockerSimule, DOCKER_SIMULE_ABSENTES: "semgrep/semgrep:1.140.0" });
+    verifie("rouge : une image absente, son outil seul est nommé, avec l'image à tirer", lignesAvert(uneAbsente).filter((l) => /outil absent du chemin : semgrep .*image absente du poste : semgrep\/semgrep:1\.140\.0/.test(l)).length === 1 && /\[ok\] outils servis par conteneur — zap, conftest/.test(uneAbsente.stdout || ""));
+    for (const nom of ["jq", "osv-scanner"]) { const f = join(videOutils, enWin ? `${nom}.exe` : nom); writeFileSync(f, "x\n"); if (!enWin) chmodSync(f, 0o755); }
+    const complet = lancerOutils({ BOOTSTRAP_OUTILS_CHEMIN: videOutils, BOOTSTRAP_OUTILS_DOCKER: dockerSimule });
+    verifie("vert : 2 outils au chemin et 3 images sur le poste, une seule ligne [ok], aucun absent", /\[ok\] outils attendus par les forges — 2 présent\(s\) au chemin, 3 servi\(s\) par conteneur \(semgrep, zap, conftest ; /.test(complet.stdout || "") && !lignesAvert(complet).some((l) => /outil absent du chemin/.test(l)));
+    compteJuste("poste équipé par les 2 voies", complet);
   }
 } catch (err) {
   echecs.push(`harnais : ${String(err).slice(0, 300)}`);
@@ -511,4 +548,4 @@ try {
 if (echecs.length) { console.error("bootstrap : FAIL\n  - " + echecs.join("\n  - ")); process.exit(1); }
 // La ligne de résumé ne dit JAMAIS avoir joué ce qu'elle n'a pas joué (TF-1434) : sur un poste sans
 // le contrôle de forge-agents, elle annonçait encore le frontmatter « jugé avant sa propagation ».
-console.log(`bootstrap : ${joues}/${joues}${nonJoues ? ` (+${nonJoues} NON JOUÉ(S) sur ce poste, déclaré(s) plus haut)` : ""} — vierge clone ${FORGES.length}/${FORGES.length}, cas rouge : retard refusé puis résorbé par --pull, alias renommé sans doublon, second clone et répertoire non versionné DÉCLARÉS sans être effacés (TF-0525), puits de redirection raté déclaré avec sa CAUSE et un fichier ordinaire muet (TF-0598), clone d'AVANT un renommage reconnu par sa table d'alias (TF-0533), cas rouge : preuve absente refusée puis restaurée, ${nonJoues ? "frontmatter d'un skill NON jugé sur ce poste (TF-1337, 5 bis non joué : contrôle de forge-agents absent)" : "frontmatter d'un skill jugé avant sa propagation (TF-1337 : une description de 1 100 caractères refusée, son dépôt nommé, la même source corrigée propagée)"}, outils attendus par les forges (ACT-07) : un outil absent est nommé en [avert] sans toucher au verdict, un outil présent ne dit rien, référentiel absent, illisible ou invalide dit en une ligne, les 5 outils de la preuve de fin nommés sur un chemin vide`);
+console.log(`bootstrap : ${joues}/${joues}${nonJoues ? ` (+${nonJoues} NON JOUÉ(S) sur ce poste, déclaré(s) plus haut)` : ""} — vierge clone ${FORGES.length}/${FORGES.length}, cas rouge : retard refusé puis résorbé par --pull, alias renommé sans doublon, second clone et répertoire non versionné DÉCLARÉS sans être effacés (TF-0525), puits de redirection raté déclaré avec sa CAUSE et un fichier ordinaire muet (TF-0598), clone d'AVANT un renommage reconnu par sa table d'alias (TF-0533), cas rouge : preuve absente refusée puis restaurée, ${nonJoues ? "frontmatter d'un skill NON jugé sur ce poste (TF-1337, 5 bis non joué : contrôle de forge-agents absent)" : "frontmatter d'un skill jugé avant sa propagation (TF-1337 : une description de 1 100 caractères refusée, son dépôt nommé, la même source corrigée propagée)"}, outils attendus par les forges (ACT-07) : un outil absent est nommé en [avert] sans toucher au verdict, un outil présent ne dit rien, référentiel absent, illisible ou invalide dit en une ligne, les 5 outils de la preuve de fin nommés sur un chemin vide, voie conteneur (D-331) sur un Docker simulé : image présente, moteur arrêté dit arrêté (cas rouge), une image absente nommée seule`);

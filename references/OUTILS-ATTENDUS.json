@@ -1,12 +1,12 @@
 {
   "schema": "pilot/outils-attendus@1",
-  "version": "1.1.1",
-  "date": "2026-12-24",
-  "verifie_le": "2026-12-23",
+  "version": "1.2.0",
+  "date": "2026-12-28",
+  "verifie_le": "2026-12-28",
   "revue_prevue": "2027-03-23",
   "pourquoi": "Loi transverse n° 4 : les outils qu'une forge attend sur le poste sont une donnée volatile, datée et sourcée, jamais une liste en dur dans bootstrap.mjs. Le 23/12/2026, 5 outils attendus par 4 forges manquaient au chemin de ce poste (mesure M-69 du diagnostic) et rien ne le disait à l'ouverture : l'absence se découvrait quand un contrôle se taisait ou rendait SKIP. bootstrap.mjs lit ce fichier à chaque exécution et dit en une ligne [avert] chaque outil attendu et absent du chemin. Un outil absent n'est pas un défaut du poste : le verdict « Poste prêt » ne change pas.",
-  "decision": "ACT-07 (TF-3338) du diagnostic output/03-etudes/Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.md, mesure M-69 ; demande du porteur du 23/12/2026 : « exécute les actions 1 à 10 ».",
-  "regle": "Une attente n'entre ici que si elle se retrouve dans la forge qui la porte : chaque outil cite, pour chaque forge, le fichier et la ligne qui la fondent, sous le chemin de la forge. `node scripts/lib-outils-attendus.mjs --verifier-sources` relit chaque ligne citée et refuse celle qui ne contient plus le mot attendu : une ligne qui a bougé est la preuve que le fichier est à relire. Le référentiel porte des exécutables attendus sur le chemin, pas des paquets Python ni des images Docker : une image ne figure que comme voie de repli ou d'installation. La présence se lit par parcours du chemin (PATH, avec les extensions de PATHEXT sous Windows), sans lancer de processus. Une attente `appelee` est un appel que la forge fait ; une attente `a_envelopper` est un outil que la forge dit attendre pour pouvoir l'appeler, sans l'appeler encore. Relire ce fichier, c'est relire chaque ligne citée dans la forge, puis écrire ici `verifie_le` et une nouvelle `revue_prevue`.",
+  "decision": "ACT-07 (TF-3338) du diagnostic output/03-etudes/Digit-AI - Diagnostic - SWOT Actions de la Factory - 20261223a.md, mesure M-69 ; demande du porteur du 23/12/2026 : « exécute les actions 1 à 10 ». Voie conteneur : décision D-331 (b) du porteur, le 28/12/2026 (« 331b ») : les images Docker de semgrep, de ZAP et de conftest sont autorisées sur ce poste.",
+  "regle": "Une attente n'entre ici que si elle se retrouve dans la forge qui la porte : chaque outil cite, pour chaque forge, le fichier et la ligne qui la fondent, sous le chemin de la forge. `node scripts/lib-outils-attendus.mjs --verifier-sources` relit chaque ligne citée et refuse celle qui ne contient plus le mot attendu : une ligne qui a bougé est la preuve que le fichier est à relire. Le référentiel porte des exécutables attendus sur le chemin, pas des paquets Python ni des images Docker : une image ne figure que comme voie de repli ou d'installation. Depuis la 1.2.0, un outil peut nommer l'image de sa voie conteneur (`conteneur.image`) : quand il manque au chemin, le relevé demande au moteur Docker, en un seul appel pour toutes les images, si elle est sur le poste, et range alors l'outil « par conteneur » ; un moteur arrêté se dit « moteur arrêté », jamais « image absente ». La présence se lit par parcours du chemin (PATH, avec les extensions de PATHEXT sous Windows), sans lancer de processus ; la lecture des images est le seul appel de processus du relevé. Une attente `appelee` est un appel que la forge fait ; une attente `a_envelopper` est un outil que la forge dit attendre pour pouvoir l'appeler, sans l'appeler encore. Relire ce fichier, c'est relire chaque ligne citée dans la forge, puis écrire ici `verifie_le` et une nouvelle `revue_prevue`.",
   "sources": [
     { "forge": "digit-ai-forge-agents", "commit_lu": "3dfc8a7", "lu_le": "2026-12-23", "note": "lecture seule, arbre de travail du poste" },
     { "forge": "digit-ai-forge-tests", "commit_lu": "31b0c7a", "lu_le": "2026-12-23", "note": "lecture seule, arbre de travail du poste" },
@@ -58,7 +58,8 @@
       ],
       "consequence": "oracle-sast juge sur ses seules règles intégrées (couverture moindre) quand uvx et Docker ne le remplacent pas, et le volet sécurité de forge-tests en hérite",
       "repli": "uvx semgrep, puis l'image Docker semgrep/semgrep:1.140.0 si elle est déjà sur le poste",
-      "installation": "pip install --user semgrep (forge-agents : node .claude/skills/quality-oracles/scripts/bootstrap.mjs --install). Mesuré le 24/12/2026 sur un poste sous Smart App Control : les lanceurs semgrep.exe et pysemgrep.exe posés par uv sont refusés (erreur 4551), `uvx semgrep` aussi, et semgrep-core appelle pysemgrep ; pip pose des lanceurs de même nature. Sur un tel poste, seule la voie conteneur reste."
+      "conteneur": { "image": "semgrep/semgrep:1.140.0" },
+      "installation": "pip install --user semgrep (forge-agents : node .claude/skills/quality-oracles/scripts/bootstrap.mjs --install). Mesuré le 24/12/2026 sur un poste sous Smart App Control : les lanceurs semgrep.exe et pysemgrep.exe posés par uv sont refusés (erreur 4551), `uvx semgrep` aussi, et semgrep-core appelle pysemgrep ; pip pose des lanceurs de même nature. Sur un tel poste, seule la voie conteneur reste. Voie conteneur ouverte le 28/12/2026 par la décision D-331 (b) : l'image était sur le poste depuis le 09/11/2026 ; les 2 fixtures de base d'oracle-sast y jouent semgrep en conteneur, la rouge en FAIL avec le constat eval-detected de semgrep, la verte en PASS."
     },
     {
       "nom": "zap",
@@ -75,7 +76,8 @@
       ],
       "consequence": "oracle-dast rend SKIP motivé (DAST-SKIP) : aucun balayage dynamique, aucun verdict",
       "repli": "l'image Docker de ZAP, épinglée par la forge, si elle est déjà sur le poste",
-      "installation": "installer ZAP, ou docker pull ghcr.io/zaproxy/zaproxy@sha256:781a2bdaea47324e7bab583e2263f21d257b0aee61ed51521a5be45f5f5081ef (forge-websec, oracle-dast.mjs:746 et :805). L'installation native demande un JRE, donc un installateur avec élévation, et ne pose que zap.bat : oracle-dast ne l'admet qu'en mode actif. Le mode passif veut zap-baseline.py, donc l'image épinglée (relu le 24/12/2026, oracle-dast.mjs, fonction resoudreZap)."
+      "conteneur": { "image": "ghcr.io/zaproxy/zaproxy@sha256:781a2bdaea47324e7bab583e2263f21d257b0aee61ed51521a5be45f5f5081ef" },
+      "installation": "installer ZAP, ou docker pull ghcr.io/zaproxy/zaproxy@sha256:781a2bdaea47324e7bab583e2263f21d257b0aee61ed51521a5be45f5f5081ef (forge-websec, oracle-dast.mjs:746 et :805). L'installation native demande un JRE, donc un installateur avec élévation, et ne pose que zap.bat : oracle-dast ne l'admet qu'en mode actif. Le mode passif veut zap-baseline.py, donc l'image épinglée (relu le 24/12/2026, oracle-dast.mjs, fonction resoudreZap). Voie conteneur ouverte le 28/12/2026 par la décision D-331 (b) : l'image épinglée était sur le poste depuis le 14/08/2026 ; la preuve active de la forge tient ses 19 assertions, la preuve passive 9 sur 10 (l'araignée soumet encore le formulaire de la cible de fixture)."
     },
     {
       "nom": "osv-scanner",
@@ -111,7 +113,8 @@
       ],
       "consequence": "le profil policy-as-code (démonstrateur, statut expérimental) ne se rejoue pas en direct ; la forge le joue par Docker",
       "repli": "docker run openpolicyagent/conftest (forge-audit, profiles/policy-as-code/README.md, lignes 43 et 44)",
-      "installation": "Absent de winget le 24/12/2026. Archive conftest_<version>_Windows_x86_64.zip de la release GitHub open-policy-agent/conftest, empreinte SHA-256 comparée à checksums.txt, puis conftest.exe posé dans un dossier d'outils déjà au chemin de l'utilisateur. Mesuré le 24/12/2026 sur un poste sous Smart App Control, avec conftest 0.71.1, exécutable non signé : refusé à 17:56, accepté de 17:58 à 18:10 au moins (les 2 fixtures du profil de forge-audit rendent exit 0 et exit 1), puis refusé de nouveau à chaque lancement à partir de 22:47, 22 refus au journal du contrôle d'application, pour le même fichier. Sur un tel poste le lancement n'est pas garanti : l'exécutable a été retiré, et la voie conteneur de la forge reste la seule tenue."
+      "conteneur": { "image": "openpolicyagent/conftest" },
+      "installation": "Absent de winget le 24/12/2026. Archive conftest_<version>_Windows_x86_64.zip de la release GitHub open-policy-agent/conftest, empreinte SHA-256 comparée à checksums.txt, puis conftest.exe posé dans un dossier d'outils déjà au chemin de l'utilisateur. Mesuré le 24/12/2026 sur un poste sous Smart App Control, avec conftest 0.71.1, exécutable non signé : refusé à 17:56, accepté de 17:58 à 18:10 au moins (les 2 fixtures du profil de forge-audit rendent exit 0 et exit 1), puis refusé de nouveau à chaque lancement à partir de 22:47, 22 refus au journal du contrôle d'application, pour le même fichier. Sur un tel poste le lancement n'est pas garanti : l'exécutable a été retiré, et la voie conteneur de la forge reste la seule tenue. Voie conteneur ouverte le 28/12/2026 par la décision D-331 (b) : l'image openpolicyagent/conftest:latest du poste date du 12/08/2026 et porte conftest 0.69.0 ; les 2 fixtures du profil y rendent 5 tests passés (exit 0), puis 5 échecs (exit 1)."
     }
   ]
 }

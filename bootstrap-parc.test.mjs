@@ -137,7 +137,7 @@ try {
   // -- exécution, sans réseau et sans toucher au vrai poste ------------------------------------
   const jouer = (cheminOutils) => spawnSync(process.execPath,
     [BOOTSTRAP, "--racine", parc, "--sans-pilot", "--sans-skills"],
-    { encoding: "utf8", env: { ...process.env, BOOTSTRAP_SOURCE: dépôtsNus, BOOTSTRAP_OUTILS_CHEMIN: cheminOutils } });
+    { encoding: "utf8", env: { ...process.env, BOOTSTRAP_SOURCE: dépôtsNus, BOOTSTRAP_OUTILS_CHEMIN: cheminOutils, BOOTSTRAP_OUTILS_DOCKER: join(base, "docker-absent-du-banc") } });
   const r = jouer(cheminVide);
   const rapport = r.stdout || "";
 

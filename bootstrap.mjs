@@ -55,7 +55,7 @@ const SOURCE = (process.env.BOOTSTRAP_SOURCE || "https://github.com/iguane39").r
 // balayages du parc les lisent là, au lieu de juger un dossier à la forme de son nom.
 import { FORGES, PRODUITS_DE_L_ECOSYSTEME, PILOT, ALIAS_PILOT, CANAL, ACCES_REFUSE } from "./scripts/lib-parc.mjs";
 import { lireCourante } from "./scripts/lib-canal-stable.mjs";
-import { lireReferentiel, releverOutils, revuePerimee, phraseOutilAbsent } from "./scripts/lib-outils-attendus.mjs";
+import { lireReferentiel, releverOutils, revuePerimee, phraseOutilAbsent, sonderImagesDocker } from "./scripts/lib-outils-attendus.mjs";
 
 const args = process.argv.slice(2);
 // --rebatir <dépôt> (D-12 a, 07/09/2026, TF-0877) : quand un dépôt rend « DIVERGÉ » parce que son
@@ -865,7 +865,7 @@ else {
 // conséquence, repli) ; ce bloc le lit à chaque exécution, avec ou sans --pull, et dit en une ligne [avert] chaque
 // outil absent du chemin. UN OUTIL ABSENT N'EST PAS UN DÉFAUT DU POSTE : jamais `defaut()`, le verdict ne change pas,
 // et `ligne("avert", …)` tient le compte des avertissements affichés. Un référentiel absent, illisible ou invalide
-// se dit sur une ligne, sans rien faire tomber. La présence se lit au chemin sans lancer de processus.
+// se dit sur une ligne, sans rien faire tomber. La présence se lit au chemin sans lancer de processus ; seule la voie conteneur en lance un.
 {
   const lu = lireReferentiel();
   if (lu.etat !== "ok") {
@@ -873,9 +873,13 @@ else {
     averts.push("référentiel des outils attendus");
   } else {
     try {
-      const { presents, absents } = releverOutils(lu.referentiel);
+      // D-331 (b) du 28/12/2026 : un outil absent du chemin dont l'image est sur le poste est servi par conteneur ; la sonde
+      // (un seul appel à docker, et seulement si un outil absent déclare une image) distingue un moteur arrêté d'une image absente.
+      const { presents, absents, parConteneur } = releverOutils(lu.referentiel, { sondeConteneurs: sonderImagesDocker });
       for (const o of absents) { ligne("avert", phraseOutilAbsent(o)); averts.push(`outil absent : ${o.nom}`); }
-      if (!absents.length) ligne("ok", `outils attendus par les forges — ${presents.length}/${presents.length} présents au chemin (references/OUTILS-ATTENDUS.json, vérifié le ${lu.referentiel.verifie_le})`);
+      if (!absents.length && !parConteneur.length) ligne("ok", `outils attendus par les forges — ${presents.length}/${presents.length} présents au chemin (references/OUTILS-ATTENDUS.json, vérifié le ${lu.referentiel.verifie_le})`);
+      else if (!absents.length) ligne("ok", `outils attendus par les forges — ${presents.length} présent(s) au chemin, ${parConteneur.length} servi(s) par conteneur (${parConteneur.map((o) => o.nom).join(", ")} ; le moteur Docker doit tourner quand leur contrôle joue), aucun absent (references/OUTILS-ATTENDUS.json, vérifié le ${lu.referentiel.verifie_le})`);
+      else if (parConteneur.length) ligne("ok", `outils servis par conteneur — ${parConteneur.map((o) => o.nom).join(", ")} (image présente sur le poste)`);
       if (revuePerimee(lu.referentiel)) {
         ligne("avert", `référentiel des outils attendus à relire — revue prévue le ${lu.referentiel.revue_prevue}, dernière vérification le ${lu.referentiel.verifie_le} : node scripts/lib-outils-attendus.mjs --verifier-sources relit chaque ligne citée dans les forges`);
         averts.push("référentiel des outils attendus périmé");

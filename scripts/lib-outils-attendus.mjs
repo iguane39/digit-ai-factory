@@ -13,8 +13,16 @@
 // extension se cherche avec chaque extension de PATHEXT ; un nom qui porte une extension (`zap.bat`,
 // `zap-baseline.py`) se cherche tel quel.
 //
+// LA VOIE CONTENEUR (D-331 (b) du 28/12/2026). Un outil peut déclarer l'image qui le sert quand il manque au chemin
+// (`conteneur.image`). Le fait : le 24/12/2026, le contrôle d'application du poste refusait semgrep et conftest, et le
+// moteur Docker était arrêté ; les 3 images attendues étaient pourtant sur le poste depuis août et novembre, et
+// rien ne le disait. Le relevé demande donc au moteur, en UN appel pour toutes les images, si elles sont là
+// (`docker image inspect`). Un outil dont l'image est présente sort des absents (« par conteneur ») ; un moteur
+// arrêté se dit « moteur arrêté », jamais « image absente ». Cet appel est le seul processus du relevé : il ne part
+// que si un outil absent du chemin déclare une image, et seulement quand l'appelant donne la sonde.
+//
 // Usage : node scripts/lib-outils-attendus.mjs [--json] [--verifier-sources [--racine <parc>]]
-//   (sans option)       relève les outils attendus au chemin du poste, exit 0
+//   (sans option)       relève les outils attendus au chemin du poste, puis leur voie conteneur, exit 0
 //   --verifier-sources  relit, dans chaque forge du parc, la ligne que le référentiel cite : exit 1 si
 //                       une ligne ne contient plus le mot attendu (le référentiel est alors à relire)
 // Env : BOOTSTRAP_OUTILS_REFERENTIEL  chemin d'un autre référentiel (recette)
@@ -23,6 +31,7 @@
 import { existsSync, readFileSync, readdirSync, statSync, accessSync, constants } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 export const CHEMIN_REFERENTIEL = path.join(ICI, "..", "references", "OUTILS-ATTENDUS.json");
@@ -49,6 +58,8 @@ export function defautsReferentiel(ref) {
     if (!ATTENTES.includes(o.attente)) d.push(`${qui} : « attente » vaut « ${o.attente} », attendu ${ATTENTES.join(" ou ")}`);
     if (typeof o.consequence !== "string" || !o.consequence) d.push(`${qui} : « consequence » absente`);
     for (const cle of ["repli", "installation"]) if (!(cle in o) || (o[cle] !== null && typeof o[cle] !== "string")) d.push(`${qui} : « ${cle} » doit être un texte ou null`);
+    // La voie conteneur est facultative ; déclarée, elle nomme une image, sans espace (une référence Docker n'en porte pas).
+    if ("conteneur" in o && (!o.conteneur || typeof o.conteneur !== "object" || Array.isArray(o.conteneur) || typeof o.conteneur.image !== "string" || !o.conteneur.image || /\s/.test(o.conteneur.image))) d.push(`${qui} : « conteneur » doit être un objet qui nomme son image, sans espace`);
     if (!Array.isArray(o.forges) || !o.forges.length) { d.push(`${qui} : aucune forge qui l'attende`); return; }
     for (const f of o.forges) {
       if (!f || typeof f.nom !== "string" || !f.nom) { d.push(`${qui} : forge sans nom`); continue; }
@@ -124,16 +135,74 @@ export function trouverAuChemin(nom, { chemin = process.env.BOOTSTRAP_OUTILS_CHE
   return null;
 }
 
-/** Relève chaque outil du référentiel : présent (avec son fichier) ou absent. */
+/** Les états de la voie conteneur d'un outil. Seul « presente » le sort des absents. */
+export const ETATS_CONTENEUR = ["presente", "image_absente", "moteur_arrete", "docker_absent", "non_lue"];
+const MOTEUR_ARRETE = /error during connect|cannot connect to the docker daemon|is the docker daemon running|docker daemon is not running|dockerDesktopLinuxEngine|docker_engine/i;
+const IMAGE_INCONNUE = /no such (?:image|object):\s*(\S+)/gi;
+
+/**
+ * Lit la sortie de `docker image inspect --format {{.Id}} <images…>` et rend l'état de chaque image (Map).
+ * Sorties relevées le 28/12/2026 sous Docker 29.4.2 : exit 0, un identifiant par image ; une image inconnue fait
+ * sortir en 1 avec « Error response from daemon: No such image: <référence> », les autres identifiants restent
+ * rendus ; un moteur arrêté fait sortir en 1 avec « error during connect … » (Windows) ou « Cannot connect to the
+ * Docker daemon … » (Linux). UN ÉCHEC NON RECONNU NE VAUT JAMAIS « image absente » : il se dit « non_lue ».
+ */
+export function lireSortieDocker(resultat, images) {
+  const tous = (etat) => new Map(images.map((i) => [i, etat]));
+  const r = resultat || {};
+  if (r.error) return tous(r.error.code === "ENOENT" ? "docker_absent" : "non_lue");
+  if (r.status === 0) return tous("presente");
+  const stderr = String(r.stderr || "");
+  if (MOTEUR_ARRETE.test(stderr)) return tous("moteur_arrete");
+  const inconnues = new Set([...stderr.matchAll(IMAGE_INCONNUE)].map((m) => m[1]));
+  if (!inconnues.size) return tous("non_lue");
+  return new Map(images.map((i) => [i, inconnues.has(i) || inconnues.has(nomAvecEtiquette(i)) ? "image_absente" : "presente"]));
+}
+
+/**
+ * Docker nomme une image sans étiquette ni empreinte avec « :latest » (« No such image: outil:latest », relevé le
+ * 28/12/2026) : sans cette lecture, une image absente déclarée sans étiquette était rendue présente. L'étiquette
+ * se cherche après la dernière barre, pour ne pas prendre le port d'un dépôt (« depot.local:5000/outil ») pour elle.
+ */
+function nomAvecEtiquette(image) {
+  if (image.includes("@") || image.split("/").pop().includes(":")) return image;
+  return `${image}:latest`;
+}
+
+/**
+ * Demande au moteur Docker, en un seul appel, l'état des images données. `lancer` remplace l'appel réel (recette de
+ * la logique) ; `BOOTSTRAP_OUTILS_DOCKER` désigne la commande à la place de `docker` (recette de l'ouverture : un
+ * script `.mjs` est joué par node, comme le Docker simulé des forges ; un chemin injouable simule son absence).
+ */
+export function sonderImagesDocker(images, { lancer, commande = process.env.BOOTSTRAP_OUTILS_DOCKER || "docker" } = {}) {
+  if (!images.length) return new Map();
+  const options = { encoding: "utf8", timeout: 8000, windowsHide: true };
+  const appel = lancer || ((cmd, args) => (/\.mjs$/i.test(cmd) ? spawnSync(process.execPath, [cmd, ...args], options) : spawnSync(cmd, args, options)));
+  return lireSortieDocker(appel(commande, ["image", "inspect", "--format", "{{.Id}}", ...images]), images);
+}
+
+/**
+ * Relève chaque outil du référentiel : présent au chemin (avec son fichier), servi par conteneur, ou absent.
+ * `sondeConteneurs(images)` rend l'état de chaque image (Map) ; sans elle, aucune image n'est lue et aucun
+ * processus ne part : les outils absents du chemin restent absents, sans état de voie.
+ */
 export function releverOutils(referentiel, options = {}) {
-  const presents = [], absents = [];
+  const presents = [], manquants = [];
   const cache = options.cache || new Map();
   for (const o of referentiel.outils) {
     let trouve = null;
     for (const e of o.executables) { trouve = trouverAuChemin(e, { ...options, cache }); if (trouve) break; }
-    (trouve ? presents : absents).push(trouve ? { ...o, trouve } : o);
+    (trouve ? presents : manquants).push(trouve ? { ...o, trouve } : o);
   }
-  return { presents, absents };
+  const images = [...new Set(manquants.filter((o) => o.conteneur).map((o) => o.conteneur.image))];
+  const etats = options.sondeConteneurs && images.length ? options.sondeConteneurs(images) : null;
+  const absents = [], parConteneur = [];
+  for (const o of manquants) {
+    const etat = etats && o.conteneur ? (etats.get(o.conteneur.image) || "non_lue") : undefined;
+    if (etat === "presente") parConteneur.push({ ...o, image: o.conteneur.image });
+    else absents.push(etat ? { ...o, voie_conteneur: etat } : o);
+  }
+  return { presents, absents, parConteneur };
 }
 
 /** Le jour du référentiel est-il passé ? `jour` en AAAA-MM-JJ, par défaut celui du poste. */
@@ -148,9 +217,27 @@ export function phraseOutilAbsent(o) {
     ? `attendu par ${forges} pour être enveloppé, pas encore appelé`
     : `attendu par ${forges}`;
   return `outil absent du chemin : ${o.nom} — ${attendu} ; sans lui : ${o.consequence}`
+    + phraseVoieConteneur(o)
     + (o.repli ? ` ; repli prévu : ${o.repli}` : "")
     + (o.installation ? ` ; installation : ${o.installation}` : "")
     + " — n'affecte pas le verdict du poste";
+}
+
+/** Ce que la voie conteneur d'un outil absent a rendu, en un morceau de phrase ; vide quand elle n'a pas été lue. */
+function phraseVoieConteneur(o) {
+  const image = o.conteneur && o.conteneur.image;
+  switch (o.voie_conteneur) {
+    case "moteur_arrete": return ` ; voie conteneur fermée : le moteur Docker est arrêté, et l'image ${image} ne se lit que quand il tourne`;
+    case "image_absente": return ` ; voie conteneur fermée : image absente du poste : ${image}`;
+    case "docker_absent": return ` ; voie conteneur fermée : docker est absent du chemin (image attendue : ${image})`;
+    case "non_lue": return ` ; voie conteneur non lue : docker n'a pas rendu l'état de l'image ${image}`;
+    default: return "";
+  }
+}
+
+/** La phrase d'une ligne [ok] pour un outil que son image sert (sans le statut). */
+export function phraseOutilParConteneur(o) {
+  return `outil servi par conteneur : ${o.nom} — absent du chemin, image ${o.image} présente sur le poste ; le moteur Docker doit tourner quand le contrôle joue`;
 }
 
 /** Relit, dans le parc, la ligne que chaque fondement cite. Rend { verifies, ecarts, nonJuges }. */
@@ -192,12 +279,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.exit(r.ecarts.length ? 1 : 0);
   }
   const t0 = process.hrtime.bigint();
-  const r = releverOutils(lu.referentiel);
+  const r = releverOutils(lu.referentiel, { sondeConteneurs: sonderImagesDocker });
   const ms = Number(process.hrtime.bigint() - t0) / 1e6;
-  if (json) console.log(JSON.stringify({ presents: r.presents.map((o) => o.nom), absents: r.absents.map((o) => o.nom), ms }));
+  if (json) console.log(JSON.stringify({ presents: r.presents.map((o) => o.nom), par_conteneur: r.parConteneur.map((o) => o.nom), absents: r.absents.map((o) => o.nom), voies: Object.fromEntries(r.absents.filter((o) => o.voie_conteneur).map((o) => [o.nom, o.voie_conteneur])), ms }));
   else {
     for (const o of r.presents) console.log(`[ok] ${o.nom} — ${o.trouve}`);
+    for (const o of r.parConteneur) console.log(`[ok] ${phraseOutilParConteneur(o)}`);
     for (const o of r.absents) console.log(`[avert] ${phraseOutilAbsent(o)}`);
-    console.log(`${r.presents.length} présent(s), ${r.absents.length} absent(s), relevé en ${ms.toFixed(1)} ms`);
+    console.log(`${r.presents.length} présent(s), ${r.parConteneur.length} par conteneur, ${r.absents.length} absent(s), relevé en ${ms.toFixed(1)} ms`);
   }
 }
