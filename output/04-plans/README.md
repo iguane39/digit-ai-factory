@@ -212,6 +212,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Mode boucle L99 construit et publie - 20261016i.md` | fichier | 6,5 Ko | Synthèse Mandat — mode « L99 boucle » construit, publié et exercé une première fois (16/10 |
 | `Digit-AI - Synthese Mandat - Moment de la revue de code dans la mise en production - 20261103q.md` | fichier | 3,2 Ko | Synthèse Mandat — moment de la revue de code dans la mise en production (03/11/2026) |
 | `Digit-AI - Synthese Mandat - Note oeil critique remise - 20261020m.md` | fichier | 4,8 Ko | Synthèse Mandat — la note de travail sur l'œil critique des process est remise, prête à êt |
+| `Digit-AI - Synthese Mandat - Note personnage joueur verifiee - 20261228c.md` | fichier | 19,0 Ko | Synthèse Mandat — Note « personnage joueur » vérifiée, 3 candidatures inscrites (28/12/202 |
 | `Digit-AI - Synthese Mandat - Oeil critique continu propose - 20261021b.md` | fichier | 10,7 Ko | Synthèse Mandat — vos réponses 61a, 62a et 63a appliquées, proposition d'œil critique du 2 |
 | `Digit-AI - Synthese Mandat - Oeil critique des process etudie et premier cycle - 20261020h.md` | fichier | 11,0 Ko | Synthèse Mandat — l'œil critique des process est étudié, son premier cycle explique les 19 |
 | `Digit-AI - Synthese Mandat - Oeil critique du 29-10 au 05-11 - 20261110a.md` | fichier | 24,5 Ko | Synthèse Mandat — Œil critique du poste, première moitié de la période due (10/11/2026) |
@@ -332,4 +333,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Trois chantiers fusionnes sur quatre - 20261026o.md` | fichier | 4,4 Ko | Synthèse Mandat — trois chantiers fusionnés sur quatre : écrits à un tiers rejoués au lieu |
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 
-_311 fichier(s), 4 sous-dossier(s)_
+_312 fichier(s), 4 sous-dossier(s)_
