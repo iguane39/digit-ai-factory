@@ -27,11 +27,11 @@ réécrite. Un produit qui tient déjà ses relevés ailleurs garde son fichier 
   "numerateur": 2,
   "denominateur": 66,
   "depart": { "numerateur": 5, "denominateur": 55, "au": "2026-11-27" },
-  "part_non_attribuee": 43,
-  "regle_mesure": { "du": "2026-12-22", "enonce": "une sortie envoyée sans réécriture est utilisée" },
+  "part_non_attribuee": 12,
+  "regle_mesure": { "du": "2026-12-22", "enonce": "une sortie envoyée sans réécriture est utilisée ; une sortie en attente compte au dénominateur" },
   "provenance": "releve_par_le_produit",
   "changements": ["0.11.1", "0.11.2"],
-  "propres": { "sorts": { "supprime": 39, "retouche": 2 }, "lecture_distante": true }
+  "propres": { "sorts": { "envoye": 2, "supprime": 52, "en_attente": 12 }, "lecture_distante": true }
 }
 ```
 
@@ -39,7 +39,7 @@ Dans le fichier `.jsonl`, chaque relevé tient sur une ligne.
 
 ## Les champs
 
-Un relevé porte 12 champs ; seul `propres` est facultatif. Comment lire le premier tableau : une ligne par champ, dans
+Un relevé porte 12 champs obligatoires, et `propres`, facultatif. Comment lire le premier tableau : une ligne par champ, dans
 l'ordre de l'exemple, avec ce que le contrôle y attend. Le second donne, pour chaque forme d'indicateur, ce que comptent
 le numérateur et le dénominateur.
 
@@ -52,7 +52,7 @@ le numérateur et le dénominateur.
 | `forme` | la forme d'indicateur, parmi les 5 du tableau suivant |
 | `numerateur`, `denominateur` | les 2 comptes de la forme ; le taux se calcule, il ne s'écrit pas |
 | `depart` | les 2 comptes du premier relevé et sa date `au` ; le premier relevé se donne lui-même pour départ |
-| `part_non_attribuee` | le compte des sorties dont on ne sait pas dire le sort ; à défaut, la phrase qui dit pourquoi elle n'est pas mesurée |
+| `part_non_attribuee` | le compte des cas qu'on ne sait pas ranger : sorties au sort inconnu, demandes d'origine inconnue. Ils ne sont jamais au numérateur ; la règle de mesure dit s'ils sont au dénominateur. À défaut de compte, la phrase qui dit pourquoi elle n'est pas mesurée |
 | `regle_mesure` | `du` : la date de la règle ; `enonce` : ce qui compte comme utilisé. Une règle qui change ouvre un nouveau départ |
 | `provenance` | `releve_par_le_produit` quand le produit lit sa source ; `rapporte` quand un humain donne le chiffre |
 | `changements` | les versions ou changements entrés en service depuis le relevé précédent ; liste vide s'il n'y en a pas |
@@ -84,8 +84,9 @@ relisent avant la remise.
 ## Le voyage du chiffre
 
 Le fichier reste chez le produit. Le lot de retours de chaque version en recopie le dernier relevé, sur une ligne de sa
-section « Usage en service » (`gabarits\RETOURS-FORGES.md`). Le contrôle des lots refuse un lot sans cette section. Un
-produit sans relevé y écrit : « Aucun relevé d'usage sur ce lot, parce que <motif>. »
+section « Usage en service » (`gabarits\RETOURS-FORGES.md`). Le contrôle des lots refuse un lot sans cette section. Dans ce
+tableau, la forme s'écrit par sa clé ; les autres cellules sont du texte, dates en JJ/MM/AAAA ou AAAA-MM-JJ. Un produit sans
+relevé écrit à la place, sans guillemets et avec le motif de son choix : « Aucun relevé d'usage sur ce lot, parce que <motif>. »
 
 Une baisse contre le départ se remonte comme un retour du lot. Elle entre au registre en candidature et se décide ; elle ne
 bloque aucune mise en production.

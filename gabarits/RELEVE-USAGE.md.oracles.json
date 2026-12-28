@@ -1,6 +1,6 @@
 {
   "cible": "gabarits/RELEVE-USAGE.md",
-  "date_iso": "2026-12-28T10:45:04.330Z",
+  "date_iso": "2026-12-28T10:51:07.229Z",
   "registre_version": "2.85.0",
   "profil": "digit-ai",
   "niveau": "diffuse",
@@ -71,9 +71,9 @@
   "empreinte": {
     "format": "forge-ops/empreinte@1",
     "release": "gabarits\\RELEVE-USAGE.md",
-    "ts": "2026-12-28T10:45:04.329Z",
+    "ts": "2026-12-28T10:51:07.227Z",
     "fichiers": {
-      "gabarits\\RELEVE-USAGE.md": "f3fe330eb7aac5da8ea5ae0052b135c19fd1e6931d0ee9a63bdaf665efa00dcb"
+      "gabarits\\RELEVE-USAGE.md": "9268ef1909eb14799cc2e834f093fa5bf701dfce2294df4e9ee9637c726e79c6"
     }
   },
   "empreinte_motif": null,

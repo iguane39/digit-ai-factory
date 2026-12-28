@@ -322,6 +322,10 @@ relevé d'usage. Le seul produit qui en tenait, 18 en un mois, en a écrit 10 sa
 |---|---|---|---|---|---|---|---|---|---|
 | <x.y.z> | <du JJ/MM/AAAA au JJ/MM/AAAA> | <sorties, acquisition, action_tiers, conseil ou recherche> | <compte> | <compte> | <n sur n au JJ/MM/AAAA> | <compte, ou pourquoi elle n'est pas mesurée> | <du JJ/MM/AAAA : ce qui compte comme utilisé> | <relevé par le produit, ou rapporté> | <versions ou changements, ou « aucun »> |
 
+**Ce que le lot garde de cette section** : son titre, puis le tableau rempli ou la phrase d'absence ; ces consignes ne se
+recopient pas. La forme s'écrit par sa clé (`sorties`, `acquisition`, `action_tiers`, `conseil`, `recherche`) ; les autres
+cellules sont du texte.
+
 **Parole de l'utilisateur.** Un jugement que l'utilisateur du produit a porté sur ses sorties se cite sous le tableau, dans
 ses mots et daté, sans le nommer.
 
@@ -329,8 +333,8 @@ ses mots et daté, sans le nommer.
 production.
 
 **Si le lot ne porte pas de relevé**, l'écrire avec son motif. Motifs recevables : le produit n'est pas en service ; ce lot
-ne clôt pas une version ; le produit est en service et ne mesure pas encore son usage. Une absence sans motif est refusée.
-La phrase :
+ne clôt pas une version ; le produit est en service et ne mesure pas encore son usage. Une absence sans motif est refusée ; le
+motif est libre, ces 3 exemples ne bornent pas. La phrase, écrite sans guillemets :
 
 « Aucun relevé d'usage sur ce lot, parce que <motif>. »
 
