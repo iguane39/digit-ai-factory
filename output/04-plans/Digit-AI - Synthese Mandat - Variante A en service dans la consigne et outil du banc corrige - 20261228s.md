@@ -15,13 +15,13 @@ Les 8 lignes sont en tête de la consigne de restitution, et l'outil du banc lit
 
 ## 1. En-tête d'identification
 
-Mandat sur le pilot `digit-ai-factory`, le 28/12/2026, de 16:46 à 18:13, heure de Paris relevée par `date`. Session pilote Claude Fable 5.2, sans agent de production ; 1 agent `relecteur` pour le test du lecteur.
+Mandat sur le pilot `digit-ai-factory`, le 28/12/2026, de 16:46 à 18:33, heure de Paris relevée par `date`. Session pilote Claude Fable 5.2, sans agent de production ; 1 agent `relecteur` pour le test du lecteur.
 
 Usage : vous mettez la variante A en service et faites corriger l'outil du banc, « 350a, A10 ».
 
 ## 2. Verdict en une ligne
 
-Consigne en version 2.85.0 et outil du banc en 1.1.0 : 5 recettes rendent 0 échec, soit 12, 5, 58, 30 et 11 cas verts ; la recette du hook de fin de tour, lancée à 17:11, tourne encore et n'a pas rendu son verdict.
+Consigne en version 2.85.0 et outil du banc en 1.1.0 : 6 recettes rendent 0 échec, dont celle du hook de fin de tour à 94 cas verts sur 94 ; la recette du hook d'ouverture, lancée à 18:00, tourne encore sans échec à ce stade.
 
 ## 3. Décisions attendues
 
@@ -46,14 +46,14 @@ Rien n'attend de décision de votre part dans ce mandat.
 - **A10, l'outil du banc.** `oracles/banc-restitutions/restitutions.mjs` passe en 1.1.0 : sans dossier donné, il lit tous les dossiers de projets de tous les profils. Sa recette gagne un cas à double sens : 12 cas verts, 0 échec. Rejoué sur le poste, il rend 490 refus de 350 dossiers. Ce compte couvre toutes les transcriptions gardées, sans borne de date ; les 122 refus de la mesure de départ n'en sont que les 14 derniers jours. Le sujet TF-3528 est corrigé au registre.
 - **Un défaut trouvé en passant.** La consigne titre « les CINQ seules exemptions » et son tableau en compte 8. La fiche de D-350 disait 5, sur la foi du titre : c'était faux. Le défaut est inscrit en candidat sous TF-3535.
 
-Test du lecteur : réussi après 8 correction(s). Un agent `relecteur` a lu cette synthèse à l'aveugle et a pu décider avec elle. Il relève 4 défauts, corrigés : une action de publication qui contredisait « rien n'attend de décision », l'échéance des produits non dite, le compte de 490 refus non relié aux 122, et une phrase sur les règles du contrôle plus large que le fait. Au suivi du fil il relève 1 promesse non tenue, 1 élément orphelin et 3 liens faibles : les bases sont maintenant séparées entre pilot et produits, l'échéance des produits est au registre, la consigne s'enregistre à part, et le fil révisé porte le candidat TF-3535. Reste dit et non résolu : j'enregistre sans le verdict de la recette du hook de fin de tour.
+Test du lecteur : réussi après 8 correction(s). Un agent `relecteur` a lu cette synthèse à l'aveugle et a pu décider avec elle. Il relève 4 défauts, corrigés : une action de publication qui contredisait « rien n'attend de décision », l'échéance des produits non dite, le compte de 490 refus non relié aux 122, et une phrase sur les règles du contrôle plus large que le fait. Au suivi du fil il relève 1 promesse non tenue, 1 élément orphelin et 3 liens faibles : les bases sont maintenant séparées entre pilot et produits, l'échéance des produits est au registre, la consigne s'enregistre à part, et le fil révisé porte le candidat TF-3535. La recette du hook de fin de tour, dont je n'avais pas lu le verdict à l'enregistrement, rend 94 cas verts sur 94.
 
 Mesuré sur : les transcriptions des 350 dossiers de projets du poste, relues à 17:52, périmètre 979 fins de tour jugées.
 
 ## 5. Non traité
 
 - **La publication d'une version stable** — motif : decision_humaine, D-352, posée par une autre session ; je ne la double pas d'une action.
-- **Le verdict de la recette du hook de fin de tour** — motif : hors_perimetre de ce tour, elle tourne depuis 17:11 sur un poste chargé par 5 sessions ; le seul changement de ce fichier est le numéro de version de son rappel.
+- **Le verdict de la recette du hook d'ouverture** — motif : hors_perimetre de ce tour, elle tourne depuis 18:00 sur un poste chargé par 5 sessions, sans échec à ce stade ; le seul changement de ce fichier est le numéro de version de son rappel.
 - **Le banc de l'autre poste** — motif : hors_perimetre de cette session, ses transcriptions sont sur l'autre poste.
 
 ## 6. Écarts à la lettre
@@ -61,7 +61,7 @@ Mesuré sur : les transcriptions des 350 dossiers de projets du poste, relues à
 - L'option (a) de D-350 comparait les refus au journal des hooks du pilot, 21 sur 189. J'ai pris le script de mesure qui existait déjà : il lit tout le poste et se rejoue. La base devient 122 sur 979.
 - L'option (a) disait « alignée sur les 5 exemptions ». La consigne en compte 8 : la sixième ligne renvoie à leur section sans en donner le nombre.
 - Le seuil de longueur porte sur les tours qui ont écrit, ceux que les 8 lignes visent ; la médiane de tous les tours est relevée à côté.
-- J'enregistre sans le verdict de la recette du hook de fin de tour, encore en cours ; la recette hébergée du dépôt la rejouera.
+- J'ai enregistré la consigne sans avoir lu le verdict de la recette du hook de fin de tour. Elle a fini à 18:13, après 62 minutes ; je l'ai lue après l'envoi : 94 verts sur 94. La recette du hook d'ouverture n'a pas fini ; la recette hébergée du dépôt la rejouera.
 
 ## 8. Prochaines actions
 
@@ -73,7 +73,7 @@ Aucune action à lancer de ce mandat. L'échéance du 11/01/2027 est au registre
 - Rappels : `oracles/hook-ouverture.mjs` et `oracles/hook-restitution.mjs`, numéro de version seul.
 - Outil du banc : `oracles/banc-restitutions/restitutions.mjs` 1.1.0 et sa recette.
 - Mesure de longueur : `scripts/mesurer-longueur-fins-de-tour.mjs` et sa recette.
-- Recettes jouées : banc des restitutions 12 verts, longueur des fins de tour 5, relevé d'héritage 58, recopie d'héritage 30, gates 11 ; 0 échec.
+- Recettes jouées : banc des restitutions 12 verts, longueur des fins de tour 5, relevé d'héritage 58, recopie d'héritage 30, gates 11, hook de fin de tour 94 ; 0 échec.
 - Registre : TF-1552 en attente d'échéance au 11/01/2027, TF-3528 corrigé, TF-3535 créé.
 - Capture et fil : C-3bc32d27-4, fil révisé 1 fois, par `scripts/capture.mjs`.
-- Enregistrement de la consigne : `17990cbd` sur `main`, à part, qui se défait seul par `git revert`. L'outil du banc, le script de mesure, le registre et cette synthèse suivent dans un second enregistrement.
+- Enregistrement de la consigne : `17990cbd` sur `main`, à part, qui se défait seul par `git revert`. L'outil du banc, le script de mesure, le registre et cette synthèse sont dans `d4a41d1f`. Les 2 sont sur `origin/main`, vérifié par `git branch -r --contains`.
