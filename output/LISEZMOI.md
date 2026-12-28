@@ -354,7 +354,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Note - Rejeux de la vague B d ISTO 3.2 - 20261224o.md | 20261224o | 7.9 Ko | `03-etudes/Digit-AI - Note - Rejeux de la vague B d ISTO 3.2 - 20261224o.md` |
 | Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121o.md | 20261121o | 4.9 Ko | `03-etudes/Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121o.md` |
 | Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121q.md | 20261121q | 5.2 Ko | `03-etudes/Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121q.md` |
-| Digit-AI - Note - Relevé des tours réels d ISTO 3.2 au pilot - 20261228r.md | 20261228r | 10.8 Ko | `03-etudes/Digit-AI - Note - Relevé des tours réels d ISTO 3.2 au pilot - 20261228r.md` |
+| Digit-AI - Note - Relevé des tours réels d ISTO 3.2 au pilot - 20261228r.md | 20261228r | 12.5 Ko | `03-etudes/Digit-AI - Note - Relevé des tours réels d ISTO 3.2 au pilot - 20261228r.md` |
 | Digit-AI - Note - Second essai des skills Wondel.ai sur une page critiquee - 20261222i.md | 20261222i | 11.2 Ko | `03-etudes/Digit-AI - Note - Second essai des skills Wondel.ai sur une page critiquee - 20261222i.md` |
 | Digit-AI - Note - Second essai Harness2 sur digit-ai-page-html - 20261206a.md | 20261206a | 6.2 Ko | `03-etudes/Digit-AI - Note - Second essai Harness2 sur digit-ai-page-html - 20261206a.md` |
 | Digit-AI - Note - Second passage du banc du Trio - 20261224g.md | 20261224g | 16.3 Ko | `03-etudes/Digit-AI - Note - Second passage du banc du Trio - 20261224g.md` |

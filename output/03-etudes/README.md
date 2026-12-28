@@ -174,7 +174,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Note - Rejeux de la vague B d ISTO 3.2 - 20261224o.md` | fichier | 7,9 Ko | Rejeux de la vague B d'ISTO 3.2 — 20261224o |
 | `Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121o.md` | fichier | 4,9 Ko | Relais de Claude, Codex et Antigravity |
 | `Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121q.md` | fichier | 5,2 Ko | Relais de Claude, Codex et Antigravity |
-| `Digit-AI - Note - Relevé des tours réels d ISTO 3.2 au pilot - 20261228r.md` | fichier | 10,8 Ko | Relevé des tours réels d'ISTO 3.2 au pilot — 20261228r |
+| `Digit-AI - Note - Relevé des tours réels d ISTO 3.2 au pilot - 20261228r.md` | fichier | 12,5 Ko | Relevé des tours réels d'ISTO 3.2 au pilot — 20261228r |
 | `Digit-AI - Note - Second essai des skills Wondel.ai sur une page critiquee - 20261222i.md` | fichier | 11,2 Ko | Second essai des skills Wondel.ai sur une page critiquée — 20261222i |
 | `Digit-AI - Note - Second essai Harness2 sur digit-ai-page-html - 20261206a.md` | fichier | 6,2 Ko | Note — second essai Harness² sur `digit-ai-page-html` — 20261206a |
 | `Digit-AI - Note - Second passage du banc du Trio - 20261224g.md` | fichier | 16,3 Ko | Second passage du banc du Trio — 20261224g |

@@ -10,13 +10,13 @@ lecteur: porteur de la Factory Digit-AI
 
 ## L'essentiel
 
-Le seuil de 5 tours est franchi : 6 tours du pilot sont finis de bout en bout sous la version 3.2, restitution testée comprise. 2 des 3 seuils que le texte fixait d'avance sont tenus. Le troisième ne l'est pas : une passe du relecteur coûte 138 416 jetons en médiane, pour un seuil de 60 000.
+Le seuil de 5 tours est franchi : 6 tours du pilot sont finis de bout en bout sous la version 3.2, restitution testée comprise. Le texte fixait 3 seuils d'avance, jugés à 20 livrables au fil vérifié. Le relevé en compte 7 : seul le verdict des captures est rendu, et il est tenu. Les mesures donnent déjà la tendance. Les captures et les ruptures passent leur seuil. Le coût d'une passe dépasse 2 fois le sien : 138 416 jetons en médiane, pour 60 000.
 
 - La capture est l'intention enregistrée avant d'écrire. Elle précède la première écriture dans 17 tours de travail sur 19, pour un seuil de 8 sur 10.
 - Le fil relie chaque élément livré à la demande. Sa vérification a relevé 51 ruptures avant remise, sur les 7 livrables qu'elle a relus. Le seuil demandait au moins 1 rupture sur les 20 premiers.
 - Le test du lecteur a fait corriger les 14 livrables testés avant leur remise, 84 corrections en tout. L'une a changé une décision qui vous était posée.
 
-Je recommande d'alléger la passe avant de publier : c'est l'option (a) de la décision 352, posée en fin de note. Sans cela, chaque livrable testé chez un produit coûterait 225 079 jetons en médiane à son utilisateur. Un premier essai de passe allégée, sur cette note, a coûté 30 991 jetons.
+Je recommande d'alléger la passe avant de publier : c'est l'option (a) de la décision 352, posée en fin de note. Sans cela, chaque livrable testé chez un produit coûterait 225 079 jetons en médiane à son utilisateur. 2 envois d'essai d'une passe allégée, sur cette note, ont coûté 30 991 et 35 682 jetons.
 
 ## Périmètre du relevé
 
@@ -65,7 +65,7 @@ Le test du lecteur confie le livrable seul à un agent sans contexte, qui dit s'
 | Liens qui ne tiennent pas | 26 |
 | Éléments livrés relus par ces passes | 131 |
 
-Le seul test réussi d'emblée a été suivi d'un second test du même livrable, qui a demandé 3 corrections. Les 8 passes du fil portent sur 7 livrables.
+Le seul test réussi d'emblée a été suivi d'un second test du même livrable, qui a demandé 3 corrections. Les 8 passes du fil portent sur 7 livrables : les 6 restitutions et 1 étude.
 
 2 relevés montrent ce que ces passes attrapent. Ils viennent de la restitution du 28/12 au matin, la seule dont je connais les corrections.
 
@@ -89,7 +89,19 @@ Le coût suit le nombre de fichiers que le relecteur ouvre, parce que chaque req
 
 Le sujet TF-3492 du registre proposait 2 remèdes le 24/12 : donner les pièces au relecteur dans sa consigne, et l'essayer sur un modèle moins cher. Aucun des 2 n'était mesuré à l'ouverture de cette note.
 
-Un essai du premier remède a eu lieu le 28/12 à 16:50, sur cette note. Son lecteur a reçu la demande et la note dans sa consigne, sans fichier à ouvrir. La passe a coûté 30 991 jetons en 58 secondes, sans appel d'outil, sur le même modèle. C'est 1 mesure, pas une médiane.
+Un essai du premier remède a eu lieu le 28/12, sur cette note. À 16:50, son lecteur a reçu la demande et la note dans sa consigne, sans fichier à ouvrir : 30 991 jetons en 58 secondes, sans appel d'outil, sur le même modèle. À 17:15, un second envoi lui a donné les passages corrigés : 35 682 jetons en 36 secondes. Ce sont 2 mesures sur 1 livrable, pas une médiane.
+
+## Les 3 seuils fixés d'avance
+
+Le texte d'ISTO 3.2 fixe 3 seuils, et rend son verdict à 20 livrables au fil vérifié. Le tableau donne la mesure des 6 tours, puis le verdict de l'outil du relevé mensuel, joué le 28/12 à 17:11 sur tout décembre.
+
+| Seuil | Mesure sur les tours de la 3.2 | Verdict de l'outil mensuel |
+|---|---|---|
+| 8 captures sur 10 précèdent la première écriture | 17 sur 19 | Tenu, à 29 sur 32 en décembre |
+| Au moins 1 rupture relevée sur les 20 premiers livrables | 51 ruptures sur 7 livrables | Indéterminé : 7 livrables sur 20 |
+| Médiane d'une passe sous 60 000 jetons | 138 416 sur 20 passes | Indéterminé : 7 livrables sur 20. Médiane de décembre : 128 991 sur 29 passes |
+
+L'outil compte tout décembre, tests d'avant la 3.2 compris : sa médiane diffère de la mienne. Les 2 dépassent 2 fois le seuil. Aucun seuil n'est pourtant jugé « non tenu » à ce jour. Si le verdict à 20 livrables confirme la mesure, le texte vous rendra ce choix : alléger la passe ou la garder. La publication aux produits vous revient dès maintenant, parce que c'est une publication.
 
 ## Usages du relevé
 
@@ -115,14 +127,14 @@ Ce relevé sert 3 gestes, chacun avec les données qu'il demande.
 
 La décision 334 est close par votre « 334a ». La décision 352 repose sa question, avec ce relevé.
 
-Le tableau se lit ligne par ligne : l'option, ce qui se passe si vous la retenez, son coût et son retour arrière. Le coût se note en complexité × durée. « Je » désigne la session qui exécutera votre réponse.
+Le tableau se lit ligne par ligne : l'option, ce qui se passe si vous la retenez, son coût et son retour arrière. Le coût se note en complexité × durée : simple, moyen ou complexe, puis court, moyen ou long. « Je » désigne la session qui exécutera votre réponse.
 
 > **D-352 — Publiez-vous la version stable qui donne ISTO 3.2 aux produits, maintenant que le relevé de 6 tours réels du pilot est fait ?**
 >
 > - **De quoi s'agit-il** : la version stable du pilot, l'état que les produits suivent. Un produit hérite d'ISTO 3.2 et de ses contrôles à sa première ouverture après cette publication.
-> - **Le problème** : le relevé tient 2 seuils sur 3. Une passe du relecteur coûte 138 416 jetons en médiane pour un seuil de 60 000, et le texte vous rend alors la décision : alléger la passe ou la garder. Chez un produit, ce coût se paierait à chaque livrable testé, sur l'abonnement de son utilisateur.
+> - **Le problème** : sur les 6 tours, les captures et les ruptures passent leur seuil, et le coût d'une passe dépasse 2 fois le sien : 138 416 jetons en médiane, pour 60 000. Le verdict officiel n'est rendu qu'à 20 livrables au fil vérifié, et le relevé en compte 7. Publier maintenant engage ce coût avant ce verdict : chez un produit, il se paierait à chaque livrable testé, sur l'abonnement de son utilisateur.
 > - **Pourquoi vous** : c'est une publication vers les 40 produits connus du registre, et une dépense de jetons reconduite chez chacun.
-> - **Recommandation : (a)** — les passes relèvent des écarts avant remise, 51 ruptures et 84 corrections en 4 jours, dont 1 a changé une décision. Leur coût dépasse 2 fois le seuil du texte que vous avez validé le 23/12, et 1 essai l'a ramené à 30 991 jetons. Source consultée : cette note, sections « Les captures », « Le test du lecteur et le fil » et « Le coût de chaque passe ».
+> - **Recommandation : (a)** — les passes relèvent des écarts avant remise, 51 ruptures et 84 corrections en 4 jours, dont 1 a changé une décision. Leur coût mesuré dépasse 2 fois le seuil du texte que vous avez validé le 23/12. 2 envois d'essai, pièces dans la consigne, ont coûté 30 991 et 35 682 jetons. Source consultée : cette note, sections « Les captures », « Le test du lecteur et le fil » et « Le coût de chaque passe ».
 
 | Option | Ce qui se passe | Coût | Retour arrière |
 |---|---|---|---|
@@ -137,5 +149,6 @@ Le tableau se lit ligne par ligne : l'option, ce qui se passe si vous la retenez
 - `node scripts/capture.mjs --tours --json` et `--releve`, joués le 28/12/2026 à 16:07.
 - `todo/relectures-intention.jsonl` : 23 lignes depuis le 24/12/2026 à 23:40.
 - `todo/observabilite/fiches-agents.jsonl` : les fiches d'un même agent sont cumulées, et une passe est la différence entre 2 fiches successives. Je l'ai vérifié sur 2 relecteurs dont je connaissais les durées par envoi.
+- `node scripts/premier-coup-juste.mjs`, joué le 28/12/2026 à 17:11 : l'outil de référence du relevé mensuel.
 - `references/ISTO-OUTILLAGE.md`, les 3 seuils ; `references/INTENTION.md`, section de la mesure.
 - Sujets TF-3496, TF-3492 et TF-3495 du registre des travaux.
