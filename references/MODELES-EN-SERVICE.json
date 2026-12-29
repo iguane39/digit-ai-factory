@@ -33,7 +33,7 @@
     },
     {
       "quoi": "claude-opus-5-6 servie depuis le 2026-12-24 (sessions du second profil et sous-agents du premier) et claude-sonnet-5-6 depuis le 2026-12-29 (sous-agents) ; les versions 5.5 des 2 familles restent servies les mêmes jours",
-      "ou": "transcriptions des 2 profils du poste Dell-XPS-16, champ message.model, réponses comptées une fois par identifiant de message : 400 transcriptions modifiées en 6 jours, 27 043 réponses ; oracle-modeles-en-service MS2 des 28 et 29/12/2026",
+      "ou": "transcriptions des 2 profils du poste Dell-XPS-16, champ message.model, réponses comptées une fois par identifiant de message : 400 transcriptions modifiées en 6 jours, 27 043 réponses ; relevé rejoué sur 45 jours le même jour, 2 082 transcriptions et 145 116 réponses, sans réponse 5.6 plus ancienne ; oracle-modeles-en-service MS2 des 28 et 29/12/2026",
       "lu_le": "2026-12-29"
     }
   ],
@@ -48,7 +48,7 @@
       "nom": "Claude Opus 5.6",
       "identifiant": "claude-opus-5-6",
       "courante_depuis": "2026-12-24",
-      "source_de_la_date": "première réponse servie relevée dans les transcriptions du poste (2026-12-24T09:05Z, 6 réponses ce jour-là), signalée par oracle-modeles-en-service MS2 le 2026-12-28 (sujet TF-3534) et datée le 2026-12-29 (action A-23, sujet TF-3540) : 204 réponses relevées sur les 2 profils du 24/12 au 29/12/2026, dont 148 dans des sessions du second profil et 56 dans des sous-agents du premier ; claude-opus-5-5 reste servie le 29/12/2026 (122 réponses ce jour-là, dont les relecteurs du pilot) : les 2 versions répondent au même nom de famille le même jour"
+      "source_de_la_date": "première réponse servie relevée dans les transcriptions du poste (2026-12-24T09:05Z, 6 réponses ce jour-là), signalée par oracle-modeles-en-service MS2 le 2026-12-28 (sujet TF-3534) et datée le 2026-12-29 (action A-23, sujet TF-3540) : 204 réponses relevées sur les 2 profils du 24/12 au 29/12/2026, dont 148 dans des sessions du second profil et 56 dans des sous-agents du premier ; claude-opus-5-5 reste servie le 29/12/2026 (122 réponses ce jour-là, dont les relecteurs du pilot) : les 2 versions répondent au même nom de famille le même jour ; relevé rejoué sur 45 jours le 2026-12-29 (2 082 transcriptions, 145 116 réponses) : aucune réponse claude-opus-5-6 avant le 2026-12-24T09:05Z"
     },
     "sonnet": {
       "nom": "Claude Sonnet 5.6",
@@ -92,12 +92,14 @@
     {
       "identifiant": "claude-opus-5-5",
       "suivie_par": "claude-opus-5-6",
-      "courante_du": "2026-09-23"
+      "courante_du": "2026-09-23",
+      "source_de_la_date": "premier pilotage déclaré en Opus 5.5 : synthèse 20260923b, commit 020f08d du pilot"
     },
     {
       "identifiant": "claude-sonnet-5-5",
       "suivie_par": "claude-sonnet-5-6",
-      "courante_du": "2026-10-03"
+      "courante_du": "2026-10-03",
+      "source_de_la_date": "première réponse servie relevée dans les transcriptions du poste (2026-10-03T15:58Z), signalée par oracle-modeles-en-service MS2 et datée le 2026-10-15 (D-1 (a) du 15/10/2026)"
     }
   ],
   "re_test_regle_de_challenge": {
