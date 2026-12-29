@@ -1,6 +1,6 @@
 # Retours forges — digit-ai-marketing — 20261112n
 
-- **Contexte** : autre — demande humaine du 12/11/2026 : refaire avec Emma les animations d'un site tiers de personnages animés, puis « 9:16 seulement ».
+- **Contexte** : autre — demande humaine du 12/11/2026 : refaire avec Produit-95 les animations d'un site tiers de personnages animés, puis « 9:16 seulement ».
 - **Références ledger** : `forge\ledger.jsonl` seq 790 (entrée `type: retour`, restée au produit).
 - **Remise au pilot** : copie de ce fichier et de son sidecar dans le SAS `<pilot>\input\00-retours\_arrivee\`.
 - **Statut** : remis le 12/11/2026 (copie dans le SAS d'arrivée du pilot)
@@ -31,7 +31,7 @@ Aucun garde-fou de plateforme relevé sur ce lot.
 
 ## Confirmations positives
 
-- `gemini-omni-1.2-flash` a gardé le personnage d'Emma sur 15 clips de suite, avec des accessoires différents.
+- `gemini-omni-1.2-flash` a gardé le personnage d'Produit-95 sur 15 clips de suite, avec des accessoires différents.
 
 ## Ordre recommandé
 

@@ -75,7 +75,10 @@ export const FORGES = [
 // le vrai nom de son dossier local (R-47 le localise en C:\dev\factory.digit-ai.fr). Absente de cette liste, cette
 // troisième graphie a été inscrite à la table des pseudonymes le 16/11 à 13:46, et la porte de publication a refusé
 // le pilot sur 3 fichiers déjà publiés.
-export const PRODUITS_DE_L_ECOSYSTEME = new Set(["digit-ai-marketing", "digit-ai-prospection", "factory-digit-ai-fr", "forge-digit-ai-fr", "factory.digit-ai.fr"]);
+// `digit-ai.fr` y entre le 29/12/2026 (D-356 (a), réponse « 356a ») : le nom de domaine de la société, et le nom du dossier local de son site. L'ouverture
+// d'une session dans ce dossier l'avait inscrit à la table des pseudonymes le même jour à 09:54 : la porte de publication a refusé l'envoi du pilot sur 33 lignes
+// déjà publiées, dont 26 où il n'est qu'une partie de « factory.digit-ai.fr », déclaré ci-dessus (TF-3539). Il sort de la table, où son indice reste réservé.
+export const PRODUITS_DE_L_ECOSYSTEME = new Set(["digit-ai-marketing", "digit-ai-prospection", "factory-digit-ai-fr", "forge-digit-ai-fr", "factory.digit-ai.fr", "digit-ai.fr"]);
 // TF-2682 (05/12/2026) : un nom d'une graphie que la liste ne porte pas (points, tirets, soulignés, espaces, casse : « Factory.Digit-AI.FR », « digit_ai_marketing ») est le MÊME produit déclaré. La liste ne
 // s'étend plus graphie par graphie après coup, comme le 16/11/2026 où la troisième graphie, absente, a été inscrite à la table des pseudonymes et a fait refuser la publication du pilot.
 const FORME_NORMALISEE = (nom) => String(nom).toLowerCase().replace(/[.\-_\s]+/g, "");

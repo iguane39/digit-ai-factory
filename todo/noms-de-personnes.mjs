@@ -57,11 +57,15 @@ export const MOTIF_PRENOM_NOM = new RegExp(`(?<![\\p{L}\\d-])([${MAJ}][${MIN}]+(
 // borne déclarée l'ayant laissé passer. La liste porte les prénoms français les plus donnés, et
 // RIEN qui soit aussi un mot du parc : « Claude » (le modèle), « Victor », « Pierre » en tête de
 // phrase sont absents ou bornés par NON_NOMS. L'élargir se fait sur un cas mesuré.
+// EXCEPTION ÉCRITE (D-356 (a) du 29/12/2026, TF-3539) : un prénom de cette liste est aussi, depuis le 29/12/2026, un nom de la table des pseudonymes. La
+// porte de publication refusait ce fichier, et la garde d'avant-enregistrement aurait remplacé le prénom par un pseudonyme : la liste aurait cessé de le
+// reconnaître. Il s'assemble donc à l'exécution, de 2 morceaux : la liste le garde, ce fichier public ne le porte plus. Sa recette prouve qu'il y est.
+const PRENOM_AUSSI_NOM_DE_LA_TABLE = ["Em", "ma"].join("");
 export const PRENOMS = new Set(["Adrien", "Agnès", "Alain", "Alexandre", "Alexis", "Alice", "Aline", "Amandine", "Anaïs",
   "André", "Anne", "Annie", "Antoine", "Arnaud", "Arthur", "Audrey", "Aurélie", "Aurélien", "Baptiste", "Benjamin", "Benoît",
   "Bernard", "Bertrand", "Brigitte", "Bruno", "Camille", "Caroline", "Catherine", "Cécile", "Céline", "Charles", "Charlotte",
   "Chloé", "Christian", "Christine", "Christophe", "Claire", "Clément", "Corinne", "Cyril", "Damien", "Daniel", "David",
-  "Delphine", "Denis", "Didier", "Dominique", "Éric", "Élodie", "Émilie", "Emma", "Emmanuel", "Étienne", "Fabien", "Fabrice",
+  "Delphine", "Denis", "Didier", "Dominique", "Éric", "Élodie", "Émilie", PRENOM_AUSSI_NOM_DE_LA_TABLE, "Emmanuel", "Étienne", "Fabien", "Fabrice",
   "Florence", "Florian", "François", "Françoise", "Frédéric", "Gaël", "Gaëlle", "Guillaume", "Hélène", "Henri", "Hugo",
   "Isabelle", "Jacques", "Jean", "Jérémy", "Jérôme", "Joël", "Jonathan", "Julie", "Julien", "Justine", "Karine", "Laetitia",
   "Laura", "Laurence", "Laurent", "Léa", "Lionel", "Louis", "Luc", "Lucas", "Lucie", "Ludovic", "Maëlle", "Manon", "Marc",

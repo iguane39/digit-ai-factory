@@ -1,6 +1,6 @@
 # Retours forges — digit-ai-marketing — 20261112l
 
-- **Contexte** : autre — demande humaine du 12/11/2026 : « Utilise ma clé VEO pour animer Emma de mon compte Gemini », après le lot 20261112j.
+- **Contexte** : autre — demande humaine du 12/11/2026 : « Utilise ma clé VEO pour animer Produit-95 de mon compte Gemini », après le lot 20261112j.
 - **Références ledger** : `forge\ledger.jsonl` seq 778 (entrée `type: retour`, qui rectifie la seq 758).
 - **Remise au pilot** : copie de ce fichier et de son sidecar dans le SAS `<pilot>\input\00-retours\_arrivee\`.
 - **Statut** : remis le 12/11/2026 (copie dans le SAS d'arrivée du pilot)

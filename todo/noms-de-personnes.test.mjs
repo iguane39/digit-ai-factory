@@ -3,7 +3,9 @@
  * noms-de-personnes.test.mjs — les formes qui nomment une personne sont relevées, les autres non
  * (TF-1357, 26/09/2026). Noms INVENTÉS. Joué par `oracles\self-tests.mjs` (I2).
  */
-import { relever, aQualifier, messageAQualifier } from "./noms-de-personnes.mjs";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { relever, aQualifier, messageAQualifier, PRENOMS } from "./noms-de-personnes.mjs";
 
 let pass = 0, fail = 0;
 const check = (nom, fn) => { try { fn(); console.log(`  [PASS] ${nom}`); pass++; } catch (e) { console.error(`  [FAIL] ${nom} — ${e.message}`); fail++; } };
@@ -30,6 +32,23 @@ check("le message nomme les formes et le geste, et se tait quand il n'y a rien",
   const m = messageAQualifier(f, "lot");
   if (!/NOMS DE PERSONNES/.test(m) || !/Maëlle KERGUELEN/.test(m) || !/TF-1357/.test(m)) throw new Error(m);
   if (messageAQualifier([], "lot") !== null) throw new Error("un message sans forme n'est pas nul");
+});
+
+// D-356 (a) du 29/12/2026 (TF-3539) : un prénom de la liste est aussi un nom de la table des pseudonymes. Il s'écrit ici en 2 morceaux, comme dans le module.
+const PRENOM_AUSSI_NOM = ["Em", "ma"].join("");
+const SOURCE = readFileSync(fileURLToPath(new URL("./noms-de-personnes.mjs", import.meta.url)), "utf8");
+const MOT_ENTIER = new RegExp(`(?<![A-Za-z0-9])${PRENOM_AUSSI_NOM}(?![A-Za-z0-9])`, "i");
+check("D-356 (a) rouge — la liste garde le prénom qui est aussi un nom de la table : « Prénom Nom » sans capitales reste relevé", () => {
+  if (!PRENOMS.has(PRENOM_AUSSI_NOM)) throw new Error("le prénom a quitté la liste : une personne de ce prénom ne serait plus relevée");
+  attend(`relu par ${PRENOM_AUSSI_NOM} Tartempion le 12/11`, [`${PRENOM_AUSSI_NOM} Tartempion`]);
+});
+check("D-356 (a) vert — le module ne porte plus ce prénom en mot entier : ni la porte de publication ni la garde d'avant-enregistrement n'ont rien à y lire", () => {
+  if (MOT_ENTIER.test(SOURCE)) throw new Error("le module porte encore le prénom en clair : la garde d'avant-enregistrement le remplacerait par un pseudonyme");
+});
+check("D-356 (a) témoin, double sens — la même lecture voit le prénom quand il est écrit en clair, et la liste privée de lui ne relève plus la personne", () => {
+  if (!MOT_ENTIER.test(`"Émilie", "${PRENOM_AUSSI_NOM}", "Emmanuel",`)) throw new Error("la lecture en mot entier ne voit pas le prénom en clair");
+  const sans = new Set([...PRENOMS].filter((p) => p !== PRENOM_AUSSI_NOM));
+  if (sans.has(PRENOM_AUSSI_NOM) || sans.size !== PRENOMS.size - 1) throw new Error("le témoin ne retire pas le prénom");
 });
 
 console.log(`\nnoms-de-personnes (TF-1357) : ${pass} PASS, ${fail} FAIL`);

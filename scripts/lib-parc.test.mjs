@@ -40,5 +40,16 @@ check("TF-2682 rouge — un nom voisin que la liste ne couvre sous aucune graphi
   }
 });
 
+// D-356 (a) du 29/12/2026 (TF-3539) : le nom de domaine de la société est un produit déclaré de l'écosystème. Rouge d'origine : inscrit à la table des
+// pseudonymes le 29/12/2026 à 09:54, il a fait refuser l'envoi du pilot sur 33 lignes déjà publiées.
+check("D-356 (a) vert — le nom de domaine de la société est déclaré, sous ses graphies, et son dossier n'est pas balayé comme une forge", () => {
+  if (!PRODUITS_DE_L_ECOSYSTEME.has("digit-ai.fr")) throw new Error("digit-ai.fr n'est pas déclaré");
+  for (const nom of ["digit-ai.fr", "Digit-AI.fr", "digit-ai-fr"]) if (!estNomPublicDeLEcosysteme(nom)) throw new Error(`« ${nom} » n'est pas reconnu comme produit déclaré`);
+  if (estDepotEcosysteme("digit-ai.fr")) throw new Error("digit-ai.fr est pris pour une forge");
+});
+check("D-356 (a) rouge — un autre domaine, ou le seul préfixe, n'est pas déclaré pour autant", () => {
+  for (const nom of ["digit-ai.com", "digit-ai", "autre.digit-ai.fr"]) if (estNomPublicDeLEcosysteme(nom)) throw new Error(`« ${nom} » est pris pour un produit déclaré`);
+});
+
 console.log(`\nlib-parc (TF-1327) : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);
