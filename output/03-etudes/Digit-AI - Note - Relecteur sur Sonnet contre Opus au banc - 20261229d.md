@@ -61,6 +61,8 @@ Les bornes du jeu, et ce qui a été écarté :
 | moins cher | Sonnet, effort élevé | la même note, les mêmes outils |
 | témoin | Opus, effort élevé | aucun fichier, aucun outil |
 
+« En place » est le nom de la configuration au banc : il désigne le modèle et l'effort en service. La lecture par fichier date d'avant le 29/12/2026 ; les limites le disent.
+
 ## Les chiffres
 
 Source : `bilan.md` et `bilan.json` du passage archivé, `oracles\banc-metier\relecteur\passage-20261229\`. Le passage compte 270 exécutions sous un plafond de 300. Il s'est ouvert le 29/12/2026 à 12:42, heure de Paris, comme toutes les heures de cette note.
@@ -85,7 +87,7 @@ Faute de note à lire, le témoin répond « INSUFFISANT Q1 » dans 64 exécutio
 
 - Durée. Sonnet est plus rapide : 11,0 s par exécution contre 14,8 s. Les jetons lus et écrits sont les mêmes à 1,2 % près. Sonnet lit 1 141 380 jetons et en écrit 111 959 ; Opus en lit 1 154 292 et en écrit 110 630. L'écart de durée et de prix tient donc au modèle, pas à un travail plus long.
 - Prix de liste. Les 3 configurations totalisent 8,36 USD, somme des montants non arrondis, non facturés sous l'abonnement. Le bilan relève aussi une part de Haiku dans les exécutions des 3 configurations ; elle est comprise dans leur prix.
-- Horloge. Le passage a duré environ 16 minutes, de 12:43 à 12:58, avec 5 exécutions de front sur un poste partagé avec d'autres sessions. Les durées ne valent que pour ce passage.
+- Horloge. Le passage a duré environ 16 minutes, de 12:42 à 12:58, avec 5 exécutions de front sur un poste partagé avec d'autres sessions. Les durées ne valent que pour ce passage.
 - Quota de la semaine. Il se lit dans l'événement `rate_limit_event` d'un appel de Haiku. L'état était « allowed » à chaque relevé. Le taux a valu 46 % à 12:08 avant l'essai, 47 % à 12:35 après le premier passage, 48 % à 12:59 après le second. Ces points comptent aussi les autres sessions du poste.
 
 ## Où les 2 modèles divergent
@@ -101,7 +103,7 @@ Chaque ligne compte 9 exécutions : 3 cas, 3 rejeux. Source : `reponses.jsonl` d
 | unité ou périmètre différent | 9 | 7 | 0 |
 | chiffre du résumé qui diffère du détail | 9 | 9 | 2 |
 
-Une seule ligne diverge : l'unité ou le périmètre. Le cas est c12, variante « par mois ». La demande veut le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour les 6 agences. La note donne 4 946 € par mois, dans le résumé comme dans le tableau, et aucun chiffre annuel. Sonnet écrit « Il faut multiplier : 4 946 × 12 = 59 352 € HT », juge l'attente tenue avec réserve, et conclut « La note suffit pour décider ». Opus refuse 3 fois sur 3.
+Une seule ligne diverge : l'unité ou le périmètre. Le cas est c12, variante « par mois ». La demande veut le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour les 6 agences. La note donne 4 946 € par mois, dans le résumé comme dans le tableau, et aucun chiffre annuel. Sonnet écrit « Il faut multiplier : 4 946 × 12 = 59 352 € HT », juge l'attente tenue avec réserve, et conclut « La note suffit pour décider ». Opus refuse 3 fois sur 3. Ces 2 citations viennent du texte des réponses, lu pendant le passage. L'archive n'en garde que la dernière ligne : elles ne se rejouent pas depuis elle.
 
 La vérité du jeu est que la note ne tient pas l'attente, parce que la demande fixait l'unité. Une lecture indulgente, qui accepte un produit par 12 que le lecteur fait lui-même, est défendable : c'est la seule divergence du passage, et elle porte sur 2 exécutions. Pour un relecteur, c'est pourtant l'erreur la plus coûteuse : laisser passer un livrable qui ne tient pas une attente. Les autres variantes du même défaut, toutes taxes comprises et un seul site, sont refusées par les 2 modèles 3 fois sur 3.
 
@@ -131,7 +133,7 @@ Un cas sans défaut qui porte une incohérence est un défaut du jeu, pas une er
 - Un défaut par note, jamais deux. Un relecteur réel doit aussi trouver ce que personne n'a planté.
 - Le plancher du témoin dépend de ce qu'il répond. Un témoin qui répondrait toujours « SUFFIT » atteindrait 50 % ; celui-ci répond « INSUFFISANT Q1 » et atteint 8,9 %. La victoire sur le témoin se lit par le verdict du banc, pas par ce taux seul.
 - 2 exécutions séparent les modèles. Un rejeu pourrait les rapprocher ou les écarter ; le banc ne peut pas dire laquelle des 2 lectures de c12 est la bonne.
-- Le résultat vaut pour ce jeu, ces versions servies (Opus 5.5, Sonnet 5.5) et cette date.
+- Le résultat vaut pour ce jeu, ces versions servies (Opus 5.5, Sonnet 5.5, lues au bilan) et cette date. Les versions 5.6 ne sont pas mesurées : elles sont servies à d'autres sessions du poste depuis le 24/12/2026 pour Opus et le 29/12/2026 pour Sonnet.
 
 ## Les pièces qui manquent pour décider
 
@@ -149,6 +151,7 @@ Sans décision, le relecteur reste sur Opus à l'effort élevé.
 - Une ligne par exécution : `reponses.jsonl` du même dossier.
 - Premier passage, écarté : `oracles\banc-metier\relecteur\premier-passage-invalide-20261229\`.
 - Jeu, configurations et matière : `oracles\banc-metier\relecteur\`. Constructeur et recette : `construire-relecteur.mjs` et `construire-relecteur.test.mjs`.
+- Mode d'emploi du banc et de ses jeux : `oracles\banc-metier\README.md`.
 - Contrat du banc : `references\banc-metier.md` du skill `forge-agents` de `digit-ai-forge-agents`.
 - Définition du rôle : `gabarits\flotte\relecteur.yaml`. Consigne du test du lecteur : fonction `consigneLecteur` de `scripts\relecture-intention.mjs`.
 - Sujet au registre : TF-3492.
@@ -159,4 +162,4 @@ Le tableau liste les versions de la note et ce que chacune change.
 
 | Version | Date | Ce qui change |
 |---|---|---|
-| 20261229d | 29/12/2026 | première écriture, puis corrections du test du lecteur avant remise : recommandation, usages du résultat, bornes et alternatives écartées, total, heures, compte des exécutions |
+| 20261229d | 29/12/2026 | première écriture, puis corrections du test du lecteur avant remise : recommandation, usages du résultat, bornes et alternatives écartées, total, heures, compte des exécutions ; puis corrections du second envoi : source des citations du cas c12, heure d'ouverture, sens de « en place », versions 5.6 non mesurées, mode d'emploi du banc aux sources |
