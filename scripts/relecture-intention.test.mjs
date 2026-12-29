@@ -115,7 +115,7 @@ try {
       "Ce qui est retiré", "`--preparer consigne`", "--actualiser", "--boucle", "règles de cas", "oracles\\hook-flotte.mjs", "--gabarit-consigne", "le Trio", "`relecteur`",
       "relectures à verdict", "`--preparer fin-de-tour`", "`--preparer reception`", "`--preparer coherence`", "RELECTURE-INTENTION-REGLES.json", "`--regles`", "`relectures_a_verdict`", "version 4.2.0",
       // D-352 (a) du 29/12/2026 : la passe allégée est décrite, avec son fait, son repli et le fichier que le second envoi relit.
-      "version 3.2.0", "D-352 (a)", "La consigne porte le texte du livrable", "138 416 jetons", "200 000 caractères", "`premier-envoi.json`", "en diff de ses seules lignes changées", "Jusqu'à 12 000 caractères", "un appel de 3 phrases qui nomme le fichier de la consigne"])
+      "version 3.2.0", "D-352 (a)", "La consigne porte le texte du livrable", "138 416 jetons", "200 000 caractères", "`premier-envoi.json`", "en diff de ses seules lignes changées", "Jusqu'à 12 000 caractères", "un appel de 3 phrases qui nomme le fichier de la consigne", "à un relecteur neuf lancé par l'outil Agent", "oracles\\hook-flotte.mjs` recopie la consigne"])
       if (!ref.includes(m)) throw new Error(`référentiel sans « ${m} »`);
     for (const m of [/## Les relectures qui restent/, /restent en service/, /CONSIGNE_V2/, /version 3\.1\.0\)/]) if (m.test(ref)) throw new Error(`le référentiel décrit encore une relecture retirée : ${m}`);
     if (ref.split(/\r?\n/).length > 90) throw new Error(`référentiel de ${ref.split(/\r?\n/).length} lignes : il doit rester court`);
@@ -711,7 +711,18 @@ try {
     egal(s1.livrable_mode, "inchange", "mode du second envoi"); egal(s1.remise, "en_ligne", "remise du second envoi court");
     const s2 = filPrep(["--demande", DEMANDE_L, "--livrable", dossierLong, "--capture", CAPTURE_L, "--sortie", join(T, "sortie-remise-fil-seul")]);
     egal(s2.livrable_mode, "entier", "mode du second envoi sans premier"); egal(s2.remise, "par_fichier", "remise du second envoi long");
-    if (!s2.appel.startsWith("Second envoi du test du lecteur. Ta consigne complète est dans le fichier `") || !/--- APPEL À PASSER AU RELECTEUR \(second envoi/.test(s2.sortie) || s2.sortie.includes("Ligne 150 du dossier") || !/relire une fois de plus le contexte du premier envoi/.test(s2.sortie)) throw new Error(s2.sortie.slice(0, 700));
+    if (!s2.appel.startsWith("Second envoi du test du lecteur. Ta consigne complète est dans le fichier `") || !/--- APPEL À PASSER AU RELECTEUR \(second envoi/.test(s2.sortie) || s2.sortie.includes("Ligne 150 du dossier") || !/à un agent `relecteur` NEUF/.test(s2.sortie) || !/Ne l'envoie pas au relecteur du premier envoi/.test(s2.sortie) || s2.relecteur_neuf !== true) throw new Error(s2.sortie.slice(0, 700));
+    // Un second envoi qui dépasserait la borne ne retourne pas au relecteur du premier (il relirait 2 fois son contexte : 136 882 jetons mesurés le 29/12/2026) : le livrable,
+    // corrigé d'une ligne, part ENTIER à un relecteur neuf, et non en diff. Témoin : avec un fil court, le même livrable corrigé part en diff, en ligne, au même relecteur.
+    writeFileSync(dossierLong, longTexte.replace("Ligne 7 du dossier : le marché 7 garde son volume", "Ligne 7 du dossier : le marché 7 est écarté") + "\n");
+    const captureLongue = join(LECT, "capture-et-fil-longs.txt");
+    writeFileSync(captureLongue, readFileSync(CAPTURE_L, "utf8") + Array.from({ length: 220 }, (_, k) => `Révision ${k + 1} du 24/12/2026 : F2 révisée, le tableau des volumes change.`).join("\n") + "\n");
+    const s3 = filPrep(["--demande", DEMANDE_L, "--livrable", dossierLong, "--capture", captureLongue, "--sortie", d]);
+    egal(s3.livrable_mode, "entier", "mode d'un second envoi long"); egal(s3.remise, "par_fichier", "remise d'un second envoi long"); egal(s3.relecteur_neuf, true, "relecteur neuf");
+    if (!s3.consigne.includes("Ligne 150 du dossier") || !s3.consigne.includes("Ligne 7 du dossier : le marché 7 est écarté") || /DÉBUT DES CORRECTIONS/.test(s3.consigne) || !/il part entier à un relecteur neuf/.test(s3.sortie)) throw new Error("second envoi long : " + s3.sortie.slice(0, 600));
+    const s4 = filPrep(["--demande", DEMANDE_L, "--livrable", dossierLong, "--capture", CAPTURE_L, "--sortie", d]);
+    egal(s4.livrable_mode, "diff", "mode du témoin au fil court"); egal(s4.remise, "en_ligne", "remise du témoin au fil court"); egal(s4.relecteur_neuf, false, "témoin : même relecteur");
+    if (!/au même agent `relecteur` que le premier envoi/.test(s4.sortie)) throw new Error("témoin : la sortie ne nomme plus le même relecteur : " + s4.sortie.slice(-500));
     // Fonction pure, aux 2 bords de la borne.
     egal(RI.remiseDeLaConsigne("c.md", "x".repeat(RI.BORNES.consigneEnLigne)).mode, "en_ligne", "à la borne");
     egal(RI.remiseDeLaConsigne("c.md", "x".repeat(RI.BORNES.consigneEnLigne + 1)).mode, "par_fichier", "au-delà de la borne");

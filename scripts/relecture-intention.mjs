@@ -27,7 +27,8 @@
  *        n'est pas appelée) ; le relecteur relève lui-même les éléments livrés, descend des mots du demandeur aux éléments, remonte de chaque élément à ce qui le fonde, dit à chaque lien en quoi
  *        l'élément réalise le choix et le choix l'effet, et rend 3 listes en bloc JSON. Écrite dans `consigne-fil.md` ; une capture sans ligne de fil (F1, F2…) est préparée avec un avertissement ;
  *        passe allégée (D-352 (a) du 29/12/2026) : avec le `--sortie` du premier envoi « courant », le livrable inchangé n'est pas recopié, et un livrable corrigé part en diff de ses seules
- *        lignes changées (ou en entier quand le diff pèse plus de la moitié du texte) ; sans premier envoi courant dans le dossier, le texte entier part ;
+ *        lignes changées (ou en entier quand le diff pèse plus de la moitié du texte) ; sans premier envoi courant dans le dossier, le texte entier part ; un second envoi de plus
+ *        de 12 000 caractères part entier, par son fichier, à un relecteur neuf lancé par l'outil Agent, jamais au relecteur du premier envoi ;
  *   --consigner <réponse-du-lecteur> --point lecteur --type <type> --fichier <livrable testé> --resultat "<réussi | réussi après N correction(s) | échec>"
  *        ajoute une ligne horodatée à todo/relectures-intention.jsonl ; elle porte `fichier`, le livrable testé, `resultat`
  *        (reussi, reussi_apres_correction, echec) et `corrections` (le nombre de corrections faites avant le test qui a réussi) ;
@@ -687,8 +688,9 @@ export const PREMIER_ENVOI = "premier-envoi.json";
  * du relecteur ne les compte pas. Première passe réelle remise par fichier, le 29/12/2026 à 09:31, sur ce lot de code : 73 942 jetons, 1 appel d'outil, 22 secondes.
  * La règle : jusqu'à `BORNES.consigneEnLigne` caractères, la consigne se passe telle quelle dans l'appel de l'agent. Au-delà, la sortie de l'outil ne la recopie pas :
  * elle donne un appel de 3 phrases qui nomme le fichier de la consigne, et le relecteur le lit en un seul appel de lecture.
- * NON JUGÉ : que le relecteur lise le fichier en un seul appel (une consigne de plus de 25 000 jetons environ se lit en plusieurs) ; au second envoi remis par fichier,
- * le contexte déjà lu par le même agent est relu une fois de plus, et sa fiche le compte.
+ * Au second envoi, une consigne remise par son fichier part entière à un relecteur NEUF (`preparerFil`) : au relecteur du premier envoi, elle ferait relire 2 fois
+ * son contexte (136 882 jetons mesurés le 29/12/2026).
+ * NON JUGÉ : que le relecteur lise le fichier en un seul appel quand le hook de lancement ne recopie pas la consigne (au-delà de 25 000 jetons environ, il la lit en plusieurs).
  */
 export function remiseDeLaConsigne(fichier, texte, { second = false } = {}) {
   if (String(texte).length <= BORNES.consigneEnLigne) return { mode: "en_ligne", appel: String(texte).replace(/\n+$/, "") };
@@ -1078,8 +1080,14 @@ function preparerFil(a, { cwd }) {
   const dossierDonne = a.sortie ? resolve(cwd, a.sortie) : null;
   const lu = texteDuLivrable(livrable);
   const texteLivrable = lu.inclus ? caviarder(lu.texte).texte : null;
-  const dans = lu.inclus ? livrableAuSecondEnvoi(texteLivrable, lirePremierEnvoi(dossierDonne, livrable)) : null;
-  const cav = caviarder(consigneFil({ demande: d.texte, livrable, capture: coupe(capture.trim(), BORNES.demande, "capture et fil"), fichierCapture: fc, dans }));
+  let dans = lu.inclus ? livrableAuSecondEnvoi(texteLivrable, lirePremierEnvoi(dossierDonne, livrable)) : null;
+  const composer = () => caviarder(consigneFil({ demande: d.texte, livrable, capture: coupe(capture.trim(), BORNES.demande, "capture et fil"), fichierCapture: fc, dans }));
+  let cav = composer();
+  // Un second envoi trop long pour être passé en ligne ne retourne pas au relecteur du premier : remis par son fichier au même agent, il lui ferait relire 2 fois le
+  // contexte du premier envoi (136 882 jetons mesurés le 29/12/2026, pour 73 942 au premier envoi du même lot). Il part donc ENTIER, livrable compris, à un relecteur
+  // NEUF lancé par l'outil Agent, dont le hook de lancement recopie la consigne : c'est la « passe à part » que la section 4 d'ISTO prescrit déjà au livrable à enjeu.
+  const versUnNeuf = Boolean(dans && dans.mode !== "entier" && cav.texte.length > BORNES.consigneEnLigne);
+  if (versUnNeuf) { dans = { mode: "entier", texte: texteLivrable, raison: `le second envoi dépasserait ${BORNES.consigneEnLigne} caractères : il part entier à un relecteur neuf` }; cav = composer(); }
   const dossier = dossierDonne || mkdtempSync(join(tmpdir(), "relecture-intention-"));
   mkdirSync(dossier, { recursive: true });
   const fConsigne = join(dossier, "consigne-fil.md");
@@ -1097,12 +1105,13 @@ function preparerFil(a, { cwd }) {
     ...(cav.n ? [`${cav.n} motif(s) de secret caviardé(s) avant l'écriture (${Object.keys(cav.motifs).join(", ")}) : remplacé(s) par « [CAVIARDÉ … — TF-2160] »`] : []),
     "",
     ...lignesDeRemise(remise, cav.texte, { second: true }),
-    (remise.mode === "par_fichier" ? "Cet appel se passe tel quel à l'agent, qui lit la consigne dans son fichier ; au même agent, ce détour fait relire une fois de plus le contexte du premier envoi : un fil d'une page tient en ligne. " : "")
-    + "Ensuite : livrable courant, code compris : cette consigne part au même agent `relecteur` que le premier envoi ; livrable à enjeu : à un agent `relecteur` (lecture seule), dans une passe à part, après les étapes 1 à 3 du Trio. "
+    (remise.mode === "par_fichier"
+      ? "Cet appel se passe tel quel, par l'outil Agent, à un agent `relecteur` NEUF : le hook de lancement du pilot (`oracles/hook-flotte.mjs`) y recopie la consigne, livrable compris. Ne l'envoie pas au relecteur du premier envoi : il relirait 2 fois son contexte. "
+      : "Ensuite : livrable courant, code compris : cette consigne part au même agent `relecteur` que le premier envoi ; livrable à enjeu : à un agent `relecteur` (lecture seule), dans une passe à part, après les étapes 1 à 3 du Trio. ")
       + "Une promesse non tenue ou un orphelin est un défaut à corriger avant remise ; un orphelin reçoit une ligne datée, marquée « ajout » et dite au demandeur, ou se retire, et il reste compté. "
       + `Puis : node scripts\\relecture-intention.mjs --consigner <réponse-du-relecteur.md> --point fil --type <${TYPES.join("|")}> --fichier "${a.livrable}" [--test <RI-… de la passe 1>] [--rejeu].`,
   ].join("\n");
-  return { code: 0, sortie, dossier, consigne: cav.texte, fichier: fConsigne, livrable_mode: dans ? dans.mode : "chemin", remise: remise.mode, appel: remise.appel };
+  return { code: 0, sortie, dossier, consigne: cav.texte, fichier: fConsigne, livrable_mode: dans ? dans.mode : "chemin", remise: remise.mode, appel: remise.appel, relecteur_neuf: remise.mode === "par_fichier" };
 }
 
 
