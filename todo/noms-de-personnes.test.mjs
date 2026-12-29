@@ -45,10 +45,11 @@ check("D-356 (a) rouge — la liste garde le prénom qui est aussi un nom de la 
 check("D-356 (a) vert — le module ne porte plus ce prénom en mot entier : ni la porte de publication ni la garde d'avant-enregistrement n'ont rien à y lire", () => {
   if (MOT_ENTIER.test(SOURCE)) throw new Error("le module porte encore le prénom en clair : la garde d'avant-enregistrement le remplacerait par un pseudonyme");
 });
-check("D-356 (a) témoin, double sens — la même lecture voit le prénom quand il est écrit en clair, et la liste privée de lui ne relève plus la personne", () => {
+check("D-356 (a) témoin, double sens — la même lecture voit le prénom quand il est écrit en clair ; à la même place, un prénom hors de la liste n'est pas relevé", () => {
   if (!MOT_ENTIER.test(`"Émilie", "${PRENOM_AUSSI_NOM}", "Emmanuel",`)) throw new Error("la lecture en mot entier ne voit pas le prénom en clair");
-  const sans = new Set([...PRENOMS].filter((p) => p !== PRENOM_AUSSI_NOM));
-  if (sans.has(PRENOM_AUSSI_NOM) || sans.size !== PRENOMS.size - 1) throw new Error("le témoin ne retire pas le prénom");
+  // C'est la présence dans la liste qui fait relever « Prénom Nom » sans capitales : le même texte, avec un prénom que la liste ne porte pas, ne relève rien.
+  if (PRENOMS.has("Gwenola")) throw new Error("le prénom du témoin est entré dans la liste : le témoin ne prouve plus rien");
+  attend("relu par Gwenola Tartempion le 12/11", []);
 });
 
 console.log(`\nnoms-de-personnes (TF-1357) : ${pass} PASS, ${fail} FAIL`);
