@@ -179,6 +179,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Derogation A2 et A3 du 12-11 - 20261112b.md` | fichier | 5,5 Ko | markdown |
 | `Digit-AI - Synthese Mandat - Deux chantiers fusionnes sur quatre - 20261026l.md` | fichier | 4,9 Ko | Synthèse Mandat — deux chantiers fusionnés sur quatre : décisions sans lettre et gestes de |
 | `Digit-AI - Synthese Mandat - Douze decisions executees - 20261017d.md` | fichier | 17,4 Ko | Synthèse Mandat — vos 12 décisions exécutées, rien n'est encore publié (17/10/2026) |
+| `Digit-AI - Synthese Mandat - Ecritures du cockpit enregistrees au pilot - 20261229d.md` | fichier | 4,4 Ko | markdown |
 | `Digit-AI - Synthese Mandat - Essai de l audit de securite de Cloudflare - 20261102l.md` | fichier | 6,4 Ko | Synthèse Mandat — essai de l'audit de sécurité de Cloudflare (02/11/2026) |
 | `Digit-AI - Synthese Mandat - Essai de relecture d intention lance - 20261018j.md` | fichier | 11,3 Ko | Synthèse Mandat — l'essai de relecture d'intention est en place sur le poste, et la mesure |
 | `Digit-AI - Synthese Mandat - Essai du conseil de cinq agents - 20261020g.md` | fichier | 6,7 Ko | Synthèse Mandat — essai du conseil de cinq agents joué, D-53 (a) exécutée (20/10/2026) |
@@ -345,4 +346,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 | `Digit-AI - Synthese Mandat - Variante A en service dans la consigne et outil du banc corrige - 20261228s.md` | fichier | 8,3 Ko | Synthèse Mandat — variante A en service dans la consigne, outil du banc corrigé (28/12/202 |
 
-_324 fichier(s), 4 sous-dossier(s)_
+_325 fichier(s), 4 sous-dossier(s)_
