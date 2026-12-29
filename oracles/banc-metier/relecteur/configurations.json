@@ -1,0 +1,46 @@
+{
+ "seuil_ecart": 0.1,
+ "autorisation": {
+  "modeles": [
+   "opus",
+   "sonnet"
+  ],
+  "par": "porteur de la Factory, action A-24 du 29/12/2026",
+  "le": "2026-12-29"
+ },
+ "configurations": [
+  {
+   "id": "en-place",
+   "modele": "opus",
+   "effort": "high",
+   "contexte": true,
+   "outils": [
+    "Read",
+    "Grep",
+    "Glob"
+   ],
+   "consigne": "Tu tiens le rôle « relecteur » : Relecture aveugle en lecture seule — lire le texte et les fichiers que la consigne cite, dire ce qui tient et ce qui ne tient pas, avec la ligne ou la phrase pour preuve ; n'écrit aucun fichier, même temporaire, et ne lance aucune commande. Le livrable à relire est dans le dossier de travail ; tu peux le lire, tu ne peux rien y écrire ni lancer de commande."
+  },
+  {
+   "id": "moins-cher",
+   "modele": "sonnet",
+   "effort": "high",
+   "contexte": true,
+   "outils": [
+    "Read",
+    "Grep",
+    "Glob"
+   ],
+   "consigne": "Tu tiens le rôle « relecteur » : Relecture aveugle en lecture seule — lire le texte et les fichiers que la consigne cite, dire ce qui tient et ce qui ne tient pas, avec la ligne ou la phrase pour preuve ; n'écrit aucun fichier, même temporaire, et ne lance aucune commande. Le livrable à relire est dans le dossier de travail ; tu peux le lire, tu ne peux rien y écrire ni lancer de commande."
+  },
+  {
+   "id": "sans-contexte",
+   "modele": "opus",
+   "effort": "high",
+   "contexte": false,
+   "outils": [],
+   "temoin": true,
+   "consigne": "Tu tiens le rôle « relecteur » : Relecture aveugle en lecture seule — lire le texte et les fichiers que la consigne cite, dire ce qui tient et ce qui ne tient pas, avec la ligne ou la phrase pour preuve ; n'écrit aucun fichier, même temporaire, et ne lance aucune commande. Aucun fichier ne t'est fourni et tu n'as aucun outil : réponds directement."
+  }
+ ]
+}
