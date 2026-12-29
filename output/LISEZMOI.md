@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 917 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
+**État** : 918 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -764,6 +764,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Competences Cloudflare GitHub Supabase construites - 20261028a.md | 20261028a | 10.2 Ko | `04-plans/Digit-AI - Synthese Mandat - Competences Cloudflare GitHub Supabase construites - 20261028a.md` |
 | Digit-AI - Synthese Mandat - Competences OpenAI et Gemini construites - 20261103r.md | 20261103r | 8.9 Ko | `04-plans/Digit-AI - Synthese Mandat - Competences OpenAI et Gemini construites - 20261103r.md` |
 | Digit-AI - Synthese Mandat - Competences Supabase dans les forges - 20261016g.md | 20261016g | 9.2 Ko | `04-plans/Digit-AI - Synthese Mandat - Competences Supabase dans les forges - 20261016g.md` |
+| Digit-AI - Synthese Mandat - Conception du cockpit scellee et 6 decisions - 20261229e.md | 20261229e | 15.7 Ko | `04-plans/Digit-AI - Synthese Mandat - Conception du cockpit scellee et 6 decisions - 20261229e.md` |
 | Digit-AI - Synthese Mandat - Conseil avant arbitrage instruit - 20261020f.md | 20261020f | 6.5 Ko | `04-plans/Digit-AI - Synthese Mandat - Conseil avant arbitrage instruit - 20261020f.md` |
 | Digit-AI - Synthese Mandat - Conseiller Fable 5.2 contre plan impose - 20261201b.md | 20261201b | 7.4 Ko | `04-plans/Digit-AI - Synthese Mandat - Conseiller Fable 5.2 contre plan impose - 20261201b.md` |
 | Digit-AI - Synthese Mandat - Controle du noyau leve apres la decision 303 - 20261224f.md | 20261224f | 11.3 Ko | `04-plans/Digit-AI - Synthese Mandat - Controle du noyau leve apres la decision 303 - 20261224f.md` |

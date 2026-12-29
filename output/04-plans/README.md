@@ -140,6 +140,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Competences Cloudflare GitHub Supabase construites - 20261028a.md` | fichier | 10,2 Ko | Synthèse Mandat — compétences Cloudflare, GitHub et Supabase construites dans 6 forges et  |
 | `Digit-AI - Synthese Mandat - Competences OpenAI et Gemini construites - 20261103r.md` | fichier | 8,9 Ko | Synthèse Mandat — compétences OpenAI et Gemini construites dans 3 forges et au pilot, D-16 |
 | `Digit-AI - Synthese Mandat - Competences Supabase dans les forges - 20261016g.md` | fichier | 9,2 Ko | Synthèse Mandat — Supabase outillé dans quatre forges et au pilot, publication du pilot à  |
+| `Digit-AI - Synthese Mandat - Conception du cockpit scellee et 6 decisions - 20261229e.md` | fichier | 15,7 Ko | markdown |
 | `Digit-AI - Synthese Mandat - Conseil avant arbitrage instruit - 20261020f.md` | fichier | 6,5 Ko | Synthèse Mandat — conseil de cinq agents avant un arbitrage : étude instruite (20/10/2026) |
 | `Digit-AI - Synthese Mandat - Conseiller Fable 5.2 contre plan impose - 20261201b.md` | fichier | 7,4 Ko | Synthèse Mandat — conseiller Fable 5.2 contre plan imposé (01/12/2026) |
 | `Digit-AI - Synthese Mandat - Controle du noyau leve apres la decision 303 - 20261224f.md` | fichier | 11,3 Ko | markdown |
@@ -346,4 +347,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 | `Digit-AI - Synthese Mandat - Variante A en service dans la consigne et outil du banc corrige - 20261228s.md` | fichier | 8,3 Ko | Synthèse Mandat — variante A en service dans la consigne, outil du banc corrigé (28/12/202 |
 
-_325 fichier(s), 4 sous-dossier(s)_
+_326 fichier(s), 4 sous-dossier(s)_
