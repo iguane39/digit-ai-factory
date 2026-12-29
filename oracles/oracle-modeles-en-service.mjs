@@ -284,7 +284,7 @@ export function jugerRejeu(ref, racine) {
     else if (definie !== fam) findings.push({ regle: "MS6", statut: "FAIL", message: `agent ${id} : la définition gabarits/flotte/${id}.yaml porte la famille « ${definie} » et le référentiel « ${fam} »` });
     if (defauts.length) continue;
     if (mesuree === courante) findings.push({ regle: "MS6", statut: "PASS", message: `agent ${id} : version mesurée ${mesuree} égale à la version courante de la famille ${fam} (courante depuis ${ref.generation_courante[fam].courante_depuis || "?"}) ; ${jeux.length} jeu(x) rejoué(s) à cette version, rien à rejouer` });
-    else findings.push({ regle: "MS6", statut: "FAIL", message: `rejeu dû : agent ${id}, version mesurée ${mesuree}, version courante ${courante} (famille ${fam}) ; les ${jeux.length} jeux à rejouer : ${jeux.join(", ")}, par la commande du banc (oracles/banc-metier/README.md, section « Rejouer ») : ${COMMANDE_BANC} ; repli : un échec ramène le rôle à ${repli.famille} à ${repli.effort}, par la source gabarits/flotte/${id}.yaml puis node scripts/compiler-flotte.mjs ; un rejeu réussi inscrit ${courante} comme version mesurée au référentiel` });
+    else findings.push({ regle: "MS6", statut: "FAIL", message: `rejeu dû : agent ${id}, version mesurée ${mesuree}, version courante ${courante} ; un échec au rejeu ramène le rôle à ${repli.famille} à ${repli.effort} ; les ${jeux.length} jeux à rejouer : ${jeux.join(", ")} (famille ${fam}), par la commande du banc (oracles/banc-metier/README.md, section « Rejouer ») : ${COMMANDE_BANC} ; le repli s'applique par la source gabarits/flotte/${id}.yaml puis node scripts/compiler-flotte.mjs ; un rejeu réussi inscrit ${courante} comme version mesurée au référentiel` });;
   }
   return findings;
 }
@@ -549,6 +549,9 @@ function selfTest() {
     verifier("rouge MS6 : la version courante de Haiku avance d'un cran, rejeu dû : l'agent, les 2 versions, les 2 jeux, la commande du banc et le repli sont nommés",
       r6.length === 1 && r6[0].statut === "FAIL" && /^rejeu dû/.test(r6[0].message) && /verificateur/.test(r6[0].message) && /claude-haiku-5-5/.test(r6[0].message) && /claude-haiku-5-6/.test(r6[0].message)
       && JEUX.every((j) => r6[0].message.includes(j)) && r6[0].message.includes(COMMANDE_BANC) && /ramène le rôle à sonnet à medium/.test(r6[0].message) && /compiler-flotte/.test(r6[0].message));
+    // L'ouverture de session n'affiche que les 320 premiers caractères d'un échec (`oracles/hook-ouverture.mjs`) : ils portent l'agent, les 2 versions, le repli et les 2 jeux.
+    verifier("rouge MS6 : les 320 premiers caractères du message, seuls affichés à l'ouverture, portent l'agent, les 2 versions, le repli et les 2 jeux",
+      r6.length === 1 && ((t) => /^rejeu dû : agent verificateur/.test(t) && /claude-haiku-5-5/.test(t) && /claude-haiku-5-6/.test(t) && /ramène le rôle à sonnet à medium/.test(t) && JEUX.every((j) => t.includes(j)))(String(r6[0].message).slice(0, 320)));
     verifier("rouge MS6 : le verdict du jugement entier est FAIL quand le rejeu est dû", juger(ref6("claude-haiku-5-6"), new Map(), undefined, undefined, { racine: racine6 }).verdict === "FAIL");
     const ancien = juger(ref6("claude-haiku-5-6"), new Map());
     verifier("vert MS6 de double sens : le même référentiel avancé, jugé sans racine (appel du code d'avant), ne dit rien de MS6 et passe", ancien.verdict === "PASS" && !ancien.findings.some((f) => f.regle === "MS6"));
