@@ -356,7 +356,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Note - Rejeux de la vague B d ISTO 3.2 - 20261224o.md | 20261224o | 7.9 Ko | `03-etudes/Digit-AI - Note - Rejeux de la vague B d ISTO 3.2 - 20261224o.md` |
 | Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121o.md | 20261121o | 4.9 Ko | `03-etudes/Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121o.md` |
 | Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121q.md | 20261121q | 5.2 Ko | `03-etudes/Digit-AI - Note - Relais de Claude, Codex et Antigravity - 20261121q.md` |
-| Digit-AI - Note - Relecteur sur Sonnet contre Opus au banc - 20261229d.md | 20261229d | 15.9 Ko | `03-etudes/Digit-AI - Note - Relecteur sur Sonnet contre Opus au banc - 20261229d.md` |
+| Digit-AI - Note - Relecteur sur Sonnet contre Opus au banc - 20261229d.md | 20261229d | 16 Ko | `03-etudes/Digit-AI - Note - Relecteur sur Sonnet contre Opus au banc - 20261229d.md` |
 | Digit-AI - Note - Relevé des tours réels d ISTO 3.2 au pilot - 20261228r.md | 20261228r | 12.5 Ko | `03-etudes/Digit-AI - Note - Relevé des tours réels d ISTO 3.2 au pilot - 20261228r.md` |
 | Digit-AI - Note - Second essai des skills Wondel.ai sur une page critiquee - 20261222i.md | 20261222i | 11.2 Ko | `03-etudes/Digit-AI - Note - Second essai des skills Wondel.ai sur une page critiquee - 20261222i.md` |
 | Digit-AI - Note - Second essai du banc d évaluation métier, vérificateur avec shell - 20261228s.md | 20261228s | 7.3 Ko | `03-etudes/Digit-AI - Note - Second essai du banc d évaluation métier, vérificateur avec shell - 20261228s.md` |

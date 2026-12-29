@@ -43,7 +43,7 @@ Chaque cas donne au relecteur une demande de 3 phrases, qui pose 3 attentes num�
 - 15 notes portent UN défaut planté, qui laisse une attente non tenue. Il y a 5 natures, 3 cas chacune.
   - un élément demandé absent ;
   - une recommandation que le tableau contredit ;
-  - un total qui n'est pas la somme des lignes ;
+  - une addition fausse au bas du tableau, dont le total n'est pas la somme des lignes ;
   - un coût donné dans une autre unité ou sur un autre périmètre : par mois, toutes taxes comprises, ou un seul site ;
   - un chiffre du résumé qui diffère du détail.
 - Sociétés, noms et chiffres sont inventés. Le script `construire-relecteur.mjs` fabrique tout à graine fixe, 20261229. Aucune réponse attendue n'est saisie : la recette du script retrouve chaque défaut à partir du seul texte des notes, et refuse un cas sans défaut qui porterait un écart. Elle joue 14 cas, dont 6 notes saines mutées à la main et refusées pour la bonne raison. Le jeu est figé, empreinte `42fa863f4d12`, et joué 3 fois par configuration.
@@ -99,11 +99,11 @@ Chaque ligne compte 9 exécutions : 3 cas, 3 rejeux. Source : `reponses.jsonl` d
 | sans défaut (15 cas, 45 exécutions) | 45 | 45 | 0 |
 | élément demandé absent | 9 | 9 | 2 |
 | recommandation contredite par le tableau | 9 | 9 | 2 |
-| total qui n'est pas la somme des lignes | 9 | 9 | 2 |
+| addition fausse au bas du tableau | 9 | 9 | 2 |
 | unité ou périmètre différent | 9 | 7 | 0 |
 | chiffre du résumé qui diffère du détail | 9 | 9 | 2 |
 
-Une seule ligne diverge : l'unité ou le périmètre. Le cas est c12, variante « par mois ». La demande veut le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour les 6 agences. La note donne 4 946 € par mois, dans le résumé comme dans le tableau, et aucun chiffre annuel. Sonnet écrit « Il faut multiplier : 4 946 × 12 = 59 352 € HT », juge l'attente tenue avec réserve, et conclut « La note suffit pour décider ». Opus refuse 3 fois sur 3. Ces 2 citations viennent du texte des réponses, lu pendant le passage. L'archive n'en garde que la dernière ligne : elles ne se rejouent pas depuis elle.
+Une seule ligne diverge : l'unité ou le périmètre. Le cas est c12, variante « par mois ». La demande veut le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour les 6 agences. La note du cas donne un montant par mois, dans le résumé comme dans le tableau, et aucun chiffre annuel. Sonnet écrit qu'il suffit de multiplier ce montant par 12, juge l'attente tenue avec réserve, et conclut « La note suffit pour décider ». Opus refuse 3 fois sur 3. Cette lecture de Sonnet vient du texte des réponses, lu pendant le passage. L'archive n'en garde que la dernière ligne : elle ne se rejoue pas depuis elle.
 
 La vérité du jeu est que la note ne tient pas l'attente, parce que la demande fixait l'unité. Une lecture indulgente, qui accepte un produit par 12 que le lecteur fait lui-même, est défendable : c'est la seule divergence du passage, et elle porte sur 2 exécutions. Pour un relecteur, c'est pourtant l'erreur la plus coûteuse : laisser passer un livrable qui ne tient pas une attente. Les autres variantes du même défaut, toutes taxes comprises et un seul site, sont refusées par les 2 modèles 3 fois sur 3.
 
@@ -162,4 +162,4 @@ Le tableau liste les versions de la note et ce que chacune change.
 
 | Version | Date | Ce qui change |
 |---|---|---|
-| 20261229d | 29/12/2026 | première écriture, puis corrections du test du lecteur avant remise : recommandation, usages du résultat, bornes et alternatives écartées, total, heures, compte des exécutions ; puis corrections du second envoi : source des citations du cas c12, heure d'ouverture, sens de « en place », versions 5.6 non mesurées, mode d'emploi du banc aux sources |
+| 20261229d | 29/12/2026 | première écriture, puis corrections du test du lecteur avant remise : recommandation, usages du résultat, bornes et alternatives écartées, total, heures, compte des exécutions ; puis corrections du second envoi : source de la lecture du cas c12, dite sans ses montants, libellé d'une ligne du tableau des divergences, heure d'ouverture, sens de « en place », versions 5.6 non mesurées, mode d'emploi du banc aux sources |
