@@ -284,7 +284,7 @@ export function jugerRejeu(ref, racine) {
     else if (definie !== fam) findings.push({ regle: "MS6", statut: "FAIL", message: `agent ${id} : la définition gabarits/flotte/${id}.yaml porte la famille « ${definie} » et le référentiel « ${fam} »` });
     if (defauts.length) continue;
     if (mesuree === courante) findings.push({ regle: "MS6", statut: "PASS", message: `agent ${id} : version mesurée ${mesuree} égale à la version courante de la famille ${fam} (courante depuis ${ref.generation_courante[fam].courante_depuis || "?"}) ; ${jeux.length} jeu(x) rejoué(s) à cette version, rien à rejouer` });
-    else findings.push({ regle: "MS6", statut: "FAIL", message: `rejeu dû : agent ${id}, version mesurée ${mesuree}, version courante ${courante} ; un échec au rejeu ramène le rôle à ${repli.famille} à ${repli.effort} ; les ${jeux.length} jeux à rejouer : ${jeux.join(", ")} (famille ${fam}), par la commande du banc (oracles/banc-metier/README.md, section « Rejouer ») : ${COMMANDE_BANC} ; le repli s'applique par la source gabarits/flotte/${id}.yaml puis node scripts/compiler-flotte.mjs ; un rejeu réussi inscrit ${courante} comme version mesurée au référentiel` });;
+    else findings.push({ regle: "MS6", statut: "FAIL", message: `rejeu dû : agent ${id}, version mesurée ${mesuree}, version courante ${courante} ; un échec au rejeu ramène le rôle à ${repli.famille} à ${repli.effort} ; les ${jeux.length} jeux à rejouer : ${jeux.join(", ")} (famille ${fam}), par la commande du banc (oracles/banc-metier/README.md, section « Rejouer ») : ${COMMANDE_BANC} ; le repli s'applique par la source gabarits/flotte/${id}.yaml puis node scripts/compiler-flotte.mjs ; un rejeu réussi inscrit ${courante} comme version mesurée au référentiel` });
   }
   return findings;
 }
