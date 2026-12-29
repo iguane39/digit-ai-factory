@@ -859,7 +859,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Page du registre et lot du sas - 20261223h.md | 20261223h | 28.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Page du registre et lot du sas - 20261223h.md` |
 | Digit-AI - Synthese Mandat - Parc et Drive synchronises - 20261115e.md | 20261115e | 5.7 Ko | `04-plans/Digit-AI - Synthese Mandat - Parc et Drive synchronises - 20261115e.md` |
 | Digit-AI - Synthese Mandat - Parc et Drive synchronises - 20261121b.md | 20261121b | 7.5 Ko | `04-plans/Digit-AI - Synthese Mandat - Parc et Drive synchronises - 20261121b.md` |
-| Digit-AI - Synthese Mandat - Passe allegee mesuree et verificateur sur Haiku - 20261229b.md | 20261229b | 28.7 Ko | `04-plans/Digit-AI - Synthese Mandat - Passe allegee mesuree et verificateur sur Haiku - 20261229b.md` |
+| Digit-AI - Synthese Mandat - Passe allegee mesuree et verificateur sur Haiku - 20261229b.md | 20261229b | 28.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Passe allegee mesuree et verificateur sur Haiku - 20261229b.md` |
 | Digit-AI - Synthese Mandat - Pilot pousse sur GitHub - 20261026u.md | 20261026u | 2.5 Ko | `04-plans/Digit-AI - Synthese Mandat - Pilot pousse sur GitHub - 20261026u.md` |
 | Digit-AI - Synthese Mandat - Pilot publie apres reconstruction - 20261016k.md | 20261016k | 5.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Pilot publie apres reconstruction - 20261016k.md` |
 | Digit-AI - Synthese Mandat - Pilot publie T2 en cours - 20261026p.md | 20261026p | 3.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Pilot publie T2 en cours - 20261026p.md` |
