@@ -257,7 +257,7 @@
 // son remede sont alors NOMMES. Un oracle qui ne distingue pas les deux fait passer une panne
 // d'environnement pour un defaut du produit (TF-0648).
 import { existsSync, readFileSync, writeFileSync, mkdtempSync, mkdirSync, readdirSync } from "node:fs";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -5064,14 +5064,18 @@ function juger(texte, cheminJuge = null) {
       else if (!E.juge) sansObjet1("S191", `${TITRE} non jugé : ${E.motif} — la règle se tait, une trace incomplète ne vaut jamais « à l'heure »`);
       else {
         const quand = (p) => (p?.quoi ? ` (${p.quoi}${p.ts ? `, ${E.heureLocale(p.ts)}` : ""})` : "");
+        // TF-3495 (29/12/2026, décision D-352 (a)) : la commande du remède porte le chemin du pilot qui exécute ce juge, comme le rappel de réception
+        // (`ligneRappelCapture` d'`oracles/hook-lexique.mjs`). Le fait : les 2 messages disaient « node scripts/capture.mjs », un chemin relatif ; la
+        // commande vit au pilot, et recopiée chez un produit hérité en 3.2 elle rend « fichier introuvable ».
+        const CAPTURE191 = `node "${join(dirname(fileURLToPath(import.meta.url)), "..", "scripts", "capture.mjs")}"`;
         const av = [], indetermines = [];
         if (!E.capture && !E.fil)
-          av.push(`tour de travail sans capture enregistrée : le message ${E.jeton} du tour n'a ni capture ni fil ; avant la première écriture, affiche la capture en 5 lignes et enregistre-la avec son fil : node scripts/capture.mjs --poser <fichier.json> --message ${E.jeton} (modèle : --gabarit)`);
+          av.push(`tour de travail sans capture enregistrée : le message ${E.jeton} du tour n'a ni capture ni fil ; avant la première écriture, affiche la capture en 5 lignes et enregistre-la avec son fil : ${CAPTURE191} --poser <fichier.json> --message ${E.jeton} (modèle : --gabarit)`);
         if (E.capture) {
           if (E.capture.ordre === "en_retard") av.push(`capture ${E.capture.id} enregistrée après le premier acte de production${quand(E.capture.premiere_ecriture)}`);
           else if (E.capture.ordre !== "a_l_heure") indetermines.push(`ordre de la capture ${E.capture.id} indéterminé (${E.capture.ordre_motif || "motif non dit"})`);
           if (!E.filDeLaCapture && !E.fil && !E.filDeLaSuite)
-            av.push(`capture ${E.capture.id} sans fil : le fil (section 3) s'enregistre avec elle, clé « fil » du fichier de --poser, ou après elle : node scripts/capture.mjs --fil <fichier.json> --message ${E.jeton} --capture ${E.capture.id}`);
+            av.push(`capture ${E.capture.id} sans fil : le fil (section 3) s'enregistre avec elle, clé « fil » du fichier de --poser, ou après elle : ${CAPTURE191} --fil <fichier.json> --message ${E.jeton} --capture ${E.capture.id}`);
         }
         if (E.fil) {
           if (E.fil.ordre === "en_retard") av.push(`fil ${E.fil.id} enregistré après le premier acte de production${quand(E.fil.premiere_ecriture)}`);
@@ -9530,10 +9534,10 @@ Aucun écart : la demande a été suivie à la lettre.
     seul: jouerE("juge-seul", { magasin: magasinE("seul"), tour: false }),
   };
   for (const [cle, statut, motif, quoi] of [
-    ["sansCapture", "AVERT", /sans capture enregistrée.*M-e5a1b2c3-2.*--poser/, "(a) un tour de travail sans capture ni fil passe — le message gardé M-…-2 n'a rien"],
+    ["sansCapture", "AVERT", /sans capture enregistrée.*M-e5a1b2c3-2.*node "[^"]+[\\/]scripts[\\/]capture\.mjs" --poser/, "(a) un tour de travail sans capture ni fil passe — le message gardé M-…-2 n'a rien —, ou son constat donne la commande en chemin relatif (TF-3495)"],
     ["enRetard", "AVERT", /capture C-e5a1b2c3-1 enregistrée après le premier acte de production \(Write de .*banc\.py/, "(b) une capture posée après la première écriture passe, ou son constat ne nomme pas l'écriture"],
     ["filEnRetard", "AVERT", /fil F-e5a1b2c3-1 enregistré après le premier acte de production/, "(c) un fil envoyé après la première écriture passe"],
-    ["sansFil", "AVERT", /capture C-e5a1b2c3-1 sans fil.*--fil .*--capture C-e5a1b2c3-1/, "(d) une capture sans fil passe, ou son constat ne donne pas la commande du fil"],
+    ["sansFil", "AVERT", /capture C-e5a1b2c3-1 sans fil.*node "[^"]+[\\/]scripts[\\/]capture\.mjs" --fil .*--capture C-e5a1b2c3-1/, "(d) une capture sans fil passe, ou son constat ne donne pas la commande du fil, ou la donne en chemin relatif (TF-3495)"],
     ["produit32", "AVERT", /sans capture enregistrée/, "(e) un produit au référentiel hérité en 3.2 n'arme pas la règle"],
     ["aLHeure", "PASS", /C-e5a1b2c3-1.*F-e5a1b2c3-1.*avant le premier acte de production/, "(f) une capture et un fil à l'heure sont accusés"],
     ["suite", "PASS", /C-e5a1b2c3-2/, "(g) une suite dont la capture citée porte le fil est accusée d'être sans fil"],
@@ -9549,6 +9553,14 @@ Aucun écart : la demande a été suivie à la lettre.
   }
   // L'avertissement est un avertissement : jamais un FAIL, et l'exit suit le reste du texte (la verte datée du jour, exit 0).
   for (const cle of ["sansCapture", "enRetard", "filEnRetard", "sansFil", "produit32"]) if (rE[cle].status !== 0) casse.push(`S191 (enregistrement) : le cas ${cle} rend l'exit ${rE[cle].status} — l'avertissement a refusé la restitution`);
+  // TF-3495 (29/12/2026, D-352 (a)) : la commande du remède désigne un fichier qui existe, par un chemin absolu, au pilot comme chez un produit hérité en 3.2
+  // (cas e, dont la racine est un dossier fabriqué sans `scripts/`) — en double sens : le chemin relatif d'origine, « node scripts/capture.mjs », y échoue.
+  for (const cle of ["sansCapture", "sansFil", "produit32"]) {
+    const cmd = /node "([^"]+capture\.mjs)"/.exec(String(enregistrementE(rE[cle]).message || ""));
+    if (!cmd || !isAbsolute(cmd[1]) || !existsSync(cmd[1]))
+      casse.push(`S191 (enregistrement, TF-3495) : le cas ${cle} donne une commande de capture qui ne désigne pas un fichier existant par un chemin absolu — ${cmd ? cmd[1] : "aucune commande lue entre guillemets"}`);
+  }
+  if (existsSync(join(PRODUIT32_E, "scripts", "capture.mjs"))) casse.push("S191 (enregistrement, TF-3495) : témoin — la racine du produit fabriqué porte scripts/capture.mjs, le cas (e) ne prouve plus que le chemin relatif y échouait");
   // (m) et (n) : sans tour de travail, ou sans le tour du hook, la règle de l'enregistrement ne rend aucun constat ; la ligne « Usage » garde le sien.
   for (const cle of ["sansEcriture", "seul"]) if (constats191E(rE[cle]).length !== 1 || enregistrementE(rE[cle]).statut)
     casse.push(`S191 (enregistrement) : ${cle === "seul" ? "(n) le juge joué seul" : "(m) un tour sans écriture"} rend ${constats191E(rE[cle]).length} constat(s) S191 — attendu le seul constat de la ligne « Usage »`);
