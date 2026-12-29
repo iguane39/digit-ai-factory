@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 912 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
+**État** : 914 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -339,6 +339,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Note - Essais d Antigravity en ligne de commande - 20261121f.md | 20261121f | 4.5 Ko | `03-etudes/Digit-AI - Note - Essais d Antigravity en ligne de commande - 20261121f.md` |
 | Digit-AI - Note - Essais de Codex et Gemini en ligne de commande - 20261121e.md | 20261121e | 5.4 Ko | `03-etudes/Digit-AI - Note - Essais de Codex et Gemini en ligne de commande - 20261121e.md` |
 | Digit-AI - Note - Harvey compare a digit-ai-prospection - 20261102q.md | 20261102q | 8.3 Ko | `03-etudes/Digit-AI - Note - Harvey compare a digit-ai-prospection - 20261102q.md` |
+| Digit-AI - Note - Mesure de la passe allégée du test du lecteur - 20261229a.md | 20261229a | 13.1 Ko | `03-etudes/Digit-AI - Note - Mesure de la passe allégée du test du lecteur - 20261229a.md` |
 | Digit-AI - Note - Mesure de la règle de tri du Trio - 20261224l.md | 20261224l | 4 Ko | `03-etudes/Digit-AI - Note - Mesure de la règle de tri du Trio - 20261224l.md` |
 | Digit-AI - Note - Mesure de la règle de tri du Trio - 20261224l.md.mesures.json | — | 10 Ko | `03-etudes/Digit-AI - Note - Mesure de la règle de tri du Trio - 20261224l.md.mesures.json` |
 | Digit-AI - Note - Nettoyage du dossier dev - 20261214b.md | 20261214b | 7.2 Ko | `03-etudes/Digit-AI - Note - Nettoyage du dossier dev - 20261214b.md` |
@@ -858,6 +859,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Page du registre et lot du sas - 20261223h.md | 20261223h | 28.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Page du registre et lot du sas - 20261223h.md` |
 | Digit-AI - Synthese Mandat - Parc et Drive synchronises - 20261115e.md | 20261115e | 5.7 Ko | `04-plans/Digit-AI - Synthese Mandat - Parc et Drive synchronises - 20261115e.md` |
 | Digit-AI - Synthese Mandat - Parc et Drive synchronises - 20261121b.md | 20261121b | 7.5 Ko | `04-plans/Digit-AI - Synthese Mandat - Parc et Drive synchronises - 20261121b.md` |
+| Digit-AI - Synthese Mandat - Passe allegee mesuree et verificateur sur Haiku - 20261229b.md | 20261229b | 28.7 Ko | `04-plans/Digit-AI - Synthese Mandat - Passe allegee mesuree et verificateur sur Haiku - 20261229b.md` |
 | Digit-AI - Synthese Mandat - Pilot pousse sur GitHub - 20261026u.md | 20261026u | 2.5 Ko | `04-plans/Digit-AI - Synthese Mandat - Pilot pousse sur GitHub - 20261026u.md` |
 | Digit-AI - Synthese Mandat - Pilot publie apres reconstruction - 20261016k.md | 20261016k | 5.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Pilot publie apres reconstruction - 20261016k.md` |
 | Digit-AI - Synthese Mandat - Pilot publie T2 en cours - 20261026p.md | 20261026p | 3.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Pilot publie T2 en cours - 20261026p.md` |

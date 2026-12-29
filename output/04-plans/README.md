@@ -236,6 +236,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Page du registre et lot du sas - 20261223h.md` | fichier | 28,6 Ko | markdown |
 | `Digit-AI - Synthese Mandat - Parc et Drive synchronises - 20261115e.md` | fichier | 5,7 Ko | Synthèse Mandat — parc aligné sur GitHub, sauvegardes Drive vérifiées (15/11/2026) |
 | `Digit-AI - Synthese Mandat - Parc et Drive synchronises - 20261121b.md` | fichier | 7,5 Ko | Synthèse Mandat — parc aligné sur GitHub, miroir Drive du pilot à jour (21/11/2026) |
+| `Digit-AI - Synthese Mandat - Passe allegee mesuree et verificateur sur Haiku - 20261229b.md` | fichier | 28,7 Ko | Synthèse Mandat — Passe allégée mesurée, vérificateur sur Haiku, envoi du pilot bloqué (29 |
 | `Digit-AI - Synthese Mandat - Pilot pousse sur GitHub - 20261026u.md` | fichier | 2,5 Ko | Synthèse Mandat — pilot poussé sur GitHub, aligné à 17:15 (26/10/2026) |
 | `Digit-AI - Synthese Mandat - Pilot publie apres reconstruction - 20261016k.md` | fichier | 5,6 Ko | Synthèse Mandat — pilot publié après reconstruction sur le distant, décision « 2a » exécut |
 | `Digit-AI - Synthese Mandat - Pilot publie T2 en cours - 20261026p.md` | fichier | 3,6 Ko | Synthèse Mandat — A-1 en partie, A-2 en attente : pilot publié avec trois chantiers, T2 en |
@@ -343,4 +344,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 | `Digit-AI - Synthese Mandat - Variante A en service dans la consigne et outil du banc corrige - 20261228s.md` | fichier | 8,3 Ko | Synthèse Mandat — variante A en service dans la consigne, outil du banc corrigé (28/12/202 |
 
-_322 fichier(s), 4 sous-dossier(s)_
+_323 fichier(s), 4 sous-dossier(s)_
