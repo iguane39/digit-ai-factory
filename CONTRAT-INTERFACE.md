@@ -398,8 +398,9 @@ symétriques — déléguer un arbitrage, et facturer un travail mécanique au p
 
 **La flotte d'agents porte ce tableau dans ses définitions** (décision humaine D-19 (a) du 18/10/2026, étude
 `output\03-etudes\20261018-etude-opportunite-flotte-d-agents.md`). Une délégation vise un agent NOMMÉ, par
-`subagent_type` : `explorateur` (mécanique, Haiku), `verificateur` (vérification d'état en lecture seule, Sonnet à
-medium, sans exécuter d'écrivain de ledger : TF-2549), `relecteur` (relecture aveugle en lecture seule, sans Write, Edit ni
+`subagent_type` : `explorateur` (mécanique, Haiku), `verificateur` (vérification d'état en lecture seule, Haiku, effort
+non déclaré depuis D-353 (a) du 29/12/2026 : les 2 jeux du banc se rejouent à chaque version de Haiku, repli Sonnet à medium, règle MS6 ;
+sans exécuter d'écrivain de ledger : TF-2549), `relecteur` (relecture aveugle en lecture seule, sans Write, Edit ni
 shell, Opus à high : TF-2554), `campagne` (écriture dans UN dépôt sous `gabarits\AGENT-CAMPAGNE.md`, Sonnet à high), `constructeur`
 (construction complexe, Opus à max), `redacteur` (document sous gabarit, Sonnet à high). Chacun déclare son modèle,
 son effort et ses outils dans `gabarits\flotte\<id>.yaml`, compilé en `.claude\agents\<id>.md` par

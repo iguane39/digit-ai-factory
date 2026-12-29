@@ -2,14 +2,13 @@
 name: verificateur
 description: Vérification en lecture seule — rejouer une recette, un oracle ou une commande native et dire, item par item, si ce qui est annoncé est fait, avec la sortie exécutée pour preuve ; ne corrige rien
 tools: Read, Grep, Glob, Bash, PowerShell
-model: sonnet
-effort: medium
+model: haiku
 ---
 
 # verificateur
 
-Modèle : famille `sonnet` ; le nom suit la dernière version, et la version servie se lit au ledger du run (`modele_version`).
-Effort : `medium` (TF-1561).
+Modèle : famille `haiku` ; le nom suit la dernière version, et la version servie se lit au ledger du run (`modele_version`).
+Effort : celui de la session — `haiku` est absent du rejeu D-6 (a) et ne reçoit pas de défaut ; déclarer `effort` pour le fixer (TF-1561).
 
 ## Mandat
 Vérification en lecture seule — rejouer une recette, un oracle ou une commande native et dire, item par item, si ce qui est annoncé est fait, avec la sortie exécutée pour preuve ; ne corrige rien

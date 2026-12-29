@@ -7,7 +7,7 @@ Chaque fichier `<id>.yaml` est une définition au format `agent.def` de forge-ag
 | Agent | Pour quoi | Modèle et effort |
 |---|---|---|
 | `explorateur` | lecture, extraction et comptage mécaniques | Haiku, effort non déclaré |
-| `verificateur` | rejouer une recette ou un oracle et dire si c'est fait ; n'exécute aucun écrivain de ledger (TF-2549) | Sonnet, medium |
+| `verificateur` | rejouer une recette ou un oracle et dire si c'est fait ; n'exécute aucun écrivain de ledger (TF-2549) | Haiku, effort non déclaré (D-353 (a) : les 2 jeux du banc se rejouent à chaque version de Haiku, repli Sonnet à medium) |
 | `relecteur` | relecture aveugle en lecture seule : ni Write, ni Edit, ni shell (TF-2554) | Opus, high |
 | `analyste-echecs` | lire la transcription d'un agent échoué et rendre sa cause parmi cinq, avec la citation qui la fonde ; lecture seule, au pilot (D-219 (e)) | Opus, high |
 | `campagne` | écrire dans UN dépôt sous `gabarits\AGENT-CAMPAGNE.md` | Sonnet, high |

@@ -1,7 +1,7 @@
 {
   "schema": "pilot/modeles-en-service@1",
-  "version": "1.6.0",
-  "date": "2026-12-28",
+  "version": "1.7.0",
+  "date": "2026-12-29",
   "pourquoi": "Loi transverse n° 4 : la génération de modèles est une donnée volatile. Elle vivait en prose au §4 de CONTRAT-INTERFACE.md, épinglée le 2026-08-10 et révisée seulement « à chaque changement de famille » : Fable 5.1, servie au pilotage dès le 02/09, et Opus 5.5, servie depuis le 23/09, n'ont déclenché aucune révision. Décision humaine D-1 (a) du 25/09/2026 : suivre par nom de famille, et mesurer la version servie.",
   "decision": "D-1 (a) du 2026-09-25, posée par la synthèse output/04-plans/2026-09/Digit-AI - Synthese Conseil - Agents nouvelles versions modeles - 20260924b.md",
   "regle": "Un rôle se désigne par son NOM DE FAMILLE (fable, opus, sonnet, haiku), jamais par un identifiant : le nom suit la dernière version. Toute version servie absente de ce référentiel déclenche le re-test de la règle de challenge (CONTRAT-INTERFACE.md §4) et une mise à jour datée de ce fichier. Juge : oracles/oracle-modeles-en-service.mjs, joué à chaque ouverture de session du pilot par oracles/hook-ouverture.mjs.",
@@ -137,10 +137,24 @@
       },
       {
         "id": "verificateur",
-        "famille": "sonnet",
-        "effort": "medium",
+        "famille": "haiku",
+        "effort": null,
         "classe": "vérification d'état en lecture seule",
-        "fondement": "plancher medium du rejeu pour l'extraction (Opus) ; 17 sous-agents Sonnet 5.5 du pilot servis à medium depuis le 13/10 sans escalade consignée ; mesuré le 2026-12-28 par le banc d'évaluation métier (TF-3507) : Sonnet 5.5 à medium réussit 90 exécutions sur 90 (30 affirmations à vérifier, 3 rejeux), aucun modèle supérieur ne peut donc le devancer sur ce jeu ; Haiku 5.5 y réussit aussi 90 sur 90, pour un prix de liste 5,7 fois plus bas et une durée 1,6 fois plus longue ; ce premier jeu est mesuré sans shell (oracles/banc-metier/verificateur/passage-20261228/bilan.md) ; second jeu du 2026-12-28 (TF-3530), 30 affirmations sur une commande à rejouer, shell borné à la commande node : Sonnet 5.5 à medium 90 sur 90, Haiku 5.5 90 sur 90, prix de liste 9,7 fois plus bas, même durée ; les 2 jeux sont réussis à 100 % par les 2 modèles, ils fixent un plancher et non un écart (oracles/banc-metier/verificateur-recette/passage-20261228/bilan.md)"
+        "fondement": "D-353 (a) du 2026-12-29 (TF-3530) : le rôle passe de Sonnet à medium à Haiku, aucun effort déclaré, sur 2 mesures du banc d'évaluation métier du 2026-12-28 (TF-3507) ; premier jeu, 30 affirmations à vérifier, 3 rejeux, sans shell : Haiku 5.5 réussit 90 exécutions sur 90, comme Sonnet 5.5 à medium, pour un prix de liste 5,7 fois plus bas et une durée 1,6 fois plus longue (oracles/banc-metier/verificateur/passage-20261228/bilan.md) ; second jeu, 30 affirmations sur une commande à rejouer, shell borné à la commande node : Haiku 5.5 90 sur 90, comme Sonnet 5.5 à medium, prix de liste 9,7 fois plus bas, durée égale (oracles/banc-metier/verificateur-recette/passage-20261228/bilan.md) ; LIMITE : les 2 jeux sont réussis à 100 % par les 2 modèles, ils fixent un plancher et non un écart, et ne mesurent que la version claude-haiku-5-5 ; avant le 2026-12-29, le rôle tenait à Sonnet à medium (plancher medium du rejeu pour l'extraction, 17 sous-agents Sonnet 5.5 servis à medium depuis le 13/10 sans escalade consignée) ; la règle de rejeu à chaque version de Haiku est le champ rejeu_par_version, jugé par la règle MS6 de oracles/oracle-modeles-en-service.mjs",
+        "rejeu_par_version": {
+          "decision": "D-353 (a) du 2026-12-29 (TF-3530)",
+          "version_mesuree": "claude-haiku-5-5",
+          "jeux": [
+            "oracles/banc-metier/verificateur",
+            "oracles/banc-metier/verificateur-recette"
+          ],
+          "passages_archives": [
+            "oracles/banc-metier/verificateur/passage-20261228",
+            "oracles/banc-metier/verificateur-recette/passage-20261228"
+          ],
+          "repli": { "famille": "sonnet", "effort": "medium" },
+          "regle": "Les 2 jeux se rejouent à chaque version de Haiku que le référentiel date comme courante : tant que la version mesurée diffère de la version courante, MS6 rend « rejeu dû » ; un échec à l'un des 2 jeux ramène le rôle à Sonnet à medium, et un rejeu réussi inscrit la nouvelle version mesurée ici."
+        }
       },
       {
         "id": "relecteur",
