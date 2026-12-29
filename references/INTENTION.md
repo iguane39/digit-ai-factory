@@ -145,8 +145,9 @@ Un relecteur qui n'a pas écrit le livrable reçoit les seuls mots du demandeur 
 3. dire ce qui lui manque pour agir, et ce qui dessert le message : un passage qui contredit ce que le livrable promeut,
    ou qui prend une place trop forte par sa position, sa taille ou sa couleur.
 
-Le relecteur reçoit ses pièces dans sa consigne et n'ouvre aucun fichier. Ce qu'il ne peut pas vérifier, il le liste dans
-une section « Non vérifié », au plus 5 points, et un agent `verificateur` le rejoue.
+Le relecteur reçoit ses pièces dans sa consigne et n'ouvre aucun fichier. Un livrable qui ne peut pas y être recopié lui
+est confié par son chemin : il ouvre ce seul fichier. Ce qu'il ne peut pas vérifier, il le liste dans une section
+« Non vérifié », au plus 5 points, et un agent `verificateur` le rejoue.
 
 Le fil se suit ensuite dans les 2 sens. Le relecteur reçoit alors la capture et le fil enregistrés, révisions
 comprises. Il relève lui-même les éléments livrés : les parties d'un document, les fichiers modifiés d'un code. Puis il

@@ -79,8 +79,8 @@
  * Restent exportées parce que des hooks les lisent : `texteHumain` et `numerosDeDecision` (`oracles/hook-lexique.mjs`), `ecrituresParCommande` (`oracles/hook-restitution.mjs`).
  *
  * LES LECTURES SONT FERMÉES (D-355 (a) du 29/12/2026, sujet TF-3496, version 4.3.0) :
- *   LE FAIT. Sur 5 passes réelles du 29/12/2026 (note `output/03-etudes/Digit-AI - Note - Mesure de la passe allégée du test du lecteur - 20261229a.md`), les 2 passes sans appel d'outil ont coûté
- *   39 331 et 49 864 jetons, les 3 passes avec lecture de 58 975 à 158 705, pour un seuil de 60 000 : chaque appel d'outil du relecteur rejoue une requête sur tout son contexte.
+ *   LE FAIT. Sur les 7 passes réelles du matin du 29/12/2026 (note `output/03-etudes/Digit-AI - Note - Mesure de la passe allégée du test du lecteur - 20261229a.md`), les 2 passes sans appel d'outil ont coûté
+ *   39 331 et 49 864 jetons, les 5 passes avec appel d'outil de 58 975 à 158 705, pour un seuil de 60 000 : chaque appel d'outil du relecteur rejoue une requête sur tout son contexte.
  *   LA RÈGLE. Le relecteur n'ouvre aucun fichier et n'appelle aucun outil quand le livrable est recopié dans sa consigne ; quand il est confié par son chemin (le repli), il ouvre ce seul fichier, en un
  *   appel, et aucun autre. Dans les 2 cas, et aux 2 envois, il liste ce qu'il n'a pas pu vérifier : une section « Non vérifié » en texte au premier envoi, la liste `non_verifies` (`quoi`, `ou`) du bloc JSON au
  *   second, au plus 5 points. `lireNonVerifies` les extrait ; `--preparer verification` en fait la consigne d'un agent `verificateur`, qui les rejoue ; `--consigner` en écrit le nombre. Chez un produit,
@@ -1194,9 +1194,14 @@ function preparerFil(a, { cwd }) {
  * pour chacun, le vérificateur ouvre le fichier nommé, cherche ce que le point demande et rend « confirmé », « infirmé » ou « introuvable », avec la ligne lue pour preuve. Il n'écrit aucun
  * fichier et ne corrige rien. Courte : elle se passe en ligne, sans la remise par fichier du test du lecteur. Pur.
  */
-export function consigneVerificateur({ points }) {
-  // Le point en texte commence par son fichier entre accents graves : il n'est pas redit après « Fichier : ».
-  const sansFichier = (p) => (p.ou && p.quoi.startsWith(`\`${p.ou}\``) ? p.quoi.slice(p.ou.length + 2).replace(/^\s*[:—-]\s*/, "") || p.quoi : p.quoi);
+export function consigneVerificateur({ points, racine = null }) {
+  // Le point en texte commence par son fichier entre accents graves : il n'est pas redit après « Fichier : », sauf quand le point en nomme un second à la suite
+  // (« `a` et `b` : … ») : le retirer amputait le point de son début (rejeu du 29/12/2026, lot des noms).
+  const sansFichier = (p) => {
+    if (!p.ou || !p.quoi.startsWith(`\`${p.ou}\``)) return p.quoi;
+    const reste = p.quoi.slice(p.ou.length + 2);
+    return /^\s*[:—-]\s*\S/.test(reste) ? reste.replace(/^\s*[:—-]\s*/, "") : p.quoi;
+  };
   const un = (p, i) => `V${i + 1}. ${p.ou ? `Fichier : \`${p.ou}\`. ` : "Fichier : celui que le point nomme. "}Point : ${sansFichier(p)}`;
   return [
     "# Rejeu des points non vérifiés du test du lecteur (ISTO 3.2, section 4)",
@@ -1205,12 +1210,13 @@ export function consigneVerificateur({ points }) {
     "",
     "Pour chaque point, dans l'ordre :",
     "",
-    "1. ouvre le fichier nommé, en un seul appel de lecture ;",
-    "2. cherche ce que le point demande ;",
-    "3. rends un verdict : « confirmé » (le fichier dit ce que le livrable affirme), « infirmé » (le fichier dit autre chose) ou « introuvable » (le fichier, ou le passage demandé, n'existe pas) ;",
-    "4. cite pour preuve la ligne lue, avec son numéro dans le fichier.",
+    "1. cherche dans le fichier nommé le passage que le point demande : une recherche d'abord, puis la lecture des seules lignes utiles ; un fichier de moins de 200 lignes se lit en entier ;",
+    "2. un point qui demande le résultat d'une recette ou d'une commande se rejoue par cette commande, sans rien modifier ;",
+    "3. rends un verdict : « confirmé » (le fichier dit ce que le livrable affirme), « infirmé » (le fichier dit autre chose) ou « introuvable » (le fichier n'existe pas, ou ce que le point demande n'y est pas : dis alors ce qui manque) ;",
+    "4. cite pour preuve la ligne lue, avec son numéro dans le fichier, ou la sortie de la commande.",
     "",
     "Réponds par une ligne par point : « V1 : confirmé | infirmé | introuvable — preuve : <la ligne lue> ». Tu ne juges ni le livrable ni le relecteur. N'écris aucun fichier et ne corrige rien.",
+    ...(racine ? ["", `Les chemins relatifs se lisent depuis \`${racine}\`.`] : []),
     "",
     "POINTS À REJOUER :",
     "",
@@ -1231,7 +1237,7 @@ function preparerVerification(a, { cwd }) {
   let brut; try { brut = readFileSync(f, "utf8"); } catch (e) { return usage(`réponse illisible : ${e.message}`); }
   const points = lireNonVerifies(brut);
   if (!points.length) return { code: 0, sortie: `relecture-intention ${VERSION} — point « vérification » : aucun point non vérifié dans ${f} : rien à rejouer, aucune consigne écrite`, points: 0 };
-  const cav = caviarder(consigneVerificateur({ points }));
+  const cav = caviarder(consigneVerificateur({ points, racine: cwd }));
   const dossier = a.sortie ? resolve(cwd, a.sortie) : mkdtempSync(join(tmpdir(), "relecture-intention-"));
   mkdirSync(dossier, { recursive: true });
   const fConsigne = join(dossier, "consigne-verificateur.md");

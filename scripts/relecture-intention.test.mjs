@@ -756,7 +756,7 @@ try {
     egal(seule.code, 0, seule.sortie); egal(lireB(REGF)[3].test, null, "sans passe 1 : aucun test lié"); if (!/SANS TEST LIÉ/.test(seule.sortie)) throw new Error(seule.sortie);
   });
   // ==== D-355 (a) du 29/12/2026 (sujet TF-3496) : LES LECTURES SONT FERMÉES — DOUBLE SENS ====
-  // Le fait : sur 5 passes réelles du 29/12/2026, les 2 passes sans appel d'outil ont coûté 39 331 et 49 864 jetons, les 3 passes avec lecture de 58 975 à 158 705 ; chaque appel d'outil rejoue une requête
+  // Le fait : sur les 7 passes réelles du matin du 29/12/2026, les 2 passes sans appel d'outil ont coûté 39 331 et 49 864 jetons, les 5 passes avec appel d'outil de 58 975 à 158 705 ; chaque appel d'outil rejoue une requête
   // sur tout le contexte. La règle : le relecteur n'ouvre aucun fichier (livrable recopié) ou ce seul fichier, en un appel (repli) ; il liste ce qu'il n'a pas pu vérifier dans une section « Non vérifié »,
   // et un agent `verificateur` la rejoue. ROUGE : le code de départ permettait « au plus 5 vérifications » et « au plus 5 lectures » ; VERT : plus aucun des 5 modes de livrable ne les porte.
   const LECTURES_OUVERTES = (c) => /au plus 5 (?:vérifications|lectures)/.test(c);
@@ -845,6 +845,18 @@ try {
     egal(existsSync(d), false, "dossier de sortie créé par un refus");
     const hors = lecteur(["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--reponse", rien, "--sortie", join(T, "s-reponse-hors")]);
     egal(hors.code, 2, "--reponse hors de verification"); if (!/--reponse ne vaut que pour --preparer verification/.test(hors.sortie)) throw new Error(hors.sortie);
+  });
+  check("rouge → vert (D-355 (a), rejeux réels du 29/12/2026) — la consigne du vérificateur dit d'où se lisent les chemins relatifs, fait chercher avant de lire et rejouer une recette par sa commande ; un point qui nomme 2 fichiers reste entier, un point à un seul fichier ne le redit pas", () => {
+    const points = RI.lireNonVerifies("Usage accompli.\n\nNon vérifié\n- `a/un.mjs` et `a/deux.mjs` : l'historique entre les 2 enregistrements.\n- `b/seul.md` : la ligne du seuil.\n");
+    egal(points.length, 2, "2 points lus");
+    const c = RI.consigneVerificateur({ points, racine: "C:\\racine-du-projet" });
+    const ligne = (v) => c.split("\n").find((l) => l.startsWith(v)) || "(ligne absente)";
+    if (!c.includes("V1. Fichier : `a/un.mjs`. Point : `a/un.mjs` et `a/deux.mjs` : l'historique entre les 2 enregistrements.")) throw new Error("le point à 2 fichiers est amputé : " + ligne("V1."));
+    if (!c.includes("V2. Fichier : `b/seul.md`. Point : la ligne du seuil.")) throw new Error("le point à un fichier redit son fichier : " + ligne("V2."));
+    if (!c.includes("Les chemins relatifs se lisent depuis `C:\\racine-du-projet`.")) throw new Error("la racine des chemins relatifs n'est pas dite");
+    if (!/une recherche d'abord/.test(c) || !/se rejoue par cette commande/.test(c)) throw new Error("la consigne ne dit pas de chercher avant de lire, ni de rejouer une recette par sa commande");
+    if (/ouvre le fichier nommé, en un seul appel de lecture/.test(c)) throw new Error("la consigne fait encore lire chaque fichier en entier");
+    if (RI.consigneVerificateur({ points }).includes("Les chemins relatifs")) throw new Error("sans racine donnée, la consigne en invente une");
   });
   check("rouge → vert (D-355 (a)) — `--consigner` aux points lecteur et fil écrit `non_verifies`, le nombre de points (0 sans point, y compris sur une ligne dont la réponse est ancienne), et nomme alors la commande du rejeu `--preparer verification` ; sans point, la sortie ne la nomme pas ; un registre jetable, jamais celui du dépôt", () => {
     const reg = join(T, "registre-non-verifies.jsonl");
