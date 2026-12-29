@@ -36,6 +36,12 @@
  * seuls, un tour de travail (`gesteHorsTravail`) : tout autre geste, même dans la même commande, garde son effet. (3) Un titre de bloc en gras,
  * numéroté, seul sur sa ligne ou suivi du contenu du bloc sur la même ligne (A-11, 28/12/2026), est lu par `oracle-synthese` comme le même titre en Markdown (`titresDeBlocEnGras`). Le détail est écrit à
  * chacune de ces fonctions.
+ *
+ * A-22, 29/12/2026 (TF-3538, gabarit 2.88.0) — LE MÊME TITRE EN GRAS SE LIT AUSSI AUX TROIS CONTRÔLES QUI LISAIENT LES BLOCS PAR LEURS PROPRES MOTIFS. La ligne « Livré : » du bloc 0 (S87, `bloc0De`), l'affichage
+ * (AFFICHAGE, `bloc3De`, `bloc8De`, `bloc2De`, `portesLesBlocsDuGabarit`) et les sélecteurs (SÉLECTEURS, `blocHuit` de `lib-selecteurs-actions.mjs`) convertissent le titre de bloc en gras avant de lire, par la lecture
+ * d'`oracle-synthese` déplacée dans `lib-titres-en-gras.mjs` : une seule règle, importée par les deux fichiers. Une restitution aux titres en gras reçoit sur ces 3 contrôles le verdict et les codes de la même restitution
+ * aux titres Markdown (cas 97 de la recette). NON JUGÉ, dit : le nommage et la concision des livrables liés (`jugerNommageDesLivrables`, `jugerConcisionDesLivrables`) lisent le bloc 0 tel quel (`bloc0DeTexte`) ; le gras par soulignés,
+ * un titre non numéroté et un séparateur autre que le point et le deux-points restent hors de la lecture, comme au juge de forme.
  */
 import { readFileSync, writeFileSync, mkdtempSync, appendFileSync, existsSync, mkdirSync, readdirSync, statSync, rmSync } from "node:fs";
 import { join, dirname, resolve, basename } from "node:path";
@@ -57,6 +63,9 @@ import { sessionCourante } from "./lib-session.mjs";
 import { secretsDansTexte } from "./lib-secrets-texte.mjs";
 import { suivreRenommage } from "./lib-renommages-livrables.mjs";
 import { actionsAnterieuresDuTour, controlerSelecteurs, RAPPEL_SELECTEURS } from "./lib-selecteurs-actions.mjs";
+// A-22 (29/12/2026, TF-3538) — UNE SEULE LECTURE DES TITRES DE BLOC : celle d'`oracle-synthese`, déplacée dans `lib-titres-en-gras.mjs` (module sans import, il n'alourdit pas le démarrage du hook).
+import { titresDeBlocEnGras } from "./lib-titres-en-gras.mjs";
+const enMarkdown = (texte) => titresDeBlocEnGras(texte).texte;
 // TF-1947 (26/10/2026) — LA LECTURE DES ÉCRITURES PAR COMMANDE EST CELLE DE LA RELECTURE D'INTENTION (TF-1941),
 // réutilisée et non recopiée. Import dynamique : une copie partielle du pilot sans `scripts\` ne fait pas tomber le juge
 // de fin de tour, qui garde alors son propre relevé d'effets (`detecterEffets`) ; `ecrituresDuTour` le dit dans sa sortie.
@@ -905,8 +914,17 @@ export function livrablesEcrits(segment) {
   return [...vus.values()];
 }
 
-/** Le bloc 0 d'un message : la prose avant le premier titre, ou la section titrée « 0. Synthèse d'ouverture » si elle est plus longue (même lecture que S9). */
+/**
+ * Le bloc 0 d'un message : la prose avant le premier titre, ou la section titrée « 0. Synthèse d'ouverture » si elle est plus longue (même lecture que S9).
+ * A-22 (29/12/2026, TF-3538) : un titre de bloc en gras se lit comme en Markdown (`titresDeBlocEnGras`, la lecture d'`oracle-synthese`) ; sans cette conversion, un message aux
+ * titres en gras n'avait aucun bloc 0 et la ligne « Livré » (S87) se taisait.
+ */
 export function bloc0De(texte) {
+  return bloc0DeTexte(enMarkdown(texte));
+}
+// Le bloc 0 du texte tel qu'il est écrit, sans conversion. Le nommage et la concision des livrables liés (`jugerNommageDesLivrables`, `jugerConcisionDesLivrables`) le lisent ainsi :
+// A-22 ne change le verdict d'aucun autre contrôle que la ligne « Livré » (S87), l'affichage et les sélecteurs ; ces 2 contrôles restent NON JUGÉS sur une restitution aux titres en gras.
+function bloc0DeTexte(texte) {
   const t = String(texte || "");
   const premier = t.search(/(^|\n)#{2,4}\s/);
   let ouverture = (premier > 0 ? t.slice(0, premier) : "").trim();
@@ -1022,7 +1040,7 @@ export function jugerNommageDesLivrables({ livrables = [], synthese = null, text
   const sans = { applicable: false, verdict: "SANS_OBJET", ecarts: [], juges: [] };
   const lu = controlerLivre({ livrables, synthese, texte, racine });
   if (!lu.applicable) return sans;
-  const liees = new Set(ciblesDeLiens(bloc0De(texte)).map(nomDeCible));
+  const liees = new Set(ciblesDeLiens(bloc0DeTexte(texte)).map(nomDeCible));
   const juges = lu.livrables.filter((f) => liees.has(cleDeChemin(nomDe(f))))
     .map((f) => { let rel = cibleDuLivrable(f, racine); try { rel = decodeURIComponent(rel); } catch { /* cible mal encodée : lue telle quelle */ } return { f, rel }; })
     .filter((x) => /^output\//i.test(x.rel));
@@ -1062,7 +1080,7 @@ export function jugerConcisionDesLivrables({ livrables = [], synthese = null, te
   const sans = { applicable: false, verdict: "SANS_OBJET", ecarts: [], juges: [] };
   const lu = controlerLivre({ livrables, synthese, texte, racine });
   if (!lu.applicable) return sans;
-  const liees = new Set(ciblesDeLiens(bloc0De(texte)).map(nomDeCible));
+  const liees = new Set(ciblesDeLiens(bloc0DeTexte(texte)).map(nomDeCible));
   const cibles = lu.livrables.filter((f) => liees.has(cleDeChemin(nomDe(f))) && /\.md$/i.test(f))
     .map((f) => ({ f, complet: cheminCompletDuLivrable(f, racine) })).filter((x) => existsSync(x.complet));
   if (!cibles.length) return { ...sans, motif: "aucun livrable Markdown lié par la ligne « Livré : » et présent sur le disque" };
@@ -1744,7 +1762,8 @@ function direAvertsHorsJuge(averts) {
 // un fichier, elle vérifie la cohérence quand il y en a un. Le marqueur retenu est celui que la
 // doctrine prescrit depuis TF-0331 — le frontmatter `destinataire: humain` —, jamais le nom du
 // fichier : un nom se devine, un marqueur se déclare.
-const bloc3De = (t) => {
+const bloc3De = (texte) => {
+  const t = enMarkdown(texte);   // A-22 : un titre de bloc en gras se lit comme en Markdown
   const m = /(^|\n)#{1,4}\s*\**\s*3[.)]?\s*\**\s*D[ée]cisions?/i.exec(t);
   if (!m) return "";
   const debut = m.index + m[0].length;
@@ -1757,7 +1776,8 @@ const bloc3De = (t) => {
 // à la place de `manuelle_utilisateur` et `auto_ia` —, donc ce qui dit QUI agit. Retour humain :
 // « le prompt de sortie ne respecte pas le format attendu pour 3 & 8, pourquoi ? ». La
 // comparaison de 30/08 ne regardait que deux propriétés du bloc 3 : elle ne pouvait rien voir.
-const bloc8De = (t) => {
+const bloc8De = (texte) => {
+  const t = enMarkdown(texte);   // A-22
   const m = /(^|\n)#{1,4}\s*\**\s*8[.)]?\s*\**\s*(?:Prochaines?\s+)?actions?/i.exec(t);
   if (!m) return "";
   const debut = m.index + m[0].length;
@@ -1869,7 +1889,7 @@ const RANGEE_SOUS_OUTPUT_OU_FORGE = (p) => {
 const TITRE_BLOC3 = /(^|\n)#{1,4}\s*\**\s*3[.)]?\s*\**\s*D[ée]cisions?/i;
 const TITRE_BLOC8 = /(^|\n)#{1,4}\s*\**\s*8[.)]?\s*\**\s*(?:Prochaines?\s+)?actions?/i;
 export function portesLesBlocsDuGabarit(contenu) {
-  const corps = String(contenu || "").replace(/^﻿?---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
+  const corps = enMarkdown(String(contenu || "").replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n?/, ""));   // A-22 : une synthèse aux titres en gras porte aussi ses blocs
   const aBloc0 = bloc0De(corps.replace(/^#[ \t][^\n]*\n?/m, "")).replace(/\s/g, "") !== "";
   return aBloc0 && (TITRE_BLOC3.test(corps) || TITRE_BLOC8.test(corps));
 }
@@ -2018,7 +2038,8 @@ const acteursDe = (t) => (bloc8De(t).match(ACTEURS_GELES) || []).length;
 // les empreintes de commit, les versions, les dates et les heures sont retirés AVANT extraction :
 // ils changent de forme sans changer de fait, et les compter ferait crier la règle sur une
 // reformulation légitime. Reste ce que le lecteur retient : des compteurs.
-const bloc2De = (t) => {
+const bloc2De = (texte) => {
+  const t = enMarkdown(texte);   // A-22 : le verdict (bloc 2) fait partie de ce que l'affichage compare
   const m = /(^|\n)#{1,4}\s*\**\s*2[.)]?\s*\**\s*Verdict/i.exec(t);
   if (!m) return "";
   const debut = m.index + m[0].length;
@@ -2992,7 +3013,7 @@ const SUFFIXE_SANS_ECRITURE = " (ce tour n'a rien écrit : S1 et S4 avertissent 
 // se mettent à jour ENSEMBLE ou la doctrine ne s'applique pas. Le même défaut vaut pour la ligne
 // des gates de `hook-ouverture.mjs`, corrigée le même jour et pour la même raison.
 
-const RAPPEL = "Réécris ta réponse finale au format gabarits\\RESTITUTION.md (v2.87.0), le compte rendu complet allégé (T2, TF-1947) et son verrou « livré » (T4, TF-1949). Le bloc 0, une synthèse d'ouverture en langage commanditaire (l'état, ce que ça change, ce qui est attendu du lecteur, sans identifiant, chemin ni sha), clos, quand le tour a écrit un livrable sous output/, par la ligne « Livré : [<nom lisible>](<chemin relatif depuis la racine du dépôt, espaces en %20>) », un lien par livrable (S87, avertissante : seule exception à l'interdit de chemin), et, quand une action manuelle_utilisateur du bloc 8 porte une adresse http(s) hors plateforme tierce, par la ligne « À ouvrir : [<nom>](<adresse>) » (S92, avertissante), puis les blocs numérotés de 1 à 9. Les blocs 0, 1, 3, 4, 5, 8 et 9 sont TOUJOURS présents ; un bloc toujours présent sans contenu se dit en une ligne (« Aucune décision ne vous revient. »). Les blocs 2, 6 et 7 ne viennent que s'ils ont un contenu. · 1 En-tête : quoi, sur quoi, date et heure relevées par `date` dans le tour, qui avec sa version ; la ligne « Usage : <qui agit avec le résultat, pour faire quoi juste après> » (S191, avertissante, qui remplace l'intention et le test rétro de S51 ; une question simple en est dispensée) ; avant la première écriture du tour, la capture et le fil enregistrés par `scripts/capture.mjs` (S191 encore, avertissante : un tour de travail sans capture, une capture ou un fil enregistrés après le premier acte de production, une capture sans fil). · 2 Verdict, s'il y en a un : un fait mesuré, un chiffre ou un compteur. · 3 Décisions : chaque D-N réservée avant l'affichage (au pilot `node scripts/reserver-decision.mjs --question \"<la question ?>\"`, chez un produit l'entrée question_humain du ledger), en bloc de citation « > **D-N — <la question ?>** », puis « > - **De quoi s'agit-il** : à quoi sert l'objet, puis son nom interne entre accents graves, plus de trois objets en liste (S88) », « > - **Le problème** : … », « > - **Pourquoi vous** : … », « > - **Recommandation : (a)** — <pourquoi>. Source consultée : [<nom lisible>](<chemin relatif du fichier>) » ; hors citation, le tableau « | Option | Ce qui se passe | Coût | Retour arrière | », une ligne par option (a), (b), (c) ; puis « > **Sans réponse** : … ». Une décision encore demandée se repose EN ENTIER à chaque restitution, point d'étape compris, avec sa source donnée en lien vers son fichier (« [<nom lisible>](<chemin>) ») ; le rappel d'une ligne ne sert qu'à une décision citée sans être demandée ; une décision en attente qui ne bloque rien n'arrête aucun traitement (D-86 b) ; si rien n'attend l'humain, le bloc le dit en une ligne. · 4 Traité : chaque puce avec sa preuve exécutée, et, quand le tour a écrit un livrable sous output/, la ligne « Test du lecteur : <réussi | réussi après N correction(s) | échec, motif | sans objet, motif> » (S192, avertissante, qui remplace la ligne « Relecture d'intention » de S79 ; le test : `references/INTENTION.md` section 4). · 5 Non traité : chaque puce avec son motif. · 6 Écarts à la lettre, s'il y en a : « vous avez demandé → j'ai fait → pourquoi ». · 7 Risques, s'il y en a : énoncé, signal, parade. · 8 Prochaines actions en UN tableau : sélecteur A-N, action (ce qu'elle fait, une phrase en mots du lecteur, S91), identifiant TF-#### ou `neuve`, acteur (auto_ia | manuelle_dev | manuelle_utilisateur), motif de non-exécution ou raison d'impossibilité IA, chemin ou commande, coût de ne pas la faire. · 9 Traces : chemins relatifs vérifiables ; chez un produit, la ligne « Remontée à la factory : rien à remonter. » ou le lot remis ; après une correction du porteur ou le refus d'un hook avant outil dans le tour, « rien à remonter », « rien de neuf » et « reste au produit, parce que <motif> » supposent un retour consigné au ledger du produit (FRICTIONS, avertissante, TF-2141, TF-2156), et un motif « reste au produit » qui nomme un retour le dit déjà écrit (S48, TF-2137). · CE QUI BLOQUE, et rien d'autre : un bloc toujours présent absent (S1) ; une décision sans ses options (S4 : au moins deux options étiquetées, et au format B son tableau) ; chez un produit, une livraison, un produit complet ou une clôture déclarés sans les livrables des forges mobilisées à la dernière demande de la session (S85, le verrou « livré » : `forge/mobilisation.jsonl` contre `references/CARTE-FORGES.json` du pilot ; `node <pilot>/scripts/mobiliser.mjs --verifier` liste ce qui manque), ou sans cette trace à partir du 2026-11-02 (S86) ; un verdict sans fait mesuré (S3) ; un livrable déjà lié « Livré » puis réécrit en place, au lieu de prendre l'indice suivant (S94, TF-2191) ; une exhaustivité sans « Mesuré sur : <source de vérité>, relue à HH:MM, périmètre <n éléments> » (S82, COMPLÉTUDE) ; un écran qui ne reprend pas les blocs 3 et 8 de la synthèse déposée (AFFICHAGE) ; une D-N nouvelle non réservée, ou une décision titrée « Décision N » ou « Décision : » hors du sélecteur D-N (RÉSERVATION, TF-2891) ;un fichier servi (HTML, CSS, JS) écrit dans le tour sans verdict de la critique d'implémentation (`run-oracles-design`) daté après sa dernière écriture (CRITIQUE, TF-1913 : avertie jusqu'au 02/11/2026, refusée dès le 03/11/2026 ; tu la joues toi-même, tu ne la proposes jamais à l'humain). Toutes les autres règles du gabarit avertissent sous la réponse, sans réécriture ; S1 et S4 avertissent aussi, au lieu de refuser, quand le tour n'a rien écrit (D-291 b, 16/12/2026). Un tour qui n'a rien écrit rend une réponse courte, sans restitution (references\\NIVEAUX.md). Préjuge avant d'afficher : `node oracles/hook-restitution.mjs --prejuger <fichier>` (chez un produit : `node forge/hooks/factory.mjs restitution --prejuger <fichier>`), jusqu'à l'exit 0 : il suppose aussi chaque avertissement corrigé, ou motivé à l'appel par `--motif <CODE>=\"<raison>\"` (TF-2171).";
+const RAPPEL = "Réécris ta réponse finale au format gabarits\\RESTITUTION.md (v2.88.0), le compte rendu complet allégé (T2, TF-1947) et son verrou « livré » (T4, TF-1949). Le bloc 0, une synthèse d'ouverture en langage commanditaire (l'état, ce que ça change, ce qui est attendu du lecteur, sans identifiant, chemin ni sha), clos, quand le tour a écrit un livrable sous output/, par la ligne « Livré : [<nom lisible>](<chemin relatif depuis la racine du dépôt, espaces en %20>) », un lien par livrable (S87, avertissante : seule exception à l'interdit de chemin), et, quand une action manuelle_utilisateur du bloc 8 porte une adresse http(s) hors plateforme tierce, par la ligne « À ouvrir : [<nom>](<adresse>) » (S92, avertissante), puis les blocs numérotés de 1 à 9. Les blocs 0, 1, 3, 4, 5, 8 et 9 sont TOUJOURS présents ; un bloc toujours présent sans contenu se dit en une ligne (« Aucune décision ne vous revient. »). Les blocs 2, 6 et 7 ne viennent que s'ils ont un contenu. · 1 En-tête : quoi, sur quoi, date et heure relevées par `date` dans le tour, qui avec sa version ; la ligne « Usage : <qui agit avec le résultat, pour faire quoi juste après> » (S191, avertissante, qui remplace l'intention et le test rétro de S51 ; une question simple en est dispensée) ; avant la première écriture du tour, la capture et le fil enregistrés par `scripts/capture.mjs` (S191 encore, avertissante : un tour de travail sans capture, une capture ou un fil enregistrés après le premier acte de production, une capture sans fil). · 2 Verdict, s'il y en a un : un fait mesuré, un chiffre ou un compteur. · 3 Décisions : chaque D-N réservée avant l'affichage (au pilot `node scripts/reserver-decision.mjs --question \"<la question ?>\"`, chez un produit l'entrée question_humain du ledger), en bloc de citation « > **D-N — <la question ?>** », puis « > - **De quoi s'agit-il** : à quoi sert l'objet, puis son nom interne entre accents graves, plus de trois objets en liste (S88) », « > - **Le problème** : … », « > - **Pourquoi vous** : … », « > - **Recommandation : (a)** — <pourquoi>. Source consultée : [<nom lisible>](<chemin relatif du fichier>) » ; hors citation, le tableau « | Option | Ce qui se passe | Coût | Retour arrière | », une ligne par option (a), (b), (c) ; puis « > **Sans réponse** : … ». Une décision encore demandée se repose EN ENTIER à chaque restitution, point d'étape compris, avec sa source donnée en lien vers son fichier (« [<nom lisible>](<chemin>) ») ; le rappel d'une ligne ne sert qu'à une décision citée sans être demandée ; une décision en attente qui ne bloque rien n'arrête aucun traitement (D-86 b) ; si rien n'attend l'humain, le bloc le dit en une ligne. · 4 Traité : chaque puce avec sa preuve exécutée, et, quand le tour a écrit un livrable sous output/, la ligne « Test du lecteur : <réussi | réussi après N correction(s) | échec, motif | sans objet, motif> » (S192, avertissante, qui remplace la ligne « Relecture d'intention » de S79 ; le test : `references/INTENTION.md` section 4). · 5 Non traité : chaque puce avec son motif. · 6 Écarts à la lettre, s'il y en a : « vous avez demandé → j'ai fait → pourquoi ». · 7 Risques, s'il y en a : énoncé, signal, parade. · 8 Prochaines actions en UN tableau : sélecteur A-N, action (ce qu'elle fait, une phrase en mots du lecteur, S91), identifiant TF-#### ou `neuve`, acteur (auto_ia | manuelle_dev | manuelle_utilisateur), motif de non-exécution ou raison d'impossibilité IA, chemin ou commande, coût de ne pas la faire. · 9 Traces : chemins relatifs vérifiables ; chez un produit, la ligne « Remontée à la factory : rien à remonter. » ou le lot remis ; après une correction du porteur ou le refus d'un hook avant outil dans le tour, « rien à remonter », « rien de neuf » et « reste au produit, parce que <motif> » supposent un retour consigné au ledger du produit (FRICTIONS, avertissante, TF-2141, TF-2156), et un motif « reste au produit » qui nomme un retour le dit déjà écrit (S48, TF-2137). · CE QUI BLOQUE, et rien d'autre : un bloc toujours présent absent (S1) ; une décision sans ses options (S4 : au moins deux options étiquetées, et au format B son tableau) ; chez un produit, une livraison, un produit complet ou une clôture déclarés sans les livrables des forges mobilisées à la dernière demande de la session (S85, le verrou « livré » : `forge/mobilisation.jsonl` contre `references/CARTE-FORGES.json` du pilot ; `node <pilot>/scripts/mobiliser.mjs --verifier` liste ce qui manque), ou sans cette trace à partir du 2026-11-02 (S86) ; un verdict sans fait mesuré (S3) ; un livrable déjà lié « Livré » puis réécrit en place, au lieu de prendre l'indice suivant (S94, TF-2191) ; une exhaustivité sans « Mesuré sur : <source de vérité>, relue à HH:MM, périmètre <n éléments> » (S82, COMPLÉTUDE) ; un écran qui ne reprend pas les blocs 3 et 8 de la synthèse déposée (AFFICHAGE) ; une D-N nouvelle non réservée, ou une décision titrée « Décision N » ou « Décision : » hors du sélecteur D-N (RÉSERVATION, TF-2891) ;un fichier servi (HTML, CSS, JS) écrit dans le tour sans verdict de la critique d'implémentation (`run-oracles-design`) daté après sa dernière écriture (CRITIQUE, TF-1913 : avertie jusqu'au 02/11/2026, refusée dès le 03/11/2026 ; tu la joues toi-même, tu ne la proposes jamais à l'humain). Toutes les autres règles du gabarit avertissent sous la réponse, sans réécriture ; S1 et S4 avertissent aussi, au lieu de refuser, quand le tour n'a rien écrit (D-291 b, 16/12/2026). Un tour qui n'a rien écrit rend une réponse courte, sans restitution (references\\NIVEAUX.md). Préjuge avant d'afficher : `node oracles/hook-restitution.mjs --prejuger <fichier>` (chez un produit : `node forge/hooks/factory.mjs restitution --prejuger <fichier>`), jusqu'à l'exit 0 : il suppose aussi chaque avertissement corrigé, ou motivé à l'appel par `--motif <CODE>=\"<raison>\"` (TF-2171).";
 
 // 01/10/2026 — LE CONTRÔLE AVANT AFFICHAGE. Un hook `Stop` juge APRÈS l'affichage : tout refus
 // laisse la version rejetée à l'écran, et la réécriture s'affiche dessous — l'humain lit sa

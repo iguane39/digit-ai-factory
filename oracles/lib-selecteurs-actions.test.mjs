@@ -97,5 +97,37 @@ check("une action reformulée, ou dont l'identifiant change quand son lot avance
   if (SEUIL_MEME_ACTION !== 0.4) throw new Error(`seuil ${SEUIL_MEME_ACTION} : la mesure d'entrée a été faite à 0,4`);
 });
 
+// A-22 (29/12/2026, TF-3538) — le titre du bloc 8 en gras se lit comme en Markdown : le contrôle SÉLECTEURS jugeait un titre « ## 8. » et se taisait sur « **8. Prochaines actions** ».
+// Chaque cas a son jumeau aux titres Markdown ; l'écriture en gras est ROUGE contre le code d'avant (aucune action lue, SANS_OBJET), VERTE contre le code d'après (mêmes actions, même verdict que le jumeau).
+const enGras = (t) => t.replace(/^## (\d\. .*)$/gm, "**$1**");
+const R1952_GRAS = enGras(R1952), R1956_GRAS = enGras(R1956);
+
+check("A-22 — le bloc 8 aux titres en gras rend les mêmes actions que son jumeau en Markdown (rouge contre le code d'avant : aucune)", () => {
+  if (R1952_GRAS === R1952 || !/^\*\*8\. Prochaines actions\*\*$/m.test(R1952_GRAS)) throw new Error("la fixture en gras n'a pas été construite");
+  egal(actionsDuBloc8(R1952_GRAS), actionsDuBloc8(R1952), "actions du jumeau en gras");
+  egal(actionsDuBloc8(R1952_GRAS).map((x) => x.n), ["1", "2"], "numéros");
+});
+
+check("A-22 — le titre en gras suivi du contenu sur la même ligne (« **8. Prochaines actions.** Ordre : dit. ») ouvre le bloc 8", () => {
+  const liste = "## 4. Traité\n\n- rien\n\n**8. Prochaines actions** : dans l'ordre.\n\n- **A-3** — Publier le pilot après la recette (TF-12) ; auto_ia\n\n**9. Traces**\n\n- **A-9** — hors bloc 8\n";
+  egal(actionsDuBloc8(liste).map((x) => x.n), ["3"], "numéros (le bloc 9, en gras, referme le bloc 8)");
+});
+
+check("A-22 — A-1 renumérotée après une notification est dite aux titres en gras comme aux titres Markdown (même verdict, mêmes écarts)", () => {
+  const jouer = (premiere, seconde) => controlerSelecteurs({ anterieures: actionsAnterieuresDuTour([humain("A1"), assistant(premiere), notification(), assistant(seconde)]), dernierTexte: seconde });
+  const md = jouer(R1952, R1956), gras = jouer(R1952_GRAS, R1956_GRAS);
+  egal(md.verdict, "FAIL", "verdict du jumeau en Markdown");
+  egal(gras.verdict, md.verdict, "verdict aux titres en gras");
+  const sansHeure = (ecarts) => ecarts.map((e) => e.replace(/ \(\d\d:\d\d\)/, ""));   // l'heure de la restitution précédente vient de l'horloge de la fixture
+  egal(sansHeure(gras.ecarts), sansHeure(md.ecarts), "écarts aux titres en gras");
+  egal(jouer(R1952, R1956_GRAS).verdict, "FAIL", "première restitution en Markdown, seconde en gras");
+  egal(jouer(R1952_GRAS, R1956).verdict, "FAIL", "première restitution en gras, seconde en Markdown");
+});
+
+check("A-22 — témoins : un titre non numéroté, un nombre en gras sans séparateur, des soulignés ou un séparateur long après le gras n'ouvrent pas le bloc 8", () => {
+  for (const titre of ["**Prochaines actions**", "**8 actions restent ouvertes**", "__8. Prochaines actions__", "**8. Prochaines actions** — voir plus bas"])
+    egal(actionsDuBloc8(`Ouverture.\n\n${titre}\n\n- **A-1** — Publier le pilot ; auto_ia\n`), [], `« ${titre} »`);
+});
+
 console.log(`\nlib-selecteurs-actions : ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

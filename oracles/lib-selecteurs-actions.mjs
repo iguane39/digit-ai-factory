@@ -26,6 +26,7 @@
 // un bloc 8 écrit hors tableau et hors puce ; le numéro d'une action d'une autre session ; que le message humain qui sépare deux restitutions réponde aux actions.
 import { ressemblance } from "./lib-decisions.mjs";
 import { estMessageHumainReel } from "./lib-frictions.mjs";
+import { titresDeBlocEnGras } from "./lib-titres-en-gras.mjs";
 
 /** Seuil de ressemblance au-dessus duquel deux phrases d'action portant le même numéro sont la même action (mesure d'entrée en tête du banc). */
 export const SEUIL_MEME_ACTION = 0.4;
@@ -39,7 +40,8 @@ const nettoyer = (s) => String(s || "").replace(/[*`_]/g, "").replace(/\s+/g, " 
 
 /** Le bloc 8 d'une restitution : du titre « 8. Prochaines actions » (ou « Prochaines actions ») au titre suivant. Vide s'il n'y en a pas. */
 export function blocHuit(texte) {
-  const lignes = String(texte || "").split(/\r?\n/);
+  // A-22 (29/12/2026, TF-3538) : un titre de bloc en gras (« **8. Prochaines actions** ») se lit comme en Markdown, avec la lecture d'`oracle-synthese` (`lib-titres-en-gras.mjs`).
+  const lignes = titresDeBlocEnGras(texte).texte.split(/\r?\n/);
   const debut = lignes.findIndex((l) => /^#{1,4}\s*(?:8\s*[.)\-–—:·]\s*|prochaines\s+actions)/i.test(l));
   if (debut < 0) return "";
   let fin = lignes.length;
