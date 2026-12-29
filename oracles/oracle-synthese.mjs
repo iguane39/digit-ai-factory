@@ -3885,6 +3885,98 @@ function juger(texte, cheminJuge = null) {
     }
   }
 
+  // ---- S194 (29/12/2026, consigne du porteur, TF-3544) — L'ÉCRAN QUI RECOMMANDE UNE RÉPONSE TIENT DANS LA SUGGESTION ------------------------------
+  //
+  // LE FAIT, mesuré le 29/12/2026 par `claude.exe -p --prompt-suggestions --debug-file` sur Claude Code 2.1.353 et 2.1.358 : Claude Code ne lance
+  // aucune requête de suggestion de saisie quand la dernière requête du tour porte plus de 10 000 jetons hors lecture du cache (entrée, écriture de
+  // cache et sortie additionnées). Même restitution d'essai : suggestion rendue à 8 716 jetons écrits plus 563 de sortie, absente à 11 656 plus 563.
+  // Au pilot, 22 fins de tour sur 50 closes par la ligne dépassaient ce seuil sur 7 jours ; le texte de la restitution en fait l'essentiel (2,2
+  // caractères par jeton, mesuré). Le porteur, le 29/12/2026, mot pour mot : « Fais alors en sorte que la sortie soit plus courte pour que la
+  // proposition attendue puisse s'afficher systématiquement. »
+  // LA RÈGLE. Un message d'ÉCRAN qui porte la ligne « Réponse recommandée : » tient en 16 000 caractères (7 400 jetons environ : il reste 2 600
+  // jetons au dernier résultat d'outil lu avant lui). Au-delà, le détail des blocs 4, 5 et 9 va dans la synthèse déposée, liée au bloc 0.
+  // L'ÉCRAN SEUL : le hook de fin de tour et `--prejuger` jugent le message dans `<temporaire>/restitution-…/message.md`, et l'option `--ecran`
+  // le dit pour tout autre fichier. Une synthèse déposée sous `output/` garde sa longueur : SANS_OBJET.
+  // TOUJOURS AVERTISSANTE (statut AVERT, verdict PASS) : `--prejuger` la rend avant l'affichage, où elle se corrige ou se motive.
+  // NON JUGÉ : la taille du dernier résultat d'outil lu avant le message, qui compte aussi dans le seuil (un appel court avant l'affichage l'absorbe).
+  {
+    const SEUIL_ECRAN_194 = 16000;
+    const estEcran194 = process.argv.includes("--ecran")
+      || (cheminJuge && basename(String(cheminJuge)) === "message.md" && /^restitution-/.test(basename(dirname(resolve(String(cheminJuge))))));
+    const aLaLigne194 = /^\s*(?:[*_]{1,2})?R[ée]ponse recommand[ée]e(?:[*_]{1,2})?\s*:/im.test(texte);
+    const longueur194 = texte.trim().length;
+    if (!aLaLigne194) findings.push({ regle: "S194", statut: "SANS_OBJET", message: "aucune ligne « Réponse recommandée : » : aucune suggestion de saisie n'est attendue" });
+    else if (!estEcran194) findings.push({ regle: "S194", statut: "SANS_OBJET", message: "fichier jugé hors de l'écran (synthèse déposée) : sa longueur ne coupe pas la suggestion de saisie" });
+    else if (longueur194 <= SEUIL_ECRAN_194) ok("S194", `l'écran tient dans la suggestion de saisie (${longueur194} caractères pour ${SEUIL_ECRAN_194})`);
+    else findings.push({ regle: "S194", statut: "AVERT", message: `l'écran fait ${longueur194} caractères, pour ${SEUIL_ECRAN_194} au plus : la zone de saisie ne proposera pas la ligne « Réponse recommandée ». `
+      + "Claude Code ne demande aucune suggestion quand la dernière requête du tour dépasse 10 000 jetons hors cache (mesuré le 29/12/2026). "
+      + "Raccourcis l'écran : garde les blocs 0, 1, 3 et 8 entiers, réduis les blocs 4, 5 et 9 à une ligne par élément, et renvoie le détail à la synthèse déposée, liée au bloc 0. "
+      + "Puis lance un appel d'outil court (ce préjugement) juste avant d'afficher. La règle n'arrête jamais un tour (S194)." });
+  }
+
+  // ---- S195 (29/12/2026, consigne du porteur, TF-3544) — UNE PROPOSITION SE LIT SANS CONNAÎTRE LA FACTORY -----------------------------------------
+  //
+  // LE FAIT. Le 29/12/2026, la décision 357 est posée au format B complet, PASS sur toutes les règles ; ses options disent « jetons hors cache »,
+  // « l'écran borné », « consignée lettre par lettre », et la première tient en 40 mots. Le porteur, mot pour mot : « Je n'ai rien compris aux
+  // propositions. Les textes sont encore très souvent trop complexes pour un utilisateur classique. Fais en sorte que la Factory simplifie la
+  // façon dont les propositions sont expliquées. »
+  // LA RÈGLE, par décision posée à options : la question tient en 25 mots ; « De quoi s'agit-il » en 30 mots, « Le problème » en 45 ; le libellé
+  // d'une option en 8 mots, ce qui se passe en 30 mots ; et ni la question ni les options ne portent d'écriture du système (les 2 lignes tolèrent le fichier et la commande) :
+  // identifiant de sujet ou de règle, mot à souligné, span de code, nom de fichier. Le détail vérifiable ne disparaît pas : il va dans la ligne
+  // « Recommandation », sous le tableau (« Comment faire : »), ou dans les blocs. Au bloc 8, le libellé d'une action tient en 25 mots.
+  // TOUJOURS AVERTISSANTE (statut AVERT, verdict PASS). Les mots du métier que le lecteur a fait expliquer vivent ailleurs : S20 et son référentiel.
+  // NON JUGÉ : qu'une option courte soit comprise. Une phrase de 20 mots peut rester obscure ; seul un lecteur le dit.
+  {
+    const mots195 = (s) => String(s || "").replace(/[*_`>|]/g, " ").split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length;
+    const SYSTEME_195 = [
+      [/\bTF-\d{3,4}\b/, "identifiant de sujet"],
+      [/(?<![\p{L}\p{N}-])(?:S\d{2,3}|R-\d{1,3}|RT-\d{1,3})(?![\p{L}\p{N}])/u, "identifiant de règle"],
+      [/(?<![\p{L}\p{N}])[a-z]+(?:_[a-z0-9]+)+(?![\p{L}\p{N}])/u, "mot à souligné"],
+      [/`[^`]+`/, "span de code"],
+      [/[\w-]+\.(?:md|mjs|js|py|json|jsonl|html|toml|yaml|yml)\b/, "nom de fichier"],
+    ];
+    const systeme195 = (s) => SYSTEME_195.filter(([motif]) => motif.test(s)).map(([, quoi]) => quoi);
+    const ecarts195 = [];
+    const lignes3 = bDecisions.split("\n");
+    let decisions195 = 0, options195 = 0, courante195 = null;
+    for (const l of lignes3) {
+      const q = /^\s*>?\s*(?:#{2,6}\s*)?\*\*\s*(?:D\s*-?\s*|D[ée]cision\s*(?:n[°ºo]\s*)?)(\d{1,4})\s*[—–:-]\s*(.+?)\*\*\s*$/i.exec(l);
+      const fiche = /^\s*>?\s*[-*]\s*\*\*\s*(De quoi s['’]agit-il|Le probl[èe]me)\s*\*\*\s*:\s*(.+)$/i.exec(l);
+      const option = /^\s*\|\s*\(([a-z])\)\s*([^|]*)\|([^|]*)\|/.exec(l);
+      if (q) {
+        decisions195++; courante195 = q[1];
+        if (mots195(q[2]) > 25) ecarts195.push(`la question de la décision ${q[1]} fait ${mots195(q[2])} mots, pour 25 au plus`);
+        if (systeme195(q[2]).length) ecarts195.push(`la question de la décision ${q[1]} porte une écriture du système (${systeme195(q[2]).join(", ")})`);
+      } else if (fiche) {
+        const borne = /^De quoi/i.test(fiche[1]) ? 30 : 45;
+        if (mots195(fiche[2]) > borne) ecarts195.push(`« ${fiche[1]} » fait ${mots195(fiche[2])} mots, pour ${borne} au plus`);
+        // Comme S15 : le sujet d'une décision EST parfois un fichier ou une commande. Ces 2 lignes tolèrent le span de code et le nom de fichier ;
+        // l'identifiant et le mot à souligné n'y sont jamais le sujet. La question et les options, elles, ne tolèrent rien.
+        const sysFiche195 = systeme195(fiche[2]).filter((q) => q !== "span de code" && q !== "nom de fichier");
+        if (sysFiche195.length) ecarts195.push(`« ${fiche[1]} » porte une écriture du système (${sysFiche195.join(", ")})`);
+      } else if (option) {
+        options195++;
+        const ou195 = `(${option[1]})${courante195 ? ` de la décision ${courante195}` : ""}`;
+        if (mots195(option[2]) > 8) ecarts195.push(`le libellé de l'option ${ou195} fait ${mots195(option[2])} mots, pour 8 au plus`);
+        if (mots195(option[3]) > 30) ecarts195.push(`ce qui se passe à l'option ${ou195} tient en ${mots195(option[3])} mots, pour 30 au plus`);
+        if (systeme195(option[2] + " " + option[3]).length) ecarts195.push(`l'option ${ou195} porte une écriture du système (${systeme195(option[2] + " " + option[3]).join(", ")})`);
+      }
+    }
+    let actions195 = 0;
+    for (const l of bActions.split("\n")) {
+      const a = /^\s*\|\s*(?:\*\*|`)?\s*(A\s*-?\s*\d{1,3})\s*(?:\*\*|`)?\s*\|([^|]*)\|/.exec(l);
+      if (!a) continue;
+      actions195++;
+      if (mots195(a[2]) > 25) ecarts195.push(`le libellé de l'action ${a[1].replace(/\s+/g, "")} fait ${mots195(a[2])} mots, pour 25 au plus`);
+    }
+    if (!options195 && !actions195) findings.push({ regle: "S195", statut: "SANS_OBJET", message: "aucune option de décision ni action en tableau : aucune proposition à juger" });
+    else if (!ecarts195.length) ok("S195", `les propositions se lisent sans connaître la Factory (${decisions195} décision(s), ${options195} option(s), ${actions195} action(s) : longueurs tenues, aucune écriture du système)`);
+    else findings.push({ regle: "S195", statut: "AVERT", message: `${ecarts195.length} proposition(s) trop complexe(s) pour un lecteur qui ne connaît pas la Factory : ${ecarts195.slice(0, 6).join(" ; ")}${ecarts195.length > 6 ? ` ; et ${ecarts195.length - 6} autre(s)` : ""}. `
+      + "Écris chaque option comme tu la dirais à voix haute à quelqu'un qui n'a jamais ouvert la Factory : ce qu'il verra changer, en une phrase, avec ses mots à lui. "
+      + "Le détail vérifiable (identifiant, fichier, commande) va dans la ligne « Recommandation », sous le tableau après « Comment faire : », ou dans les blocs 4 et 9. "
+      + "Ex. : « (a) Des réponses plus courtes | Mes réponses de fin de tour tiennent sur un écran. Le détail reste dans un fichier lié en tête. ». La règle n'arrête jamais un tour (S195)." });
+  }
+
   // ---- S30 (28/08/2026) — UNE DÉCISION SE SÉLECTIONNE, DONC ELLE PORTE UN NUMÉRO ------------
   //
   // LE RETOUR EST LA MESURE, mot pour mot : « Il n'y a pas de numéro sur les décisions, je ne
@@ -8798,6 +8890,55 @@ Aucun écart : la demande a été suivie à la lettre.
     if (r175a.status !== 0) casse.push("S175 : l'absence de la ligne ne doit jamais faire échouer l'oracle (statut AVERT, verdict PASS) : exit " + r175a.status);
     if (!/Réponse recommandée : 1a, A3/.test(constat175(r175a, "S175").message || ""))
       casse.push("S175 : le constat doit donner la ligne à écrire, « Réponse recommandée : 1a, A3 » : " + String(constat175(r175a, "S175").message || "").slice(0, 200));
+    // 29/12 — S194 ET S195 (TF-3544), DANS LEURS SENS. S194 : (a) la verte close par la ligne, jugée comme ÉCRAN (`--ecran`), courte : PASS ; (b) la même
+    // portée au-delà de 16 000 caractères : AVERT qui dit le compte, verdict PASS (exit 0) ; (c) la longue jugée SANS `--ecran` (une synthèse déposée) :
+    // SANS_OBJET ; (d) sans la ligne : SANS_OBJET ; (e) le chemin du hook, `restitution-…/message.md`, vaut écran sans l'option. S195 : (f) une décision
+    // au format B, options courtes : PASS ; (g) ce qui se passe en plus de 30 mots : AVERT qui nomme l'option et sa décision ; (h) un libellé de plus de
+    // 8 mots : AVERT ; (i) une option qui porte un identifiant de sujet, un mot à souligné, un nom de fichier : AVERT pour chacun ; (j) une question de
+    // plus de 25 mots : AVERT ; (k) « Le problème » en plus de 45 mots : AVERT ; (l) un libellé d'action de plus de 25 mots au bloc 8 : AVERT ;
+    // (m) ni option en tableau ni action en tableau : SANS_OBJET. Jamais FAIL.
+    {
+      const jouer194 = (nom, contenu, ...options) => { const f = join(dir, nom); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, contenu, "utf8"); return spawnSync(process.execPath, [moi, f, ...options], { encoding: "utf8" }); };
+      const courte194 = verte175 + "\n" + LIGNE + "\n";
+      const longue194 = verte175.replace("## 9. Traces", "## 9. Traces\n\n" + Array.from({ length: 260 }, (_, i) => `- Trace ${i} : le relevé du point de contrôle ${i} reste dans la plage attendue.`).join("\n") + "\n") + "\n" + LIGNE + "\n";
+      const r194a = jouer194("s194-courte.md", courte194, "--ecran");
+      const r194b = jouer194("s194-longue.md", longue194, "--ecran");
+      const r194c = jouer194("s194-longue-deposee.md", longue194);
+      const r194d = jouer194("s194-sans-ligne.md", verte175, "--ecran");
+      const r194e = jouer194(join("restitution-s194", "message.md"), longue194);
+      if (longue194.trim().length <= 16000) casse.push("S194 : la fixture longue ne dépasse pas 16 000 caractères — le cas ne prouve plus rien : " + longue194.trim().length);
+      for (const [quoi, r, statut] of [["(a) écran court clos par la ligne", r194a, "PASS"], ["(b) écran de plus de 16 000 caractères", r194b, "AVERT"], ["(c) fichier long jugé hors de l'écran", r194c, "SANS_OBJET"],
+        ["(d) écran sans la ligne", r194d, "SANS_OBJET"], ["(e) message du hook, sans l'option", r194e, "AVERT"]])
+        if (constat175(r, "S194").statut !== statut) casse.push(`S194 (TF-3544) : ${quoi} — attendu ${statut} : ` + String(constat175(r, "S194").statut + " " + (constat175(r, "S194").message || "sortie illisible")).slice(0, 200));
+      if (r194b.status !== 0) casse.push("S194 : un écran trop long ne doit jamais faire échouer l'oracle (statut AVERT, verdict PASS) : exit " + r194b.status);
+      if (!new RegExp(`${longue194.trim().length} caractères`).test(constat175(r194b, "S194").message || "")) casse.push("S194 : le constat doit dire le compte de caractères mesuré : " + String(constat175(r194b, "S194").message || "").slice(0, 160));
+      const decision195 = (question, probleme, lignes) => ["# Restitution — essai", "", "## 3. Décisions attendues", "",
+        `> **D-7 — ${question}**`, ">", "> - **De quoi s'agit-il** : la longueur de mes réponses de fin de tour.", `> - **Le problème** : ${probleme}`,
+        "> - **Pourquoi vous** : c'est ce que vous lisez à chaque fin de tour.", "> - **Recommandation : (a)** — source consultée : la mesure du tour.", "",
+        "| Option | Ce qui se passe | Coût | Retour arrière |", "|---|---|---|---|", ...lignes, "", "## 8. Prochaines actions", "", "Aucune action.", ""].join("\n");
+      const Q195 = "Voulez-vous des réponses de fin de tour plus courtes ?";
+      const P195 = "une réponse longue empêche la suggestion de s'afficher.";
+      const A195 = "| (a) Des réponses plus courtes | Mes réponses de fin de tour tiennent sur un écran. Le détail reste dans un fichier lié en tête | Simple × court | Possible |";
+      const B195 = "| (b) Ne rien changer | La suggestion manque après une réponse longue | Aucun | Sans objet |";
+      const long195 = Array.from({ length: 34 }, () => "mot").join(" ");
+      const cas195 = [
+        ["(f) options courtes", decision195(Q195, P195, [A195, B195]), "PASS", null],
+        ["(g) ce qui se passe en plus de 30 mots", decision195(Q195, P195, [`| (a) Des réponses plus courtes | ${long195} | Simple × court | Possible |`, B195]), "AVERT", /option \(a\) de la décision 7 tient en 34 mots/],
+        ["(h) libellé de plus de 8 mots", decision195(Q195, P195, [A195, "| (b) Ne rien changer du tout à ce qui existe déjà aujourd'hui | La suggestion manque | Aucun | Sans objet |"]), "AVERT", /libellé de l'option \(b\) de la décision 7 fait \d+ mots/],
+        ["(i) identifiant de sujet dans une option", decision195(Q195, P195, [A195.replace("sur un écran", "sur un écran, voir TF-3544"), B195]), "AVERT", /identifiant de sujet/],
+        ["(i) mot à souligné dans une option", decision195(Q195, P195, [A195.replace("sur un écran", "sur un écran, motif gate_gouvernance"), B195]), "AVERT", /mot à souligné/],
+        ["(i) nom de fichier dans une option", decision195(Q195, P195, [A195.replace("sur un écran", "sur un écran, selon RESTITUTION.md"), B195]), "AVERT", /nom de fichier/],
+        ["(j) question de plus de 25 mots", decision195(`Voulez-vous ${long195} ?`, P195, [A195, B195]), "AVERT", /question de la décision 7 fait \d+ mots/],
+        ["(k) « Le problème » en plus de 45 mots", decision195(Q195, `${long195} ${long195}.`, [A195, B195]), "AVERT", /« Le problème » fait 68 mots, pour 45/],
+        ["(l) libellé d'action de plus de 25 mots", decision195(Q195, P195, [A195, B195]).replace("Aucune action.", `| Sélecteur | Action | Statut |\n|---|---|---|\n| A-1 | ${long195} | à lancer |`), "AVERT", /libellé de l'action A-1 fait 34 mots/],
+        ["(m) ni option ni action en tableau", "# Restitution — essai\n\n## 3. Décisions attendues\n\nAucune décision n'est attendue.\n\n## 8. Prochaines actions\n\nAucune action.\n", "SANS_OBJET", null],
+      ];
+      cas195.forEach(([quoi, contenu, statut, motif], i) => {
+        const c = constat175(jouer194(`s195-${i}.md`, contenu), "S195");
+        if (c.statut !== statut) casse.push(`S195 (TF-3544) : ${quoi} — attendu ${statut} : ` + String(c.statut + " " + (c.message || "sortie illisible")).slice(0, 260));
+        else if (motif && !motif.test(c.message || "")) casse.push(`S195 (TF-3544) : ${quoi} — le constat ne nomme pas l'écart attendu (${motif}) : ` + String(c.message || "").slice(0, 260));
+      });
+    }
     if (!/D-1\b/.test(constat175(r175d, "S175").message || "")) casse.push("S175 : le constat doit nommer la décision absente de la ligne (D-1) : " + String(constat175(r175d, "S175").message || "").slice(0, 200));
   }
   // 01/12 — S177, UNE ACTION QUI FAIT CRÉER UN IDENTIFIANT DIT QUOI CRÉER, COMMENT, ET OÙ REMETTRE LA VALEUR (TF-2963, canal D-260 (a)), DANS SES SENS. Le rouge est le cas du 01/12 : « Créer un jeton … puis me
