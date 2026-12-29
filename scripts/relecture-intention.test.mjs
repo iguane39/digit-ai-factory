@@ -115,7 +115,7 @@ try {
       "Ce qui est retiré", "`--preparer consigne`", "--actualiser", "--boucle", "règles de cas", "oracles\\hook-flotte.mjs", "--gabarit-consigne", "le Trio", "`relecteur`",
       "relectures à verdict", "`--preparer fin-de-tour`", "`--preparer reception`", "`--preparer coherence`", "RELECTURE-INTENTION-REGLES.json", "`--regles`", "`relectures_a_verdict`", "version 4.2.0",
       // D-352 (a) du 29/12/2026 : la passe allégée est décrite, avec son fait, son repli et le fichier que le second envoi relit.
-      "version 3.2.0", "D-352 (a)", "La consigne porte le texte du livrable", "138 416 jetons", "200 000 caractères", "`premier-envoi.json`", "en diff de ses seules lignes changées"])
+      "version 3.2.0", "D-352 (a)", "La consigne porte le texte du livrable", "138 416 jetons", "200 000 caractères", "`premier-envoi.json`", "en diff de ses seules lignes changées", "Jusqu'à 12 000 caractères", "un appel de 3 phrases qui nomme le fichier de la consigne"])
       if (!ref.includes(m)) throw new Error(`référentiel sans « ${m} »`);
     for (const m of [/## Les relectures qui restent/, /restent en service/, /CONSIGNE_V2/, /version 3\.1\.0\)/]) if (m.test(ref)) throw new Error(`le référentiel décrit encore une relecture retirée : ${m}`);
     if (ref.split(/\r?\n/).length > 90) throw new Error(`référentiel de ${ref.split(/\r?\n/).length} lignes : il doit rester court`);
@@ -687,6 +687,34 @@ try {
     egal(RI.diffDuLivrable("a\nb", "a\nb"), "", "diff de 2 textes égaux");
     egal(RI.diffDuLivrable("a\nb", "a\nb\nc"), "@@ ligne 2 du premier envoi, ligne 2 de la version corrigée @@\n b\n+c", "diff d'un ajout en fin");
     egal(RI.diffDuLivrable("a\nb\nc", "b\nc"), "@@ ligne 1 du premier envoi, ligne 1 de la version corrigée @@\n-a\n b", "diff d'un retrait en tête");
+  });
+  // La remise de la consigne (D-352 (a), première passe réelle du 29/12/2026) : recopiée par la session, une consigne longue lui coûte ses jetons de sortie, que la fiche du
+  // relecteur ne compte pas. Courte, elle se passe en ligne ; longue, la sortie ne la recopie pas et donne un appel de 3 phrases qui nomme son fichier.
+  check("rouge → vert (D-352 (a)) — une consigne de plus de 12 000 caractères se remet par son fichier : la sortie donne un appel court qui le nomme et ne recopie ni la consigne ni le livrable ; courte, elle reste recopiée en ligne ; de même au second envoi", () => {
+    const longTexte = Array.from({ length: 300 }, (_, k) => `Ligne ${k + 1} du dossier : le marché ${k + 1} garde son volume, mesuré au relevé.`).join("\n");
+    const dossierLong = join(LECT, "Digit-AI - Dossier - Les marches - 20261229b.md"); writeFileSync(dossierLong, longTexte + "\n");
+    const d = join(T, "sortie-remise-fichier");
+    const r = lecteur(["--courant", "--demande", DEMANDE_L, "--livrable", dossierLong, "--sortie", d]);
+    egal(r.code, 0, `exit : ${r.sortie.slice(0, 300)}`); egal(r.remise, "par_fichier", "remise d'une consigne longue");
+    if (r.consigne.length <= RI.BORNES.consigneEnLigne) throw new Error("la fixture n'est pas plus longue que la borne : le cas ne prouve rien");
+    const fichier = join(d, "consigne-lecteur.md");
+    egal(r.appel, `Ta consigne complète, livrable compris, est dans le fichier \`${fichier}\`. Lis ce fichier en entier, en un seul appel de lecture, puis suis-la à la lettre. N'ouvre aucun autre fichier que ceux qu'elle autorise.`, "appel court");
+    if (!r.sortie.includes(r.appel) || !/--- APPEL À PASSER AU LECTEUR .* elle se remet par son fichier ---/.test(r.sortie) || !/--- FIN DE L'APPEL ---/.test(r.sortie)) throw new Error("la sortie ne donne pas l'appel court : " + r.sortie.slice(0, 600));
+    if (r.sortie.includes("Ligne 150 du dossier") || /--- CONSIGNE À PASSER/.test(r.sortie)) throw new Error("la sortie recopie la consigne longue : la session la relirait, puis la recopierait");
+    if (!readFileSync(fichier, "utf8").includes("Ligne 150 du dossier")) throw new Error("le fichier de la consigne ne porte pas le livrable");
+    // Courte : en ligne, comme avant, et l'appel EST la consigne.
+    const court1 = lecteur(["--courant", "--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--sortie", join(T, "sortie-remise-ligne")]);
+    egal(court1.remise, "en_ligne", "remise d'une consigne courte"); egal(court1.appel, court1.consigne.replace(/\n+$/, ""), "appel d'une consigne courte");
+    if (!/--- CONSIGNE À PASSER AU LECTEUR/.test(court1.sortie) || !court1.sortie.includes(TEXTE_L) || /--- APPEL À PASSER/.test(court1.sortie)) throw new Error("la consigne courte n'est pas recopiée en ligne : " + court1.sortie.slice(0, 400));
+    // Second envoi : un fil court tient en ligne après un premier envoi du même dossier ; sans premier envoi, le texte entier part et la remise passe par le fichier.
+    const s1 = filPrep(["--demande", DEMANDE_L, "--livrable", dossierLong, "--capture", CAPTURE_L, "--sortie", d]);
+    egal(s1.livrable_mode, "inchange", "mode du second envoi"); egal(s1.remise, "en_ligne", "remise du second envoi court");
+    const s2 = filPrep(["--demande", DEMANDE_L, "--livrable", dossierLong, "--capture", CAPTURE_L, "--sortie", join(T, "sortie-remise-fil-seul")]);
+    egal(s2.livrable_mode, "entier", "mode du second envoi sans premier"); egal(s2.remise, "par_fichier", "remise du second envoi long");
+    if (!s2.appel.startsWith("Second envoi du test du lecteur. Ta consigne complète est dans le fichier `") || !/--- APPEL À PASSER AU RELECTEUR \(second envoi/.test(s2.sortie) || s2.sortie.includes("Ligne 150 du dossier") || !/relire une fois de plus le contexte du premier envoi/.test(s2.sortie)) throw new Error(s2.sortie.slice(0, 700));
+    // Fonction pure, aux 2 bords de la borne.
+    egal(RI.remiseDeLaConsigne("c.md", "x".repeat(RI.BORNES.consigneEnLigne)).mode, "en_ligne", "à la borne");
+    egal(RI.remiseDeLaConsigne("c.md", "x".repeat(RI.BORNES.consigneEnLigne + 1)).mode, "par_fichier", "au-delà de la borne");
   });
 
   // ==== ISTO 3.2 (D-321 (a) du 23/12/2026, section 4 du projet 20261223b) : LE REGISTRE LIE LES 2 PASSES D'UN MÊME TEST ET COMPTE LE FIL ====

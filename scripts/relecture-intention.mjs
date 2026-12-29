@@ -20,6 +20,7 @@
  *        d'un livrable à enjeu ; avec `--courant`, la seule étape 1 d'un livrable courant, code compris (`--questions` y est refusée : les questions se suivent au second envoi).
  *        Passe allégée (D-352 (a) du 29/12/2026, TF-3492) : la consigne porte le TEXTE du livrable, entre 2 marques ; le relecteur n'ouvre plus son fichier. Un livrable qui n'est pas
  *        un texte, vide ou de plus de 200 000 caractères reste confié par son chemin, et la sortie le dit. Le texte parti est gardé dans `premier-envoi.json` du dossier de sortie.
+ *        Une consigne de plus de 12 000 caractères se remet par son fichier : la sortie ne la recopie pas et donne l'appel court à passer à l'agent, qui la lit en un seul appel.
  *   --preparer fil --demande <fichier ou texte> --livrable <fichier> --capture <fichier> [--sortie <dossier>]
  *        (ISTO 3.2) rend le SECOND envoi, les étapes 4 et 5, à envoyer au même agent `relecteur` (livrable courant) ou à un agent `relecteur` à part (livrable à enjeu) : la capture et le fil
  *        enregistrés, révisions comprises, cités mot pour mot depuis le fichier que la session donne (le texte que rend `node scripts\capture.mjs --lire <identifiant>` ; la commande de capture
@@ -106,7 +107,7 @@ export const RETRAIT_RELECTURES = "retiré le 24/12/2026 avec les 3 relectures �
 export const TYPES = ["etude", "restitution", "code", "page", "lot", "consigne", "presentation", "exigences", "autre"];
 /** HISTORIQUE (D-26 (a) du 18/10/2026) : la boucle bornée à 2 passes n'est plus exigée (D-308 (b) du 20/12/2026) ; la borne ne sert plus qu'à LIRE les chaînes déjà au registre (`etatChaine`, `--releve`). */
 export const MAX_PASSES = 2;
-export const BORNES = { demande: 40000, detailEcart: 300, livrableInclus: 200000 };
+export const BORNES = { demande: 40000, detailEcart: 300, livrableInclus: 200000, consigneEnLigne: 12000 };
 
 const lignesJson = (txt) => txt.split("\n").filter((l) => l.trim()).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
 const coupe = (txt, borne, quoi) => (txt.length <= borne ? txt : `${txt.slice(0, borne)}\n[… COUPÉ : ${borne} caractères cités sur ${txt.length} (${quoi}, borne ${borne})]`);
@@ -674,10 +675,32 @@ export function reconnaitreEtude({ types = [], livrable = "" } = {}) {
  * CE QUE LA RÈGLE RETIRE (ISTO, section 5) : pour un livrable texte, la consigne « Lis-le en entier » et la lecture du fichier par le relecteur.
  * REPLI, dit dans la sortie : un livrable qui n'est pas un texte (octet nul, UTF-8 invalide), vide, ou de plus de `BORNES.livrableInclus` caractères reste confié par
  * son chemin, comme avant.
- * NON JUGÉ : que la session passe la consigne entière à l'agent (elle la recopie dans son appel, et ce qu'elle écrit là n'est pas compté à la fiche du relecteur) ;
- * que le relecteur n'ouvre aucun fichier (la consigne le demande, sa fiche d'exécution le montre) ; la qualité d'une relecture faite sur un diff.
+ * NON JUGÉ : que la session remette bien la consigne à l'agent (`remiseDeLaConsigne`) ; que le relecteur n'ouvre aucun autre fichier (la consigne le demande, sa fiche
+ * d'exécution le montre) ; la qualité d'une relecture faite sur un diff.
  */
 export const PREMIER_ENVOI = "premier-envoi.json";
+
+/**
+ * LA REMISE DE LA CONSIGNE (D-352 (a) du 29/12/2026) — EN LIGNE SI ELLE EST COURTE, PAR SON FICHIER SINON.
+ * Le fait : une consigne qui porte son livrable pèse lourd, 60 071 caractères pour un lot de code et 36 150 pour une restitution, à 1,7 caractère par jeton environ.
+ * Passée en ligne, la session la recopie en entier dans son appel : ce sont des jetons de sortie de la session, plus chers que la lecture qu'ils évitent, et la fiche
+ * du relecteur ne les compte pas. Première passe réelle remise par fichier, le 29/12/2026 à 09:31, sur ce lot de code : 73 942 jetons, 1 appel d'outil, 22 secondes.
+ * La règle : jusqu'à `BORNES.consigneEnLigne` caractères, la consigne se passe telle quelle dans l'appel de l'agent. Au-delà, la sortie de l'outil ne la recopie pas :
+ * elle donne un appel de 3 phrases qui nomme le fichier de la consigne, et le relecteur le lit en un seul appel de lecture.
+ * NON JUGÉ : que le relecteur lise le fichier en un seul appel (une consigne de plus de 25 000 jetons environ se lit en plusieurs) ; au second envoi remis par fichier,
+ * le contexte déjà lu par le même agent est relu une fois de plus, et sa fiche le compte.
+ */
+export function remiseDeLaConsigne(fichier, texte, { second = false } = {}) {
+  if (String(texte).length <= BORNES.consigneEnLigne) return { mode: "en_ligne", appel: String(texte).replace(/\n+$/, "") };
+  return { mode: "par_fichier", appel: `${second ? "Second envoi du test du lecteur. Ta consigne complète" : "Ta consigne complète, livrable compris,"} est dans le fichier \`${fichier}\`. Lis ce fichier en entier, en un seul appel de lecture, puis suis-la à la lettre. N'ouvre aucun autre fichier que ceux qu'elle autorise.` };
+}
+
+/** Les lignes de la sortie qui remettent la consigne : la consigne entière quand elle se passe en ligne, l'appel court quand elle se remet par son fichier. Pur. */
+export function lignesDeRemise(remise, texte, { second = false } = {}) {
+  const qui = second ? "AU RELECTEUR (second envoi ; description de l'appel : « Test du lecteur, le fil »)" : "AU LECTEUR (description de l'appel : « Test du lecteur »)";
+  if (remise.mode === "en_ligne") return [`--- CONSIGNE À PASSER ${qui} ---`, remise.appel, "--- FIN DE LA CONSIGNE ---"];
+  return [`--- APPEL À PASSER ${qui} : la consigne pèse ${String(texte).length} caractères, plus que ${BORNES.consigneEnLigne}, elle se remet par son fichier ---`, remise.appel, "--- FIN DE L'APPEL ---"];
+}
 
 /** Le texte d'un livrable, tel qu'il part dans la consigne : fins de ligne Unix, sans marque d'ordre d'octets ni blancs de fin. Rend { inclus: true, texte } ou { inclus: false, motif }. */
 export function texteDuLivrable(chemin) {
@@ -898,6 +921,7 @@ function preparerLecteur(a, { cwd }) {
   const fConsigne = join(dossier, "consigne-lecteur.md");
   writeFileSync(fConsigne, cav.texte, "utf8");
   writeFileSync(join(dossier, PREMIER_ENVOI), JSON.stringify({ livrable, courant, inclus: lu.inclus, texte: texteLivrable }), "utf8");
+  const remise = remiseDeLaConsigne(fConsigne, cav.texte);
   const sortie = [
     `relecture-intention ${VERSION} — point « lecteur » (ISTO 3.2, section 4, premier des 2 envois) : ${courant ? "livrable courant, code compris : étape 1 seule" : "livrable à enjeu : étapes 1 à 3"} ; demande de ${d.texte.length} caractères (${d.source}), livrable ${livrable}, questions à rejouer : ${sourceQuestions}, livrable ${etude.etude ? `ÉTUDE (${etude.motif}) : 3 vérifications de plus` : `ordinaire (${etude.motif})`}`,
     lu.inclus
@@ -906,10 +930,9 @@ function preparerLecteur(a, { cwd }) {
     `écrit : ${fConsigne}`,
     ...(cav.n ? [`${cav.n} motif(s) de secret caviardé(s) avant l'écriture (${Object.keys(cav.motifs).join(", ")}) : remplacé(s) par « [CAVIARDÉ … — TF-2160] »`] : []),
     "",
-    "--- CONSIGNE À PASSER AU LECTEUR (description de l'appel : « Test du lecteur ») ---",
-    cav.texte.replace(/\n+$/, ""),
-    "--- FIN DE LA CONSIGNE ---",
-    (lu.inclus ? "La consigne se passe telle quelle dans l'appel de l'agent, livrable compris : il n'a aucun fichier à ouvrir pour le lire. " : "")
+    ...lignesDeRemise(remise, cav.texte),
+    (remise.mode === "par_fichier" ? "Cet appel se passe tel quel à l'agent : il lit la consigne dans son fichier, en un seul appel, et n'ouvre rien d'autre pour lire le livrable. "
+      : lu.inclus ? "La consigne se passe telle quelle dans l'appel de l'agent, livrable compris : il n'a aucun fichier à ouvrir pour le lire. " : "")
     + (courant
       ? "Ensuite : livrable courant, code compris : un agent `relecteur` (lecture seule) reçoit cette consigne ; après sa réponse, le second envoi (`--preparer fil`, la capture et le fil enregistrés, avec le même `--sortie`) part au même agent `relecteur`. "
       : "Ensuite : sur un livrable à enjeu, le Trio tient ce rôle (skill `delegue-a-codex-et-gemini`), sauf quand le dossier porte des données qu'un tiers ne doit pas voir : un agent `relecteur` (lecture seule) le tient alors ; "
@@ -917,7 +940,7 @@ function preparerLecteur(a, { cwd }) {
       + "Un échec est un défaut à corriger avant remise ; un nouveau test après correction reste possible, il n'est plus exigé. "
       + `Puis : node scripts\\relecture-intention.mjs --consigner <réponse-du-lecteur.md> --point lecteur --type <${TYPES.join("|")}> --fichier "${a.livrable}" --resultat "<réussi | réussi après N correction(s) | échec>" [--rejeu].`,
   ].join("\n");
-  return { code: 0, sortie, dossier, consigne: cav.texte, fichier: fConsigne, etude: etude.etude, etapes: courant ? "1" : "1-3", livrable_inclus: lu.inclus };
+  return { code: 0, sortie, dossier, consigne: cav.texte, fichier: fConsigne, etude: etude.etude, etapes: courant ? "1" : "1-3", livrable_inclus: lu.inclus, remise: remise.mode, appel: remise.appel };
 }
 
 // ---------- le second envoi du test du lecteur : le fil dans les 2 sens (ISTO 3.2, section 4, étapes 4 et 5) ----------
@@ -1028,6 +1051,7 @@ function preparerFil(a, { cwd }) {
     : dans.mode === "inchange" ? "livrable inchangé depuis le premier envoi de ce dossier : non recopié, le même relecteur l'a déjà"
       : dans.mode === "diff" ? `livrable corrigé depuis le premier envoi de ce dossier : ${dans.lignes} ligne(s) changée(s) recopiée(s) en diff (${dans.diff.length} caractères, pour ${texteLivrable.length} du texte entier)`
         : `livrable recopié en entier dans la consigne : ${dans.texte.length} caractères (${dans.raison})`;
+  const remise = remiseDeLaConsigne(fConsigne, cav.texte, { second: true });
   const sortie = [
     `relecture-intention ${VERSION} — point « fil » (ISTO 3.2, section 4, second envoi, étapes 4 et 5) : demande de ${d.texte.length} caractères (${d.source}), livrable ${livrable}, capture et fil : ${fc} (${capture.trim().length} caractères)`,
     `${ditLivrable} (consigne de ${cav.texte.length} caractères)`,
@@ -1035,14 +1059,13 @@ function preparerFil(a, { cwd }) {
     ...avis,
     ...(cav.n ? [`${cav.n} motif(s) de secret caviardé(s) avant l'écriture (${Object.keys(cav.motifs).join(", ")}) : remplacé(s) par « [CAVIARDÉ … — TF-2160] »`] : []),
     "",
-    "--- CONSIGNE À PASSER AU RELECTEUR (second envoi ; description de l'appel : « Test du lecteur, le fil ») ---",
-    cav.texte.replace(/\n+$/, ""),
-    "--- FIN DE LA CONSIGNE ---",
-    "Ensuite : livrable courant, code compris : cette consigne part au même agent `relecteur` que le premier envoi ; livrable à enjeu : à un agent `relecteur` (lecture seule), dans une passe à part, après les étapes 1 à 3 du Trio. "
+    ...lignesDeRemise(remise, cav.texte, { second: true }),
+    (remise.mode === "par_fichier" ? "Cet appel se passe tel quel à l'agent, qui lit la consigne dans son fichier ; au même agent, ce détour fait relire une fois de plus le contexte du premier envoi : un fil d'une page tient en ligne. " : "")
+    + "Ensuite : livrable courant, code compris : cette consigne part au même agent `relecteur` que le premier envoi ; livrable à enjeu : à un agent `relecteur` (lecture seule), dans une passe à part, après les étapes 1 à 3 du Trio. "
       + "Une promesse non tenue ou un orphelin est un défaut à corriger avant remise ; un orphelin reçoit une ligne datée, marquée « ajout » et dite au demandeur, ou se retire, et il reste compté. "
       + `Puis : node scripts\\relecture-intention.mjs --consigner <réponse-du-relecteur.md> --point fil --type <${TYPES.join("|")}> --fichier "${a.livrable}" [--test <RI-… de la passe 1>] [--rejeu].`,
   ].join("\n");
-  return { code: 0, sortie, dossier, consigne: cav.texte, fichier: fConsigne, livrable_mode: dans ? dans.mode : "chemin" };
+  return { code: 0, sortie, dossier, consigne: cav.texte, fichier: fConsigne, livrable_mode: dans ? dans.mode : "chemin", remise: remise.mode, appel: remise.appel };
 }
 
 
