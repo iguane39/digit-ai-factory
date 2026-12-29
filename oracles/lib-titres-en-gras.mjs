@@ -3,7 +3,7 @@
 // `oracle-synthese.mjs` (le juge de forme) et `hook-restitution.mjs` (le contrôle de fin de tour) lisent les blocs d'une restitution. Le juge convertissait seul un titre
 // de bloc en gras (D-325 (b), TF-3421) ; le hook, qui lit les blocs par ses propres lectures (`bloc0De`, `bloc3De`, `bloc8De`, `portesLesBlocsDuGabarit`) et celles des
 // sélecteurs (`lib-selecteurs-actions.mjs`), ne convertissait rien : 3 contrôles se taisaient sur une restitution aux titres en gras (la ligne « Livré », l'affichage, les sélecteurs).
-// Une seule règle, donc : elle vit ici, les 2 fichiers l'importent. Le code ci-dessous est celui que `oracle-synthese.mjs` portait jusqu'au 28/12/2026, déplacé à l'octet près ;
+// Une seule règle, donc : elle vit ici, et les 3 fichiers qui lisent un bloc l'importent (`oracle-synthese.mjs`, `hook-restitution.mjs`, `lib-selecteurs-actions.mjs`). Le code ci-dessous est celui que `oracle-synthese.mjs` portait jusqu'au 28/12/2026, déplacé à l'octet près ;
 // seul le dernier paragraphe de « NON JUGÉ » a changé de mot, parce que le hook convertit désormais.
 // Module sans effet de bord ni import : il se charge sans alourdir le démarrage du hook.
 

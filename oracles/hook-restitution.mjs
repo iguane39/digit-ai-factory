@@ -39,7 +39,7 @@
  *
  * A-22, 29/12/2026 (TF-3538, gabarit 2.88.0) — LE MÊME TITRE EN GRAS SE LIT AUSSI AUX TROIS CONTRÔLES QUI LISAIENT LES BLOCS PAR LEURS PROPRES MOTIFS. La ligne « Livré : » du bloc 0 (S87, `bloc0De`), l'affichage
  * (AFFICHAGE, `bloc3De`, `bloc8De`, `bloc2De`, `portesLesBlocsDuGabarit`) et les sélecteurs (SÉLECTEURS, `blocHuit` de `lib-selecteurs-actions.mjs`) convertissent le titre de bloc en gras avant de lire, par la lecture
- * d'`oracle-synthese` déplacée dans `lib-titres-en-gras.mjs` : une seule règle, importée par les deux fichiers. Une restitution aux titres en gras reçoit sur ces 3 contrôles le verdict et les codes de la même restitution
+ * d'`oracle-synthese` déplacée dans `lib-titres-en-gras.mjs` : une seule règle, importée par les 3 fichiers qui lisent un bloc (`oracle-synthese.mjs`, celui-ci, `lib-selecteurs-actions.mjs`). Une restitution aux titres en gras reçoit sur ces 3 contrôles le verdict et les codes de la même restitution
  * aux titres Markdown (cas 97 de la recette). Le nommage et la concision des livrables liés (`jugerNommageDesLivrables`, `jugerConcisionDesLivrables`), que la ligne « Livré » alimente, lisent le même bloc 0 converti (relevé du test du lecteur du lot). NON JUGÉ, dit : le gras par soulignés,
  * un titre non numéroté et un séparateur autre que le point et le deux-points restent hors de la lecture, comme au juge de forme.
  */
@@ -915,7 +915,7 @@ export function livrablesEcrits(segment) {
 }
 
 /**
- * Le bloc 0 d'un message : la prose avant le premier titre, ou la section titrée « 0. Synthèse d'ouverture » si elle est plus longue (même lecture que S9).
+ * Le bloc 0 d'un message : la prose avant le premier titre (un message sans aucun titre n'a pas de bloc 0), ou la section titrée « 0. Synthèse d'ouverture » si elle est plus longue (même lecture que S9).
  * A-22 (29/12/2026, TF-3538) : un titre de bloc en gras se lit comme en Markdown (`titresDeBlocEnGras`, la lecture d'`oracle-synthese`) ; sans cette conversion, un message aux
  * titres en gras n'avait aucun bloc 0 et la ligne « Livré » (S87) se taisait.
  */

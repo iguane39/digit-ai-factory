@@ -108,9 +108,10 @@ check("A-22 — le bloc 8 aux titres en gras rend les mêmes actions que son jum
   egal(actionsDuBloc8(R1952_GRAS).map((x) => x.n), ["1", "2"], "numéros");
 });
 
-check("A-22 — le titre en gras suivi du contenu sur la même ligne (« **8. Prochaines actions.** Ordre : dit. ») ouvre le bloc 8", () => {
-  const liste = "## 4. Traité\n\n- rien\n\n**8. Prochaines actions** : dans l'ordre.\n\n- **A-3** — Publier le pilot après la recette (TF-12) ; auto_ia\n\n**9. Traces**\n\n- **A-9** — hors bloc 8\n";
-  egal(actionsDuBloc8(liste).map((x) => x.n), ["3"], "numéros (le bloc 9, en gras, referme le bloc 8)");
+check("A-22 — le titre en gras suivi du contenu sur la même ligne ouvre le bloc 8 : le point dans le gras (« **8. Prochaines actions.** Ordre : dit. ») et le deux-points après le gras", () => {
+  const liste = (titre8) => `## 4. Traité\n\n- rien\n\n${titre8}\n\n- **A-3** — Publier le pilot après la recette (TF-12) ; auto_ia\n\n**9. Traces**\n\n- **A-9** — hors bloc 8\n`;
+  for (const titre8 of ["**8. Prochaines actions.** Ordre : dit.", "**8. Prochaines actions** : dans l'ordre."])
+    egal(actionsDuBloc8(liste(titre8)).map((x) => x.n), ["3"], `numéros sous « ${titre8} » (le bloc 9, en gras, referme le bloc 8)`);
 });
 
 check("A-22 — A-1 renumérotée après une notification est dite aux titres en gras comme aux titres Markdown (même verdict, mêmes écarts)", () => {
