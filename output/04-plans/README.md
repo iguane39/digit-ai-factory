@@ -243,6 +243,7 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Plans classes par mois noms raccourcis - 20261016l.md` | fichier | 8,3 Ko | Synthèse Mandat — plans classés par mois, noms trop longs raccourcis (16/10/2026) |
 | `Digit-AI - Synthese Mandat - Point d'etape de l'etude d'une revue de code - 20261103l.md` | fichier | 3,2 Ko | Synthèse Mandat — point d'étape de l'étude d'une revue de code (03/11/2026) |
 | `Digit-AI - Synthese Mandat - Premier passage du banc du Trio - 20261223e.md` | fichier | 12,3 Ko | markdown |
+| `Digit-AI - Synthese Mandat - Projet du cockpit des usages cree - 20261229c.md` | fichier | 7,4 Ko | markdown |
 | `Digit-AI - Synthese Mandat - Prompt cible oeil critique adapte a oeil-critique 1.1.0 - 20261026d.md` | fichier | 10,6 Ko | Synthèse Mandat — prompt « retravaille la cible » adapté au skill oeil-critique 1.1.0 (26/ |
 | `Digit-AI - Synthese Mandat - Prompt d activation du releve des couts - 20261105i.md` | fichier | 5,7 Ko | Synthèse Mandat — prompt court pour activer le relevé des coûts dans un produit (05/11/202 |
 | `Digit-AI - Synthese Mandat - Prompt Trio par phases et ses 3 essais - 20261224d.md` | fichier | 4,8 Ko | markdown |
@@ -344,4 +345,4 @@ Contenu du dossier à la dernière régénération : chaque élément avec son t
 | `Digit-AI - Synthese Mandat - Troisieme campagne et alertes des fixtures closes - 20261115b.md` | fichier | 7,8 Ko | Synthèse Mandat — troisième campagne et alertes des fixtures closes (15/11/2026) |
 | `Digit-AI - Synthese Mandat - Variante A en service dans la consigne et outil du banc corrige - 20261228s.md` | fichier | 8,3 Ko | Synthèse Mandat — variante A en service dans la consigne, outil du banc corrigé (28/12/202 |
 
-_323 fichier(s), 4 sous-dossier(s)_
+_324 fichier(s), 4 sous-dossier(s)_

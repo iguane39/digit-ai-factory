@@ -74,7 +74,7 @@ Ce fichier-ci n'a pas d'espace dans son nom : il s'ouvre. Les chemins ci-dessous
 à **copier-coller** — c'est ce qui marche aujourd'hui, et le dire vaut mieux que laisser
 essayer. *Le nom daté n'est pas le problème : il porte la version et la traçabilité.*
 
-**État** : 914 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
+**État** : 915 livrable(s) courant(s), 19 archivé(s), 7 famille(s).
 
 ### 01-revues-et-propositions
 
@@ -866,6 +866,7 @@ essayer. *Le nom daté n'est pas le problème : il porte la version et la traça
 | Digit-AI - Synthese Mandat - Plans classes par mois noms raccourcis - 20261016l.md | 20261016l | 8.3 Ko | `04-plans/Digit-AI - Synthese Mandat - Plans classes par mois noms raccourcis - 20261016l.md` |
 | Digit-AI - Synthese Mandat - Point d'etape de l'etude d'une revue de code - 20261103l.md | 20261103l | 3.2 Ko | `04-plans/Digit-AI - Synthese Mandat - Point d'etape de l'etude d'une revue de code - 20261103l.md` |
 | Digit-AI - Synthese Mandat - Premier passage du banc du Trio - 20261223e.md | 20261223e | 12.3 Ko | `04-plans/Digit-AI - Synthese Mandat - Premier passage du banc du Trio - 20261223e.md` |
+| Digit-AI - Synthese Mandat - Projet du cockpit des usages cree - 20261229c.md | 20261229c | 7.4 Ko | `04-plans/Digit-AI - Synthese Mandat - Projet du cockpit des usages cree - 20261229c.md` |
 | Digit-AI - Synthese Mandat - Prompt cible oeil critique adapte a oeil-critique 1.1.0 - 20261026d.md | 20261026d | 10.6 Ko | `04-plans/Digit-AI - Synthese Mandat - Prompt cible oeil critique adapte a oeil-critique 1.1.0 - 20261026d.md` |
 | Digit-AI - Synthese Mandat - Prompt d activation du releve des couts - 20261105i.md | 20261105i | 5.7 Ko | `04-plans/Digit-AI - Synthese Mandat - Prompt d activation du releve des couts - 20261105i.md` |
 | Digit-AI - Synthese Mandat - Prompt Trio par phases et ses 3 essais - 20261224d.md | 20261224d | 4.8 Ko | `04-plans/Digit-AI - Synthese Mandat - Prompt Trio par phases et ses 3 essais - 20261224d.md` |
