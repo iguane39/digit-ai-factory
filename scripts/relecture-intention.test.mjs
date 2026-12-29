@@ -107,13 +107,15 @@ try {
   });
 
 
-  check("rouge → vert (ISTO 3.2) — le référentiel (3.1.0) ne décrit plus que le test du lecteur en 2 envois, l'outil, le registre et ses comptes, renvoie à INTENTION.md section 4 (texte 3.2.0) et à ISTO-OUTILLAGE.md, et dit ce qui est retiré (D-308 (b), puis les 3 relectures à verdict et leur référentiel des règles le 24/12/2026)", () => {
+  check("rouge → vert (ISTO 3.2) — le référentiel (3.2.0) ne décrit plus que le test du lecteur en 2 envois, l'outil, le registre et ses comptes, renvoie à INTENTION.md section 4 (texte 3.2.0) et à ISTO-OUTILLAGE.md, et dit ce qui est retiré (D-308 (b), puis les 3 relectures à verdict et leur référentiel des règles le 24/12/2026)", () => {
     const ref = readFileSync(join(RACINE, "references", "RELECTURE-INTENTION.md"), "utf8");
     for (const m of ["version 3.1.0", "version 3.0.0", "`--agent`", "`agent_id`", "24/12/2026", "D-321 (a)", "version 2.1.0", "version 2.0.1", "22/12/2026", "ce qui dessert le message", "20/12/2026", "D-308 (b)", "references\\INTENTION.md", "section 4", "3.2.0", "ISTO-OUTILLAGE.md", "2 envois", "--preparer lecteur", "--courant",
       "--preparer fil", "--capture", "scripts\\capture.mjs --lire", "--demande", "--livrable", "--questions", "--consigner", "--point lecteur", "--point fil", "--test", "--rejeu", "rejeu à écart connu", "`rejeu: true`", "--resultat",
       "réussi après N correction(s)", "todo\\relectures-intention.jsonl", "`resultat`", "`corrections`", "`test`", "`promesses_non_tenues`", "`orphelins`", "`liens_qui_ne_tiennent_pas`", "`detail_fil`", "au même agent",
       "Ce qui est retiré", "`--preparer consigne`", "--actualiser", "--boucle", "règles de cas", "oracles\\hook-flotte.mjs", "--gabarit-consigne", "le Trio", "`relecteur`",
-      "relectures à verdict", "`--preparer fin-de-tour`", "`--preparer reception`", "`--preparer coherence`", "RELECTURE-INTENTION-REGLES.json", "`--regles`", "`relectures_a_verdict`", "version 4.1.0"])
+      "relectures à verdict", "`--preparer fin-de-tour`", "`--preparer reception`", "`--preparer coherence`", "RELECTURE-INTENTION-REGLES.json", "`--regles`", "`relectures_a_verdict`", "version 4.2.0",
+      // D-352 (a) du 29/12/2026 : la passe allégée est décrite, avec son fait, son repli et le fichier que le second envoi relit.
+      "version 3.2.0", "D-352 (a)", "La consigne porte le texte du livrable", "138 416 jetons", "200 000 caractères", "`premier-envoi.json`", "en diff de ses seules lignes changées"])
       if (!ref.includes(m)) throw new Error(`référentiel sans « ${m} »`);
     for (const m of [/## Les relectures qui restent/, /restent en service/, /CONSIGNE_V2/, /version 3\.1\.0\)/]) if (m.test(ref)) throw new Error(`le référentiel décrit encore une relecture retirée : ${m}`);
     if (ref.split(/\r?\n/).length > 90) throw new Error(`référentiel de ${ref.split(/\r?\n/).length} lignes : il doit rester court`);
@@ -354,7 +356,7 @@ try {
       "Tu es un relecteur qui n'a pas écrit le livrable", "Accomplir l'usage avec le livrable seul", "Répondre à chaque question à rejouer depuis le livrable", "Dire ce qui te manque pour agir",
       "- Q1. Pourquoi 6 marchés et pas 7 ?", "- Q2. Qu'est-ce qu'on peut faire avec ces outils ?", "- Q3. Pour quels usages ?", "sans réponse dans le livrable",
       "Seuls les contraintes et les interdits explicites de la demande se jugent à la lettre", "un ajout utile n'est pas un défaut", "une restriction que la demande n'autorisait pas en reste un",
-      "au plus 600 mots", "N'écris aucun fichier", `LIVRABLE : \`${LIVRABLE_L}\``, "au plus 5 vérifications"])
+      "au plus 600 mots", "N'écris aucun fichier", `LIVRABLE (fichier \`${LIVRABLE_L}\`, recopié en entier) :`, "au plus 5 vérifications"])
       if (!r.consigne.includes(m)) throw new Error(`la consigne ne porte pas « ${m} » : ${r.consigne.slice(0, 500)}`);
     if (/Q4\./.test(r.consigne) || /E1\./.test(r.consigne)) throw new Error("une question ou une vérification d'étude en trop");
     if (/transcription|demande\.txt|livrables\.md/.test(r.consigne)) throw new Error("la consigne du lecteur renvoie à la mécanique de la relecture de fin de tour");
@@ -513,7 +515,7 @@ try {
     const r = filPrep(["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--capture", CAPTURE_L, "--sortie", d]);
     egal(r.code, 0, `exit : ${r.sortie.slice(0, 300)}`);
     egal(readFileSync(join(d, "consigne-fil.md"), "utf8"), r.consigne, "le fichier est la consigne imprimée");
-    for (const m of ["> je voudrais savoir pourquoi 6 marchés et pas 7", `LIVRABLE : \`${LIVRABLE_L}\``, "> | F2 | justifier le 7e écarté | un tableau des volumes | MARQUEUR-DU-FIL-7Q |", "> Révision du 24/12/2026 10:20 : F2 ajoutée (ajout).",
+    for (const m of ["> je voudrais savoir pourquoi 6 marchés et pas 7", `LIVRABLE (fichier \`${LIVRABLE_L}\`, recopié en entier) :`, "> | F2 | justifier le 7e écarté | un tableau des volumes | MARQUEUR-DU-FIL-7Q |", "> Révision du 24/12/2026 10:20 : F2 ajoutée (ajout).",
       "Relève d'abord toi-même les éléments livrés", "au grain des opérations du fil : une section, un tableau, une décision, un écran, une fonction", "les fichiers modifiés",
       "**À la descente**", "des mots du demandeur aux pièces de la capture", "de l'usage, du critère de succès et de chaque question à leur ligne", "de chaque ligne à ses éléments livrés", "Pour un produit, la descente passe par les exigences et leurs essais",
       "**À la remontée**", "de chaque élément livré à sa ligne, de la ligne à sa pièce", "les mots du demandeur, le message relayé, la mesure d'un proxy, ou l'hypothèse marquée « déduite »",
@@ -556,7 +558,7 @@ try {
     egal(r.code, 0, `exit : ${r.sortie.slice(0, 300)}`);
     egal(readFileSync(join(d, "consigne-lecteur.md"), "utf8"), r.consigne, "le fichier est la consigne imprimée");
     egal(r.etapes, "1", "étapes rendues");
-    for (const m of ["> je voudrais savoir pourquoi 6 marchés et pas 7", "Accomplir l'usage avec le livrable seul", `LIVRABLE : \`${LIVRABLE_L}\``, "second envoi", "N'écris aucun fichier"])
+    for (const m of ["> je voudrais savoir pourquoi 6 marchés et pas 7", "Accomplir l'usage avec le livrable seul", `LIVRABLE (fichier \`${LIVRABLE_L}\`, recopié en entier) :`, "second envoi", "N'écris aucun fichier"])
       if (!r.consigne.includes(m)) throw new Error(`la consigne du livrable courant ne porte pas « ${m} » : ${r.consigne.slice(0, 600)}`);
     for (const m of [/Répondre à chaque question à rejouer/, /Dire ce qui te manque pour agir/, /ce qui dessert le message/, /- Q1\./, /Relève toi-même, dans les mots du demandeur, chaque question/])
       if (m.test(r.consigne)) throw new Error(`la consigne du livrable courant porte ${m} (étapes 2 et 3 : livrable à enjeu)`);
@@ -585,6 +587,106 @@ try {
     egal(q.code, 2, "--courant avec --questions"); if (!/--questions ne vaut pas pour un livrable courant/.test(q.sortie)) throw new Error(q.sortie);
     const hors = executer(["--preparer", "fin-de-tour", "--transcript", TRANSCRIPT, "--courant", "--sortie", join(T, "s-courant-fin")], {}, new Date(), CTX);
     egal(hors.code, 2, "--courant hors du premier envoi"); if (!/--courant ne vaut qu'au premier envoi/.test(hors.sortie)) throw new Error(hors.sortie);
+  });
+
+  // ==== D-352 (a) du 29/12/2026 (sujet TF-3492) : LA PASSE ALLÉGÉE — LE LIVRABLE VOYAGE DANS LA CONSIGNE, EN DOUBLE SENS ====
+  // Le fait : du 24 au 28/12/2026, 20 passes de relecteur à 138 416 jetons en médiane pour un seuil de 60 000 ; chaque fichier ouvert rejoue une requête sur tout le contexte.
+  // Premier envoi : le texte du livrable entre 2 marques, plus de lecture du fichier. Second envoi : rien si le livrable n'a pas changé, ses seules lignes corrigées sinon.
+  const TEXTE_L = "# Les marchés\n\nLa réponse : 6 marchés, parce que le 7e n'a pas de volume.";
+  const BLOC_L = `[[[ DÉBUT DU LIVRABLE ]]]\n${TEXTE_L}\n[[[ FIN DU LIVRABLE ]]]`;
+  const allegee = (c) => String(c).includes(BLOC_L) && /n'ouvre pas son fichier/.test(c) && !/Lis-le en entier/.test(c);
+  check("rouge → vert (D-352 (a)) — `--preparer lecteur` recopie le livrable dans la consigne entre 2 marques et ne demande plus de l'ouvrir, courant comme à enjeu ; la consigne d'avant (le seul chemin, « Lis-le en entier ») est refusée par le même contrôle ; le texte parti est gardé dans premier-envoi.json", () => {
+    const d = join(T, "sortie-allegee");
+    const r = lecteur(["--courant", "--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--sortie", d]);
+    egal(r.code, 0, `exit : ${r.sortie.slice(0, 300)}`); egal(r.livrable_inclus, true, "livrable_inclus");
+    egal(allegee(r.consigne), true, `la consigne courante n'est pas allégée : ${r.consigne.slice(-400)}`);
+    if (!r.consigne.endsWith(`${BLOC_L}\n`)) throw new Error("le livrable n'est pas à la fin de la consigne : " + r.consigne.slice(-200));
+    if (!/livrable recopié dans la consigne : \d+ caractères, le relecteur n'ouvre pas son fichier/.test(r.sortie) || !/se passe telle quelle dans l'appel de l'agent/.test(r.sortie)) throw new Error(r.sortie.slice(0, 700));
+    // L'autre sens : la consigne du code de départ, le livrable par son seul chemin, ne passe pas le contrôle.
+    const avant = consigneLecteur({ demande: DEMANDE_L, livrable: LIVRABLE_L, courant: true });
+    egal(allegee(avant), false, "la consigne d'avant passe le contrôle : il ne prouve rien");
+    if (!avant.includes(`LIVRABLE : \`${LIVRABLE_L}\``) || !/Lis-le en entier/.test(avant)) throw new Error("sans texte, la consigne ne confie plus le livrable par son chemin : " + avant.slice(-300));
+    const p = JSON.parse(readFileSync(join(d, RI.PREMIER_ENVOI), "utf8"));
+    egal(p.inclus, true, "premier-envoi.inclus"); egal(p.courant, true, "premier-envoi.courant"); egal(p.texte, TEXTE_L, "premier-envoi.texte"); egal(p.livrable, LIVRABLE_L, "premier-envoi.livrable");
+    const enjeu = lecteur(["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--questions", QUESTIONS_L, "--sortie", join(T, "sortie-allegee-enjeu")]);
+    egal(allegee(enjeu.consigne), true, "la consigne à enjeu n'est pas allégée");
+    egal(JSON.parse(readFileSync(join(T, "sortie-allegee-enjeu", RI.PREMIER_ENVOI), "utf8")).courant, false, "premier envoi à enjeu gardé comme courant");
+    // Fins de ligne et marque d'ordre d'octets : le texte part en fins de ligne Unix, sans la marque.
+    const crlf = join(LECT, "note-crlf.md"); writeFileSync(crlf, "\uFEFF" + TEXTE_L.replace(/\n/g, "\r\n") + "\r\n\r\n");
+    egal(RI.texteDuLivrable(crlf).texte, TEXTE_L, "texte d'un livrable aux retours chariot");
+  });
+  check("repli (D-352 (a)) — un livrable qui n'est pas un texte (octet nul, UTF-8 invalide), vide, ou plus long que la borne reste confié par son chemin et la sortie dit pourquoi ; un jeton du livrable part caviardé ; un livrable qui cite les marques en reçoit d'autres", () => {
+    const cas = [
+      ["maquette.bin", Buffer.from([0x25, 0x50, 0x44, 0x46, 0x00, 0x01, 0x02]), /non recopié : le livrable n'est pas un texte \(octet nul\)/],
+      ["latin1.txt", Buffer.from([0x63, 0x61, 0x66, 0xE9, 0x0A]), /non recopié : le livrable n'est pas un texte UTF-8/],
+      ["blanc.md", Buffer.from(" \n\n"), /non recopié : le livrable est vide/],
+      ["long.md", Buffer.from("ligne de texte\n".repeat(Math.ceil(RI.BORNES.livrableInclus / 15) + 10)), new RegExp(`non recopié : le livrable compte \\d+ caractères, pour une borne de ${RI.BORNES.livrableInclus}`)],
+    ];
+    for (const [nom, octets, motif] of cas) {
+      const f = join(LECT, nom); writeFileSync(f, octets);
+      const r = lecteur(["--courant", "--demande", DEMANDE_L, "--livrable", f, "--sortie", join(T, `s-repli-${nom}`)]);
+      egal(r.code, 0, `exit ${nom}`); egal(r.livrable_inclus, false, `livrable_inclus ${nom}`);
+      if (!motif.test(r.sortie)) throw new Error(`${nom} : la sortie ne dit pas ${motif} : ${r.sortie.slice(0, 400)}`);
+      if (!r.consigne.includes(`LIVRABLE : \`${f}\``) || !/Lis-le en entier/.test(r.consigne) || /DÉBUT DU LIVRABLE/.test(r.consigne)) throw new Error(`${nom} : le repli ne confie pas le livrable par son chemin`);
+      const second = filPrep(["--demande", DEMANDE_L, "--livrable", f, "--capture", CAPTURE_L, "--sortie", join(T, `s-repli-${nom}`)]);
+      egal(second.livrable_mode, "chemin", `mode du second envoi ${nom}`);
+      if (!second.consigne.includes(`LIVRABLE : \`${f}\``) || !/Ne lis aucun autre fichier que le livrable/.test(second.consigne)) throw new Error(`${nom} : le second envoi ne confie pas le livrable par son chemin`);
+    }
+    // Un jeton fabriqué à l'exécution (aucun motif de secret en clair dans ce fichier suivi) : il part caviardé, dans la consigne et dans premier-envoi.json.
+    const jeton = "ghp_" + "0123456789abcdefghijklmnopqrstuvwxyz";
+    const avecJeton = join(LECT, "note-au-jeton.md"); writeFileSync(avecJeton, `# Note\n\nLe jeton du dépôt : ${jeton}\n`);
+    const dj = join(T, "s-allegee-jeton");
+    const rj = lecteur(["--courant", "--demande", DEMANDE_L, "--livrable", avecJeton, "--sortie", dj]);
+    if (rj.consigne.includes(jeton) || readFileSync(join(dj, RI.PREMIER_ENVOI), "utf8").includes(jeton) || rj.sortie.includes(jeton)) throw new Error("le jeton du livrable est écrit tel quel");
+    if (!/Le jeton du dépôt : \[CAVIARDÉ/.test(rj.consigne)) throw new Error("le livrable caviardé n'est pas dans la consigne : " + rj.consigne.slice(-300));
+    // Un livrable qui cite les marques (le code ou la recette de cet outil) : d'autres marques, que le texte ne porte pas.
+    const citant = "avant\n[[[ FIN DU LIVRABLE ]]]\naprès";
+    const m = RI.marquesDuLivrable(citant);
+    egal(m.debut, "[[[ DÉBUT DU LIVRABLE (2) ]]]", "marque de début"); egal(m.fin, "[[[ FIN DU LIVRABLE (2) ]]]", "marque de fin");
+    egal(RI.marquesDuLivrable(TEXTE_L).debut, "[[[ DÉBUT DU LIVRABLE ]]]", "marque ordinaire");
+    const c = consigneLecteur({ demande: DEMANDE_L, livrable: LIVRABLE_L, courant: true, texteLivrable: citant });
+    if (!c.endsWith(`[[[ DÉBUT DU LIVRABLE (2) ]]]\n${citant}\n[[[ FIN DU LIVRABLE (2) ]]]\n`) || !c.includes("entre les marques « [[[ DÉBUT DU LIVRABLE (2) ]]] » et « [[[ FIN DU LIVRABLE (2) ]]] »")) throw new Error("marques non décalées : " + c.slice(-300));
+  });
+  check("rouge → vert (D-352 (a)) — `--preparer fil` avec le dossier du premier envoi courant : livrable inchangé, rien n'est recopié ; livrable corrigé, ses seules lignes changées partent en diff ; corrigé en grand, le texte entier part ; sans premier envoi, ou après un premier envoi à enjeu, le texte entier part", () => {
+    // Un livrable de 40 lignes, pour qu'une correction d'une ligne pèse moins que la moitié du texte.
+    const lignes = Array.from({ length: 40 }, (_, k) => `Ligne ${k + 1} du plan : le marché ${k + 1} garde son volume.`);
+    const plan = join(LECT, "Digit-AI - Plan - Les marches - 20261229a.md"); writeFileSync(plan, lignes.join("\n") + "\n");
+    const d = join(T, "sortie-allegee-fil");
+    egal(lecteur(["--courant", "--demande", DEMANDE_L, "--livrable", plan, "--sortie", d]).code, 0, "premier envoi");
+    // (a) inchangé : ni texte, ni diff ; le secours par le chemin reste dit.
+    const a = filPrep(["--demande", DEMANDE_L, "--livrable", plan, "--capture", CAPTURE_L, "--sortie", d]);
+    egal(a.code, 0, `exit : ${a.sortie.slice(0, 300)}`); egal(a.livrable_mode, "inchange", "mode (inchangé)");
+    if (a.consigne.includes("Ligne 7 du plan") || !/inchangé depuis\. Si tu n'as pas reçu le premier envoi, ouvre le fichier/.test(a.consigne) || !/inchangé depuis le premier envoi, non recopié/.test(a.consigne)) throw new Error("inchangé : " + a.consigne.slice(-400));
+    if (!/livrable inchangé depuis le premier envoi de ce dossier : non recopié/.test(a.sortie) || !/N'ouvre aucun fichier, sauf pour suivre une exigence/.test(a.consigne)) throw new Error(a.sortie.slice(0, 500));
+    // (b) une ligne corrigée : le diff, et lui seul.
+    const corrige = lignes.slice(); corrige[6] = "Ligne 7 du plan : le marché 7 est écarté, faute de volume.";
+    writeFileSync(plan, corrige.join("\r\n") + "\r\n");
+    const b = filPrep(["--demande", DEMANDE_L, "--livrable", plan, "--capture", CAPTURE_L, "--sortie", d]);
+    egal(b.livrable_mode, "diff", "mode (corrigé)");
+    for (const m2 of ["[[[ DÉBUT DES CORRECTIONS ]]]", "@@ ligne 6 du premier envoi, ligne 6 de la version corrigée @@", "-Ligne 7 du plan : le marché 7 garde son volume.", "+Ligne 7 du plan : le marché 7 est écarté, faute de volume.", " Ligne 6 du plan", " Ligne 8 du plan", "[[[ FIN DES CORRECTIONS ]]]", "une ligne « - » est retirée", "Suis le fil sur le livrable ainsi corrigé"])
+      if (!b.consigne.includes(m2)) throw new Error(`corrigé : la consigne ne porte pas « ${m2} » : ${b.consigne.slice(-600)}`);
+    if (b.consigne.includes("Ligne 20 du plan") || b.consigne.includes("\r")) throw new Error("corrigé : le texte entier, ou un retour chariot, est parti avec le diff");
+    if (!/livrable corrigé depuis le premier envoi de ce dossier : 2 ligne\(s\) changée\(s\) recopiée\(s\) en diff/.test(b.sortie)) throw new Error(b.sortie.slice(0, 500));
+    // L'autre sens : sans la passe allégée, la consigne du second envoi confie le fichier par son chemin et ne porte aucun diff.
+    const avant = RI.consigneFil({ demande: DEMANDE_L, livrable: plan, capture: "F1", fichierCapture: CAPTURE_L });
+    if (!avant.includes(`LIVRABLE : \`${plan}\``) || /DÉBUT DES CORRECTIONS|DÉBUT DU LIVRABLE/.test(avant)) throw new Error("la consigne d'avant porte le texte ou le diff : le contrôle ne prouve rien");
+    // (c) corrigé en grand : le texte entier.
+    writeFileSync(plan, corrige.map((l) => l.replace("garde son volume", "est revu ligne par ligne")).join("\n") + "\n");
+    const c = filPrep(["--demande", DEMANDE_L, "--livrable", plan, "--capture", CAPTURE_L, "--sortie", d]);
+    egal(c.livrable_mode, "entier", "mode (corrigé en grand)");
+    if (!c.consigne.includes("[[[ DÉBUT DU LIVRABLE ]]]\nLigne 1 du plan : le marché 1 est revu ligne par ligne.") || !/cette version le remplace/.test(c.consigne) || !/le diff pèse plus de la moitié du texte/.test(c.sortie)) throw new Error(c.sortie.slice(0, 500));
+    // (d) sans premier envoi dans le dossier, et (e) après un premier envoi à enjeu : le texte entier.
+    const e1 = filPrep(["--demande", DEMANDE_L, "--livrable", plan, "--capture", CAPTURE_L, "--sortie", join(T, "sortie-fil-sans-premier")]);
+    egal(e1.livrable_mode, "entier", "mode (sans premier envoi)"); if (!/aucun premier envoi courant de ce livrable/.test(e1.sortie)) throw new Error(e1.sortie.slice(0, 500));
+    const de = join(T, "sortie-allegee-fil-enjeu");
+    egal(lecteur(["--demande", DEMANDE_L, "--livrable", plan, "--sortie", de]).code, 0, "premier envoi à enjeu");
+    egal(filPrep(["--demande", DEMANDE_L, "--livrable", plan, "--capture", CAPTURE_L, "--sortie", de]).livrable_mode, "entier", "mode (après un premier envoi à enjeu)");
+    // (f) le premier envoi d'un AUTRE livrable dans le même dossier ne vaut pas premier envoi de celui-ci.
+    egal(filPrep(["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--capture", CAPTURE_L, "--sortie", d]).livrable_mode, "entier", "mode (premier envoi d'un autre livrable)");
+    // Le diff, fonction pure : textes égaux, ajout en fin, retrait en tête.
+    egal(RI.diffDuLivrable("a\nb", "a\nb"), "", "diff de 2 textes égaux");
+    egal(RI.diffDuLivrable("a\nb", "a\nb\nc"), "@@ ligne 2 du premier envoi, ligne 2 de la version corrigée @@\n b\n+c", "diff d'un ajout en fin");
+    egal(RI.diffDuLivrable("a\nb\nc", "b\nc"), "@@ ligne 1 du premier envoi, ligne 1 de la version corrigée @@\n-a\n b", "diff d'un retrait en tête");
   });
 
   // ==== ISTO 3.2 (D-321 (a) du 23/12/2026, section 4 du projet 20261223b) : LE REGISTRE LIE LES 2 PASSES D'UN MÊME TEST ET COMPTE LE FIL ====

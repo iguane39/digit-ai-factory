@@ -1,8 +1,8 @@
 # Relecture d'intention — le test du lecteur
 
-Référentiel versionné (loi n° 4, daté-éditable) — **version 3.1.0, 24/12/2026** (ISTO 3.2, D-321 (a) du 23/12/2026). Il ne décrit plus que le test du lecteur, ses 2 envois, le registre et ses comptes. Une passe y garde l'identifiant de son relecteur. Porté par la **loi transverse n° 7** (le résultat sert l'intention, pas la lettre).
+Référentiel versionné (loi n° 4, daté-éditable) — **version 3.2.0, 29/12/2026** (D-352 (a) du 29/12/2026, sujet TF-3492). Il ne décrit plus que le test du lecteur, ses 2 envois, le registre et ses comptes. Depuis cette version, la consigne porte le livrable : le relecteur n'ouvre plus de fichier pour le lire. Porté par la **loi transverse n° 7** (le résultat sert l'intention, pas la lettre).
 
-La version 3.0.0 du 24/12/2026 retirait les 3 relectures à verdict et leur référentiel des règles. La version 2.1.0 du 24/12/2026 mettait le test en 2 envois et faisait compter le fil au registre. La version 2.0.1 du 22/12/2026 venait d'A7 du porteur : le test juge aussi l'effet du message (ISTO 3.1.1).
+La version 3.1.0 du 24/12/2026 (ISTO 3.2, D-321 (a) du 23/12/2026) faisait garder à chaque passe l'identifiant de son relecteur. La version 3.0.0 du 24/12/2026 retirait les 3 relectures à verdict et leur référentiel des règles. La version 2.1.0 du 24/12/2026 mettait le test en 2 envois et faisait compter le fil au registre. La version 2.0.1 du 22/12/2026 venait d'A7 du porteur : le test juge aussi l'effet du message (ISTO 3.1.1).
 
 Version 2.0.0 du 20/12/2026, décision humaine D-308 (b) du 20/12/2026 : ISTO 3.0.0 remplace le référentiel et ses retraits en une campagne. D-309 (a) intègre les amendements du test sur un produit en service. La 1.3.0 du 16/11/2026 décrivait l'essai de D-23 (a) du 18/10/2026, sa boucle de correction (D-26 (a)) et ses points de relecture. Les versions antérieures restent lisibles dans l'historique git de ce fichier.
 
@@ -23,12 +23,14 @@ Quand le dossier porte des données qu'un tiers ne doit pas voir, un agent `rele
 
 ## L'outil
 
-`scripts\relecture-intention.mjs` (version 4.1.0), joué au pilot comme chez un produit (`<racine>\digit-ai-factory\scripts\`, racine = `$FORGE_ROOT`, sinon le parent du dépôt).
+`scripts\relecture-intention.mjs` (version 4.2.0), joué au pilot comme chez un produit (`<racine>\digit-ai-factory\scripts\`, racine = `$FORGE_ROOT`, sinon le parent du dépôt).
 
 - `--preparer lecteur --demande <fichier ou texte> --livrable <fichier> [--questions <fichier>] [--type <type>] [--courant] [--sortie <dossier>]` écrit `consigne-lecteur.md` et l'imprime : c'est le premier envoi. Il porte les étapes 1 à 3, ou la seule étape 1 avec `--courant`. La demande est citée mot pour mot. Un chemin `.md` ou `.txt` qui n'existe pas est refusé, jamais pris pour le texte. La description de l'appel est « Test du lecteur ».
+- La consigne porte le texte du livrable, entre 2 marques, à sa fin : la session la passe telle quelle dans l'appel de l'agent, qui n'ouvre plus le fichier. Le fait : du 24 au 28/12/2026, 20 passes ont coûté 138 416 jetons en médiane pour un seuil de 60 000, parce que chaque fichier ouvert rejoue une requête sur tout le contexte du relecteur. Un livrable qui n'est pas un texte, vide ou de plus de 200 000 caractères reste confié par son chemin, et la sortie le dit. Le texte parti est gardé dans `premier-envoi.json` du dossier de sortie.
 - `--questions` donne les questions à rejouer, une par ligne (20 au plus, puces et numéros ôtés). Sans elle, le lecteur relève les questions dans la demande. Avec `--courant`, elle est refusée : la descente du second envoi suit les questions de la capture.
 - Le livrable est une étude, donc 3 vérifications de plus, quand `--type etude` est donné, ou que son dossier est `03-etudes`, ou que son nom porte « - Etude - ».
 - `--preparer fil --demande <fichier ou texte> --livrable <fichier> --capture <fichier> [--sortie <dossier>]` écrit `consigne-fil.md` : c'est le second envoi, les étapes 4 et 5. `--capture` est le texte que rend `node scripts\capture.mjs --lire <identifiant>`, recopié par la session dans un fichier. La commande de capture n'est pas appelée. Une capture sans ligne de fil (F1, F2…) se prépare avec un avertissement. Au premier envoi, `--capture` est refusée.
+- Joué avec le `--sortie` d'un premier envoi `--courant` du même livrable, le second envoi ne recopie pas un livrable inchangé : le même relecteur l'a déjà. Un livrable corrigé entre les 2 envois part en diff de ses seules lignes changées, ou en entier quand le diff pèse plus de la moitié du texte. Sans premier envoi courant dans le dossier, le texte entier part : après un premier envoi à enjeu, le relecteur du fil est un autre agent.
 - Aucune transcription n'est lue. Un fichier `.env`, de secret ou ignoré par git n'est jamais confié à un lecteur (exit 2), et les motifs de secret sont caviardés avant l'écriture.
 - `--consigner <réponse-du-lecteur> --point lecteur --type <type> --fichier <livrable testé> --resultat "<réussi | réussi après N correction(s) | échec>" [--agent <identifiant>] [--rejeu]` inscrit l'issue du premier envoi. La réponse du lecteur doit exister et n'être pas vide. N vaut 1 au moins ; casse et accents sont libres.
 - `--consigner <réponse-du-relecteur> --point fil --type <type> --fichier <livrable testé> [--test <RI-…>] [--agent <identifiant>] [--rejeu]` inscrit le second envoi. Ses 3 comptes se lisent dans le bloc JSON de la réponse : sans lui, rien n'est consigné (exit 2). `--test` nomme la passe 1. Sans lui, c'est la plus récente du même livrable et de la même session ; sinon aucune, et la sortie l'avertit.
@@ -69,6 +71,6 @@ Un appel ancien reçoit « option retirée par D-308 (b) » et son motif, jamais
 ## Non jugé
 
 - La justesse d'un résultat de lecteur, et celle des 3 listes du fil.
-- Que le lecteur n'ait lu que le livrable.
+- Que le lecteur n'ait lu que le livrable, et que la session lui ait passé la consigne entière : ce que la session recopie dans son appel n'est pas compté à la fiche du relecteur.
 - Que les questions à rejouer soient les bonnes.
 - La capture donnée au second envoi : rien ne vérifie qu'elle soit celle de la demande, révisions comprises.

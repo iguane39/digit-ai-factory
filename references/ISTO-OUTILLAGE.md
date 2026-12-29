@@ -32,7 +32,9 @@ Les autres contrôles neufs n'ont pas de seuil propre : ils suivent le fil et so
 
 Outil du test du lecteur : `node scripts/relecture-intention.mjs --preparer lecteur --demande <f> --livrable <f>
 [--questions <f>]` rend la consigne des étapes 1 à 3, ou de la seule étape 1 pour un livrable courant. `--preparer fil`
-rend celle des étapes 4 et 5, à envoyer ensuite. `--consigner`
+rend celle des étapes 4 et 5, à envoyer ensuite. Depuis le 29/12/2026 (décision D-352 (a)), la consigne porte le texte
+du livrable : le relecteur n'ouvre plus de fichier pour le lire, et le second envoi ne recopie que ses corrections.
+`--consigner`
 inscrit le résultat au registre `todo/relectures-intention.jsonl`, avec 3 comptes : promesses non tenues, orphelins,
 liens qui ne tiennent pas.
 
