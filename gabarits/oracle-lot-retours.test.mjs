@@ -1422,10 +1422,18 @@ check("rouge TF-1752 — une section R-46 sans rattachement ni absence déclaré
     if (!c || c.statut !== "FAIL") throw new Error(`le gabarit non rempli passe USAGE-LOT : ${c ? c.statut : "absent"}`);
     const f = readFileSync(join(ICI_U, "RELEVE-USAGE.md"), "utf8");
     for (const cle of Object.keys(FORMES_USAGE)) if (!f.includes("`" + cle + "`")) throw new Error(`forme « ${cle} » absente du gabarit du format`);
-    const exemple = /```json\n([\s\S]*?)\n```/.exec(f);
-    if (!exemple) throw new Error("exemple JSON absent du gabarit du format");
-    const m = jugerReleve(JSON.parse(exemple[1]));
-    if (m.length) throw new Error(`l'exemple du gabarit du format ne passe pas son juge : ${m.join(" ; ")}`);
+    // Fins de ligne (29/12/2026) : l'exemple se lit avec un saut de ligne Unix ou Windows. Le fait : l'essai de nuit du 29/12/2026 a rendu la porte de la
+    // version stable rouge sur ce seul cas, vert sur le poste et sur la recette hébergée ; le candidat est un clone Windows, dont les fichiers portent des
+    // retours chariot, et l'expression d'origine exigeait « \n » juste après ```json.
+    const exempleDe = (texte) => /```json\r?\n([\s\S]*?)\r?\n```/.exec(texte);
+    for (const [quoi, texte] of [["tel qu'il est sur le disque", f], ["en fins de ligne Unix", f.replace(/\r\n/g, "\n")], ["en fins de ligne Windows", f.replace(/\r?\n/g, "\r\n")]]) {
+      const exemple = exempleDe(texte);
+      if (!exemple) throw new Error(`exemple JSON absent du gabarit du format (${quoi})`);
+      const m = jugerReleve(JSON.parse(exemple[1]));
+      if (m.length) throw new Error(`l'exemple du gabarit du format ne passe pas son juge (${quoi}) : ${m.join(" ; ")}`);
+    }
+    // Témoin dans l'autre sens : l'expression d'origine, sans « \r? », ne lit pas la version aux retours chariot — c'est elle qui rougissait la porte.
+    if (/```json\n([\s\S]*?)\n```/.exec(f.replace(/\r?\n/g, "\r\n"))) throw new Error("témoin : l'expression d'origine lit la version aux retours chariot, le cas ne prouve plus rien");
   });
 }
 
