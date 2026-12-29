@@ -44,6 +44,8 @@ Le jeu `relecteur` suit l'action A-24 du porteur le 29/12/2026 (sujet TF-3492) :
 - Réponse : une ligne « VERDICT : SUFFIT » ou « VERDICT : INSUFFISANT Q<n> », n étant le numéro de l'attente non tenue. Le critère de chaque cas est une expression `REGEX:` sur cette ligne.
 - Vérité : aucune réponse n'est saisie. La recette `construire-relecteur.test.mjs` recalcule les totaux, les renvois, la recommandation et le résumé de chaque note à partir de son texte seul. Elle exige qu'un cas sans défaut ne porte aucun écart, et qu'un cas à défaut en porte un seul, sur l'attente que son critère désigne. 5 mutations d'une note saine sont refusées pour la bonne raison.
 - Configurations : `en-place` (Opus, effort `high`, outils `Read`, `Grep`, `Glob`), `moins-cher` (Sonnet, effort `high`, mêmes outils), `sans-contexte` (le témoin, Opus à `high`, ni fichier ni outil).
+- Passage : `relecteur\passage-20261229\` porte le passage joué sur le jeu figé. `relecteur\premier-passage-invalide-20261229\` garde le premier passage, joué sur une version du jeu dont 4 notes saines portaient une incohérence que le constructeur n'avait pas plantée (calendrier sans rapport avec le délai, libellé d'option contredit par les postes, unités comptées par mois). Il sert de preuve de cette correction, pas de mesure.
+- Rejouer ce jeu : les commandes de la section suivante valent pour `relecteur`, en remplaçant `explorateur`. Le jeu se refabrique par `node oracles\banc-metier\construire-relecteur.mjs`, sans commit de départ : la graine suffit.
 
 ## Rejouer
 

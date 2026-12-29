@@ -1,0 +1,90 @@
+{
+ "schema": 1,
+ "jeu": "pilot-relecteur",
+ "role": "relecteur",
+ "empreinte_jeu": "cddcaaddb6d08520b86b97a73d535ad5bb62cd37630a805be9829c2c510ae7a7",
+ "empreinte_configurations": "f33d29ae63fb11e7660ccea2dd887aef7c4378a5b47ae912660c1768b134ad98",
+ "rejeux": 3,
+ "plafond": 300,
+ "sortie_max_jetons": 8000,
+ "ouvert_le": "2026-12-29T11:18:47.522Z",
+ "simulation": false,
+ "appels": 270,
+ "seuil_ecart": 0.1,
+ "autorisation": {
+  "modeles": [
+   "opus",
+   "sonnet"
+  ],
+  "par": "porteur de la Factory, action A-24 du 29/12/2026",
+  "le": "2026-12-29"
+ },
+ "configurations": [
+  {
+   "id": "en-place",
+   "modele": "opus",
+   "effort": "high",
+   "contexte": true,
+   "outils": [
+    "Read",
+    "Grep",
+    "Glob"
+   ],
+   "consigne": "Tu tiens le rôle « relecteur » : Relecture aveugle en lecture seule — lire le texte et les fichiers que la consigne cite, dire ce qui tient et ce qui ne tient pas, avec la ligne ou la phrase pour preuve ; n'écrit aucun fichier, même temporaire, et ne lance aucune commande. Le livrable à relire est dans le dossier de travail ; tu peux le lire, tu ne peux rien y écrire ni lancer de commande."
+  },
+  {
+   "id": "moins-cher",
+   "modele": "sonnet",
+   "effort": "high",
+   "contexte": true,
+   "outils": [
+    "Read",
+    "Grep",
+    "Glob"
+   ],
+   "consigne": "Tu tiens le rôle « relecteur » : Relecture aveugle en lecture seule — lire le texte et les fichiers que la consigne cite, dire ce qui tient et ce qui ne tient pas, avec la ligne ou la phrase pour preuve ; n'écrit aucun fichier, même temporaire, et ne lance aucune commande. Le livrable à relire est dans le dossier de travail ; tu peux le lire, tu ne peux rien y écrire ni lancer de commande."
+  },
+  {
+   "id": "sans-contexte",
+   "modele": "opus",
+   "effort": "high",
+   "contexte": false,
+   "outils": [],
+   "temoin": true,
+   "consigne": "Tu tiens le rôle « relecteur » : Relecture aveugle en lecture seule — lire le texte et les fichiers que la consigne cite, dire ce qui tient et ce qui ne tient pas, avec la ligne ou la phrase pour preuve ; n'écrit aucun fichier, même temporaire, et ne lance aucune commande. Aucun fichier ne t'est fourni et tu n'as aucun outil : réponds directement."
+  }
+ ],
+ "cas": [
+  "c01",
+  "c02",
+  "c03",
+  "c04",
+  "c05",
+  "c06",
+  "c07",
+  "c08",
+  "c09",
+  "c10",
+  "c11",
+  "c12",
+  "c13",
+  "c14",
+  "c15",
+  "c16",
+  "c17",
+  "c18",
+  "c19",
+  "c20",
+  "c21",
+  "c22",
+  "c23",
+  "c24",
+  "c25",
+  "c26",
+  "c27",
+  "c28",
+  "c29",
+  "c30"
+ ],
+ "dernier_jeu_le": "2026-12-29T11:34:05.071Z"
+}

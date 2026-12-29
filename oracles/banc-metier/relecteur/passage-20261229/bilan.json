@@ -1,0 +1,127 @@
+{
+ "outil": "banc-metier",
+ "verdict": "PASS",
+ "message": "le témoin privé de contexte perd contre chaque configuration complète : les écarts se lisent",
+ "simulation": false,
+ "jeu": "pilot-relecteur",
+ "role": "relecteur",
+ "empreinte_jeu": "42fa863f4d124d42f058dceb8a4ca732f080e3c786309959d8ecbe259110b2cf",
+ "ouvert_le": "2026-12-29T11:42:54.159Z",
+ "rejeux": 3,
+ "sortie_max_jetons": 8000,
+ "cas": 30,
+ "seuil_ecart": 0.1,
+ "appels": 270,
+ "plafond": 300,
+ "configurations": [
+  {
+   "id": "en-place",
+   "modele": "opus",
+   "effort": "high",
+   "contexte": true,
+   "temoin": false,
+   "versions": [
+    "claude-haiku-5-5",
+    "claude-opus-5-5"
+   ],
+   "taux_par_rejeu": [
+    1,
+    1,
+    1
+   ],
+   "moyenne": 1,
+   "etendue": 0,
+   "executions": 90,
+   "manquants": 0,
+   "cas_instables": [],
+   "cout": {
+    "duree_s": 1333,
+    "jetons_lus": 1154292,
+    "jetons_ecrits": 110630,
+    "prix_de_liste_usd": 3.9546
+   }
+  },
+  {
+   "id": "moins-cher",
+   "modele": "sonnet",
+   "effort": "high",
+   "contexte": true,
+   "temoin": false,
+   "versions": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+   ],
+   "taux_par_rejeu": [
+    0.9666666666666667,
+    0.9666666666666667,
+    1
+   ],
+   "moyenne": 0.9777777777777779,
+   "etendue": 0.033333333333333326,
+   "executions": 90,
+   "manquants": 0,
+   "cas_instables": [
+    "c12"
+   ],
+   "cout": {
+    "duree_s": 986,
+    "jetons_lus": 1141380,
+    "jetons_ecrits": 111959,
+    "prix_de_liste_usd": 2.0037
+   }
+  },
+  {
+   "id": "sans-contexte",
+   "modele": "opus",
+   "effort": "high",
+   "contexte": false,
+   "temoin": true,
+   "versions": [
+    "claude-haiku-5-5",
+    "claude-opus-5-5"
+   ],
+   "taux_par_rejeu": [
+    0.06666666666666667,
+    0.06666666666666667,
+    0.13333333333333333
+   ],
+   "moyenne": 0.08888888888888889,
+   "etendue": 0.06666666666666667,
+   "executions": 90,
+   "manquants": 0,
+   "cas_instables": [
+    "c05",
+    "c06",
+    "c13",
+    "c20"
+   ],
+   "cout": {
+    "duree_s": 1008,
+    "jetons_lus": 284931,
+    "jetons_ecrits": 83847,
+    "prix_de_liste_usd": 2.4036
+   }
+  }
+ ],
+ "comparaisons": [
+  {
+   "a": "en-place",
+   "b": "moins-cher",
+   "ecart_moyen": 0.022222222222222143,
+   "verdict": "pareil"
+  },
+  {
+   "a": "en-place",
+   "b": "sans-contexte",
+   "ecart_moyen": 0.9111111111111111,
+   "verdict": "devant"
+  },
+  {
+   "a": "moins-cher",
+   "b": "sans-contexte",
+   "ecart_moyen": 0.888888888888889,
+   "verdict": "devant"
+  }
+ ],
+ "portee": "Écart mesuré sur ce jeu de cas, pour ce rôle, à cette date. Ce n'est pas un classement général de modèles."
+}
