@@ -692,7 +692,44 @@ export const PREMIER_ENVOI = "premier-envoi.json";
  */
 export function remiseDeLaConsigne(fichier, texte, { second = false } = {}) {
   if (String(texte).length <= BORNES.consigneEnLigne) return { mode: "en_ligne", appel: String(texte).replace(/\n+$/, "") };
-  return { mode: "par_fichier", appel: `${second ? "Second envoi du test du lecteur. Ta consigne complète" : "Ta consigne complète, livrable compris,"} est dans le fichier \`${fichier}\`. Lis ce fichier en entier, en un seul appel de lecture, puis suis-la à la lettre. N'ouvre aucun autre fichier que ceux qu'elle autorise.` };
+  return { mode: "par_fichier", appel: `${second ? APPEL_SECOND : APPEL_PREMIER} est dans le fichier \`${fichier}\`. ${APPEL_FIN}` };
+}
+
+/**
+ * L'APPEL COURT SE RELIT (D-352 (a) du 29/12/2026) — pour que le hook de lancement (`oracles/hook-flotte.mjs`) recopie la consigne à la place de l'appel.
+ * Le fait : remise par son fichier, la consigne est lue par le relecteur en un appel d'outil, qui rejoue une requête sur tout son contexte. Les 2 premières passes
+ * réelles, le 29/12/2026 : 73 942 jetons, dont le socle de l'agent (18 883) compté 2 fois ; puis 136 882 au second envoi, le contexte du premier relu 2 fois.
+ * `lireAppelDeRemise` ne reconnaît que l'appel écrit par `remiseDeLaConsigne`, mot pour mot ; `consigneRemise` ne rend que la consigne d'un fichier de cet outil :
+ * son nom (`consigne-lecteur.md` au premier envoi, `consigne-fil.md` au second), son titre en première ligne, 500 000 octets au plus.
+ */
+const APPEL_PREMIER = "Ta consigne complète, livrable compris,";
+const APPEL_SECOND = "Second envoi du test du lecteur. Ta consigne complète";
+const APPEL_FIN = "Lis ce fichier en entier, en un seul appel de lecture, puis suis-la à la lettre. N'ouvre aucun autre fichier que ceux qu'elle autorise.";
+export const TITRE_DE_CONSIGNE = "# Test du lecteur (ISTO 3.2, section 4)";
+export const OCTETS_DE_CONSIGNE_MAX = 500000;
+
+/** L'appel court d'une remise par fichier, relu : { fichier, second } quand `texte` est mot pour mot cet appel, sinon null. Pur. */
+export function lireAppelDeRemise(texte) {
+  const t = String(texte ?? "").trim();
+  for (const [debut, second] of [[APPEL_PREMIER, false], [APPEL_SECOND, true]]) {
+    const tete = `${debut} est dans le fichier \``, queue = `\`. ${APPEL_FIN}`;
+    if (!t.startsWith(tete) || !t.endsWith(queue)) continue;
+    const fichier = t.slice(tete.length, t.length - queue.length);
+    if (fichier && !/[`\r\n]/.test(fichier)) return { fichier, second };
+  }
+  return null;
+}
+
+/** La consigne que désigne un appel court, quand elle peut être recopiée à sa place : { fichier, second, consigne }, sinon null (l'appel part alors tel quel). */
+export function consigneRemise(texte) {
+  const a = lireAppelDeRemise(texte);
+  if (!a) return null;
+  const f = resolve(a.fichier);
+  if (basename(f) !== (a.second ? "consigne-fil.md" : "consigne-lecteur.md")) return null;
+  let contenu;
+  try { const s = statSync(f); if (!s.isFile() || s.size > OCTETS_DE_CONSIGNE_MAX) return null; contenu = readFileSync(f, "utf8"); } catch { return null; }
+  if (!contenu.startsWith(TITRE_DE_CONSIGNE)) return null;
+  return { fichier: f, second: a.second, consigne: contenu.replace(/\n+$/, "") };
 }
 
 /** Les lignes de la sortie qui remettent la consigne : la consigne entière quand elle se passe en ligne, l'appel court quand elle se remet par son fichier. Pur. */
@@ -931,7 +968,7 @@ function preparerLecteur(a, { cwd }) {
     ...(cav.n ? [`${cav.n} motif(s) de secret caviardé(s) avant l'écriture (${Object.keys(cav.motifs).join(", ")}) : remplacé(s) par « [CAVIARDÉ … — TF-2160] »`] : []),
     "",
     ...lignesDeRemise(remise, cav.texte),
-    (remise.mode === "par_fichier" ? "Cet appel se passe tel quel à l'agent : il lit la consigne dans son fichier, en un seul appel, et n'ouvre rien d'autre pour lire le livrable. "
+    (remise.mode === "par_fichier" ? "Cet appel se passe tel quel à l'agent `relecteur` : le hook de lancement du pilot (`oracles/hook-flotte.mjs`) y recopie la consigne ; sans ce hook, l'agent la lit dans son fichier, en un seul appel. "
       : lu.inclus ? "La consigne se passe telle quelle dans l'appel de l'agent, livrable compris : il n'a aucun fichier à ouvrir pour le lire. " : "")
     + (courant
       ? "Ensuite : livrable courant, code compris : un agent `relecteur` (lecture seule) reçoit cette consigne ; après sa réponse, le second envoi (`--preparer fil`, la capture et le fil enregistrés, avec le même `--sortie`) part au même agent `relecteur`. "

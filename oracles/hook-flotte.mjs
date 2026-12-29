@@ -41,6 +41,7 @@
  *
  * Usage : node oracles\hook-flotte.mjs      (stdin : JSON du hook PreToolUse)
  * Exit : 0 ; l'avertissement sort sur stdout en JSON `hookSpecificOutput.additionalContext`. 2 pour un refus (isolation TF-2426, copie occupée TF-2621, rubriques TF-3171), motif sur stderr.
+ *        La remise d'un test du lecteur (D-352 (a) du 29/12/2026, `jugerRemise`) rend en plus `hookSpecificOutput.updatedInput` : l'entrée de l'outil, la consigne à la place de l'appel court.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -401,6 +402,28 @@ export function jugerUsageEtFil(entree, options = {}) {
 }
 
 /** Juge l'entrée d'un hook PreToolUse : rend { decision: "laisse" }, { decision: "avertit", message } ou { decision: "refuse", message } (TF-2426, TF-2621, TF-3171 ; la décision « rappelle » est retirée par D-308 (b)). */
+/**
+ * D-352 (a) du 29/12/2026 (sujet TF-3492) — LA CONSIGNE D'UN TEST DU LECTEUR REMISE PAR SON FICHIER EST RECOPIÉE DANS L'APPEL, ICI.
+ * Le fait : une consigne qui porte son livrable est longue (60 071 caractères pour un lot de code). Recopiée par la session dans son appel, elle lui coûte ses jetons
+ * de sortie, 34 420 pour ce lot. Remise par son fichier, le relecteur la lit en un appel d'outil, qui rejoue une requête sur tout son contexte : 73 942 jetons à la
+ * première passe réelle du 29/12/2026, dont le socle de l'agent (18 883) compté 2 fois.
+ * La règle : quand un agent `relecteur` est lancé avec l'appel court de `remiseDeLaConsigne` (`scripts/relecture-intention.mjs`), mot pour mot, ce hook rend l'entrée
+ * de l'outil avec la consigne à la place de l'appel (`hookSpecificOutput.updatedInput`, l'entrée entière, permission accordée : l'agent n'a que des outils de lecture
+ * et la consigne vient d'un fichier que l'outil du test du lecteur a écrit). Le relecteur reçoit la consigne dès sa première requête ; la session n'a écrit que 3 phrases.
+ * SANS EFFET, et l'appel part tel quel (le relecteur lit alors le fichier lui-même) : un autre agent, un appel qui n'est pas mot pour mot celui de l'outil, un fichier
+ * absent, d'un autre nom, de plus de 500 000 octets, ou qui ne s'ouvre pas par le titre d'une consigne ; une copie du hook sans le script du pilot.
+ * NON JUGÉ : un harnais qui ignore `updatedInput` (l'appel part tel quel) ; le second envoi par `SendMessage`, que ce hook ne voit pas ; le contenu de la consigne.
+ */
+export function jugerRemise(entree, relecture = RELECTURE) {
+  if (!OUTILS.has(entree?.tool_name) || typeof relecture?.consigneRemise !== "function") return null;
+  const ti = entree?.tool_input || {};
+  const type = typeof ti.subagent_type === "string" ? ti.subagent_type.trim() : "";
+  if (type !== "relecteur" || typeof ti.prompt !== "string") return null;
+  let r = null;
+  try { r = relecture.consigneRemise(ti.prompt); } catch { /* une panne de lecture laisse l'appel tel quel */ }
+  return r ? { entree: { ...ti, prompt: r.consigne }, fichier: r.fichier } : null;
+}
+
 export function juger(entree, options = {}) {
   const refus = jugerIsolation(entree, options.env);
   if (refus) return { decision: "refuse", message: refus };
@@ -411,8 +434,12 @@ export function juger(entree, options = {}) {
   const v = jugerFlotte(entree, options);
   const racine = OUTILS.has(entree?.tool_name) ? racineEnMinuscule(entree) : null;
   const avertissements = [racine && messageRacine(racine), jugerForgeRootHerite(entree, options.env ?? process.env), jugerLectureSeule(entree), jugerUsageEtFil(entree, { env: options.env })].filter(Boolean);
+  const message = avertissements.length ? avertissements.join("\n\n") + (v.message ? "\n\n" + v.message : "") : (v.message || "");
+  // La remise d'un test du lecteur : l'entrée est rendue avec la consigne, et les avertissements de l'appel restent dits.
+  const remise = jugerRemise(entree, options.relecture ?? RELECTURE);
+  if (remise) return { decision: "remplace", entree: remise.entree, fichier: remise.fichier, message };
   if (!avertissements.length) return v;
-  return { decision: "avertit", message: avertissements.join("\n\n") + (v.message ? "\n\n" + v.message : "") };
+  return { decision: "avertit", message };
 }
 
 function jugerFlotte(entree, { maison } = {}) {
@@ -456,6 +483,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   let v = { decision: "laisse" };
   try { v = juger(entree); } catch { /* une panne du juge ne bloque jamais un outil */ }
   if (v.decision === "refuse") { process.stderr.write(v.message + "\n"); process.exit(2); }
+  if (v.decision === "remplace") {
+    process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "allow",
+      permissionDecisionReason: "test du lecteur : la consigne remise par son fichier est recopiée dans l'appel du relecteur (D-352 (a))",
+      updatedInput: v.entree, ...(v.message ? { additionalContext: v.message } : {}) } }) + "\n");
+    process.exit(0);
+  }
   if (v.decision === "avertit") {
     process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: v.message } }) + "\n");
   }
