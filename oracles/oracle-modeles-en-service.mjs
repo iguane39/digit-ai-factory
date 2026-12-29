@@ -568,6 +568,9 @@ function selfTest() {
     verifier("témoin MS6 : un repli sans famille connue (« gpt ») est refusé", echec6(ref6("claude-haiku-5-5", { repli: { famille: "gpt", effort: "medium" } }), /repli sans famille connue/));
     verifier("témoin MS6 : un repli à l'effort hors de l'échelle (« maximal ») est refusé", echec6(ref6("claude-haiku-5-5", { repli: { famille: "sonnet", effort: "maximal" } }), /repli à l'effort « maximal »/));
     verifier("témoin MS6 : une décision absente est refusée", echec6(ref6("claude-haiku-5-5", { decision: "" }), /décision absente/));
+    // 2 refus sans témoin, relevés par le test du lecteur du lot (29/12/2026) : la règle absente, et une famille sans version courante au référentiel.
+    verifier("témoin MS6 : une règle absente est refusée", echec6(ref6("claude-haiku-5-5", { regle: " " }), /règle absente/));
+    verifier("témoin MS6 : une famille sans version courante au référentiel est refusée", (() => { const r = ref6("claude-haiku-5-5"); delete r.generation_courante.haiku; return echec6(r, /famille haiku sans version courante au référentiel/); })());
     verifier("témoin MS6 : rejeu_par_version qui n'est pas un objet est refusé", echec6(ref6("claude-haiku-5-5", {}, { rejeu_par_version: "oui" }), /n'est pas un objet/));
     verifier("témoin MS6 : un champ mal formé n'est jamais lu comme à jour (version mesurée absente, pas de PASS)", !ms6(ref6("claude-haiku-5-5", { version_mesuree: undefined })).some((f) => f.statut === "PASS"));
     // La famille de la définition se compare à celle du référentiel.
