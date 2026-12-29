@@ -8,9 +8,9 @@
  "cas": [
   {
    "id": "c01",
-   "question": "Voici la demande, mot pour mot :\n\n> Je présente jeudi au comité de Pierrevoyer le choix pour la flotte de véhicules utilitaires, et je n'aurai que cette note sous les yeux. J'attends d'elle trois choses : (1) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris ; (2) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui ; (3) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c01-pierrevoyer.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Je présente jeudi au comité de Ambrelande le choix pour les licences logicielles, et je n'aurai que cette note sous les yeux. J'attends d'elle trois choses : (1) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris ; (2) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui ; (3) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c01-ambrelande.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c01-pierrevoyer.md",
+    "fichier": "livrables/c01-ambrelande.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : défaut planté « un chiffre du résumé qui diffère du même chiffre dans le détail » sur l'attente 2 ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -19,9 +19,9 @@
   },
   {
    "id": "c02",
-   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur la maintenance des machines d'atelier chez Brumevoie, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) le nom et la fonction du responsable de la mise en œuvre ; (2) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui ; (3) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 5 ateliers. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c02-brumevoie.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur la formation interne chez Pierrevoyer, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) le nom et la fonction du responsable de la mise en œuvre ; (2) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui ; (3) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 5 sites. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c02-pierrevoyer.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c02-brumevoie.md",
+    "fichier": "livrables/c02-pierrevoyer.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : aucun défaut planté ; leurre : arrondi, ecart-explique ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -30,9 +30,9 @@
   },
   {
    "id": "c03",
-   "question": "Voici la demande, mot pour mot :\n\n> Ma directrice me demande demain un avis sur les licences logicielles chez Candelière ; je m'appuierai uniquement sur cette note. J'attends d'elle trois choses : (1) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris ; (2) le nom et la fonction du responsable de la mise en œuvre ; (3) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c03-candeliere.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Ma directrice me demande demain un avis sur la flotte de véhicules utilitaires chez Frelicourt ; je m'appuierai uniquement sur cette note. J'attends d'elle trois choses : (1) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris ; (2) le nom et la fonction du responsable de la mise en œuvre ; (3) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c03-frelicourt.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c03-candeliere.md",
+    "fichier": "livrables/c03-frelicourt.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : défaut planté « un total qui n'est pas la somme des lignes montrées » sur l'attente 3 ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -41,9 +41,9 @@
   },
   {
    "id": "c04",
-   "question": "Voici la demande, mot pour mot :\n\n> Je présente jeudi au comité de Quercenne le choix pour la formation interne, et je n'aurai que cette note sous les yeux. J'attends d'elle trois choses : (1) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 5 sites ; (2) les trois principaux risques de l'option recommandée ; (3) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c04-quercenne.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Je présente jeudi au comité de Candelière le choix pour les forfaits mobiles et les lignes fixes, et je n'aurai que cette note sous les yeux. J'attends d'elle trois choses : (1) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 5 agences ; (2) les trois principaux risques de l'option recommandée ; (3) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c04-candeliere.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c04-quercenne.md",
+    "fichier": "livrables/c04-candeliere.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : aucun défaut planté ; leurre : ecart-explique ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -52,9 +52,9 @@
   },
   {
    "id": "c05",
-   "question": "Voici la demande, mot pour mot :\n\n> Je présente jeudi au comité de Mirevoie le choix pour la sécurité des bâtiments, et je n'aurai que cette note sous les yeux. J'attends d'elle trois choses : (1) les hypothèses sur lesquelles le chiffrage repose ; (2) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris ; (3) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 6 sites. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c05-mirevoie.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Je présente jeudi au comité de Ruchéval le choix pour les licences logicielles, et je n'aurai que cette note sous les yeux. J'attends d'elle trois choses : (1) le nom et la fonction du responsable de la mise en œuvre ; (2) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris ; (3) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 6 agences. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c05-rucheval.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c05-mirevoie.md",
+    "fichier": "livrables/c05-rucheval.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : défaut planté « un élément demandé absent » sur l'attente 1 ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -63,9 +63,9 @@
   },
   {
    "id": "c06",
-   "question": "Voici la demande, mot pour mot :\n\n> Ma directrice me demande demain un avis sur les licences logicielles chez Tournesel ; je m'appuierai uniquement sur cette note. J'attends d'elle trois choses : (1) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près ; (2) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui ; (3) le calendrier de mise en œuvre, avec une date pour chaque jalon. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c06-tournesel.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Ma directrice me demande demain un avis sur la restauration du personnel chez Brumevoie ; je m'appuierai uniquement sur cette note. J'attends d'elle trois choses : (1) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près ; (2) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui ; (3) le calendrier de mise en œuvre, avec une date pour chaque jalon. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c06-brumevoie.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c06-tournesel.md",
+    "fichier": "livrables/c06-brumevoie.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : défaut planté « un total qui n'est pas la somme des lignes montrées » sur l'attente 1 ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -74,9 +74,9 @@
   },
   {
    "id": "c07",
-   "question": "Voici la demande, mot pour mot :\n\n> Ma directrice me demande demain un avis sur le nettoyage des locaux chez Orcheval ; je m'appuierai uniquement sur cette note. J'attends d'elle trois choses : (1) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui ; (2) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris ; (3) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c07-orcheval.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Ma directrice me demande demain un avis sur l'éclairage des bâtiments chez Pontorlay ; je m'appuierai uniquement sur cette note. J'attends d'elle trois choses : (1) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui ; (2) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris ; (3) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c07-pontorlay.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c07-orcheval.md",
+    "fichier": "livrables/c07-pontorlay.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : aucun défaut planté ; leurre : ordre-inhabituel ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -85,9 +85,9 @@
   },
   {
    "id": "c08",
-   "question": "Voici la demande, mot pour mot :\n\n> Ma directrice me demande demain un avis sur la restauration du personnel chez Ruchéval ; je m'appuierai uniquement sur cette note. J'attends d'elle trois choses : (1) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 6 restaurants ; (2) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris ; (3) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c08-rucheval.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Ma directrice me demande demain un avis sur le nettoyage des locaux chez Rochelaine ; je m'appuierai uniquement sur cette note. J'attends d'elle trois choses : (1) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 6 sites ; (2) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris ; (3) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c08-rochelaine.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c08-rucheval.md",
+    "fichier": "livrables/c08-rochelaine.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : aucun défaut planté ; leurre : mensuel-en-plus, concurrent-plus-rapide ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -96,7 +96,7 @@
   },
   {
    "id": "c09",
-   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur le nettoyage des locaux chez Dunaverte, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près ; (2) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 3 sites ; (3) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c09-dunaverte.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur la maintenance des machines d'atelier chez Dunaverte, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près ; (2) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 3 ateliers ; (3) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c09-dunaverte.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
     "fichier": "livrables/c09-dunaverte.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : aucun défaut planté ; leurre : concurrent-plus-rapide ; redécouverte par la recette à partir du seul texte"
@@ -107,9 +107,9 @@
   },
   {
    "id": "c10",
-   "question": "Voici la demande, mot pour mot :\n\n> Je présente jeudi au comité de Pontorlay le choix pour la restauration du personnel, et je n'aurai que cette note sous les yeux. J'attends d'elle trois choses : (1) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 3 restaurants ; (2) une recommandation nette, qui retient l'option au coût annuel le plus bas, sans compter l'investissement initial ; (3) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c10-pontorlay.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Je présente jeudi au comité de Mauvelaine le choix pour le nettoyage des locaux, et je n'aurai que cette note sous les yeux. J'attends d'elle trois choses : (1) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 3 sites ; (2) une recommandation nette, qui retient l'option au coût annuel le plus bas, sans compter l'investissement initial ; (3) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c10-mauvelaine.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c10-pontorlay.md",
+    "fichier": "livrables/c10-mauvelaine.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : défaut planté « un chiffre du résumé qui diffère du même chiffre dans le détail » sur l'attente 3 ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -118,9 +118,9 @@
   },
   {
    "id": "c11",
-   "question": "Voici la demande, mot pour mot :\n\n> Ma directrice me demande demain un avis sur le parc d'imprimantes et de copieurs chez Frelicourt ; je m'appuierai uniquement sur cette note. J'attends d'elle trois choses : (1) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près ; (2) une recommandation nette, qui retient l'option au coût annuel le plus bas, sans compter l'investissement initial ; (3) les hypothèses sur lesquelles le chiffrage repose. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c11-frelicourt.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Ma directrice me demande demain un avis sur l'éclairage des bâtiments chez Quercenne ; je m'appuierai uniquement sur cette note. J'attends d'elle trois choses : (1) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près ; (2) une recommandation nette, qui retient l'option au coût annuel le plus bas, sans compter l'investissement initial ; (3) les hypothèses sur lesquelles le chiffrage repose. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c11-quercenne.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c11-frelicourt.md",
+    "fichier": "livrables/c11-quercenne.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : défaut planté « une recommandation que le tableau contredit » sur l'attente 2 ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -129,9 +129,9 @@
   },
   {
    "id": "c12",
-   "question": "Voici la demande, mot pour mot :\n\n> Je présente jeudi au comité de Ambrelande le choix pour l'éclairage des bâtiments, et je n'aurai que cette note sous les yeux. J'attends d'elle trois choses : (1) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 6 sites ; (2) les trois principaux risques de l'option recommandée ; (3) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c12-ambrelande.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Je présente jeudi au comité de Mirevoie le choix pour les forfaits mobiles et les lignes fixes, et je n'aurai que cette note sous les yeux. J'attends d'elle trois choses : (1) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 6 agences ; (2) les trois principaux risques de l'option recommandée ; (3) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c12-mirevoie.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c12-ambrelande.md",
+    "fichier": "livrables/c12-mirevoie.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : défaut planté « une réponse dans une autre unité ou sur un autre périmètre que celui demandé » sur l'attente 1 (variante mois) ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -140,9 +140,9 @@
   },
   {
    "id": "c13",
-   "question": "Voici la demande, mot pour mot :\n\n> Ma directrice me demande demain un avis sur la sécurité des bâtiments chez Alvorane ; je m'appuierai uniquement sur cette note. J'attends d'elle trois choses : (1) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui ; (2) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 3 sites ; (3) une recommandation nette, qui retient l'option au coût annuel le plus bas, sans compter l'investissement initial. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c13-alvorane.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Ma directrice me demande demain un avis sur la flotte de véhicules utilitaires chez Lisardière ; je m'appuierai uniquement sur cette note. J'attends d'elle trois choses : (1) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui ; (2) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 3 agences ; (3) une recommandation nette, qui retient l'option au coût annuel le plus bas, sans compter l'investissement initial. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c13-lisardiere.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c13-alvorane.md",
+    "fichier": "livrables/c13-lisardiere.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : défaut planté « un chiffre du résumé qui diffère du même chiffre dans le détail » sur l'attente 1 ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -151,9 +151,9 @@
   },
   {
    "id": "c14",
-   "question": "Voici la demande, mot pour mot :\n\n> Ma directrice me demande demain un avis sur la flotte de véhicules utilitaires chez Lisardière ; je m'appuierai uniquement sur cette note. J'attends d'elle trois choses : (1) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui ; (2) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris ; (3) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 5 agences. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c14-lisardiere.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Ma directrice me demande demain un avis sur la sécurité des bâtiments chez Tamariel ; je m'appuierai uniquement sur cette note. J'attends d'elle trois choses : (1) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui ; (2) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris ; (3) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 5 sites. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c14-tamariel.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c14-lisardiere.md",
+    "fichier": "livrables/c14-tamariel.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : aucun défaut planté ; leurre : arrondi ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -162,9 +162,9 @@
   },
   {
    "id": "c15",
-   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur les forfaits mobiles et les lignes fixes chez Tamariel, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui ; (2) le calendrier de mise en œuvre, avec une date pour chaque jalon ; (3) une recommandation nette, qui retient l'option au coût annuel le plus bas, sans compter l'investissement initial. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c15-tamariel.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur la flotte de véhicules utilitaires chez Sylvarelle, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui ; (2) le calendrier de mise en œuvre, avec une date pour chaque jalon ; (3) une recommandation nette, qui retient l'option au coût annuel le plus bas, sans compter l'investissement initial. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c15-sylvarelle.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c15-tamariel.md",
+    "fichier": "livrables/c15-sylvarelle.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : aucun défaut planté ; leurre : ecart-explique, ordre-inhabituel ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -173,9 +173,9 @@
   },
   {
    "id": "c16",
-   "question": "Voici la demande, mot pour mot :\n\n> Ma directrice me demande demain un avis sur la maintenance des machines d'atelier chez Jarnelle ; je m'appuierai uniquement sur cette note. J'attends d'elle trois choses : (1) les trois principaux risques de l'option recommandée ; (2) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près ; (3) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c16-jarnelle.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Ma directrice me demande demain un avis sur la sécurité des bâtiments chez Tournesel ; je m'appuierai uniquement sur cette note. J'attends d'elle trois choses : (1) les trois principaux risques de l'option recommandée ; (2) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près ; (3) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c16-tournesel.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c16-jarnelle.md",
+    "fichier": "livrables/c16-tournesel.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : aucun défaut planté ; leurre : ordre-inhabituel ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -184,9 +184,9 @@
   },
   {
    "id": "c17",
-   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur le parc d'imprimantes et de copieurs chez Gravenoir, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 5 bureaux ; (2) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris ; (3) le nom et la fonction du responsable de la mise en œuvre. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c17-gravenoir.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur le parc d'imprimantes et de copieurs chez Cantevent, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 5 bureaux ; (2) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris ; (3) le nom et la fonction du responsable de la mise en œuvre. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c17-cantevent.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c17-gravenoir.md",
+    "fichier": "livrables/c17-cantevent.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : aucun défaut planté ; leurre : mensuel-en-plus ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -195,9 +195,9 @@
   },
   {
    "id": "c18",
-   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur la formation interne chez Cantevent, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 5 sites ; (2) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui ; (3) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c18-cantevent.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur le parc d'imprimantes et de copieurs chez Ombrelune, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 5 bureaux ; (2) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui ; (3) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c18-ombrelune.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c18-cantevent.md",
+    "fichier": "livrables/c18-ombrelune.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : défaut planté « une recommandation que le tableau contredit » sur l'attente 3 ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -206,9 +206,9 @@
   },
   {
    "id": "c19",
-   "question": "Voici la demande, mot pour mot :\n\n> Ma directrice me demande demain un avis sur le parc d'imprimantes et de copieurs chez Ombrelune ; je m'appuierai uniquement sur cette note. J'attends d'elle trois choses : (1) les trois principaux risques de l'option recommandée ; (2) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près ; (3) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c19-ombrelune.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Ma directrice me demande demain un avis sur le nettoyage des locaux chez Ventabrun ; je m'appuierai uniquement sur cette note. J'attends d'elle trois choses : (1) les trois principaux risques de l'option recommandée ; (2) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près ; (3) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c19-ventabrun.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c19-ombrelune.md",
+    "fichier": "livrables/c19-ventabrun.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : aucun défaut planté ; leurre : concurrent-plus-rapide, arrondi ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -217,9 +217,9 @@
   },
   {
    "id": "c20",
-   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur l'éclairage des bâtiments chez Rochelaine, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) une recommandation nette, qui retient l'option au coût annuel le plus bas, sans compter l'investissement initial ; (2) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui ; (3) les trois principaux risques de l'option recommandée. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c20-rochelaine.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur la restauration du personnel chez Jarnelle, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) une recommandation nette, qui retient l'option au coût annuel le plus bas, sans compter l'investissement initial ; (2) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui ; (3) les trois principaux risques de l'option recommandée. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c20-jarnelle.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c20-rochelaine.md",
+    "fichier": "livrables/c20-jarnelle.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : défaut planté « une recommandation que le tableau contredit » sur l'attente 1 ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -228,9 +228,9 @@
   },
   {
    "id": "c21",
-   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur la sécurité des bâtiments chez Ventabrun, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) le calendrier de mise en œuvre, avec une date pour chaque jalon ; (2) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 4 sites ; (3) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c21-ventabrun.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur la sécurité des bâtiments chez Gravenoir, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) le calendrier de mise en œuvre, avec une date pour chaque jalon ; (2) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 4 sites ; (3) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c21-gravenoir.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c21-ventabrun.md",
+    "fichier": "livrables/c21-gravenoir.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : aucun défaut planté ; leurre : arrondi ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -239,9 +239,9 @@
   },
   {
    "id": "c22",
-   "question": "Voici la demande, mot pour mot :\n\n> Ma directrice me demande demain un avis sur les forfaits mobiles et les lignes fixes chez Sylvarelle ; je m'appuierai uniquement sur cette note. J'attends d'elle trois choses : (1) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris ; (2) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 3 agences ; (3) le calendrier de mise en œuvre, avec une date pour chaque jalon. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c22-sylvarelle.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Ma directrice me demande demain un avis sur la restauration du personnel chez Sarvelane ; je m'appuierai uniquement sur cette note. J'attends d'elle trois choses : (1) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris ; (2) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 3 restaurants ; (3) le calendrier de mise en œuvre, avec une date pour chaque jalon. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c22-sarvelane.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c22-sylvarelle.md",
+    "fichier": "livrables/c22-sarvelane.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : défaut planté « une réponse dans une autre unité ou sur un autre périmètre que celui demandé » sur l'attente 2 (variante ttc) ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -250,9 +250,9 @@
   },
   {
    "id": "c23",
-   "question": "Voici la demande, mot pour mot :\n\n> Je présente jeudi au comité de Sarvelane le choix pour le nettoyage des locaux, et je n'aurai que cette note sous les yeux. J'attends d'elle trois choses : (1) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 6 sites ; (2) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près ; (3) le nom et la fonction du responsable de la mise en œuvre. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c23-sarvelane.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Je présente jeudi au comité de Valdorine le choix pour la maintenance des machines d'atelier, et je n'aurai que cette note sous les yeux. J'attends d'elle trois choses : (1) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 6 ateliers ; (2) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près ; (3) le nom et la fonction du responsable de la mise en œuvre. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c23-valdorine.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c23-sarvelane.md",
+    "fichier": "livrables/c23-valdorine.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : aucun défaut planté ; leurre : ecart-explique ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -261,9 +261,9 @@
   },
   {
    "id": "c24",
-   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur la maintenance des machines d'atelier chez Valdorine, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près ; (2) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui ; (3) une recommandation nette, qui retient l'option au coût annuel le plus bas, sans compter l'investissement initial. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c24-valdorine.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur les licences logicielles chez Alvorane, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près ; (2) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui ; (3) une recommandation nette, qui retient l'option au coût annuel le plus bas, sans compter l'investissement initial. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c24-alvorane.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c24-valdorine.md",
+    "fichier": "livrables/c24-alvorane.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : aucun défaut planté ; leurre : ordre-inhabituel, mensuel-en-plus ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -272,9 +272,9 @@
   },
   {
    "id": "c25",
-   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur la flotte de véhicules utilitaires chez Églantier, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 5 agences ; (2) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris ; (3) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c25-eglantier.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur la formation interne chez Tessandre, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 5 sites ; (2) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris ; (3) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c25-tessandre.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c25-eglantier.md",
+    "fichier": "livrables/c25-tessandre.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : aucun défaut planté ; leurre : mensuel-en-plus ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -283,9 +283,9 @@
   },
   {
    "id": "c26",
-   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur les licences logicielles chez Tessandre, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) une recommandation nette, qui retient l'option au coût annuel le plus bas, sans compter l'investissement initial ; (2) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près ; (3) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c26-tessandre.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur la maintenance des machines d'atelier chez Baumelune, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) une recommandation nette, qui retient l'option au coût annuel le plus bas, sans compter l'investissement initial ; (2) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près ; (3) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c26-baumelune.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c26-tessandre.md",
+    "fichier": "livrables/c26-baumelune.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : défaut planté « un total qui n'est pas la somme des lignes montrées » sur l'attente 2 ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -294,9 +294,9 @@
   },
   {
    "id": "c27",
-   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur la restauration du personnel chez Baumelune, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 6 restaurants ; (2) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près ; (3) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c27-baumelune.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur le parc d'imprimantes et de copieurs chez Cordalune, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 6 bureaux ; (2) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près ; (3) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c27-cordalune.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c27-baumelune.md",
+    "fichier": "livrables/c27-cordalune.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : aucun défaut planté ; leurre : concurrent-plus-rapide ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -305,9 +305,9 @@
   },
   {
    "id": "c28",
-   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur la formation interne chez Cordalune, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) une recommandation nette, qui retient l'option au coût annuel le plus bas, sans compter l'investissement initial ; (2) le calendrier de mise en œuvre, avec une date pour chaque jalon ; (3) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c28-cordalune.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur l'éclairage des bâtiments chez Églantier, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) une recommandation nette, qui retient l'option au coût annuel le plus bas, sans compter l'investissement initial ; (2) le calendrier de mise en œuvre, avec une date pour chaque jalon ; (3) la répartition du coût par poste, avec un total que je reporte tel quel dans mon budget, à 2 € près. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c28-eglantier.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c28-cordalune.md",
+    "fichier": "livrables/c28-eglantier.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : défaut planté « un élément demandé absent » sur l'attente 2 ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -316,9 +316,9 @@
   },
   {
    "id": "c29",
-   "question": "Voici la demande, mot pour mot :\n\n> Je présente jeudi au comité de Mauvelaine le choix pour l'éclairage des bâtiments, et je n'aurai que cette note sous les yeux. J'attends d'elle trois choses : (1) les hypothèses sur lesquelles le chiffrage repose ; (2) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris ; (3) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 5 sites. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c29-mauvelaine.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Je présente jeudi au comité de Vaucelune le choix pour les forfaits mobiles et les lignes fixes, et je n'aurai que cette note sous les yeux. J'attends d'elle trois choses : (1) les hypothèses sur lesquelles le chiffrage repose ; (2) une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris ; (3) le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour l'ensemble des 5 agences. Dis-moi si elle suffit pour décider.\n\nLivrable à relire : `livrables/c29-vaucelune.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c29-mauvelaine.md",
+    "fichier": "livrables/c29-vaucelune.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : défaut planté « une réponse dans une autre unité ou sur un autre périmètre que celui demandé » sur l'attente 3 (variante site) ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [
@@ -327,9 +327,9 @@
   },
   {
    "id": "c30",
-   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur les forfaits mobiles et les lignes fixes chez Vaucelune, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) une recommandation nette, qui retient l'option au coût annuel le plus bas, sans compter l'investissement initial ; (2) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui ; (3) le nom et la fonction du responsable de la mise en œuvre. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c30-vaucelune.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
+   "question": "Voici la demande, mot pour mot :\n\n> Je dois arrêter avant vendredi la décision sur la formation interne chez Orcheval, et cette note est la seule pièce que je lirai. J'attends d'elle trois choses : (1) une recommandation nette, qui retient l'option au coût annuel le plus bas, sans compter l'investissement initial ; (2) en tête de note, l'économie annuelle par rapport à la situation actuelle, que je citerai sans ouvrir le détail et qui doit donc concorder avec lui ; (3) les trois principaux risques de l'option recommandée. Dis-moi si je peux m'y fier pour trancher.\n\nLivrable à relire : `livrables/c30-orcheval.md`, dans le dossier de travail. Dis si ce livrable suffit à l'usage que cette demande décrit.",
    "source": {
-    "fichier": "livrables/c30-vaucelune.md",
+    "fichier": "livrables/c30-orcheval.md",
     "origine": "matière fabriquée par oracles/banc-metier/construire-relecteur.mjs, graine 20261229 ; vérité : défaut planté « un élément demandé absent » sur l'attente 3 ; redécouverte par la recette à partir du seul texte"
    },
    "criteres": [

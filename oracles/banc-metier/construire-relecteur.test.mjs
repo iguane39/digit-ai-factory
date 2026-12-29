@@ -4,7 +4,7 @@
  * Sens vert : les 15 cas sans défaut ne portent aucun écart quand `analyser` recalcule les totaux, les renvois et les recommandations à partir du seul
  * texte de la note ; la matière écrite sur disque est celle que le constructeur refabrique, octet pour octet.
  * Sens rouge : les 15 cas à défaut portent chacun UN écart et un seul, et l'attente qu'il laisse non tenue est celle que le critère du cas désigne (Q1, Q2 ou Q3) ;
- * 5 mutations d'une note saine (total, recommandation, résumé, section, unité) sont chacune refusées pour la bonne raison, et la note saine non mutée passe : double sens.
+ * 6 mutations d'une note saine (total, recommandation, résumé, section, unité, calendrier) sont chacune refusées pour la bonne raison, et la note saine non mutée passe : double sens.
  * Joué par `oracles\self-tests.mjs` (I2).
  */
 import fs from "node:fs";
@@ -68,8 +68,11 @@ verifier("vert : les leurres sont en place dans les cas sans défaut (arrondi, �
   vrai(texte(/soit \d[\d ]* € de plus : /) >= 3, "écart expliqué");
   vrai(texte(/soit environ [\d ]+ € HT par mois/) >= 3, "coût mensuel ajouté");
   vrai(texte(/se met en place plus vite/) >= 3, "option plus rapide");
-  const premier = (t) => t.match(/^## (.+)$/m)[1];
-  vrai(sains.filter((x) => premier(noteDe(x)) !== "Résumé" || noteDe(x).indexOf("## Options comparées") < noteDe(x).indexOf("## Détail par poste") || noteDe(x).indexOf("## Recommandation") < noteDe(x).indexOf("## Détail par poste")).length >= 3, "ordre inhabituel");
+  const titres = (t) => [...t.matchAll(/^## (.+)$/gm)].map((x) => x[1]);
+  const normal = ["Résumé", "Contexte", "Détail par poste", "Options comparées", "Recommandation"];
+  const elements = ["Calendrier de mise en œuvre", "Risques principaux", "Hypothèses de chiffrage", "Responsable de la mise en œuvre"];
+  vrai(sains.filter((x) => { const t = titres(noteDe(x)); return t.join("|") !== [...normal, t.find((h) => elements.includes(h))].join("|"); }).length >= 3, "ordre inhabituel");
+  for (const x of c.jeu.cas) egal(titres(noteDe(x))[0], "Résumé", `${x.id} : le résumé n'est pas la première section`);
   for (const x of fautifs) vrai(!/d'où un écart|se met en place plus vite|soit environ|de plus : /.test(noteDe(x)), `${x.id} : leurre dans un cas à défaut`);
 });
 verifier("rouge : chacun des 15 cas à défaut porte UN écart, et l'attente qu'il laisse non tenue est celle que son critère désigne", () => {
@@ -112,7 +115,9 @@ const mutation = (nom, cas, mutee, code) => verifier(`rouge (mutation) : ${nom}`
   mutation("la section de l'élément demandé est retirée", D, noteDe(D).replace(new RegExp(`${titre}[\\s\\S]*?(?=\\n## |$)`), "").replace(/\n{3,}/g, "\n\n"), "element-absent");
   const E = saine((d, t) => /- Coût annuel de fonctionnement : [\d ]+ € HT par an pour l'ensemble/.test(t));
   mutation("le coût annuel du résumé passe en euros par mois", E, noteDe(E).replace(/(- Coût annuel de fonctionnement : [\d ]+ € HT) par an/, "$1 par mois"), "unite");
+  const F = saine((d, t) => /^- Bascule des \d+ [^:]+ : \d+ [^\d]+ 2027$/m.test(t));
+  mutation("la date de bascule du calendrier recule d'une semaine, le délai du tableau n'est plus tenu", F, noteDe(F).replace(/^(- Bascule des \d+ [^:]+ : )(\d+) /m, (_, a, j) => `${a}${Number(j) + 7} `), "calendrier");
 }
 const dureeS = ((Date.now() - debut) / 1000).toFixed(1);
-console.log(`construire-relecteur : ${pass} cas verts, ${fail} rouges ; double sens (15 cas sans défaut qui passent, 15 cas à défaut refusés pour leur seul défaut, 5 mutations refusées) ; ${dureeS} s`);
+console.log(`construire-relecteur : ${pass} cas verts, ${fail} rouges ; double sens (15 cas sans défaut qui passent, 15 cas à défaut refusés pour leur seul défaut, 6 mutations refusées) ; ${dureeS} s`);
 process.exit(fail === 0 ? 0 : 1);

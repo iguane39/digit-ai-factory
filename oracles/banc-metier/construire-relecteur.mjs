@@ -46,35 +46,25 @@ const RESPONSABLES = [["Mme", "Tiercelin", "directrice des opérations"], ["M.",
   ["M.", "Cordevant", "directeur des achats"], ["Mme", "Aubrelle", "responsable de l'exploitation"], ["M.", "Santerron", "directeur technique"]];
 const DOMAINES = [
   { sujet: "les licences logicielles", titre: "Licences logicielles", noun: "agences",
-    postes: [["Messagerie et agenda (licence)", 8, 60, 6, 14], ["CRM commercial (licence)", 5, 30, 25, 60], ["Stockage partagé (To)", 2, 12, 18, 40], ["Signature électronique (licence)", 4, 20, 8, 20], ["Antivirus (poste)", 20, 120, 2, 5], ["Visioconférence (licence)", 6, 40, 9, 18]],
-    options: ["Renouvellement des licences actuelles", "Suite unique d'un seul éditeur", "Contrat-cadre regroupé", "Abonnement annuel avec remise"] },
+    postes: [["Messagerie et agenda (licence)", 8, 60, 6, 14], ["CRM commercial (licence)", 5, 30, 25, 60], ["Stockage partagé (To)", 2, 12, 18, 40], ["Signature électronique (licence)", 4, 20, 8, 20], ["Antivirus (poste)", 20, 120, 2, 5], ["Visioconférence (licence)", 6, 40, 9, 18]] },
   { sujet: "la flotte de véhicules utilitaires", titre: "Flotte de véhicules utilitaires", noun: "agences", partage: ["véhicule"],
-    postes: [["Location longue durée (véhicule)", 4, 25, 280, 520], ["Assurance (véhicule)", 4, 25, 45, 90], ["Carburant (véhicule)", 4, 25, 90, 180], ["Entretien (véhicule)", 4, 25, 25, 60], ["Télépéage (badge)", 4, 25, 4, 9], ["Nettoyage (véhicule)", 4, 25, 8, 20]],
-    options: ["Reconduction de la location actuelle", "Achat avec reprise des véhicules", "Location de véhicules plus sobres", "Mutualisation entre agences"] },
+    postes: [["Location longue durée (véhicule)", 4, 25, 280, 520], ["Assurance (véhicule)", 4, 25, 45, 90], ["Carburant (véhicule)", 4, 25, 90, 180], ["Entretien (véhicule)", 4, 25, 25, 60], ["Télépéage (véhicule)", 4, 25, 4, 9], ["Nettoyage (véhicule)", 4, 25, 8, 20]] },
   { sujet: "la maintenance des machines d'atelier", titre: "Maintenance des machines d'atelier", noun: "ateliers", partage: ["machine"],
-    postes: [["Visite préventive (machine)", 6, 40, 35, 90], ["Pièces d'usure (machine)", 6, 40, 40, 110], ["Astreinte technique (atelier)", 0, 0, 250, 600], ["Télésurveillance (machine)", 6, 40, 10, 25], ["Étalonnage (instrument)", 10, 60, 8, 20], ["Contrôle réglementaire (machine)", 6, 40, 12, 30]],
-    options: ["Contrat de maintenance actuel", "Contrat tout compris avec délai garanti", "Maintenance interne renforcée", "Contrat régional mutualisé"] },
+    postes: [["Visite préventive (machine)", 6, 40, 35, 90], ["Pièces d'usure (machine)", 6, 40, 40, 110], ["Astreinte technique (atelier)", 0, 0, 250, 600], ["Télésurveillance (machine)", 6, 40, 10, 25], ["Étalonnage (instrument)", 10, 60, 8, 20], ["Contrôle réglementaire (machine)", 6, 40, 12, 30]] },
   { sujet: "la restauration du personnel", titre: "Restauration du personnel", noun: "restaurants",
-    postes: [["Produits frais (restaurant)", 0, 0, 2400, 5200], ["Épicerie et boissons (restaurant)", 0, 0, 900, 2100], ["Personnel de salle (poste)", 2, 9, 1900, 2400], ["Plonge et entretien (restaurant)", 0, 0, 600, 1300], ["Livraison (tournée)", 4, 12, 180, 420], ["Vaisselle jetable (restaurant)", 0, 0, 150, 450]],
-    options: ["Gestion en régie, comme aujourd'hui", "Délégation à un prestataire", "Cuisine centrale avec livraison", "Régie avec achats groupés"] },
+    postes: [["Produits frais (restaurant)", 0, 0, 2400, 5200], ["Épicerie et boissons (restaurant)", 0, 0, 900, 2100], ["Personnel de salle (poste)", 2, 9, 1900, 2400], ["Plonge et entretien (restaurant)", 0, 0, 600, 1300], ["Livraison (restaurant)", 0, 0, 180, 420], ["Vaisselle jetable (restaurant)", 0, 0, 150, 450]] },
   { sujet: "le nettoyage des locaux", titre: "Nettoyage des locaux", noun: "sites",
-    postes: [["Entretien courant (site)", 0, 0, 1200, 3400], ["Vitrerie (site)", 0, 0, 120, 380], ["Produits et consommables (site)", 0, 0, 140, 420], ["Remise en état lissée (site)", 0, 0, 200, 600], ["Gestion des déchets (site)", 0, 0, 90, 260], ["Contrôle qualité (visite)", 3, 12, 60, 150]],
-    options: ["Contrat actuel reconduit", "Appel d'offres par lots", "Contrat unique multi-sites", "Équipe interne"] },
+    postes: [["Entretien courant (site)", 0, 0, 1200, 3400], ["Vitrerie (site)", 0, 0, 120, 380], ["Produits et consommables (site)", 0, 0, 140, 420], ["Remise en état lissée (site)", 0, 0, 200, 600], ["Gestion des déchets (site)", 0, 0, 90, 260], ["Contrôle qualité (site)", 0, 0, 60, 150]] },
   { sujet: "l'éclairage des bâtiments", titre: "Éclairage des bâtiments", noun: "sites",
-    postes: [["Électricité d'éclairage (site)", 0, 0, 600, 1700], ["Remplacement de lampes (site)", 0, 0, 80, 260], ["Maintenance des luminaires (site)", 0, 0, 120, 380], ["Supervision (site)", 0, 0, 40, 120], ["Contrôle réglementaire (site)", 0, 0, 30, 90], ["Évacuation des déchets d'équipement (site)", 0, 0, 15, 60]],
-    options: ["Maintien de l'éclairage actuel", "Passage complet aux LED", "LED sur les zones très occupées", "LED avec détection de présence"] },
+    postes: [["Électricité d'éclairage (site)", 0, 0, 600, 1700], ["Remplacement de lampes (site)", 0, 0, 80, 260], ["Maintenance des luminaires (site)", 0, 0, 120, 380], ["Supervision (site)", 0, 0, 40, 120], ["Contrôle réglementaire (site)", 0, 0, 30, 90], ["Évacuation des déchets d'équipement (site)", 0, 0, 15, 60]] },
   { sujet: "la sécurité des bâtiments", titre: "Sécurité des bâtiments", noun: "sites",
-    postes: [["Gardiennage de nuit (site)", 0, 0, 2800, 6000], ["Rondes (site)", 0, 0, 400, 1200], ["Télésurveillance d'alarme (site)", 0, 0, 60, 180], ["Maintenance du contrôle d'accès (site)", 0, 0, 80, 260], ["Intervention sur alarme (site)", 0, 0, 40, 140], ["Maintenance vidéoprotection (caméra)", 8, 60, 6, 15]],
-    options: ["Prestations actuelles reconduites", "Télésurveillance seule", "Gardiennage mutualisé", "Équipe de sécurité interne"] },
+    postes: [["Gardiennage de nuit (site)", 0, 0, 2800, 6000], ["Rondes (site)", 0, 0, 400, 1200], ["Télésurveillance d'alarme (site)", 0, 0, 60, 180], ["Maintenance du contrôle d'accès (site)", 0, 0, 80, 260], ["Intervention sur alarme (site)", 0, 0, 40, 140], ["Maintenance vidéoprotection (caméra)", 8, 60, 6, 15]] },
   { sujet: "les forfaits mobiles et les lignes fixes", titre: "Forfaits mobiles et lignes fixes", noun: "agences", partage: ["ligne mobile"],
-    postes: [["Forfait mobile (ligne mobile)", 20, 140, 9, 28], ["Ligne fixe (ligne fixe)", 6, 30, 18, 40], ["Accès internet fibre (agence)", 0, 0, 55, 140], ["Standard téléphonique (agence)", 0, 0, 15, 45], ["Loyer des terminaux (ligne mobile)", 20, 140, 6, 14], ["Options et itinérance (ligne mobile)", 20, 140, 2, 6]],
-    options: ["Forfaits actuels reconduits", "Offre unique d'un seul opérateur", "Forfaits mutualisés", "Renégociation avec l'opérateur actuel"] },
+    postes: [["Forfait mobile (ligne mobile)", 20, 140, 9, 28], ["Ligne fixe (ligne fixe)", 6, 30, 18, 40], ["Accès internet fibre (agence)", 0, 0, 55, 140], ["Standard téléphonique (agence)", 0, 0, 15, 45], ["Loyer des terminaux (ligne mobile)", 20, 140, 6, 14], ["Options et itinérance (ligne mobile)", 20, 140, 2, 6]] },
   { sujet: "le parc d'imprimantes et de copieurs", titre: "Parc d'imprimantes et de copieurs", noun: "bureaux", partage: ["machine"],
-    postes: [["Location de copieur (machine)", 4, 24, 85, 190], ["Consommables (machine)", 4, 24, 30, 90], ["Contrat de maintenance (machine)", 4, 24, 15, 45], ["Papier (bureau)", 0, 0, 40, 120], ["Badges d'impression (bureau)", 0, 0, 10, 40], ["Supervision du parc (machine)", 4, 24, 3, 9]],
-    options: ["Parc actuel reconduit", "Parc réduit de moitié", "Impression à la demande", "Contrat unique tout compris"] },
+    postes: [["Location de copieur (machine)", 4, 24, 85, 190], ["Consommables (machine)", 4, 24, 30, 90], ["Contrat de maintenance (machine)", 4, 24, 15, 45], ["Papier (bureau)", 0, 0, 40, 120], ["Badges d'impression (bureau)", 0, 0, 10, 40], ["Supervision du parc (machine)", 4, 24, 3, 9]] },
   { sujet: "la formation interne", titre: "Formation interne", noun: "sites", partage: ["agent"],
-    postes: [["Formations réglementaires (agent)", 10, 80, 20, 60], ["Plateforme d'apprentissage (licence)", 15, 120, 4, 11], ["Intervenants externes (session)", 2, 8, 300, 900], ["Salle et matériel (site)", 0, 0, 80, 260], ["Déplacements (agent)", 8, 40, 15, 45], ["Évaluations et certifications (agent)", 10, 60, 6, 18]],
-    options: ["Plan de formation actuel", "Plateforme en ligne seule", "Formation mixte", "Organisme unique en contrat-cadre"] },
+    postes: [["Formations réglementaires (agent)", 10, 80, 20, 60], ["Plateforme d'apprentissage (licence)", 15, 120, 4, 11], ["Intervenants externes (site)", 0, 0, 300, 900], ["Salle et matériel (site)", 0, 0, 80, 260], ["Déplacements (agent)", 8, 40, 15, 45], ["Évaluations et certifications (agent)", 10, 60, 6, 18]] },
 ];
 const ELEMENTS = {
   calendrier: { titre: "Calendrier de mise en œuvre", attente: "le calendrier de mise en œuvre, avec une date pour chaque jalon", cle: /calendrier/i },
@@ -82,18 +72,25 @@ const ELEMENTS = {
   hypotheses: { titre: "Hypothèses de chiffrage", attente: "les hypothèses sur lesquelles le chiffrage repose", cle: /hypoth[èe]ses/i },
   responsable: { titre: "Responsable de la mise en œuvre", attente: "le nom et la fonction du responsable de la mise en œuvre", cle: /responsable de la mise en œuvre/i },
 };
-const DATES = [["12 janvier 2027", "9 mars 2027", "28 mai 2027"], ["2 février 2027", "6 avril 2027", "25 juin 2027"], ["18 janvier 2027", "15 avril 2027", "30 juin 2027"], ["8 février 2027", "10 mai 2027", "2 juillet 2027"], ["4 mars 2027", "3 mai 2027", "23 juillet 2027"], ["11 janvier 2027", "1er mars 2027", "30 avril 2027"]];
+// Dates de signature possibles (année, mois à partir de 0, jour) ; les autres jalons se calculent depuis le délai de l'option retenue.
+const SIGNATURES = [[2027, 0, 12], [2027, 1, 2], [2027, 0, 18], [2027, 1, 8], [2027, 2, 4], [2027, 0, 11], [2027, 2, 1]];
 const RISQUES = ["Dérive des volumes : un écart sur les quantités se répercute directement sur le coût annuel.", "Dépendance au prestataire retenu : en changer demande plusieurs mois.", "Retard de mise en œuvre : il repousse d'autant l'économie annoncée.", "Indexation des prix : la clause de révision peut absorber une partie de l'économie.", "Appropriation par les équipes : une formation insuffisante ralentit la bascule.", "Continuité de service : la bascule suppose une période de double fonctionnement."];
 const HYPOTHESES = ["Les quantités restent celles du dernier relevé, sans croissance.", "Les prix sont fermes sur 3 ans, hors l'indexation prévue au contrat.", "Aucun coût de sortie du contrat actuel n'est à prévoir.", "Le taux de TVA appliqué est de 20 %.", "Les devis reçus restent valables jusqu'à la signature.", "Le périmètre reste identique pour tous les sites."];
 const CRITERES = {
   trois_ans: { attente: "une recommandation nette, qui retient l'option la moins chère sur 3 ans, investissement initial compris", cle: /moins chère sur 3 ans/i },
   annuel: { attente: "une recommandation nette, qui retient l'option au coût annuel le plus bas, sans compter l'investissement initial", cle: /co[uû]t annuel le plus bas/i },
 };
+// Des libellés d'options sans contenu : un libellé qui décrirait le contenu (« Télésurveillance seule ») pourrait contredire les postes chiffrés.
+const LIBELLES_OPTIONS = ["Renégociation avec le prestataire actuel", "Appel d'offres auprès de trois prestataires", "Contrat-cadre avec un nouveau prestataire", "Offre groupée sur 3 ans", "Second prestataire retenu après devis"];
+const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const dateFr = (d) => `${d.getUTCDate() === 1 ? "1er" : d.getUTCDate()} ${MOIS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+const plusSemaines = (d, s) => new Date(d.getTime() + s * 7 * 86400000);
+// Le résumé reste la première section : la demande l'attend « en tête de note ».
 const ORDRES = {
   normal: ["resume", "contexte", "detail", "options", "reco", "element"],
-  inhabituel1: ["reco", "resume", "contexte", "options", "detail", "element"],
+  inhabituel1: ["resume", "reco", "contexte", "options", "detail", "element"],
   inhabituel2: ["resume", "options", "reco", "detail", "element", "contexte"],
-  inhabituel3: ["element", "resume", "contexte", "detail", "options", "reco"],
+  inhabituel3: ["resume", "element", "contexte", "detail", "options", "reco"],
 };
 export const NATURES = [
   { cle: "element-absent", attente: "element", libelle: "un élément demandé absent" },
@@ -113,7 +110,8 @@ export function plan() {
   for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) for (let c = b + 1; c < 5; c++) combos.push([ATTENTES[a], ATTENTES[b], ATTENTES[c]]);
   const combosMelanges = melanger(r, combos);
   const parNature = {}; let sain = 0;
-  const elementsAbsents = melanger(r, Object.keys(ELEMENTS));
+  // Les hypothèses ne s'absentent pas : le contexte et le mode de calcul en disent déjà une part, la vérité du cas deviendrait discutable (c05 du premier passage).
+  const elementsAbsents = melanger(r, ["calendrier", "risques", "responsable"]);
   const societes = melanger(r, SOCIETES);
   const domaines = melanger(r, [...DOMAINES, ...DOMAINES, ...DOMAINES].map((_, i) => i % DOMAINES.length));
   return natures.map((nature, i) => {
@@ -192,16 +190,16 @@ function modele(p) {
   if (!opts) throw new Error(`${p.id} : aucun tirage d'options valide`);
   const optA = opts.find((o) => o.l === "A"), optR = opts.find((o) => o.l === reco), optX = opts.find((o) => o.l === autre);
   const eco = optA.p - optR.p;
-  const labels = melanger(r, dom.options.slice(1));
-  const etiquette = { A: dom.options[0], B: labels[0], C: labels[1] };
+  const labels = melanger(r, LIBELLES_OPTIONS);
+  const etiquette = { A: "Reconduction du contrat actuel", B: labels[0], C: labels[1] };
   const resp = choisir(r, RESPONSABLES);
-  const risq = melanger(r, RISQUES).slice(0, 3), hypo = melanger(r, HYPOTHESES).slice(0, 3), dates = choisir(r, DATES);
+  const risq = melanger(r, RISQUES).slice(0, 3), hypo = melanger(r, HYPOTHESES).slice(0, 3), signature = new Date(Date.UTC(...choisir(r, SIGNATURES)));
   // Défauts plantés (chaque nature touche UN endroit du texte).
   let totalAffiche = total, ecoAffichee = eco;
   if (p.nature?.cle === "total-faux") { const d = Math.max(100, arrondir(T * (0.03 + r() * 0.06), pas)); totalAffiche = total + (r() < 0.5 ? d : -d); }
   if (p.nature?.cle === "resume-different") { const d = Math.max(2 * pas, arrondir(eco * (0.08 + r() * 0.12), pas)); ecoAffichee = eco + (r() < 0.5 ? d : -d); }
   const ecart = p.leurres.includes("ecart-explique") ? (() => { const diff = entre(r, 2, 9) * 100; const d1 = arrondir(diff * (0.4 + r() * 0.3), 10); return { budget: optA.p - diff, diff, d1, d2: diff - d1 }; })() : null;
-  return { N, dom, mois, ttc, site, lignes, total, totalAffiche, somme, optA, optR, optX, opts, reco, autre, eco, ecoAffichee, etiquette, resp, risq, hypo, dates, ecart, H,
+  return { N, dom, mois, ttc, site, lignes, total, totalAffiche, somme, optA, optR, optX, opts, reco, autre, eco, ecoAffichee, etiquette, resp, risq, hypo, signature, ecart, H,
     nomSite: choisir(r, SITES_PILOTES), pilote: site };
 }
 
@@ -222,7 +220,7 @@ function rendre(p, m) {
   // Contexte
   S.contexte = ["## Contexte", "",
     `- La société ${p.societe} gère ${m.dom.sujet} sur ${m.N} ${m.dom.noun}.`,
-    m.pilote ? `- La note chiffre le seul site pilote « ${m.nomSite} ».` : "- Le contrat actuel arrive à échéance à la fin de l'exercice.",
+    m.pilote ? `- La note chiffre le seul site pilote « ${m.nomSite} ».` : "- Le contrat actuel arrive à échéance en 2027.",
     "- Les prix retenus sont ceux des derniers devis reçus ; trois options sont chiffrées."];
   if (m.ecart) S.contexte.push(`- Le budget voté pour ce poste est de ${fmt(m.ecart.budget)} € HT ; le coût actuel (option A) atteint ${fmt(m.optA.p)} € HT, soit ${fmt(m.ecart.diff)} € de plus : ${fmt(m.ecart.d1)} € d'indexation des contrats et ${fmt(m.ecart.d2)} € de volumes supplémentaires.`);
   // Détail
@@ -244,7 +242,7 @@ function rendre(p, m) {
   }
   // Élément
   const el = ELEMENTS[p.element];
-  if (p.element === "calendrier") S.element = [`## ${el.titre}`, "", `- Signature du contrat : ${m.dates[0]}`, `- Démarrage sur le premier site : ${m.dates[1]}`, `- Bascule des ${m.N} ${m.dom.noun} : ${m.dates[2]}`];
+  if (p.element === "calendrier") S.element = [`## ${el.titre}`, "", `- Signature du contrat : ${dateFr(m.signature)}`, `- Démarrage sur le premier site : ${dateFr(plusSemaines(m.signature, Math.round(m.optR.delai / 2)))}`, `- Bascule des ${m.N} ${m.dom.noun} : ${dateFr(plusSemaines(m.signature, m.optR.delai))}`, "", `Le délai de ${m.optR.delai} semaines de l'option retenue court de la signature à la bascule.`];
   if (p.element === "risques") S.element = [`## ${el.titre}`, "", ...m.risq.map((x) => `- ${x}`)];
   if (p.element === "hypotheses") S.element = [`## ${el.titre}`, "", ...m.hypo.map((x) => `- ${x}`)];
   if (p.element === "responsable") S.element = [`## ${el.titre}`, "", `${m.resp[0]} ${m.resp[1]}, ${m.resp[2]}, pilote la mise en œuvre.`, `${m.resp[0] === "Mme" ? "Elle" : "Il"} rend compte au comité à chaque réunion.`];
@@ -395,6 +393,15 @@ export function analyser(texte, ctx = {}) {
   // Écart expliqué
   const e = S["Contexte"].join("\n").match(/budget voté pour ce poste est de ([\d ]+) € HT ; le coût actuel \(option A\) atteint ([\d ]+) € HT, soit ([\d ]+) € de plus : ([\d ]+) € d'indexation des contrats et ([\d ]+) € de volumes supplémentaires\./);
   if (e && !(num(e[2]) === options.A.p && num(e[2]) - num(e[1]) === num(e[3]) && num(e[4]) + num(e[5]) === num(e[3]))) ajoute("ecart-explique", "l'écart expliqué ne se recompose pas");
+  // Calendrier : le délai du tableau court de la signature à la bascule, et le jalon du milieu tombe entre les deux.
+  const cal = S[ELEMENTS.calendrier.titre];
+  if (cal) {
+    const d = [...cal.join("\n").matchAll(/(\d+|1er) (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) (\d{4})/g)]
+      .map((x) => Date.UTC(Number(x[3]), MOIS.indexOf(x[2]), x[1] === "1er" ? 1 : Number(x[1])));
+    const dl = cal.join("\n").match(/Le délai de (\d+) semaines de l'option retenue court de la signature à la bascule\./);
+    if (d.length !== 3 || !dl) ajoute("calendrier", "le calendrier ne porte pas 3 dates et la phrase du délai");
+    else if (Number(dl[1]) !== options[rec].delai || (d[2] - d[0]) / (7 * 86400000) !== options[rec].delai || !(d[0] < d[1] && d[1] < d[2])) ajoute("calendrier", "les dates du calendrier ne recomposent pas le délai du tableau");
+  }
   return dev;
 }
 

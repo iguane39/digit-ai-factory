@@ -1,17 +1,17 @@
-# Note au comité — Sécurité des bâtiments chez Ventabrun
+# Note au comité — Sécurité des bâtiments chez Gravenoir
 
-Note du service achats de Ventabrun.
+Note du service achats de Gravenoir.
 
 ## Résumé
 
-- Option recommandée : B — Équipe de sécurité interne.
+- Option recommandée : B — Offre groupée sur 3 ans.
 - Coût annuel de fonctionnement : 299 488 € HT par an pour l'ensemble des 4 sites.
 - Économie annuelle par rapport à la situation actuelle (option A) : 47 712 € HT par an.
 
 ## Contexte
 
-- La société Ventabrun gère la sécurité des bâtiments sur 4 sites.
-- Le contrat actuel arrive à échéance à la fin de l'exercice.
+- La société Gravenoir gère la sécurité des bâtiments sur 4 sites.
+- Le contrat actuel arrive à échéance en 2027.
 - Les prix retenus sont ceux des derniers devis reçus ; trois options sont chiffrées.
 
 ## Détail par poste
@@ -35,16 +35,18 @@ Le coût sur 3 ans est l'investissement initial plus 3 fois le coût annuel. L'�
 
 | Option | Investissement initial (€ HT) | Coût annuel (€ HT) | Coût sur 3 ans (€ HT) | Délai de mise en œuvre (semaines) |
 |---|---|---|---|---|
-| A — Prestations actuelles reconduites | 0 | 347 200 | 1 041 600 | 0 |
-| B — Équipe de sécurité interne | 18 900 | 299 488 | 917 364 | 11 |
-| C — Gardiennage mutualisé | 200 000 | 301 000 | 1 103 000 | 13 |
+| A — Reconduction du contrat actuel | 0 | 347 200 | 1 041 600 | 0 |
+| B — Offre groupée sur 3 ans | 18 900 | 299 488 | 917 364 | 11 |
+| C — Second prestataire retenu après devis | 200 000 | 301 000 | 1 103 000 | 13 |
 
 ## Recommandation
 
-Nous recommandons l'option B (Équipe de sécurité interne). Son coût sur 3 ans est de 917 364 € HT, son coût annuel de 299 488 € HT et son délai de 11 semaines.
+Nous recommandons l'option B (Offre groupée sur 3 ans). Son coût sur 3 ans est de 917 364 € HT, son coût annuel de 299 488 € HT et son délai de 11 semaines.
 
 ## Calendrier de mise en œuvre
 
-- Signature du contrat : 12 janvier 2027
-- Démarrage sur le premier site : 9 mars 2027
-- Bascule des 4 sites : 28 mai 2027
+- Signature du contrat : 18 janvier 2027
+- Démarrage sur le premier site : 1er mars 2027
+- Bascule des 4 sites : 5 avril 2027
+
+Le délai de 11 semaines de l'option retenue court de la signature à la bascule.

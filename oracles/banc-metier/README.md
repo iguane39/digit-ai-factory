@@ -6,6 +6,8 @@ Le banc lui-même vit dans `digit-ai-forge-agents` : `.claude\skills\forge-agent
 
 ## Contenu du dossier
 
+Le tableau nomme chaque fichier du dossier et dit ce qu'il fait ; `<rôle>` y désigne `explorateur`, `verificateur`, `verificateur-recette` ou `relecteur`.
+
 | Chemin | Rôle |
 |---|---|
 | `construire.mjs` | écrit les 2 premiers jeux à partir d'un commit nommé du pilot, et archive un passage joué |
