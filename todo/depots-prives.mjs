@@ -43,7 +43,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { anonymiser, plier, MARQUEUR_BANC } from "./anonymiser-entrant.mjs";
-import { FORGES, PILOT, ALIAS_PILOT, CANAL, PRODUITS_DE_L_ECOSYSTEME, estNomPublicDeLEcosysteme } from "../scripts/lib-parc.mjs";
+import { PRODUITS_DE_L_ECOSYSTEME, NOMS_PUBLICS_DE_L_ECOSYSTEME, estNomPublicDeLEcosysteme } from "../scripts/lib-parc.mjs";
 import { cheminsTables, nomsCommerciauxDe } from "../scripts/lib-confidentiel.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -89,14 +89,15 @@ export function depotsDuPoste(racine = RACINE_PAR_DEFAUT) {
   return depots;
 }
 
-const NOMS_PUBLICS = new Set([PILOT, ...ALIAS_PILOT, ...FORGES.flatMap((f) => [f.nom, ...(f.alias || [])]), CANAL.nom, CANAL.dossier].map((n) => n.toLowerCase()));
+// TF-3539 (29/12/2026) : la liste vient de `NOMS_PUBLICS_DE_L_ECOSYSTEME` (lib-parc), que l'anonymiseur et la porte de publication lisent aussi ; elle porte les produits déclarés.
+const NOMS_PUBLICS = new Set(NOMS_PUBLICS_DE_L_ECOSYSTEME.map((n) => n.toLowerCase()));
 // LE PRÉFIXE DE L'ÉCOSYSTÈME EST PUBLIC (mesuré le 24/12/2026 sur 615 lots réels) : les 3 lots relevés l'étaient pour un nom
 // « digit-ai… », exercices et site de la marque, déjà cités dans des fichiers suivis du pilot. Aucun n'était un nom à protéger.
 // Un dossier « digit-ai… » que rien ne déclare est l'affaire du relevé d'ouverture du poste (`bootstrap.mjs`), pas de celui-ci.
 const PREFIXE_ECOSYSTEME = /^digit-ai/i;
 const estNomPublic = (nom) => NOMS_PUBLICS.has(nom.toLowerCase()) || PREFIXE_ECOSYSTEME.test(nom) || PRODUITS_DE_L_ECOSYSTEME.has(nom) || estNomPublicDeLEcosysteme(nom);
 /** Les noms publics déclarés, à masquer dans un texte avant d'y chercher un nom privé : « design » ne se lit pas dans « digit-ai-forge-design ». */
-const NOMS_PUBLICS_DECLARES = [...new Set([...NOMS_PUBLICS, ...[...PRODUITS_DE_L_ECOSYSTEME].map((n) => n.toLowerCase())])].sort((a, b) => b.length - a.length);
+const NOMS_PUBLICS_DECLARES = [...NOMS_PUBLICS].sort((a, b) => b.length - a.length);
 
 /** Les clés de la table des produits et ses noms commerciaux, repliés : un produit connu sous une autre casse reste connu. */
 function clesDesTables() {

@@ -52,7 +52,7 @@ import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { cheminsTables, pseudoDe, formesDe, nomsCommerciauxDe } from "../scripts/lib-confidentiel.mjs";
-import { FORGES, PRODUITS_DE_L_ECOSYSTEME, estNomPublicDeLEcosysteme } from "../scripts/lib-parc.mjs";
+import { FORGES, PRODUITS_DE_L_ECOSYSTEME, NOMS_PUBLICS_DE_L_ECOSYSTEME, estNomPublicDeLEcosysteme } from "../scripts/lib-parc.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const RACINE = process.env.FORGE_ROOT || join(ICI, "..", "..");
@@ -517,6 +517,52 @@ function substituerHorsIdentifiant(texte, nom, pseudo, refuses, code) {
   return { texte: out, fait };
 }
 
+// ---- TF-3539 (29/12/2026, D-356 (a)) · UN NOM DE LA TABLE NE SE REMPLACE PAS À L'INTÉRIEUR D'UN NOM PUBLIC DÉCLARÉ -------------------
+// LE FAIT : le 29/12/2026 à 09:54, l'ouverture d'une session dans le dossier du site de la société a inscrit son nom de domaine à la table des produits. Ce nom
+// est contenu dans celui du site de la Factory, que `PRODUITS_DE_L_ECOSYSTEME` déclare public depuis le 16/11/2026. L'anonymiseur l'y remplaçait dans tout fichier
+// enregistré (« factory. » suivi d'un pseudonyme), et la porte de publication refusait 26 lignes déjà publiées pour ce seul motif.
+// LA RÈGLE : avant de chercher une clé de la table, les occurrences des noms publics déclarés qui la CONTIENNENT sont mises à l'abri, puis rétablies telles
+// quelles. Les formes se comparent sans séparateur ni casse. Une clé qu'aucun nom public ne contient ne change rien : c'est le cas de toutes les clés au
+// 29/12/2026. Une clé plus LONGUE qu'un nom public, qui le contient, n'est pas concernée : elle se remplace comme avant. Même règle que `abrisDe` et `sansPublics`
+// de la porte de publication (`oracle-nom-client-publie.mjs`, forge des agents) : les 2 contrôles s'accordent, sinon le nettoyage se croit fini et le refus tombe
+// à la publication (leçon du 01/09/2026 sur la casse des sigles).
+// NON JUGÉ : les tables des clients (noms, identifiants, sigles), où la même protection demanderait de changer les angles C1 à C4 de la porte ; un nom public
+// écrit avec un autre séparateur que le point, le tiret, le souligné ou l'espace.
+const formeSansSeparateur = (s) => plier(String(s)).toLowerCase().replace(/[^a-z0-9]+/g, "");
+const PUBLICS_DECLARES = NOMS_PUBLICS_DE_L_ECOSYSTEME.map((nom) => {
+  const mots = plier(nom).split(/[^A-Za-z0-9]+/).filter(Boolean).map(echapperRe);
+  return { nom, forme: formeSansSeparateur(nom), re: () => new RegExp(`(?<![A-Za-z0-9])${mots.join("[.\\-_ ]?")}(?![A-Za-z0-9])`, "gi") };
+}).filter((p) => p.forme);
+/** Les noms publics déclarés qui contiennent l'un de ces noms de la table (une clé, ou ses formes déclarées) : `[{ nom, forme, re }]`. Pur. */
+export function nomsPublicsQuiContiennent(noms) {
+  const formes = (Array.isArray(noms) ? noms : [noms]).map(formeSansSeparateur).filter(Boolean);
+  return formes.length ? PUBLICS_DECLARES.filter((p) => formes.some((f) => p.forme.includes(f))) : [];
+}
+/**
+ * Met à l'abri, dans `texte`, les occurrences des noms publics donnés. Rend `{ texte, sortir }` : `sortir(t)` rétablit dans `t` chaque occurrence, telle qu'elle
+ * était écrite. La marque est faite de 12 caractères de la zone à usage privé que le texte ne porte pas (une ouverture, une fermeture, 10 chiffres pour le rang) :
+ * elle ne compte ni lettre ni chiffre ordinaire, donc aucune clé de la table ne peut s'y lire, et elle vaut frontière de mot pour ses voisins. Pur.
+ */
+export function abriter(texte, publics) {
+  const tel = { texte, sortir: (t) => t };
+  if (!publics.length || typeof texte !== "string") return tel;
+  let a = 0xE000;
+  const libre = (b) => { for (let k = 0; k < 12; k++) if (texte.includes(String.fromCharCode(b + k))) return false; return true; };
+  while (!libre(a)) a += 12;
+  const ouvre = String.fromCharCode(a), ferme = String.fromCharCode(a + 1);
+  const rang = (n) => String(n).replace(/\d/g, (d) => String.fromCharCode(a + 2 + Number(d)));
+  const gardes = [];
+  let t = texte;
+  // Le nom public le plus long d'abord : un nom public contenu dans un autre ne coupe pas l'occurrence du plus long.
+  for (const p of [...publics].sort((x, y) => y.forme.length - x.forme.length)) {
+    t = t.replace(p.re(), (m) => { gardes.push(m); return ouvre + rang(gardes.length - 1) + ferme; });
+  }
+  if (!gardes.length) return tel;
+  const marque = new RegExp(`${ouvre}([${String.fromCharCode(a + 2)}-${String.fromCharCode(a + 11)}]+)${ferme}`, "g");
+  const lire = (c) => Number([...c].map((x) => x.charCodeAt(0) - a - 2).join(""));
+  return { texte: t, sortir: (x) => (typeof x === "string" ? x.replace(marque, (_, c) => gardes[lire(c)]) : x) };
+}
+
 // ---- TF-3107 (07/12/2026, retour de Produit-68, lot 20261207c) · UN PRÉNOM APRÈS « DÉCISION DE » ----------------
 // LE FAIT : un prénom de personne réelle, écrit « décision de <prénom> » dans des commentaires de code (6 fichiers,
 // 10 occurrences), a passé l'anonymiseur, la liste des noms du produit et le jugement des noms, puis atteint deux
@@ -607,10 +653,8 @@ export function anonymiser(texte, { code = false, noms = false, fichier = null }
   for (const [de, vers] of clients.table) { const k = plier(de).toLowerCase(); if (!parNom.has(k)) parNom.set(k, vers); }
   // TF-3117 : les NOMS COMMERCIAUX du bloc `noms_commerciaux` (lib-confidentiel) suivent le même jeu de règles que les clés de
   // produits, sous le pseudonyme du produit. Ils entrent dans `remplaces` comme elles : la recherche des formes restantes les voit.
-  for (const [nom, entree] of [...Object.entries(produits.produits || {}), ...nomsCommerciauxDe(produits)].sort(parLongueur)) {
-    const pseudo = pseudoDe(entree);
-    if (!pseudo) throw new Error(`entrée de produit sans pseudonyme lisible dans ${CHEMIN_PRODUITS()} — `
-      + "l'ingestion s'arrête : anonymiser à moitié serait pire que ne pas anonymiser");
+  // TF-3539 : le corps de la boucle des produits est cette fonction, pour être jouée sur un texte dont les noms publics qui contiennent la clé sont à l'abri.
+  const substituerProduit = (out, nom, entree, pseudo) => {
     // TF-2130 : les graphies déclarées REMPLACENT la clé nue, chacune à la casse exacte et en mot
     // entier — la frontière de la porte (`litteralProduit`), sans variante ni repli de casse : le
     // même terme en minuscules est un mot courant, pas une mention.
@@ -620,7 +664,7 @@ export function anonymiser(texte, { code = false, noms = false, fichier = null }
         const re = new RegExp(`(?<![A-Za-z0-9])${echapperRe(f)}(?![A-Za-z0-9])`, "g");
         if (re.test(out)) { re.lastIndex = 0; out = out.replace(re, pseudo); remplaces.push(nom); }
       }
-      continue;
+      return out;
     }
     // TF-1457 : en dessous de SEUIL_MOT, la voie littérale est SAUTÉE — elle mordrait sur un mot
     // plus long qui contient le nom court, et sa garde contre les identifiants ne s'arme qu'en
@@ -661,6 +705,17 @@ export function anonymiser(texte, { code = false, noms = false, fichier = null }
     // 1367 fichiers suivis du pilot : 13 fichiers gagnés, 0 perdu, 0 clé nouvellement mordante.
     const bord = bordé(nom);
     if (bord.test(out)) { out = out.replace(bordé(nom), pseudo); remplaces.push(nom); }
+    return out;
+  };
+  for (const [nom, entree] of [...Object.entries(produits.produits || {}), ...nomsCommerciauxDe(produits)].sort(parLongueur)) {
+    const pseudo = pseudoDe(entree);
+    if (!pseudo) throw new Error(`entrée de produit sans pseudonyme lisible dans ${CHEMIN_PRODUITS()} — `
+      + "l'ingestion s'arrête : anonymiser à moitié serait pire que ne pas anonymiser");
+    // TF-3539 : un nom public déclaré qui contient cette clé, ou une de ses formes, n'est pas touché. Le contexte d'un refus retrouve lui aussi son texte.
+    const abri = abriter(out, nomsPublicsQuiContiennent(formesDe(entree) || nom));
+    const dejaRefuses = refuses.length;
+    out = abri.sortir(substituerProduit(abri.texte, nom, entree, pseudo));
+    for (let k = dejaRefuses; k < refuses.length; k++) refuses[k].autour = abri.sortir(refuses[k].autour);
   }
   for (const [de, vers] of [...clients.table].sort(parLongueur)) {
     // Même garde pour les clients : c'est un nom de CLIENT qui a cassé le module Python le 20/08.
@@ -1096,6 +1151,39 @@ if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase().replaceAll("
     }
   }
 
+  // TF-3539 (29/12/2026, D-356 (a)) — un nom de la table contenu dans un nom public déclaré ne s'y remplace pas ; seul, il se remplace toujours. Rouge
+  // d'origine : le nom du site de la Factory réécrit en « factory. » suivi d'un pseudonyme. Les noms publics sont ceux de `scripts/lib-parc.mjs` ; les clés
+  // de cette table jetable sont des mots ordinaires, contenus dans 3 d'entre eux.
+  {
+    const avantT = process.env.FORGE_PRODUITS_PSEUDO;
+    try {
+      const tAbri = join(dir, "_produits-abri.json");
+      writeFileSync(tAbri, JSON.stringify({ produits: { factory: "Produit-01", ops: "Produit-02", "digit-ai-factory-client-jouet": "Produit-03",
+        marketing: { pseudo: "Produit-04", formes: ["marketing"] } } }), "utf8");
+      process.env.FORGE_PRODUITS_PSEUDO = tAbri;
+      const dit = (t, o) => anonymiser(t, o).texte;
+      const publics = "Le site factory.digit-ai.fr, écrit aussi Factory.Digit-AI.FR ou factory-digit-ai-fr, et les dépôts digit-ai-factory, digit-ai-forge-ops et digit-ai-marketing.";
+      if (dit(publics) !== publics) casse.push("TF-3539 rouge d'origine : un nom public déclaré est réécrit : " + dit(publics));
+      if (dit(publics, { code: true }) !== publics) casse.push("TF-3539 : en mode code, un nom public déclaré est réécrit : " + dit(publics, { code: true }));
+      // Second sens : la même clé, hors d'un nom public, se remplace toujours, y compris sur la ligne qui porte un nom public.
+      const mixte = dit("Le site factory.digit-ai.fr héberge la factory ; les ops relisent digit-ai-forge-ops ; le marketing lit digit-ai-marketing.");
+      if (mixte !== "Le site factory.digit-ai.fr héberge la Produit-01 ; les Produit-02 relisent digit-ai-forge-ops ; le Produit-04 lit digit-ai-marketing.")
+        casse.push("TF-3539 second sens : la clé seule n'est plus remplacée, ou le nom public l'est : " + mixte);
+      // Borne : une clé plus longue qu'un nom public, qui le contient, se remplace en entier.
+      const longue = dit("Lot remis par digit-ai-factory-client-jouet le 29/12.");
+      if (longue !== "Lot remis par Produit-03 le 29/12.") casse.push("TF-3539 borne : une clé qui CONTIENT un nom public n'est plus remplacée en entier : " + longue);
+      // Témoins : la fonction dit quels noms publics abritent, et n'abrite rien pour un mot qu'aucun ne contient.
+      const abris = nomsPublicsQuiContiennent("factory").map((p) => p.nom);
+      if (!abris.includes("digit-ai-factory") || !abris.includes("factory.digit-ai.fr")) casse.push("TF-3539 témoin : les noms publics qui contiennent « factory » ne sont pas trouvés : " + abris.join(", "));
+      if (nomsPublicsQuiContiennent("zorglub").length || nomsPublicsQuiContiennent("").length) casse.push("TF-3539 témoin : un mot qu'aucun nom public ne contient est abrité");
+      // Témoin du mécanisme : sans abri, la substitution mord dans le nom public ; la marque de l'abri ne porte ni lettre ni chiffre, et se rétablit à l'octet près.
+      const brut = "voir factory.digit-ai.fr", a1 = abriter(brut, nomsPublicsQuiContiennent("factory"));
+      if (/factory/.test(a1.texte) || /[A-Za-z0-9]/.test(a1.texte.replace("voir ", ""))) casse.push("TF-3539 témoin : l'abri laisse lire le nom public : " + JSON.stringify(a1.texte));
+      if (a1.sortir(a1.texte) !== brut) casse.push("TF-3539 témoin : l'abri ne rétablit pas le texte : " + a1.sortir(a1.texte));
+      if (abriter(brut, []).texte !== brut) casse.push("TF-3539 témoin : sans nom public à abriter, le texte change");
+    } finally { process.env.FORGE_PRODUITS_PSEUDO = avantT; }
+  }
+
   // 4) référentiel ABSENT → refus, jamais un passage silencieux
   process.env.FORGE_NOMS_INTERDITS = join(dir, "absent.json");
   let refuse = false;
@@ -1103,7 +1191,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase().replaceAll("
   if (!refuse) casse.push("référentiel absent et le texte passe quand même — le convoi n'est pas arrêté");
 
   for (const m of casse) console.log("  [FAIL] " + m);
-  console.log(`\nSelf-test anonymiseur d'entrants : ${16 - casse.length}/16 cas, ${casse.length} FAIL`
+  console.log(`\nSelf-test anonymiseur d'entrants : ${17 - casse.length}/17 cas, ${casse.length} FAIL`
     + (casse.length ? "" : " — cas rouges : référentiel absent REFUSÉ sans laisser passer le texte, extension de la table hors banc REFUSÉE avec la variable à poser nommée"));
   process.exit(casse.length ? 1 : 0);
 }

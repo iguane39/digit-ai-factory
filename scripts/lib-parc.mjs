@@ -103,6 +103,15 @@ export const ALIAS_PILOT = ["digit-ai-forge-pilot", "digit-ai-forge-steering"];
 // Son oracle (`oracle-confidentiel.mjs`, dans le dépôt) vérifie qu'il est resté privé et sans secret.
 export const CANAL = { nom: "digit-ai-confidentiel", dossier: "_confidentiel", preuve: "tables/produits-pseudonymes.json", prive: true };
 
+// LES NOMS PUBLICS DÉCLARÉS DE L'ÉCOSYSTÈME, EN UNE LISTE (D-356 (a) du 29/12/2026, TF-3539) : le pilot et ses anciens noms, les forges et leurs
+// alias, le canal, les produits déclarés. Trois lecteurs la partagent. `todo/depots-prives.mjs` : un nom de dépôt privé ne se lit pas à l'intérieur d'un
+// nom public. `todo/anonymiser-entrant.mjs` et la porte de publication de la forge des agents (`oracle-nom-client-publie.mjs`) : un nom de la table des
+// pseudonymes ne se remplace ni ne se refuse à l'intérieur d'un nom public. LE FAIT : le 29/12/2026, un nom de produit inscrit à la table était contenu
+// dans le nom du site de la Factory, déclaré plus haut. La porte a refusé 26 lignes déjà publiées pour ce seul motif, et la garde d'avant-enregistrement
+// réécrivait le nom du site dans tout fichier enregistré.
+export const NOMS_PUBLICS_DE_L_ECOSYSTEME = [...new Set([PILOT, ...ALIAS_PILOT, ...FORGES.flatMap((f) => [f.nom, ...(f.alias || [])]), CANAL.nom, CANAL.dossier,
+  ...PRODUITS_DE_L_ECOSYSTEME])];
+
 // ACCÈS REFUSÉ À UN DÉPÔT PRIVÉ (13/10/2026). GitHub répond « Repository not found » (404) à un compte
 // qui n'a pas le droit de lire un dépôt privé, exactement comme s'il n'existait pas ; un dépôt local
 // absent rend « does not exist » ou « does not appear to be a git repository ». Ce motif distingue ce

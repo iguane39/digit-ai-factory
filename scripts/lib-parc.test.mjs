@@ -5,7 +5,7 @@
  * `oracle-empreintes`, parce que le périmètre se lisait au seul préfixe du nom.
  * Joué par `oracles\self-tests.mjs` (I2).
  */
-import { FORGES, PILOT, PRODUITS_DE_L_ECOSYSTEME, estDepotEcosysteme, estNomPublicDeLEcosysteme } from "./lib-parc.mjs";
+import { FORGES, PILOT, ALIAS_PILOT, CANAL, PRODUITS_DE_L_ECOSYSTEME, NOMS_PUBLICS_DE_L_ECOSYSTEME, estDepotEcosysteme, estNomPublicDeLEcosysteme } from "./lib-parc.mjs";
 
 let pass = 0, fail = 0;
 const check = (nom, fn) => { try { fn(); console.log(`  [PASS] ${nom}`); pass++; } catch (e) { console.error(`  [FAIL] ${nom} — ${e.message}`); fail++; } };
@@ -50,6 +50,16 @@ check("D-356 (a) vert — le nom de domaine de la société est déclaré, sous 
 });
 check("D-356 (a) rouge — un autre domaine, ou le seul préfixe, n'est pas déclaré pour autant", () => {
   for (const nom of ["digit-ai.com", "digit-ai", "autre.digit-ai.fr"]) if (estNomPublicDeLEcosysteme(nom)) throw new Error(`« ${nom} » est pris pour un produit déclaré`);
+});
+
+// TF-3539 (29/12/2026) : la liste commune des noms publics déclarés, lue par depots-prives, par l'anonymiseur et par la porte de publication.
+check("TF-3539 vert — la liste des noms publics porte le pilot et ses anciens noms, chaque forge et ses alias, le canal, chaque produit déclaré, une fois chacun", () => {
+  const attendus = [PILOT, ...ALIAS_PILOT, ...FORGES.flatMap((f) => [f.nom, ...(f.alias || [])]), CANAL.nom, CANAL.dossier, ...PRODUITS_DE_L_ECOSYSTEME];
+  for (const nom of attendus) if (!NOMS_PUBLICS_DE_L_ECOSYSTEME.includes(nom)) throw new Error(`« ${nom} » manque à la liste`);
+  if (new Set(NOMS_PUBLICS_DE_L_ECOSYSTEME).size !== NOMS_PUBLICS_DE_L_ECOSYSTEME.length) throw new Error("un nom est en double");
+});
+check("TF-3539 rouge — un nom que rien ne déclare n'est pas dans la liste (ni un produit pseudonymisé, ni un mot du parc)", () => {
+  for (const nom of ["Produit-12", "factory", "digit-ai", "un-produit-client", ""]) if (NOMS_PUBLICS_DE_L_ECOSYSTEME.includes(nom)) throw new Error(`« ${nom} » est dans la liste`);
 });
 
 console.log(`\nlib-parc (TF-1327) : ${pass} PASS, ${fail} FAIL`);
