@@ -53,6 +53,22 @@
  *         compare à `reglage_poste.attendu` : un écart est signalé (AVERT), jamais un échec, le
  *         réglage restant un geste humain hors dépôt.
  *
+ *   MS6 · le rejeu d'un rôle de la flotte à chaque version de son modèle (D-353 (a) du 29/12/2026,
+ *         TF-3530). Un agent de `flotte.agents` qui porte `rejeu_par_version` (décision, version
+ *         mesurée, jeux, passages archivés, repli, règle) est jugé ; un agent sans ce champ ne l'est pas.
+ *         Un champ MAL FORMÉ est un échec : version mesurée qui n'est pas un identifiant numéroté de la
+ *         famille de l'agent, jeu absent du disque ou sans `jeu.json`, passage archivé absent, repli sans
+ *         famille connue ou à l'effort hors de l'échelle. Puis la famille de la définition
+ *         (`gabarits/flotte/<id>.yaml`, ligne `modele:`) se compare à celle du référentiel : un écart est
+ *         un échec qui nomme les 2 valeurs. Enfin la version mesurée se compare à la version COURANTE de
+ *         la famille (`generation_courante`) : égale, la règle passe ; différente, échec « rejeu dû », qui
+ *         nomme l'agent, les 2 versions, les jeux à rejouer avec la commande du banc
+ *         (`oracles/banc-metier/README.md`, section « Rejouer ») et le repli. Le juge ne rejoue rien et
+ *         ne bascule rien : une session rejoue les jeux, puis inscrit la version mesurée ou applique le
+ *         repli par la source de la définition et `node scripts/compiler-flotte.mjs` (la ligne du fil
+ *         écarte un retour automatique sans rejeu lu). Les jeux et définitions se lisent sous la racine
+ *         du dépôt (`--racine`, par défaut celle de l'oracle) ; sans racine passée à `juger`, MS6 se tait.
+ *
  * Normalisation d'un identifiant avant comparaison : le suffixe de contexte (`[1m]`), le préfixe
  * de plateforme (`anthropic.`) et l'instantané daté (`-20251001`) sont retirés ; `<synthetic>` et
  * tout nom hors de la forme `claude-…` sont ignorés.
@@ -76,21 +92,24 @@
  * échouer, et le passage de bout en bout par la ligne de commande).
  *
  * Usage : node oracles/oracle-modeles-en-service.mjs [--referentiel <fichier>]
- *           [--transcripts <dossier>]... [--modele <identifiant>]... [--reglages <settings.json>]... [--jours <N>] [--json]
+ *           [--transcripts <dossier>]... [--modele <identifiant>]... [--reglages <settings.json>]... [--jours <N>] [--racine <dépôt>] [--json]
  *         node oracles/oracle-modeles-en-service.mjs --self-test
  * Sortie : exit 0 PASS · 1 FAIL · 2 erreur d'usage.
  */
-import { readFileSync, readdirSync, statSync, existsSync, openSync, readSync, closeSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
-import { join, dirname, resolve } from "node:path";
+import { readFileSync, readdirSync, statSync, existsSync, openSync, readSync, closeSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, cpSync } from "node:fs";
+import { join, dirname, resolve, isAbsolute } from "node:path";
 import { homedir, tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const NOM = "oracle-modeles-en-service";
-const VERSION = "1.2.0";
+const VERSION = "1.3.0";
 const SCHEMA = "pilot/modeles-en-service@1";
 const REF_DEFAUT = join(ICI, "..", "references", "MODELES-EN-SERVICE.json");
+const RACINE_DEFAUT = resolve(ICI, "..");
+// Commande du banc d'évaluation métier, telle que `oracles/banc-metier/README.md` la donne à la section « Rejouer » (la recette le vérifie).
+const COMMANDE_BANC = "node <forge-agents>\\.claude\\skills\\forge-agents\\scripts\\banc-metier.mjs jouer <jeu> --configurations <jeu>\\configurations.json --passage <dossier hors dépôt> --plafond 300 --parallele 5";
 const FAMILLES = ["fable", "opus", "sonnet", "haiku"];
 const FIN_LUE = 512 * 1024;
 const JOURS_DEFAUT = 14;
@@ -210,6 +229,66 @@ export function jugerEffort(ref, efforts) {
   return findings;
 }
 
+/** Modèle (nom de famille) que la source `gabarits/flotte/<id>.yaml` déclare, ou null si elle est absente ou sans ligne `modele:`. */
+export function familleDeLaDefinition(racine, id) {
+  let texte;
+  try { texte = readFileSync(join(racine, "gabarits", "flotte", `${id}.yaml`), "utf8"); } catch { return null; }
+  const m = /^modele:\s*["']?([A-Za-z0-9._-]+)["']?\s*(?:#.*)?$/m.exec(texte);
+  return m ? m[1].toLowerCase() : null;
+}
+
+/** Un chemin du référentiel se lit sous la racine du dépôt : relatif, sans remontée. */
+const cheminSousRacine = (p) => typeof p === "string" && p.trim() !== "" && !isAbsolute(p) && !p.split(/[\\/]/).includes("..");
+
+/** MS6 : le rejeu par version des rôles de la flotte qui le déclarent (D-353 (a), TF-3530). Rend un constat par agent et par écart. */
+export function jugerRejeu(ref, racine) {
+  const agents = ((ref && ref.flotte && Array.isArray(ref.flotte.agents)) ? ref.flotte.agents : [])
+    .filter((a) => a && typeof a === "object" && Object.prototype.hasOwnProperty.call(a, "rejeu_par_version"));
+  if (!agents.length) return [{ regle: "MS6", statut: "SANS_OBJET", message: "aucun agent de la flotte ne porte rejeu_par_version : rien à rejouer par version" }];
+  const findings = [];
+  for (const a of agents) {
+    const id = a.id;
+    const r = a.rejeu_par_version;
+    const fam = a.famille;
+    const defauts = [];
+    if (typeof id !== "string" || !id) defauts.push("agent sans identifiant");
+    if (!FAMILLES.includes(fam)) defauts.push(`famille « ${fam} » hors de ${FAMILLES.join(", ")}`);
+    if (!r || typeof r !== "object" || Array.isArray(r)) {
+      findings.push({ regle: "MS6", statut: "FAIL", message: `agent ${id} : rejeu_par_version mal formé : ${[...defauts, "le champ n'est pas un objet"].join(" ; ")}` });
+      continue;
+    }
+    if (typeof r.decision !== "string" || !r.decision.trim()) defauts.push("décision absente");
+    if (typeof r.regle !== "string" || !r.regle.trim()) defauts.push("règle absente");
+    const mesuree = normaliser(r.version_mesuree);
+    if (!mesuree || comparerVersions(mesuree, mesuree) === null || familleDe(mesuree) !== fam) defauts.push(`version mesurée « ${r.version_mesuree} » qui n'est pas un identifiant numéroté de la famille ${fam}`);
+    const jeux = Array.isArray(r.jeux) ? r.jeux : [];
+    if (!jeux.length) defauts.push("aucun jeu");
+    for (const j of jeux) {
+      if (!cheminSousRacine(j)) defauts.push(`jeu « ${j} » qui n'est pas un chemin relatif au dépôt`);
+      else if (!existsSync(join(racine, j, "jeu.json"))) defauts.push(`jeu « ${j} » absent du disque ou sans jeu.json`);
+    }
+    const passages = Array.isArray(r.passages_archives) ? r.passages_archives : [];
+    if (!passages.length) defauts.push("aucun passage archivé");
+    for (const p of passages) {
+      if (!cheminSousRacine(p)) defauts.push(`passage archivé « ${p} » qui n'est pas un chemin relatif au dépôt`);
+      else if (!existsSync(join(racine, p))) defauts.push(`passage archivé « ${p} » absent du disque`);
+    }
+    const repli = r.repli;
+    if (!repli || typeof repli !== "object" || !FAMILLES.includes(repli.famille)) defauts.push(`repli sans famille connue (« ${repli && repli.famille} »)`);
+    else if (!EFFORTS.includes(repli.effort)) defauts.push(`repli à l'effort « ${repli.effort} », hors de ${EFFORTS.join(", ")}`);
+    const courante = ref.generation_courante && ref.generation_courante[fam] ? normaliser(ref.generation_courante[fam].identifiant) : null;
+    if (FAMILLES.includes(fam) && !courante) defauts.push(`famille ${fam} sans version courante au référentiel`);
+    if (defauts.length) { findings.push({ regle: "MS6", statut: "FAIL", message: `agent ${id} : rejeu_par_version mal formé : ${defauts.join(" ; ")}` }); }
+    const definie = typeof id === "string" && id ? familleDeLaDefinition(racine, id) : null;
+    if (definie === null) findings.push({ regle: "MS6", statut: "FAIL", message: `agent ${id} : définition gabarits/flotte/${id}.yaml absente ou sans ligne modele : sa famille ne se compare pas à « ${fam} » du référentiel` });
+    else if (definie !== fam) findings.push({ regle: "MS6", statut: "FAIL", message: `agent ${id} : la définition gabarits/flotte/${id}.yaml porte la famille « ${definie} » et le référentiel « ${fam} »` });
+    if (defauts.length) continue;
+    if (mesuree === courante) findings.push({ regle: "MS6", statut: "PASS", message: `agent ${id} : version mesurée ${mesuree} égale à la version courante de la famille ${fam} (courante depuis ${ref.generation_courante[fam].courante_depuis || "?"}) ; ${jeux.length} jeu(x) rejoué(s) à cette version, rien à rejouer` });
+    else findings.push({ regle: "MS6", statut: "FAIL", message: `rejeu dû : agent ${id}, version mesurée ${mesuree}, version courante ${courante} (famille ${fam}) ; les ${jeux.length} jeux à rejouer : ${jeux.join(", ")}, par la commande du banc (oracles/banc-metier/README.md, section « Rejouer ») : ${COMMANDE_BANC} ; repli : un échec ramène le rôle à ${repli.famille} à ${repli.effort}, par la source gabarits/flotte/${id}.yaml puis node scripts/compiler-flotte.mjs ; un rejeu réussi inscrit ${courante} comme version mesurée au référentiel` });
+  }
+  return findings;
+}
+
 /** Fichiers de réglages candidats : `settings.json` et `settings.local.json` de chaque racine `~/.claude*`. */
 export function reglagesParDefaut() {
   const racines = new Set();
@@ -259,7 +338,7 @@ export function lireVersionsServies(dossiers, { jours = JOURS_DEFAUT, maxFichier
 const jour = (ms) => (ms ? new Date(ms).toISOString().slice(0, 10) : "?");
 
 /** Le jugement, pur : un référentiel (objet) et les versions servies (Map ou null). */
-export function juger(ref, vues, reglages, efforts) {
+export function juger(ref, vues, reglages, efforts, { racine } = {}) {
   const findings = [];
   const manques = [];
   if (!ref || typeof ref !== "object") manques.push("référentiel illisible");
@@ -305,6 +384,7 @@ export function juger(ref, vues, reglages, efforts) {
   }
 
   if (ref && typeof ref === "object") findings.push(...jugerEffort(ref, efforts));
+  if (ref && typeof ref === "object" && racine) findings.push(...jugerRejeu(ref, racine));
 
   const rt = ref && ref.re_test_regle_de_challenge;
   if (rt && rt.statut === "du") findings.push({ regle: "MS3", statut: "AVERT", message: `re-test de la règle de challenge dû depuis le ${rt.depuis} : ${rt.declencheur} ; protocole : ${rt.protocole}` });
@@ -314,10 +394,11 @@ export function juger(ref, vues, reglages, efforts) {
 }
 
 function lireArgs(argv) {
-  const a = { referentiel: REF_DEFAUT, transcripts: [], reglages: [], modeles: [], jours: JOURS_DEFAUT, json: false, selfTest: false };
+  const a = { referentiel: REF_DEFAUT, racine: RACINE_DEFAUT, transcripts: [], reglages: [], modeles: [], jours: JOURS_DEFAUT, json: false, selfTest: false };
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i];
     if (x === "--referentiel") a.referentiel = argv[++i];
+    else if (x === "--racine") a.racine = argv[++i];
     else if (x === "--transcripts") a.transcripts.push(argv[++i]);
     else if (x === "--modele") a.modeles.push(argv[++i]);
     else if (x === "--jours") a.jours = Number(argv[++i]);
@@ -327,7 +408,7 @@ function lireArgs(argv) {
     else return { erreur: `option inconnue : ${x}` };
   }
   if (!Number.isFinite(a.jours) || a.jours <= 0) return { erreur: "--jours attend un nombre positif" };
-  if (a.transcripts.some((t) => !t) || a.reglages.some((t) => !t) || a.modeles.some((m) => !m) || !a.referentiel) return { erreur: "option sans valeur" };
+  if (a.transcripts.some((t) => !t) || a.reglages.some((t) => !t) || a.modeles.some((m) => !m) || !a.referentiel || !a.racine) return { erreur: "option sans valeur" };
   return a;
 }
 
@@ -349,7 +430,7 @@ export function executer(argv) {
   const reglages = lireReglagesModele(fichiersReglages);
   const efforts = lireReglagesEffort(fichiersReglages);
   if (!a.reglages.length && process.env.CLAUDE_CODE_EFFORT_LEVEL) efforts.push({ ou: "variable CLAUDE_CODE_EFFORT_LEVEL", cle: null, effort: process.env.CLAUDE_CODE_EFFORT_LEVEL.trim() });
-  const { verdict, findings } = juger(ref, lecture.vues, reglages, efforts);
+  const { verdict, findings } = juger(ref, lecture.vues, reglages, efforts, { racine: a.racine });
   const versions = [...lecture.vues.entries()].sort((x, y) => y[1].derniere - x[1].derniere)
     .map(([id, e]) => ({ identifiant: id, famille: familleDe(id), reponses: e.reponses, derniere: jour(e.derniere) }));
   const resume = `${NOM} — verdict ${verdict} : ${versions.length} version(s) servie(s) lue(s) sur ${lecture.fichiers_lus} fichier(s) en ${lecture.duree_ms} ms`;
@@ -450,6 +531,74 @@ function selfTest() {
     const c5 = cli(["--referentiel", fRef5, "--modele", "claude-opus-5-5", "--reglages", fEffort, "--json"]);
     let j5 = null; try { j5 = JSON.parse(c5.stdout); } catch { j5 = null; }
     verifier("rouge MS5 de bout en bout : --reglages à medium, AVERT nommant l'attendu, exit 0", c5.status === 0 && j5 && j5.findings.some((f) => f.regle === "MS5" && f.statut === "AVERT" && /attendu « high »/.test(f.message)));
+    // MS6 (D-353 (a), TF-3530) — le rejeu par version : un dépôt jetable (jeux, passages, définitions), puis le référentiel avancé d'un cran.
+    const racine6 = join(tmp, "racine6");
+    const JEUX = ["oracles/banc-metier/verificateur", "oracles/banc-metier/verificateur-recette"];
+    const PASSAGES = JEUX.map((j) => `${j}/passage-20261228`);
+    for (const j of JEUX) { mkdirSync(join(racine6, j, "passage-20261228"), { recursive: true }); writeFileSync(join(racine6, j, "jeu.json"), "{}"); }
+    mkdirSync(join(racine6, "gabarits", "flotte"), { recursive: true });
+    writeFileSync(join(racine6, "gabarits", "flotte", "verificateur.yaml"), "id: verificateur\r\nmodele: haiku\r\n");
+    const rejeu = { decision: "D-353 (a) fixture", version_mesuree: "claude-haiku-5-5", jeux: JEUX, passages_archives: PASSAGES, repli: { famille: "sonnet", effort: "medium" }, regle: "fixture" };
+    const ref6 = (courante, surcharge = {}, agent = {}) => ({ ...refOk, generation_courante: { ...refOk.generation_courante, haiku: { identifiant: courante, courante_depuis: "2026-10-29" } },
+      flotte: { agents: [{ id: "verificateur", famille: "haiku", effort: null, rejeu_par_version: { ...rejeu, ...surcharge }, ...agent }, { id: "relecteur", famille: "opus", effort: "high" }] } });
+    const ms6 = (ref, r = racine6) => juger(ref, new Map(), undefined, undefined, { racine: r }).findings.filter((f) => f.regle === "MS6");
+    const echec6 = (ref, motif, r = racine6) => ms6(ref, r).some((f) => f.statut === "FAIL" && motif.test(f.message));
+    const v6 = ms6(ref6("claude-haiku-5-5"));
+    verifier("vert MS6 : la version mesurée égale la version courante, la règle passe et nomme l'agent et la version ; l'agent sans rejeu_par_version n'est pas jugé", v6.length === 1 && v6[0].statut === "PASS" && /verificateur/.test(v6[0].message) && /claude-haiku-5-5/.test(v6[0].message));
+    const r6 = ms6(ref6("claude-haiku-5-6"));
+    verifier("rouge MS6 : la version courante de Haiku avance d'un cran, rejeu dû : l'agent, les 2 versions, les 2 jeux, la commande du banc et le repli sont nommés",
+      r6.length === 1 && r6[0].statut === "FAIL" && /^rejeu dû/.test(r6[0].message) && /verificateur/.test(r6[0].message) && /claude-haiku-5-5/.test(r6[0].message) && /claude-haiku-5-6/.test(r6[0].message)
+      && JEUX.every((j) => r6[0].message.includes(j)) && r6[0].message.includes(COMMANDE_BANC) && /ramène le rôle à sonnet à medium/.test(r6[0].message) && /compiler-flotte/.test(r6[0].message));
+    verifier("rouge MS6 : le verdict du jugement entier est FAIL quand le rejeu est dû", juger(ref6("claude-haiku-5-6"), new Map(), undefined, undefined, { racine: racine6 }).verdict === "FAIL");
+    const ancien = juger(ref6("claude-haiku-5-6"), new Map());
+    verifier("vert MS6 de double sens : le même référentiel avancé, jugé sans racine (appel du code d'avant), ne dit rien de MS6 et passe", ancien.verdict === "PASS" && !ancien.findings.some((f) => f.regle === "MS6"));
+    verifier("vert MS6 : aucun agent ne porte rejeu_par_version, MS6 est sans objet", statut(juger({ ...refOk, flotte: { agents: [{ id: "relecteur", famille: "opus" }] } }, new Map(), undefined, undefined, { racine: racine6 }), "MS6")[0] === "SANS_OBJET");
+    // Témoins : un champ mal formé est refusé, quel que soit le champ.
+    verifier("témoin MS6 : une version mesurée d'une autre famille (claude-sonnet-5-5) est refusée", echec6(ref6("claude-haiku-5-5", { version_mesuree: "claude-sonnet-5-5" }), /version mesurée « claude-sonnet-5-5 »/));
+    verifier("témoin MS6 : une version mesurée qui n'est pas un identifiant (« haiku ») est refusée", echec6(ref6("claude-haiku-5-5", { version_mesuree: "haiku" }), /version mesurée « haiku »/));
+    verifier("témoin MS6 : un jeu absent du disque est refusé", echec6(ref6("claude-haiku-5-5", { jeux: [JEUX[0], "oracles/banc-metier/inexistant"] }), /inexistant.*absent du disque ou sans jeu\.json/));
+    mkdirSync(join(racine6, "oracles", "banc-metier", "sans-jeu"), { recursive: true });
+    verifier("témoin MS6 : un dossier de jeu sans jeu.json est refusé", echec6(ref6("claude-haiku-5-5", { jeux: [JEUX[0], "oracles/banc-metier/sans-jeu"] }), /sans-jeu.*sans jeu\.json/));
+    verifier("témoin MS6 : un jeu qui remonte hors du dépôt (« .. ») est refusé", echec6(ref6("claude-haiku-5-5", { jeux: ["../" + JEUX[0]] }), /chemin relatif au dépôt/));
+    verifier("témoin MS6 : un passage archivé absent est refusé", echec6(ref6("claude-haiku-5-5", { passages_archives: [PASSAGES[0], "oracles/banc-metier/verificateur/passage-19990101"] }), /passage-19990101.*absent du disque/));
+    verifier("témoin MS6 : une liste de jeux vide est refusée", echec6(ref6("claude-haiku-5-5", { jeux: [] }), /aucun jeu/));
+    verifier("témoin MS6 : un repli sans famille connue (« gpt ») est refusé", echec6(ref6("claude-haiku-5-5", { repli: { famille: "gpt", effort: "medium" } }), /repli sans famille connue/));
+    verifier("témoin MS6 : un repli à l'effort hors de l'échelle (« maximal ») est refusé", echec6(ref6("claude-haiku-5-5", { repli: { famille: "sonnet", effort: "maximal" } }), /repli à l'effort « maximal »/));
+    verifier("témoin MS6 : une décision absente est refusée", echec6(ref6("claude-haiku-5-5", { decision: "" }), /décision absente/));
+    verifier("témoin MS6 : rejeu_par_version qui n'est pas un objet est refusé", echec6(ref6("claude-haiku-5-5", {}, { rejeu_par_version: "oui" }), /n'est pas un objet/));
+    verifier("témoin MS6 : un champ mal formé n'est jamais lu comme à jour (version mesurée absente, pas de PASS)", !ms6(ref6("claude-haiku-5-5", { version_mesuree: undefined })).some((f) => f.statut === "PASS"));
+    // La famille de la définition se compare à celle du référentiel.
+    const racineSonnet = join(tmp, "racine6-sonnet");
+    cpSync(racine6, racineSonnet, { recursive: true });
+    writeFileSync(join(racineSonnet, "gabarits", "flotte", "verificateur.yaml"), "id: verificateur\nmodele: sonnet\neffort: medium\n");
+    verifier("rouge MS6 : la définition porte sonnet quand le référentiel dit haiku, l'écart nomme les 2 valeurs", echec6(ref6("claude-haiku-5-5"), /« sonnet ».*« haiku »/, racineSonnet));
+    verifier("vert MS6 : la définition à haiku (fins de ligne CRLF) égale le référentiel : aucun échec", !ms6(ref6("claude-haiku-5-5")).some((f) => f.statut === "FAIL"));
+    const racineSans = join(tmp, "racine6-sans");
+    cpSync(racine6, racineSans, { recursive: true });
+    rmSync(join(racineSans, "gabarits", "flotte", "verificateur.yaml"));
+    verifier("rouge MS6 : une définition absente est refusée", echec6(ref6("claude-haiku-5-5"), /absente ou sans ligne modele/, racineSans));
+    // Le dépôt réel : son référentiel et ses jeux. La version courante est neutralisée, car le rejeu dû se dit par le juge lui-même sans rougir la recette le jour où Haiku avance.
+    const refReel = JSON.parse(readFileSync(REF_DEFAUT, "utf8"));
+    const agentReel = refReel.flotte.agents.find((x) => x.id === "verificateur");
+    const refReelAJour = { ...refReel, generation_courante: { ...refReel.generation_courante, haiku: { ...refReel.generation_courante.haiku, identifiant: agentReel.rejeu_par_version.version_mesuree } } };
+    const reel = ms6(refReelAJour, RACINE_DEFAUT);
+    verifier("vert MS6 sur le dépôt réel : le rejeu_par_version du verificateur est bien formé (jeux, passages, repli) et sa définition porte la même famille", reel.length === 1 && reel[0].statut === "PASS");
+    const readme = readFileSync(join(RACINE_DEFAUT, "oracles", "banc-metier", "README.md"), "utf8");
+    verifier("vert MS6 : la commande du banc nommée au message figure à la section « Rejouer » du README du banc", /## Rejouer/.test(readme) && readme.includes("scripts\\banc-metier.mjs jouer oracles\\banc-metier\\explorateur --configurations oracles\\banc-metier\\explorateur\\configurations.json --passage <dossier hors dépôt> --plafond 300 --parallele 5")
+      && COMMANDE_BANC.replaceAll("<jeu>", "oracles\\banc-metier\\explorateur") === readme.match(/node <forge-agents>[^\r\n]*banc-metier\.mjs jouer oracles\\banc-metier\\explorateur[^\r\n]*/)[0]);
+    // De bout en bout : le référentiel jetable, une racine jetable, une version servie hors fenêtre de transcripts.
+    const fRef6 = join(tmp, "ref6-avance.json");
+    writeFileSync(fRef6, JSON.stringify(ref6("claude-haiku-5-6")));
+    const fRef6Ok = join(tmp, "ref6-a-jour.json");
+    writeFileSync(fRef6Ok, JSON.stringify(ref6("claude-haiku-5-5")));
+    const fReglage6 = reglage("cli6", "opus[1m]");
+    const c6 = cli(["--referentiel", fRef6, "--racine", racine6, "--modele", "claude-opus-5-5", "--reglages", fReglage6, "--json"]);
+    let j6 = null; try { j6 = JSON.parse(c6.stdout); } catch { j6 = null; }
+    verifier("rouge MS6 de bout en bout : --referentiel avancé et --racine, « rejeu dû » nommant l'agent, exit 1", c6.status === 1 && j6 && j6.verdict === "FAIL" && j6.findings.some((f) => f.regle === "MS6" && f.statut === "FAIL" && /^rejeu dû : agent verificateur/.test(f.message)));
+    const c6ok = cli(["--referentiel", fRef6Ok, "--racine", racine6, "--modele", "claude-opus-5-5", "--reglages", fReglage6, "--json"]);
+    let j6ok = null; try { j6ok = JSON.parse(c6ok.stdout); } catch { j6ok = null; }
+    verifier("vert MS6 de bout en bout : le référentiel à jour passe, exit 0", c6ok.status === 0 && j6ok && j6ok.findings.some((f) => f.regle === "MS6" && f.statut === "PASS"));
+    verifier("rouge d'usage : --racine sans valeur rend exit 2", cli(["--racine"]).status === 2);
   } finally { rmSync(tmp, { recursive: true, force: true }); }
   for (const c of cas) console.log(`  [${c.ok ? "PASS" : "FAIL"}] ${c.nom}`);
   const ok = cas.filter((c) => c.ok).length;
