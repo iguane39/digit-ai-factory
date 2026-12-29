@@ -31,7 +31,7 @@ Aucun garde-fou de plateforme relevé sur ce lot.
 
 ## Confirmations positives
 
-- `gemini-omni-1.2-flash` a gardé le personnage d'Produit-95 sur 15 clips de suite, avec des accessoires différents.
+- `gemini-omni-1.2-flash` a gardé le personnage de Produit-95 sur 15 clips de suite, avec des accessoires différents.
 
 ## Ordre recommandé
 
