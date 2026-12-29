@@ -70,7 +70,7 @@ const RE_TITRE_OUVERTURE =
 // citation ou une cellule de tableau ; un bloc de code. Les numéros de ligne que S4 et S54 citent restent ceux du message : la ligne ajoutée par la lecture
 // se retranche (`ajouts`).
 // NON JUGÉ : un séparateur autre que le point et le deux-points après le gras (« **4. Traité** — … ») ; le contenu lui-même, jugé par les règles du bloc ;
-// dans le hook de fin de tour (A-22, 29/12/2026, gabarit 2.88.0), la ligne « Livré » de la lecture de `controlerLivre`, l'affichage (`comparerAffiche`, `portesLesBlocsDuGabarit`) et les sélecteurs (`blocHuit`) convertissent ; le nommage et la concision des livrables liés (`jugerNommageDesLivrables`, `jugerConcisionDesLivrables`) lisent encore le bloc 0 tel quel.
+// dans le hook de fin de tour (A-22, 29/12/2026, gabarit 2.88.0), la ligne « Livré » de la lecture de `controlerLivre`, l'affichage (`comparerAffiche`, `portesLesBlocsDuGabarit`) et les sélecteurs (`blocHuit`) convertissent, comme le nommage et la concision des livrables liés (`jugerNommageDesLivrables`, `jugerConcisionDesLivrables`).
 const TITRE_EN_GRAS = /^ {0,3}\*\*[ \t]*(\d[ \t]*[.)\-–—:·][ \t]*[^*\n]*?)[ \t]*\*\*[ \t]*[.:]?[ \t]*$/;
 const TITRE_EN_GRAS_ET_CONTENU = /^ {0,3}\*\*[ \t]*(\d[ \t]*[.)\-–—:·][ \t]*[^*\n]*?)[ \t]*\*\*(?:([ \t]*[.:])?[ \t]+)(\S.*)$/;
 const CODE_CLOS = /^ {0,3}(`{3,})[^`\n]*\n(?:[\s\S]*?\n)? {0,3}\1`*[ \t\r]*$|^ {0,3}(~{3,})[^\n]*\n(?:[\s\S]*?\n)? {0,3}\2~*[ \t\r]*$/gm;

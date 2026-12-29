@@ -40,7 +40,7 @@
  * A-22, 29/12/2026 (TF-3538, gabarit 2.88.0) — LE MÊME TITRE EN GRAS SE LIT AUSSI AUX TROIS CONTRÔLES QUI LISAIENT LES BLOCS PAR LEURS PROPRES MOTIFS. La ligne « Livré : » du bloc 0 (S87, `bloc0De`), l'affichage
  * (AFFICHAGE, `bloc3De`, `bloc8De`, `bloc2De`, `portesLesBlocsDuGabarit`) et les sélecteurs (SÉLECTEURS, `blocHuit` de `lib-selecteurs-actions.mjs`) convertissent le titre de bloc en gras avant de lire, par la lecture
  * d'`oracle-synthese` déplacée dans `lib-titres-en-gras.mjs` : une seule règle, importée par les deux fichiers. Une restitution aux titres en gras reçoit sur ces 3 contrôles le verdict et les codes de la même restitution
- * aux titres Markdown (cas 97 de la recette). NON JUGÉ, dit : le nommage et la concision des livrables liés (`jugerNommageDesLivrables`, `jugerConcisionDesLivrables`) lisent le bloc 0 tel quel (`bloc0DeTexte`) ; le gras par soulignés,
+ * aux titres Markdown (cas 97 de la recette). Le nommage et la concision des livrables liés (`jugerNommageDesLivrables`, `jugerConcisionDesLivrables`), que la ligne « Livré » alimente, lisent le même bloc 0 converti (relevé du test du lecteur du lot). NON JUGÉ, dit : le gras par soulignés,
  * un titre non numéroté et un séparateur autre que le point et le deux-points restent hors de la lecture, comme au juge de forme.
  */
 import { readFileSync, writeFileSync, mkdtempSync, appendFileSync, existsSync, mkdirSync, readdirSync, statSync, rmSync } from "node:fs";
@@ -922,8 +922,8 @@ export function livrablesEcrits(segment) {
 export function bloc0De(texte) {
   return bloc0DeTexte(enMarkdown(texte));
 }
-// Le bloc 0 du texte tel qu'il est écrit, sans conversion. Le nommage et la concision des livrables liés (`jugerNommageDesLivrables`, `jugerConcisionDesLivrables`) le lisent ainsi :
-// A-22 ne change le verdict d'aucun autre contrôle que la ligne « Livré » (S87), l'affichage et les sélecteurs ; ces 2 contrôles restent NON JUGÉS sur une restitution aux titres en gras.
+// Le bloc 0 du texte tel qu'il est écrit, sans conversion : `bloc0De` seul l'appelle, après avoir converti. Le nommage et la concision des livrables liés (`jugerNommageDesLivrables`,
+// `jugerConcisionDesLivrables`) lisent `bloc0De`, comme `controlerLivre` : lus tels quels, ils ne jugeaient pas un livrable que la ligne « Livré » liait sous des titres en gras.
 function bloc0DeTexte(texte) {
   const t = String(texte || "");
   const premier = t.search(/(^|\n)#{2,4}\s/);
@@ -1040,7 +1040,7 @@ export function jugerNommageDesLivrables({ livrables = [], synthese = null, text
   const sans = { applicable: false, verdict: "SANS_OBJET", ecarts: [], juges: [] };
   const lu = controlerLivre({ livrables, synthese, texte, racine });
   if (!lu.applicable) return sans;
-  const liees = new Set(ciblesDeLiens(bloc0DeTexte(texte)).map(nomDeCible));
+  const liees = new Set(ciblesDeLiens(bloc0De(texte)).map(nomDeCible));
   const juges = lu.livrables.filter((f) => liees.has(cleDeChemin(nomDe(f))))
     .map((f) => { let rel = cibleDuLivrable(f, racine); try { rel = decodeURIComponent(rel); } catch { /* cible mal encodée : lue telle quelle */ } return { f, rel }; })
     .filter((x) => /^output\//i.test(x.rel));
@@ -1080,7 +1080,7 @@ export function jugerConcisionDesLivrables({ livrables = [], synthese = null, te
   const sans = { applicable: false, verdict: "SANS_OBJET", ecarts: [], juges: [] };
   const lu = controlerLivre({ livrables, synthese, texte, racine });
   if (!lu.applicable) return sans;
-  const liees = new Set(ciblesDeLiens(bloc0DeTexte(texte)).map(nomDeCible));
+  const liees = new Set(ciblesDeLiens(bloc0De(texte)).map(nomDeCible));
   const cibles = lu.livrables.filter((f) => liees.has(cleDeChemin(nomDe(f))) && /\.md$/i.test(f))
     .map((f) => ({ f, complet: cheminCompletDuLivrable(f, racine) })).filter((x) => existsSync(x.complet));
   if (!cibles.length) return { ...sans, motif: "aucun livrable Markdown lié par la ligne « Livré : » et présent sur le disque" };
