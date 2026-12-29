@@ -25,13 +25,18 @@
  *        (ISTO 3.2) rend le SECOND envoi, les étapes 4 et 5, à envoyer au même agent `relecteur` (livrable courant) ou à un agent `relecteur` à part (livrable à enjeu) : la capture et le fil
  *        enregistrés, révisions comprises, cités mot pour mot depuis le fichier que la session donne (le texte que rend `node scripts\capture.mjs --lire <identifiant>` ; la commande de capture
  *        n'est pas appelée) ; le relecteur relève lui-même les éléments livrés, descend des mots du demandeur aux éléments, remonte de chaque élément à ce qui le fonde, dit à chaque lien en quoi
- *        l'élément réalise le choix et le choix l'effet, et rend 3 listes en bloc JSON. Écrite dans `consigne-fil.md` ; une capture sans ligne de fil (F1, F2…) est préparée avec un avertissement ;
+ *        l'élément réalise le choix et le choix l'effet, et rend 3 listes en bloc JSON, plus la liste `non_verifies` (D-355 (a)). Écrite dans `consigne-fil.md` ; une capture sans ligne de fil (F1, F2…) est préparée avec un avertissement ;
  *        passe allégée (D-352 (a) du 29/12/2026) : avec le `--sortie` du premier envoi « courant », le livrable inchangé n'est pas recopié, et un livrable corrigé part en diff de ses seules
  *        lignes changées (ou en entier quand le diff pèse plus de la moitié du texte) ; sans premier envoi courant dans le dossier, le texte entier part ; un second envoi de plus
  *        de 12 000 caractères part entier, par son fichier, à un relecteur neuf lancé par l'outil Agent, jamais au relecteur du premier envoi ;
+ *   --preparer verification --reponse <réponse du relecteur> [--sortie <dossier>]
+ *        (D-355 (a) du 29/12/2026, TF-3496) rend la consigne d'un agent `verificateur` qui REJOUE les points « Non vérifié » d'une réponse de relecteur (section d'une réponse en texte, ou liste `non_verifies`
+ *        du bloc JSON du second envoi) : V1, V2…, chacun avec son fichier ; il l'ouvre, cherche ce que le point demande et rend « confirmé », « infirmé » ou « introuvable », avec la ligne lue pour preuve. Écrite dans
+ *        `consigne-verificateur.md`, caviardée comme les 2 autres ; sans point à rejouer, aucune consigne n'est écrite, la sortie le dit en une ligne et le code est 0 ;
  *   --consigner <réponse-du-lecteur> --point lecteur --type <type> --fichier <livrable testé> --resultat "<réussi | réussi après N correction(s) | échec>"
  *        ajoute une ligne horodatée à todo/relectures-intention.jsonl ; elle porte `fichier`, le livrable testé, `resultat`
- *        (reussi, reussi_apres_correction, echec) et `corrections` (le nombre de corrections faites avant le test qui a réussi) ;
+ *        (reussi, reussi_apres_correction, echec), `corrections` (le nombre de corrections faites avant le test qui a réussi) et `non_verifies` (le nombre de points « Non vérifié » de la réponse, 0 sans point ;
+ *        la sortie nomme alors le rejeu, `--preparer verification`) ;
  *        un nouveau test après correction reste possible, il n'est plus exigé (D-308 (b)) ;
  *   --consigner <réponse-du-relecteur> --point fil --type <type> --fichier <livrable testé> [--test <RI-… de la passe 1>] [--rejeu]
  *        (ISTO 3.2, D-321 (a) du 23/12/2026) inscrit la passe 2 du test du lecteur, les étapes 4 et 5 : ses 3 comptes `promesses_non_tenues`, `orphelins` et `liens_qui_ne_tiennent_pas` se lisent
@@ -73,6 +78,17 @@
  * Un appel ancien reçoit un refus d'usage (2) qui dit le retrait, sa date et ce qui le remplace ; les lignes déjà au registre restent lues par `--releve`, qui les dit retirées.
  * Restent exportées parce que des hooks les lisent : `texteHumain` et `numerosDeDecision` (`oracles/hook-lexique.mjs`), `ecrituresParCommande` (`oracles/hook-restitution.mjs`).
  *
+ * LES LECTURES SONT FERMÉES (D-355 (a) du 29/12/2026, sujet TF-3496, version 4.3.0) :
+ *   LE FAIT. Sur 5 passes réelles du 29/12/2026 (note `output/03-etudes/Digit-AI - Note - Mesure de la passe allégée du test du lecteur - 20261229a.md`), les 2 passes sans appel d'outil ont coûté
+ *   39 331 et 49 864 jetons, les 3 passes avec lecture de 58 975 à 158 705, pour un seuil de 60 000 : chaque appel d'outil du relecteur rejoue une requête sur tout son contexte.
+ *   LA RÈGLE. Le relecteur n'ouvre aucun fichier et n'appelle aucun outil quand le livrable est recopié dans sa consigne ; quand il est confié par son chemin (le repli), il ouvre ce seul fichier, en un
+ *   appel, et aucun autre. Dans les 2 cas, et aux 2 envois, il liste ce qu'il n'a pas pu vérifier : une section « Non vérifié » en texte au premier envoi, la liste `non_verifies` (`quoi`, `ou`) du bloc JSON au
+ *   second, au plus 5 points. `lireNonVerifies` les extrait ; `--preparer verification` en fait la consigne d'un agent `verificateur`, qui les rejoue ; `--consigner` en écrit le nombre. Chez un produit,
+ *   la descente du second envoi ne suit les exigences et leurs essais que s'ils sont recopiés dans la consigne : l'outil ne les y joint pas, chaque exigence ou essai que le fil nomme se range alors dans `non_verifies`.
+ *   CE QUE LA RÈGLE RETIRE (ISTO, section 5) : la permission « au plus 5 vérifications » du premier envoi et « au plus 5 lectures » du second, et pour un produit la descente par les exigences sans que la consigne les porte.
+ *   NON JUGÉ : que le relecteur n'ouvre vraiment aucun fichier (la consigne le demande, sa fiche d'exécution le montre) ; que la session lance le vérificateur après chaque réponse ; la justesse des points
+ *   non vérifiés, et celle des verdicts du vérificateur.
+ *
  * NON JUGÉ (déclaré) : la justesse du résultat d'un test du lecteur et des 3 listes du fil ; qu'un lecteur n'ait lu que le livrable (la consigne le demande, rien ne l'observe) ;
  * que la capture donnée au second envoi soit celle de la demande, révisions comprises. Un fichier `.env`, de secret ou ignoré par git n'est jamais confié à un lecteur.
  */
@@ -92,7 +108,7 @@ import { decouperCommande } from "../oracles/lib-decoupe-commande.mjs";
 let anonymiserTexte = null;
 try { ({ anonymiser: anonymiserTexte } = await import("../todo/anonymiser-entrant.mjs")); } catch { /* dit au refus de --consigner */ }
 
-export const VERSION = "4.2.0";   // 4.2.0 (29/12/2026, D-352 (a), TF-3492) : la consigne porte le livrable, le relecteur n'ouvre plus de fichier pour le lire, et le second envoi ne recopie que ses corrections ; 4.1.0 (24/12/2026, ISTO 3.2) : --agent nomme le relecteur aux points lecteur et fil (champ agent_id), le relevé compte les passes identifiées ; 4.0.0 (24/12/2026, ISTO 3.2) : les 3 relectures à verdict sont retirées (fin de tour, réception, cohérence) avec leur référentiel des règles, le registre les lit encore ; 3.1.0 (24/12/2026, ISTO 3.2) : le test du lecteur en 2 envois (`--courant`, `--preparer fil`), le registre lie ses 2 passes et compte le fil ; 3.0.1 (22/12/2026, A7) : le point 3 de la consigne du lecteur juge aussi l'effet du message
+export const VERSION = "4.3.0";   // 4.3.0 (29/12/2026, D-355 (a), TF-3496) : les lectures du relecteur sont fermées, il liste ce qu'il n'a pas pu vérifier, --preparer verification le fait rejouer par un agent `verificateur`, --consigner écrit non_verifies ; 4.2.0 (29/12/2026, D-352 (a), TF-3492) : la consigne porte le livrable, le relecteur n'ouvre plus de fichier pour le lire, et le second envoi ne recopie que ses corrections ; 4.1.0 (24/12/2026, ISTO 3.2) : --agent nomme le relecteur aux points lecteur et fil (champ agent_id), le relevé compte les passes identifiées ; 4.0.0 (24/12/2026, ISTO 3.2) : les 3 relectures à verdict sont retirées (fin de tour, réception, cohérence) avec leur référentiel des règles, le registre les lit encore ; 3.1.0 (24/12/2026, ISTO 3.2) : le test du lecteur en 2 envois (`--courant`, `--preparer fil`), le registre lie ses 2 passes et compte le fil ; 3.0.1 (22/12/2026, A7) : le point 3 de la consigne du lecteur juge aussi l'effet du message
 const ICI = dirname(fileURLToPath(import.meta.url));
 export const REGISTRE_DEFAUT = join(ICI, "..", "todo", "relectures-intention.jsonl");
 /**
@@ -623,16 +639,23 @@ export function lireResultatLecteur(brut) {
 export const LISTES_FIL = ["promesses_non_tenues", "orphelins", "liens_qui_ne_tiennent_pas"];
 export const DETAIL_FIL_MAX = 10;
 
-/**
- * La réponse du relecteur à la passe 2 : son bloc JSON (la réponse entière, sinon le dernier bloc de code, sinon de la première accolade à la dernière) porte les 3 listes,
- * une liste vide comprise. Un élément est un objet { quoi, pourquoi } (`piece`, `element` ou `lien` valent `quoi`) ou un texte. Rend { ok, comptes, detail, elements } ou { ok: false, raison }. Pur.
- */
-export function lireFil(brut) {
+/** Le bloc JSON d'une réponse de relecteur : la réponse entière, sinon le dernier bloc de code lisible, sinon de la première accolade à la dernière. Rend l'objet, ou null. Pur. */
+function blocJsonDeReponse(brut) {
   const texte = String(brut ?? "");
   const essai = (s) => { try { const j = JSON.parse(s); return j && typeof j === "object" && !Array.isArray(j) ? j : null; } catch { return null; } };
   let j = essai(texte.trim());
   if (!j) { const blocs = [...texte.matchAll(/```[a-z]*[ \t]*\r?\n([\s\S]*?)```/gi)].map((m) => m[1]); for (let i = blocs.length - 1; i >= 0 && !j; i--) j = essai(blocs[i].trim()); }
   if (!j) { const a = texte.indexOf("{"), b = texte.lastIndexOf("}"); if (a >= 0 && b > a) j = essai(texte.slice(a, b + 1)); }
+  return j;
+}
+
+/**
+ * La réponse du relecteur à la passe 2 : son bloc JSON (la réponse entière, sinon le dernier bloc de code, sinon de la première accolade à la dernière) porte les 3 listes,
+ * une liste vide comprise. Un élément est un objet { quoi, pourquoi } (`piece`, `element` ou `lien` valent `quoi`) ou un texte. Rend { ok, comptes, detail, elements } ou { ok: false, raison }. Pur.
+ * D-355 (a) : une 4e liste, `non_verifies` (chaque entrée { quoi, ou }), est facultative : une réponse d'avant, sans cette clé, reste lue ; une clé qui n'est pas une liste est refusée.
+ */
+export function lireFil(brut) {
+  const j = blocJsonDeReponse(brut);
   if (!j) return { ok: false, raison: `aucun bloc JSON lisible : il porte les 3 listes ${LISTES_FIL.join(", ")}` };
   const comptes = {}, detail = {};
   for (const k of LISTES_FIL) {
@@ -642,8 +665,40 @@ export function lireFil(brut) {
       ? { quoi: court(e.quoi ?? e.piece ?? e.element ?? e.lien ?? JSON.stringify(e), BORNES.detailEcart), pourquoi: court(e.pourquoi, BORNES.detailEcart) }
       : { quoi: court(e, BORNES.detailEcart), pourquoi: "" }));
   }
+  if ("non_verifies" in j && !Array.isArray(j.non_verifies)) return { ok: false, raison: "liste « non_verifies » qui n'est pas une liste : chaque entrée porte `quoi` et `ou` (le fichier), une liste vide se rend []" };
   const n = j.elements_livres;
   return { ok: true, comptes, detail, elements: Array.isArray(n) ? n.length : (Number.isInteger(n) && n >= 0 ? n : null) };
+}
+
+/**
+ * D-355 (a) du 29/12/2026 (sujet TF-3496) — LES POINTS QUE LE RELECTEUR N'A PAS PU VÉRIFIER. Il n'ouvre aucun fichier : ce qu'il aurait fallu lire pour vérifier une affirmation du
+ * livrable, il le liste. Au premier envoi, c'est une section titrée « Non vérifié » en texte, dont chaque ligne nomme un fichier (entre accents graves) et ce qu'il faudrait y lire,
+ * « Non vérifié : rien. » sans point ; au second, la liste `non_verifies` du bloc JSON, dont chaque entrée porte `quoi` et `ou` (le fichier).
+ * Rend la liste des points [{ quoi, ou }], vide pour « rien », pour une section absente et pour une réponse ancienne (un bloc JSON sans la clé, un texte sans section). Un bloc JSON qui porte la clé
+ * prime sur le texte. La section commence au dernier titre « Non vérifié » en tête de ligne (titre Markdown, gras ou nu) et s'arrête au titre Markdown suivant ou à un bloc de code. Pur.
+ */
+export function lireNonVerifies(brut) {
+  const texte = String(brut ?? "").normalize("NFC");
+  const j = blocJsonDeReponse(texte);
+  const point = (quoi, ou) => ({ quoi: court(quoi, BORNES.detailEcart), ou: court(ou ?? "", BORNES.detailEcart) });
+  if (j && Array.isArray(j.non_verifies))
+    return j.non_verifies.map((e) => (e && typeof e === "object" ? point(e.quoi ?? e.point ?? JSON.stringify(e), e.ou ?? e.fichier ?? "") : point(e, ""))).filter((p) => p.quoi);
+  const lignes = texte.split(/\r?\n/), TITRE = /^\s*(?:#{1,6}\s*)?(?:\*\*|__)?\s*non\s+v[ée]rifi[ée]s?\s*(?:\*\*|__)?\s*:?\s*(?:\*\*|__)?\s*(.*)$/i;
+  let debut = -1;
+  lignes.forEach((l, i) => { if (TITRE.test(l)) debut = i; });
+  if (debut < 0) return [];
+  const section = [TITRE.exec(lignes[debut])[1]];
+  for (let i = debut + 1; i < lignes.length && !/^\s*(?:#{1,6}\s|```)/.test(lignes[i]); i++) section.push(lignes[i]);
+  const brutPoints = [];
+  for (const l of section) {
+    if (!l.trim()) continue;
+    const puce = /^\s*(?:[-*•]|\d+[.)])\s+(.*)$/.exec(l);
+    if (puce) brutPoints.push(puce[1].trim());
+    else if (/^\s/.test(l) && brutPoints.length) brutPoints[brutPoints.length - 1] += ` ${l.trim()}`;
+    else brutPoints.push(l.trim());
+  }
+  if (brutPoints.length === 1 && /^\W*(?:rien|aucun|aucune|néant)\W*$/i.test(brutPoints[0])) return [];
+  return brutPoints.filter((p) => !/^\W*$/.test(p)).map((p) => point(p, (/`([^`\n]+)`/.exec(p) || [])[1] || ""));
 }
 
 /** Les questions à rejouer d'un fichier : une par ligne, sans puce ni numéro (« - », « 1. », « Q2 : »), les titres (« # ») et les lignes vides ignorés. Pur. */
@@ -680,6 +735,9 @@ export function reconnaitreEtude({ types = [], livrable = "" } = {}) {
  * d'exécution le montre) ; la qualité d'une relecture faite sur un diff.
  */
 export const PREMIER_ENVOI = "premier-envoi.json";
+
+/** D-355 (a) du 29/12/2026 : la phrase que les sorties de `--preparer lecteur` et `--preparer fil` ajoutent pour dire la suite d'un point non vérifié. */
+const SUITE_NON_VERIFIE = "Un point non vérifié se rejoue par un agent `verificateur` (--preparer verification --reponse <réponse>), jamais par le relecteur. ";
 
 /**
  * LA REMISE DE LA CONSIGNE (D-352 (a) du 29/12/2026) — EN LIGNE SI ELLE EST COURTE, PAR SON FICHIER SINON.
@@ -830,10 +888,15 @@ export function consigneLecteur({ demande, livrable, questions = null, etude = f
   const cite = String(demande).trim().split(/\r?\n/).map((l) => `> ${l}`.trimEnd()).join("\n");
   const inclus = typeof texteLivrable === "string" && texteLivrable !== "";
   const marques = inclus ? marquesDuLivrable(texteLivrable) : null;
-  const VERIFS = "Ne lis aucun autre fichier, sauf pour vérifier une citation que le livrable attribue à un fichier précis (au plus 5 vérifications, dis lesquelles).";
+  // D-355 (a) du 29/12/2026 : les lectures sont fermées. Livrable recopié : aucun fichier, aucun outil. Livrable confié par son chemin (repli) : ce seul fichier, en un appel.
+  // Dans les 2 cas, ce que le relecteur n'a pas pu vérifier va à la section « Non vérifié », que l'agent `verificateur` rejoue ensuite.
+  const VERIFS = inclus
+    ? "N'ouvre aucun fichier et n'appelle aucun outil : ce que tu ne peux pas vérifier sans ouvrir un fichier se range dans la section « Non vérifié » décrite plus bas."
+    : "Ouvre ce seul fichier, en un seul appel de lecture, et aucun autre : ce que tu ne peux pas vérifier sans ouvrir un autre fichier se range dans la section « Non vérifié » décrite plus bas.";
   const piece2 = inclus
     ? `2. Le livrable, recopié en entier à la fin de cette consigne, entre les marques « ${marques.debut} » et « ${marques.fin} ». Il est complet : n'ouvre pas son fichier. ${VERIFS}`
     : `2. Le livrable : le fichier \`LIVRABLE\` cité plus bas. Lis-le en entier. ${VERIFS}`;
+  const nonVerifie = `Termine ta réponse par une section titrée « Non vérifié ». Chaque ligne y nomme un fichier et ce qu'il faudrait y lire pour vérifier une affirmation du livrable, le fichier entre accents graves. Sans point : « Non vérifié : rien. ». Au plus 5 points, les plus utiles à l'usage du demandeur. Un agent \`verificateur\` les rejoue après toi : ne cherche pas à les lever. Cette section ne compte pas dans le plafond de mots.`;
   const finLivrable = inclus
     ? [`LIVRABLE (fichier \`${livrable}\`, recopié en entier) :`, "", marques.debut, texteLivrable, marques.fin, ""]
     : [`LIVRABLE : \`${livrable}\``, ""];
@@ -866,7 +929,9 @@ export function consigneLecteur({ demande, livrable, questions = null, etude = f
     "",
     "Un second envoi suivra, avec la capture et le fil enregistrés : tu y suivras le fil dans les 2 sens. D'ici là, ne cherche ni capture, ni fil, ni aucune autre pièce.",
     "",
-    `Seuls les contraintes et les interdits explicites de la demande se jugent à la lettre : un ajout utile n'est pas un défaut, une restriction que la demande n'autorisait pas en reste un. Réponds en français, au plus ${etude ? 450 : 300} mots. N'écris aucun fichier.`,
+    nonVerifie,
+    "",
+    `Seuls les contraintes et les interdits explicites de la demande se jugent à la lettre : un ajout utile n'est pas un défaut, une restriction que la demande n'autorisait pas en reste un. Réponds en français, au plus ${etude ? 450 : 300} mots, la section « Non vérifié » non comprise. N'écris aucun fichier.`,
     "",
     ...finLivrable,
   ].join("\n");
@@ -896,7 +961,9 @@ export function consigneLecteur({ demande, livrable, questions = null, etude = f
       "   - E3. Les bornes retenues (nombre, profondeur, périmètre, cadence), chacune avec son alternative écartée.",
     ] : []),
     "",
-    `Seuls les contraintes et les interdits explicites de la demande se jugent à la lettre : un ajout utile n'est pas un défaut, une restriction que la demande n'autorisait pas en reste un. Réponds en français, au plus ${etude ? 750 : 600} mots. N'écris aucun fichier.`,
+    nonVerifie,
+    "",
+    `Seuls les contraintes et les interdits explicites de la demande se jugent à la lettre : un ajout utile n'est pas un défaut, une restriction que la demande n'autorisait pas en reste un. Réponds en français, au plus ${etude ? 750 : 600} mots, la section « Non vérifié » non comprise. N'écris aucun fichier.`,
     "",
     ...finLivrable,
   ].join("\n");
@@ -977,6 +1044,7 @@ function preparerLecteur(a, { cwd }) {
       : "Ensuite : sur un livrable à enjeu, le Trio tient ce rôle (skill `delegue-a-codex-et-gemini`), sauf quand le dossier porte des données qu'un tiers ne doit pas voir : un agent `relecteur` (lecture seule) le tient alors ; "
         + "puis les étapes 4 et 5 se jouent dans une passe à part d'un agent `relecteur`, au second envoi (`--preparer fil`, la capture et le fil enregistrés). ")
       + "Un échec est un défaut à corriger avant remise ; un nouveau test après correction reste possible, il n'est plus exigé. "
+      + SUITE_NON_VERIFIE
       + `Puis : node scripts\\relecture-intention.mjs --consigner <réponse-du-lecteur.md> --point lecteur --type <${TYPES.join("|")}> --fichier "${a.livrable}" --resultat "<réussi | réussi après N correction(s) | échec>" [--rejeu].`,
   ].join("\n");
   return { code: 0, sortie, dossier, consigne: cav.texte, fichier: fConsigne, etude: etude.etude, etapes: courant ? "1" : "1-3", livrable_inclus: lu.inclus, remise: remise.mode, appel: remise.appel };
@@ -992,7 +1060,7 @@ function preparerLecteur(a, { cwd }) {
  * Avertissement seulement : une capture sans ligne de fil se prépare et la sortie le dit. NON JUGÉ : que la capture donnée soit celle de la demande et porte ses révisions (le fichier est celui que la
  * session donne) ; la justesse des 3 listes ; qu'un relecteur n'ait reçu ni la capture ni le fil par un autre canal avant ce second envoi.
  */
-export const FORME_JSON_FIL = "{\"elements_livres\": [\"<élément livré>\"], \"promesses_non_tenues\": [{\"quoi\": \"<usage, critère de succès, question, ou ligne F… sans élément livré>\", \"pourquoi\": \"<une phrase>\"}], \"orphelins\": [{\"quoi\": \"<élément livré sans ligne>\", \"pourquoi\": \"<une phrase>\"}], \"liens_qui_ne_tiennent_pas\": [{\"quoi\": \"<le lien : ligne F… vers élément, ou élément vers sa pièce>\", \"pourquoi\": \"<une phrase>\"}]}";
+export const FORME_JSON_FIL = "{\"elements_livres\": [\"<élément livré>\"], \"promesses_non_tenues\": [{\"quoi\": \"<usage, critère de succès, question, ou ligne F… sans élément livré>\", \"pourquoi\": \"<une phrase>\"}], \"orphelins\": [{\"quoi\": \"<élément livré sans ligne>\", \"pourquoi\": \"<une phrase>\"}], \"liens_qui_ne_tiennent_pas\": [{\"quoi\": \"<le lien : ligne F… vers élément, ou élément vers sa pièce>\", \"pourquoi\": \"<une phrase>\"}], \"non_verifies\": [{\"quoi\": \"<affirmation que tu n'as pas pu vérifier, et ce qu'il faudrait y lire>\", \"ou\": \"<fichier à lire>\"}]}";
 
 /**
  * La consigne du second envoi. `demande` : les mots du demandeur ; `livrable` : le chemin du fichier ; `capture` : le texte de la capture et du fil ; `fichierCapture` : son chemin.
@@ -1010,9 +1078,13 @@ export function consigneFil({ demande, livrable, capture, fichierCapture, dans =
     diff: `2. Le livrable : celui du premier envoi, déjà dans cette conversation, corrigé depuis. Ses seules lignes changées sont recopiées à la fin de cette consigne, entre les marques « ${marques?.debut} » et « ${marques?.fin} », au format diff unifié : une ligne « - » est retirée, une ligne « + » la remplace ou s'ajoute. Suis le fil sur le livrable ainsi corrigé. ${SECOURS}`,
     entier: `2. Le livrable, recopié en entier à la fin de cette consigne, entre les marques « ${marques?.debut} » et « ${marques?.fin} ». S'il diffère de celui du premier envoi, il a été corrigé depuis : cette version le remplace. N'ouvre pas son fichier.`,
   }[mode];
-  const lectures = mode === "chemin"
-    ? "Ne lis aucun autre fichier que le livrable, sauf pour suivre une exigence ou un essai qu'une ligne du fil nomme (au plus 5 lectures, dis lesquelles)."
-    : "N'ouvre aucun fichier, sauf pour suivre une exigence ou un essai qu'une ligne du fil nomme (au plus 5 lectures, dis lesquelles).";
+  // D-355 (a) du 29/12/2026 : les lectures sont fermées, comme au premier envoi. Livrable confié par son chemin (repli) : ce seul fichier, en un appel ; sinon aucun fichier et aucun outil,
+  // sauf le secours de la pièce 2 quand le livrable du premier envoi n'est pas reçu. Une exigence ou un essai que le fil nomme, et qu'aucune pièce ne porte, se range dans `non_verifies`.
+  const lectures = (mode === "chemin"
+    ? "Ne lis aucun autre fichier que le livrable, en un seul appel de lecture."
+    : `N'ouvre aucun fichier et n'appelle aucun outil${mode === "inchange" || mode === "diff" ? ", hors le secours de la pièce 2" : ""}.`)
+    + " Ce que tu ne peux pas vérifier sans ouvrir un fichier se range dans la liste `non_verifies` du bloc JSON : chaque entrée porte `quoi` (l'affirmation du livrable ou du fil à vérifier, et ce qu'il faudrait y lire) et `ou` (le fichier). Au plus 5 points, les plus utiles à l'usage du demandeur. Un agent `verificateur` les rejoue après toi. Cette liste ne compte pas dans le plafond de mots.";
+  const exigences = "Pour un produit, la descente passe par les exigences et leurs essais quand cette consigne les recopie ; sinon, chaque exigence ou essai qu'une ligne du fil nomme se range dans `non_verifies`.";
   const finLivrable = {
     chemin: [`LIVRABLE : \`${livrable}\``, ""],
     inchange: [`LIVRABLE : \`${livrable}\` (inchangé depuis le premier envoi, non recopié)`, ""],
@@ -1038,12 +1110,12 @@ export function consigneFil({ demande, livrable, capture, fichierCapture, dans =
     "",
     "Puis suis le fil dans les 2 sens :",
     "",
-    "4. **À la descente**, va des mots du demandeur aux pièces de la capture ; de l'usage, du critère de succès et de chaque question à leur ligne du fil ; puis de chaque ligne à ses éléments livrés. Pour un produit, la descente passe par les exigences et leurs essais.",
+    "4. **À la descente**, va des mots du demandeur aux pièces de la capture ; de l'usage, du critère de succès et de chaque question à leur ligne du fil ; puis de chaque ligne à ses éléments livrés. " + exigences,
     "5. **À la remontée**, va de chaque élément livré à sa ligne, de la ligne à sa pièce, puis de la pièce à ce qui la fonde : les mots du demandeur, le message relayé, la mesure d'un proxy, ou l'hypothèse marquée « déduite ».",
     "",
     "À chaque lien, dis en une ligne en quoi l'élément réalise le choix, et le choix l'effet ; un lien qui ne tient pas se signale. Un usage, un critère de succès ou une question sans ligne, une ligne sans élément livré sont des promesses non tenues. Un élément livré sans ligne est un orphelin, même utile. La forme et les contraintes se vérifient sur l'ensemble remis : dis en une ligne si elles tiennent.",
     "",
-    "Termine ta réponse par ce bloc JSON, dans un bloc de code json : la liste des éléments livrés, puis les 3 listes de constats (une liste vide se rend []) :",
+    "Termine ta réponse par ce bloc JSON, dans un bloc de code json : la liste des éléments livrés, puis les 3 listes de constats et la liste `non_verifies` (une liste vide se rend []) :",
     "",
     FORME_JSON_FIL,
     "",
@@ -1109,9 +1181,72 @@ function preparerFil(a, { cwd }) {
       ? "Cet appel se passe tel quel, par l'outil Agent, à un agent `relecteur` NEUF : le hook de lancement du pilot (`oracles/hook-flotte.mjs`) y recopie la consigne, livrable compris. Ne l'envoie pas au relecteur du premier envoi : il relirait 2 fois son contexte. "
       : "Ensuite : livrable courant, code compris : cette consigne part au même agent `relecteur` que le premier envoi ; livrable à enjeu : à un agent `relecteur` (lecture seule), dans une passe à part, après les étapes 1 à 3 du Trio. ")
       + "Une promesse non tenue ou un orphelin est un défaut à corriger avant remise ; un orphelin reçoit une ligne datée, marquée « ajout » et dite au demandeur, ou se retire, et il reste compté. "
+      + SUITE_NON_VERIFIE
       + `Puis : node scripts\\relecture-intention.mjs --consigner <réponse-du-relecteur.md> --point fil --type <${TYPES.join("|")}> --fichier "${a.livrable}" [--test <RI-… de la passe 1>] [--rejeu].`,
   ].join("\n");
   return { code: 0, sortie, dossier, consigne: cav.texte, fichier: fConsigne, livrable_mode: dans ? dans.mode : "chemin", remise: remise.mode, appel: remise.appel, relecteur_neuf: remise.mode === "par_fichier" };
+}
+
+// ---------- le rejeu des points non vérifiés par un agent `verificateur` (D-355 (a) du 29/12/2026, sujet TF-3496) ----------
+
+/**
+ * La consigne d'un agent `verificateur` qui rejoue les points non vérifiés d'une réponse de relecteur. `points` : [{ quoi, ou }] (`lireNonVerifies`). Les points sont numérotés V1, V2… ;
+ * pour chacun, le vérificateur ouvre le fichier nommé, cherche ce que le point demande et rend « confirmé », « infirmé » ou « introuvable », avec la ligne lue pour preuve. Il n'écrit aucun
+ * fichier et ne corrige rien. Courte : elle se passe en ligne, sans la remise par fichier du test du lecteur. Pur.
+ */
+export function consigneVerificateur({ points }) {
+  // Le point en texte commence par son fichier entre accents graves : il n'est pas redit après « Fichier : ».
+  const sansFichier = (p) => (p.ou && p.quoi.startsWith(`\`${p.ou}\``) ? p.quoi.slice(p.ou.length + 2).replace(/^\s*[:—-]\s*/, "") || p.quoi : p.quoi);
+  const un = (p, i) => `V${i + 1}. ${p.ou ? `Fichier : \`${p.ou}\`. ` : "Fichier : celui que le point nomme. "}Point : ${sansFichier(p)}`;
+  return [
+    "# Rejeu des points non vérifiés du test du lecteur (ISTO 3.2, section 4)",
+    "",
+    "Tu es un vérificateur. Un relecteur a lu un livrable sans ouvrir aucun fichier. Chaque point ci-dessous nomme un fichier et ce qu'il aurait fallu y lire pour vérifier une affirmation du livrable. Tu les rejoues.",
+    "",
+    "Pour chaque point, dans l'ordre :",
+    "",
+    "1. ouvre le fichier nommé, en un seul appel de lecture ;",
+    "2. cherche ce que le point demande ;",
+    "3. rends un verdict : « confirmé » (le fichier dit ce que le livrable affirme), « infirmé » (le fichier dit autre chose) ou « introuvable » (le fichier, ou le passage demandé, n'existe pas) ;",
+    "4. cite pour preuve la ligne lue, avec son numéro dans le fichier.",
+    "",
+    "Réponds par une ligne par point : « V1 : confirmé | infirmé | introuvable — preuve : <la ligne lue> ». Tu ne juges ni le livrable ni le relecteur. N'écris aucun fichier et ne corrige rien.",
+    "",
+    "POINTS À REJOUER :",
+    "",
+    ...points.map(un),
+    "",
+  ].join("\n");
+}
+
+/** Prépare le rejeu : écrit `consigne-verificateur.md` et imprime la consigne. Sans point à rejouer : aucune consigne, aucun fichier, une ligne, code 0. N'ouvre aucune transcription. */
+function preparerVerification(a, { cwd }) {
+  const usage = (m) => ({ code: 2, sortie: `relecture-intention : ${m}` });
+  if (a.demande !== null || a.livrable !== null || a.questions !== null || a.fichiers.length || a.transcript) return usage("--preparer verification ne reçoit que --reponse <réponse du relecteur> et --sortie <dossier> : les points non vérifiés se lisent dans cette réponse seule");
+  if (a.reponseRelecteur === null) return usage("--preparer verification exige --reponse <fichier> : la réponse du lecteur ou du relecteur dont la section « Non vérifié » (ou la liste `non_verifies` du bloc JSON) se rejoue");
+  const f = resolve(cwd, a.reponseRelecteur);
+  if (!existsSync(f) || !statSync(f).isFile()) return usage(`--reponse : fichier absent du disque (${f})`);
+  const interdit = contenuInterdit(f);
+  if (interdit) return usage(`--reponse ${a.reponseRelecteur} : ${interdit.replace(/^\[|\]$/g, "")} — rien n'est écrit`);
+  let brut; try { brut = readFileSync(f, "utf8"); } catch (e) { return usage(`réponse illisible : ${e.message}`); }
+  const points = lireNonVerifies(brut);
+  if (!points.length) return { code: 0, sortie: `relecture-intention ${VERSION} — point « vérification » : aucun point non vérifié dans ${f} : rien à rejouer, aucune consigne écrite`, points: 0 };
+  const cav = caviarder(consigneVerificateur({ points }));
+  const dossier = a.sortie ? resolve(cwd, a.sortie) : mkdtempSync(join(tmpdir(), "relecture-intention-"));
+  mkdirSync(dossier, { recursive: true });
+  const fConsigne = join(dossier, "consigne-verificateur.md");
+  writeFileSync(fConsigne, cav.texte, "utf8");
+  const sortie = [
+    `relecture-intention ${VERSION} — point « vérification » (D-355 (a), rejeu des points non vérifiés) : ${points.length} point(s) non vérifié(s) lu(s) dans ${f}${points.length > 5 ? ` (le relecteur devait en rendre 5 au plus : ${points.length - 5} de trop)` : ""}`,
+    `écrit : ${fConsigne}`,
+    ...(cav.n ? [`${cav.n} motif(s) de secret caviardé(s) avant l'écriture (${Object.keys(cav.motifs).join(", ")}) : remplacé(s) par « [CAVIARDÉ … — TF-2160] »`] : []),
+    "",
+    "--- CONSIGNE À PASSER AU VÉRIFICATEUR (agent `verificateur`, lecture seule ; description de l'appel : « Rejeu des points non vérifiés ») ---",
+    cav.texte.replace(/\n+$/, ""),
+    "--- FIN DE LA CONSIGNE ---",
+    "Ensuite : la consigne se passe telle quelle dans l'appel de l'agent `verificateur` : un point non vérifié ne se rejoue jamais par le relecteur, qui n'ouvre aucun fichier. Un point « infirmé » est une affirmation du livrable que le fichier contredit : un défaut à corriger avant remise ; un point « introuvable » reste non vérifié et se dit au demandeur, avec le fichier ou le passage qui manque. Un point « confirmé » se clôt.",
+  ].join("\n");
+  return { code: 0, sortie, dossier, consigne: cav.texte, fichier: fConsigne, points: points.length };
 }
 
 
@@ -1132,7 +1267,7 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
   const cwd = contexte.cwd || process.cwd();
   const projetDir = contexte.projet || env.CLAUDE_PROJECT_DIR || cwd;   // le projet dont on lit la transcription
   const maison = contexte.maison || homedir();
-  const a = { mode: null, preparer: null, fichiers: [], transcript: null, sortie: null, registre: REGISTRE_DEFAUT, point: null, type: null, session: null, depuis: null, json: false, verdict: null, id: null, reponse: null, agent: null, lot: null, arbre: null, modele: null, dossierTemporaire: null, demande: null, livrable: null, questions: null, resultat: null, test: null, rejeu: false, courant: false, capture: null };
+  const a = { mode: null, preparer: null, fichiers: [], transcript: null, sortie: null, registre: REGISTRE_DEFAUT, point: null, type: null, session: null, depuis: null, json: false, verdict: null, id: null, reponse: null, agent: null, lot: null, arbre: null, modele: null, dossierTemporaire: null, demande: null, livrable: null, questions: null, resultat: null, test: null, rejeu: false, courant: false, capture: null, reponseRelecteur: null };
   const usage = (m) => ({ code: 2, sortie: `relecture-intention : ${m}` });
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i];
@@ -1156,6 +1291,7 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
       else if (x === "--rejeu") a.rejeu = true;
       else if (x === "--courant") a.courant = true;
       else if (x === "--capture") a.capture = val();
+      else if (x === "--reponse") a.reponseRelecteur = val();
       else if (x === "--transcript") a.transcript = val();
       else if (x === "--sortie") a.sortie = val();
       else if (x === "--registre") a.registre = val();
@@ -1174,6 +1310,7 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
   if (a.mode !== "consigner" && (a.test !== null || a.rejeu)) return usage("--test et --rejeu ne valent que pour --consigner : --test au point fil, --rejeu aux points lecteur et fil");
   // ISTO 3.2 : la capture et le fil ne partent qu'au second envoi ; `--courant` ne règle que le premier.
   if (a.courant && !(a.mode === "preparer" && a.preparer === "lecteur")) return usage("--courant ne vaut qu'au premier envoi du test du lecteur (--preparer lecteur) : il y réduit la consigne à l'étape 1, pour un livrable courant, code compris");
+  if (a.reponseRelecteur !== null && !(a.mode === "preparer" && a.preparer === "verification")) return usage("--reponse ne vaut que pour --preparer verification (D-355 (a)) : elle donne la réponse du relecteur dont les points non vérifiés se rejouent");
   if (a.capture !== null && !(a.mode === "preparer" && a.preparer === "fil")) return usage("--capture ne vaut qu'au second envoi du test du lecteur (--preparer fil) : la capture et le fil ne partent qu'au second envoi, après que le relecteur a essayé l'usage avec le livrable seul");
 
   if (a.mode === "gabarit") {
@@ -1285,12 +1422,15 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
     const tete = { ts: maintenant.toISOString(), ev: "relecture", id, point: a.point, type: a.type };
     // `agent_id` ne s'écrit que donné : une ligne sans relecteur nommé garde la forme des lignes d'avant.
     const queue = { alerte: false, passe: 0, suite_de: null, chaine: id, projet: basename(resolve(projetDir)), session, fichier, ...(a.agent ? { agent_id: a.agent } : {}), ...(rejeu ? { rejeu: true } : {}) };
-    let ligne = lecteur ? { ...tete, resultat: res.resultat, corrections: res.corrections, ...queue }
-      : { ...tete, test: test ? test.id : null, ...lu.comptes, elements_livres: lu.elements, detail_fil: lu.detail, ...queue };
+    // D-355 (a) du 29/12/2026 : le nombre de points « Non vérifié » de la réponse (0 sans point, ou pour une réponse d'avant), aux 2 points ; la sortie nomme alors le rejeu.
+    const nonVerifies = lireNonVerifies(brut).length;
+    let ligne = lecteur ? { ...tete, resultat: res.resultat, corrections: res.corrections, non_verifies: nonVerifies, ...queue }
+      : { ...tete, test: test ? test.id : null, ...lu.comptes, elements_livres: lu.elements, detail_fil: lu.detail, non_verifies: nonVerifies, ...queue };
     try { ligne = pseudonymiserLigne(ligne); } catch (e) { return usage(`pseudonymisation impossible (tables de pseudonymes ou anonymiseur du canal) : ${e.message} — rien n'est consigné (TF-2146 : le journal est publié)`); }
     mkdirSync(dirname(resolve(a.registre)), { recursive: true });
     appendFileSync(a.registre, JSON.stringify(ligne) + "\n");
-    const avisRejeu = (rejeu ? " — rejeu à écart connu : compté à part, hors des comptes réels" : "") + (a.agent ? ` — relecteur ${a.agent}` : "");
+    const avisRejeu = (rejeu ? " — rejeu à écart connu : compté à part, hors des comptes réels" : "") + (a.agent ? ` — relecteur ${a.agent}` : "")
+      + (nonVerifies ? ` — ${nonVerifies} point(s) non vérifié(s), à rejouer par un agent \`verificateur\` : node scripts\\relecture-intention.mjs --preparer verification --reponse "${a.verdict}"` : "");
     if (lecteur) return { code: 0, sortie: `relecture-intention : ${id} consignée (lecteur, ${a.type}) — ${res.libelle}${res.resultat === "echec" ? " — un échec est un défaut à corriger avant remise ; un nouveau test après correction reste possible, il n'est plus exigé" : ""}${avisRejeu}`, ligne };
     if (fil) {
       const c = lu.comptes, defaut = c.promesses_non_tenues + c.orphelins > 0;
@@ -1302,7 +1442,8 @@ export function executer(argv, env = process.env, maintenant = new Date(), conte
   // --preparer
   if (a.preparer === "consigne") return usage("--preparer consigne est retiré (D-308 (b) du 20/12/2026, ISTO 3.0.0) : la consigne d'un agent est jugée au lancement par le hook `oracles/hook-flotte.mjs` (rubriques du contrat d'agent) ; `--gabarit-consigne` écrit son squelette ; le test du lecteur se prépare par `--preparer lecteur`");
   if (RELECTURES_A_VERDICT.includes(a.preparer)) return usage(`--preparer ${a.preparer} est ${RETRAIT_RELECTURES} ; rien n'est préparé`);
-  if (!POINTS.includes(a.preparer)) return usage(`--preparer attend ${POINTS.join(", ")}`);
+  if (a.preparer === "verification") return preparerVerification(a, { cwd });
+  if (!POINTS.includes(a.preparer)) return usage(`--preparer attend ${POINTS.join(", ")} ou verification`);
   if (a.preparer === "lecteur") return preparerLecteur(a, { cwd });
   if (a.preparer === "fil") return preparerFil(a, { cwd });
 }

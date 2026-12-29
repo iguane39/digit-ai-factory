@@ -1,5 +1,7 @@
 # La méthode : ISTO — servir l'usage du demandeur
 
+Version 3.2.1, mise en service le 29/12/2026, décision D-355 (a) du porteur : le relecteur n'ouvre plus aucun fichier (section 4).
+
 Version 3.2.0, mise en service le 24/12/2026, décisions D-320 (a) et D-321 (a) du porteur ; projet validé le 23/12/2026 :
 `output/03-etudes/Digit-AI - Proposition - ISTO 3.2 projet de referentiel - 20261223b.md`. Elle complète la 3.1.1 : la capture se déclenche à la
 réception, la transposition revient sous la forme d'un fil d'une page, et un relecteur suit ce fil dans les 2 sens. Les
@@ -143,6 +145,9 @@ Un relecteur qui n'a pas écrit le livrable reçoit les seuls mots du demandeur 
 3. dire ce qui lui manque pour agir, et ce qui dessert le message : un passage qui contredit ce que le livrable promeut,
    ou qui prend une place trop forte par sa position, sa taille ou sa couleur.
 
+Le relecteur reçoit ses pièces dans sa consigne et n'ouvre aucun fichier. Ce qu'il ne peut pas vérifier, il le liste dans
+une section « Non vérifié », au plus 5 points, et un agent `verificateur` le rejoue.
+
 Le fil se suit ensuite dans les 2 sens. Le relecteur reçoit alors la capture et le fil enregistrés, révisions
 comprises. Il relève lui-même les éléments livrés : les parties d'un document, les fichiers modifiés d'un code. Puis il
 va :
@@ -152,7 +157,8 @@ va :
 5. à la remontée, de chaque élément livré à sa ligne, de la ligne à sa pièce, puis de la pièce à ce qui la fonde : les
    mots du demandeur, le message relayé, la mesure d'un proxy, ou l'hypothèse marquée « déduite ».
 
-Pour un produit, la descente passe par les exigences et leurs essais.
+Chez un produit, la descente ne suit les exigences et leurs essais que s'ils sont joints à la consigne ; sinon, le relecteur
+les range dans ce qu'il n'a pas pu vérifier.
 
 À chaque lien, il dit en quoi l'élément réalise le choix, et le choix l'effet ; un lien qui ne tient pas se signale. Un
 usage, un critère de succès ou une question sans ligne, une ligne sans élément livré sont des promesses non tenues. Un
@@ -162,7 +168,7 @@ compte au grain des opérations du fil : une section, un tableau, une décision,
 | Travail | Ce qui est dû avant remise |
 |---|---|
 | Livrable à enjeu | les étapes 1 à 3, tenues par le Trio ; puis les étapes 4 et 5, dans une passe à part d'un agent `relecteur` |
-| Livrable courant, code compris | l'étape 1, puis les étapes 4 et 5, en 2 envois au même agent `relecteur` : la capture et le fil ne partent qu'au second |
+| Livrable courant, code compris | l'étape 1, puis les étapes 4 et 5, en 2 envois au même agent `relecteur` : la capture et le fil ne partent qu'au second ; un second envoi trop long pour être passé en ligne part entier à un relecteur neuf, et non au relecteur du premier envoi |
 | Tour qui ne remet rien : registre, rangement, enregistrement au dépôt | rien : sa capture et son fil s'affichent et s'enregistrent |
 
 Une publication ou un envoi à un tiers est une remise. Quand plusieurs lots concourent à une remise, le test porte sur

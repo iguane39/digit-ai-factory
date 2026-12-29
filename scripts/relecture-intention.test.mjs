@@ -113,7 +113,7 @@ try {
       "--preparer fil", "--capture", "scripts\\capture.mjs --lire", "--demande", "--livrable", "--questions", "--consigner", "--point lecteur", "--point fil", "--test", "--rejeu", "rejeu à écart connu", "`rejeu: true`", "--resultat",
       "réussi après N correction(s)", "todo\\relectures-intention.jsonl", "`resultat`", "`corrections`", "`test`", "`promesses_non_tenues`", "`orphelins`", "`liens_qui_ne_tiennent_pas`", "`detail_fil`", "au même agent",
       "Ce qui est retiré", "`--preparer consigne`", "--actualiser", "--boucle", "règles de cas", "oracles\\hook-flotte.mjs", "--gabarit-consigne", "le Trio", "`relecteur`",
-      "relectures à verdict", "`--preparer fin-de-tour`", "`--preparer reception`", "`--preparer coherence`", "RELECTURE-INTENTION-REGLES.json", "`--regles`", "`relectures_a_verdict`", "version 4.2.0",
+      "relectures à verdict", "`--preparer fin-de-tour`", "`--preparer reception`", "`--preparer coherence`", "RELECTURE-INTENTION-REGLES.json", "`--regles`", "`relectures_a_verdict`", "version 4.3.0",
       // D-352 (a) du 29/12/2026 : la passe allégée est décrite, avec son fait, son repli et le fichier que le second envoi relit.
       "version 3.2.0", "D-352 (a)", "La consigne porte le texte du livrable", "138 416 jetons", "200 000 caractères", "`premier-envoi.json`", "en diff de ses seules lignes changées", "Jusqu'à 12 000 caractères", "un appel de 3 phrases qui nomme le fichier de la consigne", "à un relecteur neuf lancé par l'outil Agent", "oracles\\hook-flotte.mjs` recopie la consigne"])
       if (!ref.includes(m)) throw new Error(`référentiel sans « ${m} »`);
@@ -356,7 +356,7 @@ try {
       "Tu es un relecteur qui n'a pas écrit le livrable", "Accomplir l'usage avec le livrable seul", "Répondre à chaque question à rejouer depuis le livrable", "Dire ce qui te manque pour agir",
       "- Q1. Pourquoi 6 marchés et pas 7 ?", "- Q2. Qu'est-ce qu'on peut faire avec ces outils ?", "- Q3. Pour quels usages ?", "sans réponse dans le livrable",
       "Seuls les contraintes et les interdits explicites de la demande se jugent à la lettre", "un ajout utile n'est pas un défaut", "une restriction que la demande n'autorisait pas en reste un",
-      "au plus 600 mots", "N'écris aucun fichier", `LIVRABLE (fichier \`${LIVRABLE_L}\`, recopié en entier) :`, "au plus 5 vérifications"])
+      "au plus 600 mots", "N'écris aucun fichier", `LIVRABLE (fichier \`${LIVRABLE_L}\`, recopié en entier) :`])
       if (!r.consigne.includes(m)) throw new Error(`la consigne ne porte pas « ${m} » : ${r.consigne.slice(0, 500)}`);
     if (/Q4\./.test(r.consigne) || /E1\./.test(r.consigne)) throw new Error("une question ou une vérification d'étude en trop");
     if (/transcription|demande\.txt|livrables\.md/.test(r.consigne)) throw new Error("la consigne du lecteur renvoie à la mécanique de la relecture de fin de tour");
@@ -388,7 +388,7 @@ try {
       if (!bloc3.includes(m)) throw new Error(`le point 3 d'INTENTION.md ne dit pas « ${m} » : ${bloc3}`);
     // L'histoire des versions a quitté la méthode avec la 3.2.0 : la version se lit en tête d'INTENTION.md, l'origine A7 dans l'outillage.
     const outillage = readFileSync(join(RACINE, "references", "ISTO-OUTILLAGE.md"), "utf8").replace(/\r\n/g, "\n");
-    if (!/^Version 3\.2\.0/m.test(doctrine)) throw new Error("l'en-tête d'INTENTION.md ne dit pas « Version 3.2.0 »");
+    if (!/^Version 3\.2\.1/m.test(doctrine)) throw new Error("l'en-tête d'INTENTION.md ne dit pas « Version 3.2.1 »");
     if (!/3\.1\.1 et 3\.1\.0 du 22\/12\/2026, décisions A7 et D-312 \(a\)/.test(outillage)) throw new Error("references/ISTO-OUTILLAGE.md ne porte plus l'origine A7 de la version 3.1.1 dans sa ligne « Versions »");
   });
   check("vert — le lecteur d'une ÉTUDE vérifie 3 choses de plus (réponse et recommandation en tête, usages avec leurs données, bornes avec leur alternative) : par --type etude, par le dossier 03-etudes, ou par « - Etude - » dans le nom", () => {
@@ -517,7 +517,7 @@ try {
     egal(readFileSync(join(d, "consigne-fil.md"), "utf8"), r.consigne, "le fichier est la consigne imprimée");
     for (const m of ["> je voudrais savoir pourquoi 6 marchés et pas 7", `LIVRABLE (fichier \`${LIVRABLE_L}\`, recopié en entier) :`, "> | F2 | justifier le 7e écarté | un tableau des volumes | MARQUEUR-DU-FIL-7Q |", "> Révision du 24/12/2026 10:20 : F2 ajoutée (ajout).",
       "Relève d'abord toi-même les éléments livrés", "au grain des opérations du fil : une section, un tableau, une décision, un écran, une fonction", "les fichiers modifiés",
-      "**À la descente**", "des mots du demandeur aux pièces de la capture", "de l'usage, du critère de succès et de chaque question à leur ligne", "de chaque ligne à ses éléments livrés", "Pour un produit, la descente passe par les exigences et leurs essais",
+      "**À la descente**", "des mots du demandeur aux pièces de la capture", "de l'usage, du critère de succès et de chaque question à leur ligne", "de chaque ligne à ses éléments livrés", "Pour un produit, la descente passe par les exigences et leurs essais quand cette consigne les recopie",
       "**À la remontée**", "de chaque élément livré à sa ligne, de la ligne à sa pièce", "les mots du demandeur, le message relayé, la mesure d'un proxy, ou l'hypothèse marquée « déduite »",
       "en quoi l'élément réalise le choix, et le choix l'effet", "un lien qui ne tient pas se signale", "sont des promesses non tenues", "est un orphelin", "La forme et les contraintes se vérifient sur l'ensemble remis",
       "\"promesses_non_tenues\"", "\"orphelins\"", "\"liens_qui_ne_tiennent_pas\"", "N'écris aucun fichier"])
@@ -657,7 +657,7 @@ try {
     const a = filPrep(["--demande", DEMANDE_L, "--livrable", plan, "--capture", CAPTURE_L, "--sortie", d]);
     egal(a.code, 0, `exit : ${a.sortie.slice(0, 300)}`); egal(a.livrable_mode, "inchange", "mode (inchangé)");
     if (a.consigne.includes("Ligne 7 du plan") || !/inchangé depuis\. Si tu n'as pas reçu le premier envoi, ouvre le fichier/.test(a.consigne) || !/inchangé depuis le premier envoi, non recopié/.test(a.consigne)) throw new Error("inchangé : " + a.consigne.slice(-400));
-    if (!/livrable inchangé depuis le premier envoi de ce dossier : non recopié/.test(a.sortie) || !/N'ouvre aucun fichier, sauf pour suivre une exigence/.test(a.consigne)) throw new Error(a.sortie.slice(0, 500));
+    if (!/livrable inchangé depuis le premier envoi de ce dossier : non recopié/.test(a.sortie) || !/N'ouvre aucun fichier et n'appelle aucun outil/.test(a.consigne)) throw new Error(a.sortie.slice(0, 500));
     // (b) une ligne corrigée : le diff, et lui seul.
     const corrige = lignes.slice(); corrige[6] = "Ligne 7 du plan : le marché 7 est écarté, faute de volume.";
     writeFileSync(plan, corrige.join("\r\n") + "\r\n");
@@ -755,6 +755,133 @@ try {
     const seule = consignerFil(["--type", "code", "--fichier", LIVRABLE_L], REGF, reponseFil(FIL_2P_1O, "seule"), "sess-autre");
     egal(seule.code, 0, seule.sortie); egal(lireB(REGF)[3].test, null, "sans passe 1 : aucun test lié"); if (!/SANS TEST LIÉ/.test(seule.sortie)) throw new Error(seule.sortie);
   });
+  // ==== D-355 (a) du 29/12/2026 (sujet TF-3496) : LES LECTURES SONT FERMÉES — DOUBLE SENS ====
+  // Le fait : sur 5 passes réelles du 29/12/2026, les 2 passes sans appel d'outil ont coûté 39 331 et 49 864 jetons, les 3 passes avec lecture de 58 975 à 158 705 ; chaque appel d'outil rejoue une requête
+  // sur tout le contexte. La règle : le relecteur n'ouvre aucun fichier (livrable recopié) ou ce seul fichier, en un appel (repli) ; il liste ce qu'il n'a pas pu vérifier dans une section « Non vérifié »,
+  // et un agent `verificateur` la rejoue. ROUGE : le code de départ permettait « au plus 5 vérifications » et « au plus 5 lectures » ; VERT : plus aucun des 5 modes de livrable ne les porte.
+  const LECTURES_OUVERTES = (c) => /au plus 5 (?:vérifications|lectures)/.test(c);
+  const ANCIENNE_VERIFS = "Ne lis aucun autre fichier, sauf pour vérifier une citation que le livrable attribue à un fichier précis (au plus 5 vérifications, dis lesquelles).";
+  const ANCIENNE_LECTURES = "N'ouvre aucun fichier, sauf pour suivre une exigence ou un essai qu'une ligne du fil nomme (au plus 5 lectures, dis lesquelles).";
+  const NON_VERIFIE_DANS_LA_CONSIGNE = ["section titrée « Non vérifié »", "Chaque ligne y nomme un fichier et ce qu'il faudrait y lire pour vérifier une affirmation du livrable", "Non vérifié : rien.", "Au plus 5 points, les plus utiles à l'usage du demandeur", "ne compte pas dans le plafond de mots"];
+  check("rouge → vert (D-355 (a)) — la consigne du premier envoi ne permet plus « au plus 5 vérifications » : livrable recopié, il n'ouvre aucun fichier et n'appelle aucun outil ; livrable confié par son chemin, il ouvre ce seul fichier en un appel ; dans les 2 cas, la section « Non vérifié » (au plus 5 points, « Non vérifié : rien. » sans point), hors du plafond de mots, à enjeu comme courant, étude comprise", () => {
+    egal(LECTURES_OUVERTES(ANCIENNE_VERIFS), true, "le contrôle refuse la phrase d'avant : sinon il ne prouve rien");
+    for (const courant of [true, false]) for (const etude of [false, true]) {
+      const plafond = courant ? (etude ? 450 : 300) : (etude ? 750 : 600);
+      const recopie = consigneLecteur({ demande: DEMANDE_L, livrable: LIVRABLE_L, questions: ["Q ?"], etude, courant, texteLivrable: TEXTE_L });
+      const chemin = consigneLecteur({ demande: DEMANDE_L, livrable: LIVRABLE_L, questions: ["Q ?"], etude, courant, texteLivrable: null });
+      for (const [mode, c] of [["recopié", recopie], ["par son chemin", chemin]]) {
+        const quoi = `${mode}, ${courant ? "courant" : "à enjeu"}, ${etude ? "étude" : "ordinaire"}`;
+        if (LECTURES_OUVERTES(c)) throw new Error(`${quoi} : la consigne permet encore « au plus 5 vérifications »`);
+        for (const m of [...NON_VERIFIE_DANS_LA_CONSIGNE, `au plus ${plafond} mots, la section « Non vérifié » non comprise`]) if (!c.includes(m)) throw new Error(`${quoi} : la consigne ne porte pas « ${m} »`);
+      }
+      if (!recopie.includes("n'ouvre pas son fichier") || !/N'ouvre aucun fichier et n'appelle aucun outil/.test(recopie) || /Lis-le en entier/.test(recopie)) throw new Error(`recopié : la consigne ne ferme pas les lectures : ${recopie.slice(0, 900)}`);
+      if (!/Ouvre ce seul fichier, en un seul appel de lecture, et aucun autre/.test(chemin) || /N'ouvre aucun fichier et n'appelle aucun outil/.test(chemin)) throw new Error(`par son chemin : la consigne ne dit pas « ce seul fichier, en un appel » : ${chemin.slice(0, 900)}`);
+    }
+  });
+  check("rouge → vert (D-355 (a)) — la consigne du second envoi ne permet plus « au plus 5 lectures », dans chacun de ses 4 modes de livrable (inchangé, diff, entier, par son chemin) ; la descente d'un produit passe par les exigences quand la consigne les recopie, sinon chacune se range dans les points non vérifiés ; l'ancienne phrase n'y est plus ; la forme JSON porte `non_verifies`", () => {
+    egal(LECTURES_OUVERTES(ANCIENNE_LECTURES), true, "le contrôle refuse la phrase d'avant : sinon il ne prouve rien");
+    const base = { demande: DEMANDE_L, livrable: LIVRABLE_L, capture: "F1 : un effet", fichierCapture: CAPTURE_L };
+    const modes = { inchange: { mode: "inchange" }, diff: { mode: "diff", diff: "@@ ligne 2 du premier envoi, ligne 2 de la version corrigée @@\n-a\n+b", lignes: 2 }, entier: { mode: "entier", texte: TEXTE_L, raison: "banc" }, chemin: null };
+    for (const [nom, dans] of Object.entries(modes)) {
+      const c = RI.consigneFil({ ...base, dans });
+      if (LECTURES_OUVERTES(c)) throw new Error(`mode ${nom} : la consigne permet encore « au plus 5 lectures »`);
+      for (const m of ["la liste `non_verifies` du bloc JSON", "`quoi`", "`ou`", "une liste vide se rend []", "Au plus 5 points, les plus utiles à l'usage du demandeur", "ne compte pas dans le plafond de mots", "Un agent `verificateur` les rejoue après toi",
+        "la descente passe par les exigences et leurs essais quand cette consigne les recopie ; sinon, chaque exigence ou essai qu'une ligne du fil nomme se range dans `non_verifies`"]) if (!c.includes(m)) throw new Error(`mode ${nom} : la consigne ne porte pas « ${m} »`);
+      if (/la descente passe par les exigences et leurs essais\./.test(c)) throw new Error(`mode ${nom} : l'ancienne phrase « la descente passe par les exigences et leurs essais. » est restée`);
+      if (!c.includes(RI.FORME_JSON_FIL) || !/"non_verifies": \[\{"quoi"/.test(c)) throw new Error(`mode ${nom} : la forme JSON ne porte pas non_verifies`);
+      if (nom === "chemin" ? !/Ne lis aucun autre fichier que le livrable, en un seul appel de lecture/.test(c) : !/N'ouvre aucun fichier et n'appelle aucun outil/.test(c)) throw new Error(`mode ${nom} : la phrase de fermeture des lectures manque`);
+    }
+    egal(lireFil(RI.FORME_JSON_FIL).ok, true, "la forme JSON que la consigne demande se lit encore");
+  });
+  check("vert (D-355 (a)) — l'extraction des points non vérifiés : une réponse en texte à 2 points, « Non vérifié : rien. », une section absente, un bloc JSON à 1 point, un bloc JSON ancien sans la clé ; une section qui s'arrête au titre suivant ; une clé qui n'est pas une liste est refusée à la consignation", () => {
+    const lire = RI.lireNonVerifies;
+    if (typeof lire !== "function") throw new Error("lireNonVerifies n'est pas exportée");
+    const deux = lire("1. Je choisirais 6 marchés.\n\n## Non vérifié\n\n- `references/ISTO-OUTILLAGE.md` : y lire le seuil de 60 000 jetons que le livrable cite.\n- `scripts/relecture-intention.mjs` : y lire la borne de 12 000 caractères.\n\n## Autre titre\n\n- ceci n'est pas un point\n");
+    egal(deux.length, 2, "2 points en texte"); egal(deux[0].ou, "references/ISTO-OUTILLAGE.md", "fichier du point 1"); egal(deux[1].ou, "scripts/relecture-intention.mjs", "fichier du point 2");
+    if (!/seuil de 60 000 jetons/.test(deux[0].quoi) || /ceci n'est pas/.test(JSON.stringify(deux))) throw new Error(JSON.stringify(deux));
+    egal(lire("Réponse.\n\n**Non vérifié** : 1. `a.md` : y lire X ;\n").length, 1, "titre en gras, point numéroté sur la ligne");
+    for (const [brut, quoi] of [["Réponse.\n\nNon vérifié : rien.\n", "rien"], ["Réponse.\n\n## Non vérifié\n\nRien.\n", "rien sous le titre"], ["Réponse sans section. Un passage non vérifié dans une phrase.\n- point\n", "section absente"], ["", "réponse vide"], [undefined, "réponse absente"]])
+      egal(lire(brut).length, 0, quoi);
+    const un = lire("Descente.\n\n```json\n" + JSON.stringify({ elements_livres: ["L1"], promesses_non_tenues: [], orphelins: [], liens_qui_ne_tiennent_pas: [], non_verifies: [{ quoi: "le seuil de 60 000 jetons du livrable", ou: "references/ISTO-OUTILLAGE.md" }] }) + "\n```\n");
+    egal(un.length, 1, "bloc JSON à 1 point"); egal(un[0].ou, "references/ISTO-OUTILLAGE.md", "fichier du point JSON"); egal(un[0].quoi, "le seuil de 60 000 jetons du livrable", "quoi du point JSON");
+    egal(lire("Descente.\n\n```json\n" + JSON.stringify(FIL_2P_1O) + "\n```\n").length, 0, "bloc JSON ancien, sans la clé : 0 point");
+    egal(lire("```json\n" + JSON.stringify({ promesses_non_tenues: [], orphelins: [], liens_qui_ne_tiennent_pas: [], non_verifies: [] }) + "\n```").length, 0, "liste vide");
+    const mauvaise = lireFil(JSON.stringify({ promesses_non_tenues: [], orphelins: [], liens_qui_ne_tiennent_pas: [], non_verifies: "rien" }));
+    egal(mauvaise.ok, false, "non_verifies qui n'est pas une liste"); if (!/non_verifies/.test(mauvaise.raison)) throw new Error(mauvaise.raison);
+    egal(lireFil(JSON.stringify(FIL_2P_1O)).ok, true, "un bloc ancien se lit toujours");
+  });
+  const POINTS_V = "Réponse du relecteur.\n\n## Non vérifié\n\n- `references/ISTO-OUTILLAGE.md` : y lire le seuil de 60 000 jetons que le livrable cite.\n- `scripts/relecture-intention.mjs` : y lire la borne de 12 000 caractères.\n";
+  const verification = (extra) => executer(["--preparer", "verification", ...extra], {}, new Date("2026-12-29T12:00:00Z"), CTX);
+  check("rouge → vert (D-355 (a)) — `--preparer verification --reponse` : la consigne du vérificateur numérote V1 et V2, nomme chaque fichier, donne les 3 verdicts (confirmé, infirmé, introuvable) avec la ligne lue pour preuve, interdit d'écrire et de corriger, et s'écrit dans consigne-verificateur.md ; un jeton y est caviardé", () => {
+    const rep = join(LECT, "reponse-a-rejouer.md"); writeFileSync(rep, POINTS_V);
+    const d = join(T, "sortie-verification");
+    const r = verification(["--reponse", rep, "--sortie", d]);
+    egal(r.code, 0, `exit : ${r.sortie.slice(0, 300)}`);
+    egal(readFileSync(join(d, "consigne-verificateur.md"), "utf8"), r.consigne, "le fichier est la consigne imprimée");
+    for (const m of ["V1.", "V2.", "references/ISTO-OUTILLAGE.md", "scripts/relecture-intention.mjs", "seuil de 60 000 jetons", "« confirmé »", "« infirmé »", "« introuvable »", "la ligne lue", "N'écris aucun fichier", "ne corrige rien"])
+      if (!r.consigne.includes(m)) throw new Error(`la consigne du vérificateur ne porte pas « ${m} » : ${r.consigne.slice(0, 700)}`);
+    if (/V3\./.test(r.consigne)) throw new Error("un point de trop");
+    if (!/V1\. Fichier : `references\/ISTO-OUTILLAGE\.md`\. Point : y lire le seuil/.test(r.consigne)) throw new Error("le fichier est redit dans le point, ou le point est perdu : " + r.consigne.slice(-500));
+    for (const m of [/2 point\(s\) non vérifié\(s\)/, /agent `verificateur`/, /--- CONSIGNE À PASSER AU VÉRIFICATEUR/, /--- FIN DE LA CONSIGNE ---/, /jamais par le relecteur/]) if (!m.test(r.sortie)) throw new Error(`la sortie ne dit pas ${m} : ${r.sortie.slice(0, 800)}`);
+    const jeton = "ghp_" + "0123456789abcdefghijklmnopqrstuvwxyz";
+    const repJ = join(LECT, "reponse-au-jeton.md"); writeFileSync(repJ, `## Non vérifié\n\n- \`var/a.md\` : y lire le jeton ${jeton}.\n`);
+    const j = verification(["--reponse", repJ, "--sortie", join(T, "sortie-verification-jeton")]);
+    egal(j.code, 0, j.sortie); if (j.consigne.includes(jeton) || j.sortie.includes(jeton) || !/CAVIARDÉ/.test(j.consigne)) throw new Error("le jeton est écrit tel quel dans la consigne du vérificateur");
+  });
+  check("rouge (D-355 (a)) — `--preparer verification` sans point à rejouer ne produit aucune consigne : une ligne, code 0, aucun fichier ni dossier écrit ; une réponse absente du disque, sans --reponse, ou avec une option d'un autre envoi est refusée (2) ; --reponse hors de `verification` aussi", () => {
+    const rien = join(LECT, "reponse-sans-point.md"); writeFileSync(rien, "Je choisirais 6 marchés.\n\nNon vérifié : rien.\n");
+    const d = join(T, "sortie-verification-vide");
+    const r = verification(["--reponse", rien, "--sortie", d]);
+    egal(r.code, 0, r.sortie); egal(r.sortie.split("\n").length, 1, "une ligne"); if (!/aucun point non vérifié/.test(r.sortie) || !/aucune consigne écrite/.test(r.sortie)) throw new Error(r.sortie);
+    egal(existsSync(d), false, "un dossier est créé sans point à rejouer");
+    const ancienne = join(LECT, "reponse-ancienne.md"); writeFileSync(ancienne, "Descente.\n\n```json\n" + JSON.stringify(FIL_2P_1O) + "\n```\n");
+    egal(verification(["--reponse", ancienne, "--sortie", d]).code, 0, "réponse ancienne : 0 point, code 0"); egal(existsSync(d), false, "réponse ancienne : dossier créé");
+    for (const [extra, quoi, motif] of [
+      [["--reponse", join(LECT, "absente.md"), "--sortie", d], "réponse absente du disque", /fichier absent du disque/], [["--sortie", d], "sans --reponse", /exige --reponse/],
+      [["--reponse", rien, "--demande", DEMANDE_L], "avec --demande", /ne reçoit que --reponse/], [["--reponse", rien, "--livrable", LIVRABLE_L], "avec --livrable", /ne reçoit que --reponse/],
+      [["--reponse", rien, "--capture", CAPTURE_L], "avec --capture", /--capture ne vaut qu'au second envoi/], [["--reponse", rien, "--courant"], "avec --courant", /--courant ne vaut qu'au premier envoi/]]) {
+      const x = verification(extra); egal(x.code, 2, quoi); if (!motif.test(x.sortie)) throw new Error(`${quoi} : ${x.sortie.slice(0, 300)}`);
+    }
+    egal(existsSync(d), false, "dossier de sortie créé par un refus");
+    const hors = lecteur(["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--reponse", rien, "--sortie", join(T, "s-reponse-hors")]);
+    egal(hors.code, 2, "--reponse hors de verification"); if (!/--reponse ne vaut que pour --preparer verification/.test(hors.sortie)) throw new Error(hors.sortie);
+  });
+  check("rouge → vert (D-355 (a)) — `--consigner` aux points lecteur et fil écrit `non_verifies`, le nombre de points (0 sans point, y compris sur une ligne dont la réponse est ancienne), et nomme alors la commande du rejeu `--preparer verification` ; sans point, la sortie ne la nomme pas ; un registre jetable, jamais celui du dépôt", () => {
+    const reg = join(T, "registre-non-verifies.jsonl");
+    const repL = join(LECT, "reponse-lecteur-2-points.md"); writeFileSync(repL, POINTS_V);
+    const a = consignerLecteur(["--type", "etude", "--fichier", LIVRABLE_L, "--resultat", "réussi"], reg, CTX, repL);
+    egal(a.code, 0, a.sortie); egal(a.ligne.non_verifies, 2, "non_verifies du lecteur"); egal(lireB(reg)[0].non_verifies, 2, "non_verifies écrit au registre");
+    if (!/2 point\(s\) non vérifié\(s\)/.test(a.sortie) || !/--preparer verification --reponse/.test(a.sortie) || !/agent `verificateur`/.test(a.sortie)) throw new Error(a.sortie);
+    const b = consignerLecteur(["--type", "etude", "--fichier", LIVRABLE_L, "--resultat", "réussi"], reg, CTX, REPONSE_L);
+    egal(b.code, 0, b.sortie); egal(b.ligne.non_verifies, 0, "lecteur sans section : 0"); egal("non_verifies" in lireB(reg)[1], true, "le champ est écrit à 0"); if (/--preparer verification/.test(b.sortie)) throw new Error("la sortie nomme le rejeu sans point : " + b.sortie);
+    const avecUn = reponseFil({ ...FIL_2P_1O, non_verifies: [{ quoi: "la borne de 12 000 caractères", ou: "scripts/relecture-intention.mjs" }] }, "1nv");
+    const c = consignerFil(["--type", "code", "--fichier", LIVRABLE_L], reg, avecUn);
+    egal(c.code, 0, c.sortie); egal(c.ligne.non_verifies, 1, "non_verifies du fil"); if (!/1 point\(s\) non vérifié\(s\)/.test(c.sortie) || !/--preparer verification --reponse/.test(c.sortie)) throw new Error(c.sortie);
+    const d = consignerFil(["--type", "code", "--fichier", LIVRABLE_L], reg, reponseFil(FIL_2P_1O, "ancienne-nv"));
+    egal(d.code, 0, d.sortie); egal(d.ligne.non_verifies, 0, "fil ancien sans la clé : 0 point"); if (/--preparer verification/.test(d.sortie)) throw new Error("la sortie nomme le rejeu sans point : " + d.sortie);
+    const rel = executer(["--releve", "--json", "--registre", reg], {}, new Date(), CTX).releve;
+    egal(rel.lecteur.tests, 2, "le relevé compte toujours les tests du lecteur"); egal(rel.fil.passes, 2, "et les passes du fil");
+    egal(reg === RI.REGISTRE_DEFAUT, false, "jamais le registre du dépôt");
+  });
+  check("vert (D-355 (a)) — les sorties de `--preparer lecteur` et `--preparer fil` disent la suite : un point non vérifié se rejoue par un agent `verificateur`, jamais par le relecteur", () => {
+    const l = lecteur(["--courant", "--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--sortie", join(T, "s-suite-lecteur")]);
+    const f = filPrep(["--demande", DEMANDE_L, "--livrable", LIVRABLE_L, "--capture", CAPTURE_L, "--sortie", join(T, "s-suite-fil")]);
+    for (const [x, quoi] of [[l, "premier envoi"], [f, "second envoi"]]) if (!/Un point non vérifié se rejoue par un agent `verificateur` \(--preparer verification --reponse <réponse>\), jamais par le relecteur/.test(x.sortie)) throw new Error(`${quoi} : ${x.sortie.slice(-900)}`);
+  });
+  check("vert (D-355 (a)) — les documents de l'outil et le texte d'ISTO disent les lectures fermées : INTENTION.md (3.2.1, D-355 (a)) et sa section 4, RELECTURE-INTENTION.md (4.3.0), ISTO-OUTILLAGE.md", () => {
+    const lis = (...p) => readFileSync(join(RACINE, ...p), "utf8").replace(/\r\n/g, "\n");
+    const doctrine = lis("references", "INTENTION.md"), ref = lis("references", "RELECTURE-INTENTION.md"), outillage = lis("references", "ISTO-OUTILLAGE.md");
+    const section4 = doctrine.split(/^## 4\./m)[1].split(/^## 5\./m)[0].replace(/\s+/g, " ").toLowerCase();
+    for (const m of ["D-355 (a)", "29/12/2026", "Version 3.2.0, mise en service le 24/12/2026"]) if (!doctrine.includes(m)) throw new Error(`INTENTION.md sans « ${m} »`);
+    for (const m of ["reçoit ses pièces dans sa consigne et n'ouvre aucun fichier", "ce qu'il ne peut pas vérifier, il le liste", "agent `verificateur` le rejoue", "un second envoi trop long pour être passé en ligne part entier à un relecteur neuf, et non au relecteur du premier envoi",
+      "chez un produit, la descente ne suit les exigences et leurs essais que s'ils sont joints à la consigne"]) if (!section4.includes(m)) throw new Error(`la section 4 d'INTENTION.md ne dit pas « ${m} »`);
+    if (!/en 2 envois au même agent `relecteur`[^|]*relecteur neuf/.test(section4)) throw new Error("la ligne du tableau « en 2 envois au même agent `relecteur` » ne précise pas le relecteur neuf");
+    for (const m of ["version 3.3.0", "version 4.3.0", "D-355 (a)", "29/12/2026", "Non vérifié", "--preparer verification", "--reponse", "consigne-verificateur.md", "`non_verifies`", "agent `verificateur`", "V1", "confirmé", "infirmé", "introuvable", "n'ouvre aucun fichier", "Non jugé", "Aucun point"])
+      if (!ref.includes(m)) throw new Error(`RELECTURE-INTENTION.md sans « ${m} »`);
+    for (const m of ["D-355 (a)", "Non vérifié", "verificateur"]) if (!outillage.includes(m)) throw new Error(`ISTO-OUTILLAGE.md sans « ${m} »`);
+    if (ref.split(/\r?\n/).length > 90) throw new Error("RELECTURE-INTENTION.md dépasse 90 lignes");
+  });
+
   // ==== ISTO 3.2, intégration de la vague B (24/12/2026) : UNE PASSE GARDE L'IDENTIFIANT DE SON RELECTEUR ====
   // Le relevé mensuel (`scripts/premier-coup-juste.mjs`, `rattacherFiches`) rattache le coût d'une passe à la fiche de son agent par le champ `agent_id` d'abord, par
   // inférence sinon ; aucune ligne `lecteur` ou `fil` ne le portait, et 3 passes réelles sur 9 seulement trouvaient une fiche, sans preuve que ce soit la bonne.

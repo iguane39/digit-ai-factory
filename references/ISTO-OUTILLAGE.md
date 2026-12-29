@@ -35,11 +35,16 @@ Outil du test du lecteur : `node scripts/relecture-intention.mjs --preparer lect
 rend celle des étapes 4 et 5, à envoyer ensuite. Depuis le 29/12/2026 (décision D-352 (a)), la consigne porte le texte
 du livrable : le relecteur ne lit qu'elle, et le second envoi ne recopie que ses corrections. Longue, elle se remet par
 son fichier, lu en un seul appel.
+Depuis le 29/12/2026 (décision D-355 (a)), les lectures sont fermées : le relecteur n'ouvre aucun fichier et liste ce qu'il
+n'a pas pu vérifier, dans une section « Non vérifié » (au plus 5 points). `--preparer verification --reponse <réponse>`
+en fait la consigne d'un agent `verificateur`, qui rejoue chaque point et rend « confirmé », « infirmé » ou
+« introuvable ». Limite : rien n'observe que la session lance ce rejeu, ni que le relecteur n'ouvre aucun fichier, hors
+sa fiche d'exécution.
 `--consigner`
 inscrit le résultat au registre `todo/relectures-intention.jsonl`, avec 3 comptes : promesses non tenues, orphelins,
-liens qui ne tiennent pas.
+liens qui ne tiennent pas, et le nombre de points non vérifiés.
 
-Versions : 3.2.0 du 24/12/2026, décisions D-320 (a) et D-321 (a) ; 3.1.1 et 3.1.0 du 22/12/2026, décisions A7 et D-312 (a) ; 3.0.0 du
+Versions : 3.2.1 du 29/12/2026, décision D-355 (a) ; 3.2.0 du 24/12/2026, décisions D-320 (a) et D-321 (a) ; 3.1.1 et 3.1.0 du 22/12/2026, décisions A7 et D-312 (a) ; 3.0.0 du
 20/12/2026, décisions D-308 (b) et D-309 (a). ISTO porte la loi transverse n° 7 du noyau, née du retour humain du
 01/09/2026 (TF-0791). Les versions antérieures et leurs tableaux de retraits restent lisibles dans l'historique git de
 `references/INTENTION.md`, au commit `a3964a69` pour la 3.1.1.
