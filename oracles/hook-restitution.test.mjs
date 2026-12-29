@@ -4115,11 +4115,11 @@ try {
     try {
       mkdirSync(join(PROJ97, ".git"), { recursive: true }); mkdirSync(join(PROJ97, "output", "04-plans"), { recursive: true });
       const LONG97 = join(PROJ97, "output", "04-plans", "Client-A - Courriel - Relance maquettes - 20261229a.md");
-      writeFileSync(LONG97, "Bonjour Madame Durand,\n\n"
+      writeFileSync(LONG97, "Bonjour Madame,\n\n"
         + "Nous vous écrivons au sujet de la livraison des maquettes, qui devait nous parvenir le 12 octobre et que nous n'avons toujours pas reçue. "
         + "Cette livraison conditionne le démarrage du développement prévu la semaine prochaine, et sans elle nous ne pouvons pas engager les équipes. "
         + "Nous avons relancé votre service par téléphone le 15 et le 19 octobre, sans obtenir de réponse écrite de sa part. "
-        + "Nous vous demandons donc de nous confirmer une date ferme avant vendredi, faute de quoi nous reporterons le démarrage à la fin du mois.\n\nCordialement,\nPaul Martin\n", "utf8");
+        + "Nous vous demandons donc de nous confirmer une date ferme avant vendredi, faute de quoi nous reporterons le démarrage à la fin du mois.\n\nCordialement,\nLe chef de projet\n", "utf8");
       const conMd = jugerConcisionDesLivrables({ livrables: [LONG97], texte: posee97(BON, "## 1. En-tête", lie97(LONG97)), racine: PROJ97 });
       const conGras = jugerConcisionDesLivrables({ livrables: [LONG97], texte: posee97(BON_GRAS, "**1. En-tête**", lie97(LONG97)), racine: PROJ97 });
       if (conMd.verdict !== "FAIL" || conMd.ecarts.length !== 1 || !/EC-14/.test(conMd.ecarts[0]))
