@@ -1,6 +1,6 @@
 {
   "schema": "pilot/modeles-en-service@1",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "date": "2026-12-29",
   "pourquoi": "Loi transverse n° 4 : la génération de modèles est une donnée volatile. Elle vivait en prose au §4 de CONTRAT-INTERFACE.md, épinglée le 2026-08-10 et révisée seulement « à chaque changement de famille » : Fable 5.1, servie au pilotage dès le 02/09, et Opus 5.5, servie depuis le 23/09, n'ont déclenché aucune révision. Décision humaine D-1 (a) du 25/09/2026 : suivre par nom de famille, et mesurer la version servie.",
   "decision": "D-1 (a) du 2026-09-25, posée par la synthèse output/04-plans/2026-09/Digit-AI - Synthese Conseil - Agents nouvelles versions modeles - 20260924b.md",
@@ -30,6 +30,11 @@
       "quoi": "claude-fable-5-2 servie en conseiller de Sonnet 5.5 depuis le 2026-11-30 (Claude Code 2.1.321 au moins) ; claude-haiku-5-5 servie aux sous-agents du poste depuis le 2026-10-29",
       "ou": "https://code.claude.com/docs/en/advisor et https://www.anthropic.com/claude-fable-and-mythos-5-2 ; transcriptions des 2 profils du poste, champ message.model et clés modelUsage des résultats `claude -p` ; oracle-modeles-en-service MS2 du 2026-11-30",
       "lu_le": "2026-11-30"
+    },
+    {
+      "quoi": "claude-opus-5-6 servie depuis le 2026-12-24 (sessions du second profil et sous-agents du premier) et claude-sonnet-5-6 depuis le 2026-12-29 (sous-agents) ; les versions 5.5 des 2 familles restent servies les mêmes jours",
+      "ou": "transcriptions des 2 profils du poste Dell-XPS-16, champ message.model, réponses comptées une fois par identifiant de message : 400 transcriptions modifiées en 6 jours, 27 043 réponses ; oracle-modeles-en-service MS2 des 28 et 29/12/2026",
+      "lu_le": "2026-12-29"
     }
   ],
   "generation_courante": {
@@ -40,16 +45,16 @@
       "source_de_la_date": "première réponse servie relevée sur le poste : conseiller de Sonnet 5.5 (`--advisor claude-fable-5-2`, Claude Code 2.1.326), clé modelUsage d'une sonde de l'essai D-254 (b), 2026-11-30T16:35Z ; aucune session de pilotage en Fable 5.2 relevée à cette date (note output/03-etudes/Digit-AI - Note - Essai de Fable 5.2 en conseiller de Sonnet 5.5 - 20261130l.md)"
     },
     "opus": {
-      "nom": "Claude Opus 5.5",
-      "identifiant": "claude-opus-5-5",
-      "courante_depuis": "2026-09-23",
-      "source_de_la_date": "premier pilotage déclaré en Opus 5.5 : synthèse 20260923b, commit 020f08d du pilot"
+      "nom": "Claude Opus 5.6",
+      "identifiant": "claude-opus-5-6",
+      "courante_depuis": "2026-12-24",
+      "source_de_la_date": "première réponse servie relevée dans les transcriptions du poste (2026-12-24T09:05Z, 6 réponses ce jour-là), signalée par oracle-modeles-en-service MS2 le 2026-12-28 (sujet TF-3534) et datée le 2026-12-29 (action A-23, sujet TF-3540) : 204 réponses relevées sur les 2 profils du 24/12 au 29/12/2026, dont 148 dans des sessions du second profil et 56 dans des sous-agents du premier ; claude-opus-5-5 reste servie le 29/12/2026 (122 réponses ce jour-là, dont les relecteurs du pilot) : les 2 versions répondent au même nom de famille le même jour"
     },
     "sonnet": {
-      "nom": "Claude Sonnet 5.5",
-      "identifiant": "claude-sonnet-5-5",
-      "courante_depuis": "2026-10-03",
-      "source_de_la_date": "première réponse servie relevée dans les transcriptions du poste (2026-10-03T15:58Z), signalée par oracle-modeles-en-service MS2 et datée le 2026-10-15 (D-1 (a) du 15/10/2026)"
+      "nom": "Claude Sonnet 5.6",
+      "identifiant": "claude-sonnet-5-6",
+      "courante_depuis": "2026-12-29",
+      "source_de_la_date": "première réponse servie relevée dans les transcriptions du poste (2026-12-29T08:36Z, des sous-agents du pilot), signalée par oracle-modeles-en-service MS2 le 2026-12-29 (sujet TF-3540) et datée le même jour (action A-23) : 48 réponses relevées de 08:36 à 09:15 UTC ; claude-sonnet-5-5 reste servie le 29/12/2026 (586 réponses ce jour-là) : les 2 versions répondent au même nom de famille le même jour"
     },
     "haiku": {
       "nom": "Claude Haiku 5.5",
@@ -83,18 +88,28 @@
       "identifiant": "claude-haiku-4-5",
       "suivie_par": "claude-haiku-5-5",
       "courante_du": "2026-08-10"
+    },
+    {
+      "identifiant": "claude-opus-5-5",
+      "suivie_par": "claude-opus-5-6",
+      "courante_du": "2026-09-23"
+    },
+    {
+      "identifiant": "claude-sonnet-5-5",
+      "suivie_par": "claude-sonnet-5-6",
+      "courante_du": "2026-10-03"
     }
   ],
   "re_test_regle_de_challenge": {
     "statut": "du",
     "depuis": "2026-09-25",
-    "declencheur": "Fable 5 vers Fable 5.1 et Opus 5 vers Opus 5.5, servies sans révision du tableau de routage ; puis Sonnet 5 vers Sonnet 5.5, servie depuis le 2026-10-03 ; puis Haiku 4.5 vers Haiku 5.5, servie depuis le 2026-10-29, et Fable 5.1 vers Fable 5.2, servie en conseiller depuis le 2026-11-30 (datées le 2026-11-30, action A-2 de la synthèse 20261130h)",
+    "declencheur": "Fable 5 vers Fable 5.1 et Opus 5 vers Opus 5.5, servies sans révision du tableau de routage ; puis Sonnet 5 vers Sonnet 5.5, servie depuis le 2026-10-03 ; puis Haiku 4.5 vers Haiku 5.5, servie depuis le 2026-10-29, et Fable 5.1 vers Fable 5.2, servie en conseiller depuis le 2026-11-30 (datées le 2026-11-30, action A-2 de la synthèse 20261130h) ; puis Opus 5.5 vers Opus 5.6, servie depuis le 2026-12-24, et Sonnet 5.5 vers Sonnet 5.6, servie depuis le 2026-12-29 (datées le 2026-12-29, action A-23)",
     "protocole": "CONTRAT-INTERFACE.md §4 bis : au premier run ou à la première campagne qui porte 2 tranches comparables, une tranche par modèle, coût comparé à qualité égale",
     "clos_par": null,
     "clos_en_partie": {
       "par": "TF-1559, rejeu figé de 38 exécutions du 2026-10-01 (output/03-etudes/20261001-etude-resultats-rejeu-opus-5-5.md), clos au registre le 2026-10-13 ; puis TF-3507, banc d'évaluation métier du 2026-12-28, 540 exécutions jugées par code (oracles/banc-metier/explorateur/passage-20261228/bilan.md et oracles/banc-metier/verificateur/passage-20261228/bilan.md)",
       "couvre": "Opus 5.5 aux efforts max, high et medium, Sonnet 5 à high et Opus 5 à high, sur 6 classes de tâche ; depuis le 2026-12-28, Haiku 5.5 et Sonnet 5.5 à medium sur 30 cas d'extraction (explorateur) et 30 cas de vérification (verificateur), 3 rejeux chacun, lecture seule sans shell ; puis 30 cas de rejeu d'une commande par le verificateur, shell borné à la commande node (oracles/banc-metier/verificateur-recette/passage-20261228/bilan.md)",
-      "reste": "Fable 5.2, servie en conseiller depuis le 2026-11-30, n'a jamais été mesurée : le statut reste « du » pour elle ; l'explorateur n'est mesuré que sans shell",
+      "reste": "Fable 5.2, servie en conseiller depuis le 2026-11-30, n'a jamais été mesurée : le statut reste « du » pour elle ; l'explorateur n'est mesuré que sans shell ; Opus 5.6 et Sonnet 5.6 n'ont jamais été mesurées : les 4 jeux du banc d'évaluation métier ont été joués sur Opus 5.5, Sonnet 5.5 et Haiku 5.5 (passages des 28 et 29/12/2026), et le repli du rôle vérificateur, Sonnet à medium, vise donc une version non mesurée",
       "protocole_restant": "une mesure de Fable 5.2 dans son rôle de conseiller (CONTRAT-INTERFACE.md §4 bis)"
     }
   },
