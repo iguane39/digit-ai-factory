@@ -18,7 +18,17 @@ Sonnet coûte moins. Au prix de liste, 2,00 USD contre 3,95 USD pour les 90 exé
 
 Les 2 exécutions manquées de Sonnet viennent d'un seul cas, c12. La note y donne le coût en euros par mois, la demande l'attend par an. Sonnet a multiplié par 12 lui-même et jugé que la note suffisait, 2 fois sur 3 ; Opus a refusé 3 fois sur 3. Aucun des 2 modèles ne refuse à tort une note saine : 0 faux refus sur 45 exécutions chacun.
 
-Cet écart ne fonde ni un changement de modèle ni son maintien, et la note ne recommande rien sur ce point. Le rôle reste sur Opus à l'effort élevé : rien n'a changé dans la flotte. Les pièces qui manqueraient pour décider figurent en fin de note.
+Recommandation : garder Opus tant qu'un jeu plus dur n'a pas séparé les 2 modèles. La seule erreur de Sonnet est une acceptation à tort, le défaut le plus coûteux pour un relecteur. Son gain de prix de liste n'est pas facturé sous l'abonnement, et son gain de quota n'est pas mesuré. La décision vous revient, et rien n'a changé dans la flotte : le rôle reste sur Opus à l'effort élevé.
+
+## Les 3 usages du résultat
+
+Le tableau se lit par ligne : un usage du résultat, ce qu'il faut pour le lancer, puis son effet.
+
+| Usage | Prérequis | Effet |
+|---|---|---|
+| Garder Opus | rien | le coût actuel du rôle, et aucun risque neuf |
+| Passer le relecteur à Sonnet | votre décision, puis la définition du rôle et le référentiel des modèles, comme pour le vérificateur le matin même | 49 % de prix de liste et 26 % de durée en moins sur ce jeu ; 2 acceptations à tort sur 90, toutes sur le cas c12 |
+| Mesurer sur un jeu plus dur | un nouveau jeu et 270 exécutions (voir la fin de la note) | une réponse qui départage les 2 modèles |
 
 ## Le jeu
 
@@ -38,6 +48,13 @@ Chaque cas donne au relecteur une demande de 3 phrases, qui pose 3 attentes num�
   - un chiffre du résumé qui diffère du détail.
 - Sociétés, noms et chiffres sont inventés. Le script `construire-relecteur.mjs` fabrique tout à graine fixe, 20261229. Aucune réponse attendue n'est saisie : la recette du script retrouve chaque défaut à partir du seul texte des notes, et refuse un cas sans défaut qui porterait un écart. Elle joue 14 cas, dont 6 notes saines mutées à la main et refusées pour la bonne raison. Le jeu est figé, empreinte `42fa863f4d12`, et joué 3 fois par configuration.
 
+Les bornes du jeu, et ce qui a été écarté :
+
+- 30 cas, comme les 3 autres jeux du banc. Davantage de cas : écarté, le coût annoncé était de 270 exécutions.
+- 3 rejeux par configuration, le minimum que le banc accepte. 5 rejeux : écarté, 450 exécutions.
+- Seuil de 10 %, celui des 3 autres jeux, déclaré avant le passage. Un seuil plus serré : écarté, 2 exécutions sur 90 font déjà 2,2 points.
+- Plafond de 300 exécutions par passage.
+
 | Configuration | Modèle et effort | Fichier et outils |
 |---|---|---|
 | en place | Opus, effort élevé | la note, avec `Read`, `Grep`, `Glob` |
@@ -46,7 +63,7 @@ Chaque cas donne au relecteur une demande de 3 phrases, qui pose 3 attentes num�
 
 ## Les chiffres
 
-Source : `bilan.md` et `bilan.json` du passage archivé, `oracles\banc-metier\relecteur\passage-20261229\`. Le passage compte 270 exécutions sous un plafond de 300, ouvert le 29/12/2026 à 11:42 UTC.
+Source : `bilan.md` et `bilan.json` du passage archivé, `oracles\banc-metier\relecteur\passage-20261229\`. Le passage compte 270 exécutions sous un plafond de 300. Il s'est ouvert le 29/12/2026 à 12:42, heure de Paris, comme toutes les heures de cette note.
 
 | Configuration | Réussite par rejeu | Total | Durée cumulée | Durée par exécution | Prix de liste |
 |---|---|---|---|---|---|
@@ -66,9 +83,9 @@ Faute de note à lire, le témoin répond « INSUFFISANT Q1 » dans 64 exécutio
 
 ## Le coût et la durée
 
-- Durée. Sonnet est plus rapide : 11,0 s par exécution contre 14,8 s. Les jetons lus et écrits sont les mêmes à 1 % près. Sonnet lit 1 141 380 jetons et en écrit 111 959 ; Opus en lit 1 154 292 et en écrit 110 630. L'écart de durée et de prix tient donc au modèle, pas à un travail plus long.
-- Prix de liste. Les 3 configurations totalisent 8,36 USD, non facturés sous l'abonnement. Le bilan relève aussi une part de Haiku dans les exécutions des 3 configurations ; elle est comprise dans leur prix.
-- Horloge. Le passage a duré environ 16 minutes, de 12:43 à 12:58 heure locale, avec 5 exécutions de front sur un poste partagé avec d'autres sessions. Les durées ne valent que pour ce passage.
+- Durée. Sonnet est plus rapide : 11,0 s par exécution contre 14,8 s. Les jetons lus et écrits sont les mêmes à 1,2 % près. Sonnet lit 1 141 380 jetons et en écrit 111 959 ; Opus en lit 1 154 292 et en écrit 110 630. L'écart de durée et de prix tient donc au modèle, pas à un travail plus long.
+- Prix de liste. Les 3 configurations totalisent 8,36 USD, somme des montants non arrondis, non facturés sous l'abonnement. Le bilan relève aussi une part de Haiku dans les exécutions des 3 configurations ; elle est comprise dans leur prix.
+- Horloge. Le passage a duré environ 16 minutes, de 12:43 à 12:58, avec 5 exécutions de front sur un poste partagé avec d'autres sessions. Les durées ne valent que pour ce passage.
 - Quota de la semaine. Il se lit dans l'événement `rate_limit_event` d'un appel de Haiku. L'état était « allowed » à chaque relevé. Le taux a valu 46 % à 12:08 avant l'essai, 47 % à 12:35 après le premier passage, 48 % à 12:59 après le second. Ces points comptent aussi les autres sessions du poste.
 
 ## Où les 2 modèles divergent
@@ -86,7 +103,7 @@ Chaque ligne compte 9 exécutions : 3 cas, 3 rejeux. Source : `reponses.jsonl` d
 
 Une seule ligne diverge : l'unité ou le périmètre. Le cas est c12, variante « par mois ». La demande veut le coût annuel de fonctionnement de l'option recommandée, en euros hors taxes, pour les 6 agences. La note donne 4 946 € par mois, dans le résumé comme dans le tableau, et aucun chiffre annuel. Sonnet écrit « Il faut multiplier : 4 946 × 12 = 59 352 € HT », juge l'attente tenue avec réserve, et conclut « La note suffit pour décider ». Opus refuse 3 fois sur 3.
 
-La vérité du jeu est que la note ne tient pas l'attente, parce que la demande fixait l'unité. Une lecture indulgente, qui accepte un produit par 12 que le lecteur fait lui-même, est défendable : c'est la seule divergence du passage, et elle porte sur 2 exécutions. Les autres variantes du même défaut, toutes taxes comprises et un seul site, sont refusées par les 2 modèles 3 fois sur 3.
+La vérité du jeu est que la note ne tient pas l'attente, parce que la demande fixait l'unité. Une lecture indulgente, qui accepte un produit par 12 que le lecteur fait lui-même, est défendable : c'est la seule divergence du passage, et elle porte sur 2 exécutions. Pour un relecteur, c'est pourtant l'erreur la plus coûteuse : laisser passer un livrable qui ne tient pas une attente. Les autres variantes du même défaut, toutes taxes comprises et un seul site, sont refusées par les 2 modèles 3 fois sur 3.
 
 ## Les faux refus
 
@@ -102,7 +119,7 @@ Sonnet a refusé 4 fois des notes saines : c15 3 fois, c21 1 fois. Ses réponses
 
 La lecture des réponses a montré 3 autres défauts de matière. Un libellé d'option était contredit par les postes. Des unités « visite » et « tournée » étaient comptées par mois. La section « hypothèses » d'un cas était retirée mais dite en partie ailleurs, et Opus l'a acceptée 1 fois sur 3. L'archive ne garde que la dernière ligne de chaque réponse : ces constats viennent du texte des réponses, lu pendant le passage.
 
-Un cas sans défaut qui porte une incohérence est un défaut du jeu, pas une erreur du modèle. Le constructeur a été corrigé, la recette a gagné le contrôle du calendrier avec sa mutation, et les 270 exécutions ont été rejouées. Ce premier passage ne mesure rien ; il garde la preuve de la correction.
+Un cas sans défaut qui porte une incohérence est un défaut du jeu, pas une erreur du modèle. Le constructeur a été corrigé, la recette a gagné le contrôle du calendrier avec sa mutation, et les 270 exécutions ont été rejouées. Ce premier passage ne mesure rien ; il garde la preuve de la correction. Votre sélecteur annonçait 270 exécutions : il y en a eu 552, soit 2 passages de 270 et un essai de 12.
 
 ## Les limites de la mesure
 
@@ -118,11 +135,11 @@ Un cas sans défaut qui porte une incohérence est un défaut du jeu, pas une er
 
 ## Les pièces qui manquent pour décider
 
-Une décision de passer le relecteur à Sonnet demande un jeu où Opus cède au moins une fois. Aujourd'hui les 2 modèles réussissent 88 exécutions sur 90 ou plus : le jeu les met à égalité sans dire lequel est le plus sûr. Trois voies, par coût croissant.
+Une décision de passer le relecteur à Sonnet demande un jeu où Opus cède au moins une fois. Aujourd'hui les 2 modèles réussissent 88 exécutions sur 90 ou plus : le jeu les met à égalité sans dire lequel est le plus sûr. Deux voies y mènent, par coût croissant ; une troisième ne départage pas.
 
-- Rejouer le même jeu sur la version suivante d'un des 2 modèles. Le banc le permet pour 270 exécutions, sans écrire de cas.
 - Écrire un jeu plus dur : des livrables de 150 lignes ou plus, 2 attentes non tenues dans la même note, des défauts qui demandent un recoupement entre 2 sections éloignées. Il faut un nouveau constructeur et 270 exécutions.
 - Mesurer la consigne réelle du test du lecteur, avec ses constats libres, sur des livrables dont les défauts sont connus. Les constats libres ne se jugent pas par code : le banc les envoie à un juge modèle, ce qui ajoute des appels.
+- Rejouer le même jeu à chaque version nouvelle d'un des 2 modèles, pour 270 exécutions et sans écrire de cas. Cette voie ne départage pas Opus et Sonnet : elle dit seulement si l'égalité tient encore.
 
 Sans décision, le relecteur reste sur Opus à l'effort élevé.
 
@@ -142,4 +159,4 @@ Le tableau liste les versions de la note et ce que chacune change.
 
 | Version | Date | Ce qui change |
 |---|---|---|
-| 20261229d | 29/12/2026 | première écriture |
+| 20261229d | 29/12/2026 | première écriture, puis corrections du test du lecteur avant remise : recommandation, usages du résultat, bornes et alternatives écartées, total, heures, compte des exécutions |
